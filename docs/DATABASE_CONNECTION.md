@@ -8,7 +8,14 @@
 - 正式套用並回讀：WP603 九張表全在 `YMES`，來源欄位／PK／索引均符合；六張新增表仍為 0 列。`ymes_app` 對六張新表只有 SELECT，沒有 INSERT／UPDATE／DELETE；既有三張表的 ACL 未由本次變更調整，其中 Component Inventory 原有 UPDATE 權限保留。八張已核對的共享 WIP／Bin 表存在且 `ymes_app` 有 SELECT。
 - app-browser 正式站 `/YMES/WIP/WipInventory` 已確認八個可見分頁與現有停用保護仍在；查詢、選列／編輯／新增／刪除及轉庫按鈕皆 disabled，無示範資料，console 無錯誤。這次只變更資料庫結構，未部署或修改 API／Web。庫存查詢 API 與跨表交易仍待補齊；公司端需交付 THEIL 分支 Form 差異及八分頁實際查詢／排序來源，詳 [WP603 規格](modules/WIP/在製品庫帳務維護.md)、[家用待辦](../todolist_homepc.md) 與 [公司待辦](../todolist_officepc.md)。
 
-## 最新：WIP WP301 設備上料來源 schema（0130，2026-11-29）
+## 最新：WIP WP301 設備上料唯讀 API a1（2026-11-29）
+
+- 新增登入保護的唯讀 routes：設備 lookup、設備上料現況、完整父鍵元件明細；完整 API path／query／回應限制見 [WP301 規格](modules/WIP/設備上料.md)。Web 尚未接線，正式 Vue 頁保持 fail-closed。
+- `.NET 9` Release build／publish 成功；發行 context SHA-256 `1F497886ADADF9FDA79FFF35E7E8D11A11F97BDD394262AFFB1437ADB644074C`，共有 12 個 publish files、6,414,574 bytes。發行目錄 `/opt/ymes/releases/wp301-equipment-material-loading-20261129-a1/`。
+- API image `ymes-api:current`／`ymes-api:wp301-equipment-material-loading-20261129-a1` ID `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`；rollback tag `ymes-api:before-wp301-equipment-material-loading-20261129-a1` 保留既有 image `sha256:5b3d99ae2ed14a9a11e54668b9ebc5690cd65de0a09a527e503b2122b85ff145`。只重建 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` image 未變，沒有清理其他專案映像或容器。
+- Candidate 先在可用的 18091 port 驗證；原 18090 被既有 dotnet 程序使用，保持原狀未碰。正式切換後 API container healthy、readiness 200、匿名 endpoint 401；正式 app-browser Demo session 驗證設備 sentinel `[]`、未知設備 404、元件缺必要父鍵 400。沒有正式資料列可做正向結果驗收，未新增業務資料；正式 Vue 頁仍停用操作並顯示服務未提供。
+
+## WIP WP301 設備上料來源 schema（0130，2026-11-29）
 
 - 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；`TBLINVWIPINVENTORY_RAWLOG` 也缺少，但 repo 沒有可信 Oracle DDL／metadata，未猜建。沒有讀既有業務列，也沒有同名跨 schema 衝突。
 - Migration `0130_wip_wp301_mount_schema.sql` 依已核來源建立四張 WP301 專用表 `TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`，以及兩張已供其他模組使用來源結構的缺表 `TBLOEMOMATERIALLIST`、`TBLOPAREA`。沒有重建已存在的 `TBLOEMOMATERIALSTATE` 或其他共享表，沒有新增猜測 FK／索引／trigger。正式套用時 SHA-256 為 `F338961AE78E321F622E3269066C0257AE572372C0DD4ACC9726A663E0A19DCF`；套用後只修正檔頭註解、可執行 SQL 未變，repo 檔案 SHA-256 為 `C134E60B6D37A168DB3D369333D5C510EB8A85238F7396D99C75159F2683F7FD`。Rollback SHA-256 `39CB59F2B361FFD62EEB804A1F7DD547D8214D93818473B54B0F6F0409DDEFF5`。

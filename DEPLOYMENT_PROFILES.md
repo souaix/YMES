@@ -1,5 +1,13 @@
 # 部署設定檔
 
+## 家用端 WIP WP301 設備上料唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，發行 context SHA-256 `1F497886ADADF9FDA79FFF35E7E8D11A11F97BDD394262AFFB1437ADB644074C`；12 個 publish files、6,414,574 bytes。遠端發行目錄 `/opt/ymes/releases/wp301-equipment-material-loading-20261129-a1/`。
+- `ymes-api:current`／`ymes-api:wp301-equipment-material-loading-20261129-a1` image ID `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`；rollback tag `ymes-api:before-wp301-equipment-material-loading-20261129-a1` 指向先前 image `sha256:5b3d99ae2ed14a9a11e54668b9ebc5690cd65de0a09a527e503b2122b85ff145`。只替換 `ymes-api`；Web、master Web 及 yakuyama Web image ID 未變。
+- 正式 API readiness 200、container healthy、匿名 WP301 endpoint 401。正式 app-browser Demo session 驗證設備 lookup sentinel 回 `[]`、未知設備回 404、元件查詢缺必要父鍵回 400；正式頁仍有 Production guard、不可寫入。沒有正式資料列可驗證正向清單或下一頁，未建立正式假資料。
+- API Base 為 `/YMES/API`；只含設備查找、設備上料現況、上料元件明細三個登入保護 GET，不含 MO lookup 或寫入命令。`TBLINVWIPINVENTORY_RAWLOG` DDL 未取得，所以未開 writer、未授 DML；公司端需接線正式 UI。完整契約與資料庫 migration／ACL 請見 [WP301 規格](docs/modules/WIP/設備上料.md)與[資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- 部署時 server 根目錄約 1.1 GiB free／99% 使用；未清理或 prune 其他專案 images／containers。
+
 ## 家用端 WP507 預先等待唯讀查詢（2026-11-28；API/Web）
 
 - `.NET 9` API Release build／publish 與 Vue type-check／production build 成功。API 發行封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/api.tar.gz` SHA-256 `CE6BC972461AE420EA9E7FFD5A882B04B0D3916839136F32D4FF8FDEF99CBE1B`；Web 封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/web.tar.gz` SHA-256 `A2E19A1BF54C7B44E4D49D50B4955D163FA4DC3E938E52119918415CA3F6ED7E`。封裝不含 `.env`／DB 機密。

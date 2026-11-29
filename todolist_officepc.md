@@ -4,6 +4,9 @@
 
 家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。
 
+- [ ] 正式 Vue 頁面接入家用端已部署的登入保護唯讀 API：`GET /YMES/API/api/wip/equipment-material-loading/lookups/equipment?search=&page=1&pageSize=50`、`GET /YMES/API/api/wip/equipment-material-loading/current?equipmentNo=...&page=1&pageSize=50`、`GET /YMES/API/api/wip/equipment-material-loading/current/components?equipmentNo=...&moNo=...&materialNo=...&inputMaterialNo=...&materialLotNo=...&page=1&pageSize=50`。API Base 為 `/YMES/API`；分頁回 `X-Page`／`X-Page-Size`／`X-Has-More`，預設 50、每頁上限 100。現況查詢遵循 NewType=1，指定 MO 不會過濾設備全部現況；元件明細需完整父鍵。MO lookup 與 writer commands 尚未提供，請保留對應操作停用。
+- [ ] 正式模式提供載入中、空結果、分頁及 400／401／404／503 顯示；不可回退到 localStorage DEV 資料或顯示假成功。正式頁目前仍顯示 API 未接入，唯讀 API 尚未由此頁呼叫。
+- [ ] 檢查正式模式輸入框是否把 `DEV-MTL-SOLDER-01` 等 DEV fixture 字串以 placeholder 顯示；若會，改為中性提示，僅 DEV 預覽可顯示 DEV 範例字串。該字串目前是 Vue input placeholder，不是送入資料庫的值。
 - [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
 - [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
 

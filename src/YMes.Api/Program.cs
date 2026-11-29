@@ -72,6 +72,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Wip.Wp510WaitBasisRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp507FutureWaitRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp306EquipmentQcListRepository>();
+    builder.Services.AddSingleton<YMes.Api.Wip.Wp301EquipmentMaterialLoadingRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp304EquipmentConsumeLogRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp304EquipmentConsumeLookupRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp303EquipmentConsumeStatusRepository>();
@@ -110,6 +111,7 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
         builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
         builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp301EquipmentMaterialLoadingRepository>();
     }
 }
 builder.Services.AddControllers();
@@ -172,6 +174,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(allowedOrigins)
             .WithMethods("GET", "POST", "PUT", "DELETE")
             .WithHeaders("Content-Type")
+            .WithExposedHeaders("X-Page", "X-Page-Size", "X-Has-More", "X-Total-Count")
             .AllowCredentials();
     });
 });

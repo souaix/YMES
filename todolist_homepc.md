@@ -6,9 +6,11 @@
 - [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema；11 張已存在，六張缺少但有可信來源，`TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
 - [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
 - [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作會漏 RawLog side-effect 的 writer API；詳 [公司待辦](todolist_officepc.md)。
-- [ ] API、writer commands 與部署尚待完成；不得將 DEV 假資料當正式上料，也不授權任何 DML。
-- [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
+- [x] 家用端完成登入保護的唯讀 API：設備查找、設備現況、完整父鍵限定的元件明細三個 GET；NewType=1 現況不以指定 MO 過濾，分頁與參數化查詢已實作。API 契約與限制見 [WP301 規格](docs/modules/WIP/設備上料.md)。
+- [x] `.NET 9` Release 建置並部署 API-only `wp301-equipment-material-loading-20261129-a1`；正式容器 healthy／readiness 200、匿名 API 401，Web 與其他專案容器未重建。正式 app-browser 驗證設備 sentinel 空結果、未知設備 404、元件缺鍵 400，完成 Demo 登入後頁面仍 fail-closed，沒有假資料或啟用寫入；詳 [部署紀錄](DEPLOYMENT_PROFILES.md) 與 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [ ] 公司端仍需將正式頁面接到已部署的唯讀 GET API，並處理 loading／空結果／分頁／錯誤回應；MO lookup 和所有寫入命令目前未提供。詳 [公司待辦](todolist_officepc.md)。
+- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作可能漏 RawLog side-effect 的 writer API；不授予 DML。詳 [公司待辦](todolist_officepc.md)。
+- [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 保持服務未提供提示；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。唯讀 API 尚未由正式頁面呼叫，請勿把 API 上線誤記為 UI 已接線。
 
 
 ## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
