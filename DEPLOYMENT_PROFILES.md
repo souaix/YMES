@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WIP WP604 半成品庫唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，0 errors（NuGet metadata feed unreachable produced `NU1900` warning). 發行 context 為 12 個檔案／6,525,890 bytes，SHA-256 `32008389E8E331EE49F08A404BE34688BB6F1D9BC2AD65003A14B588A8B4FAEE`；`YMes.Api.dll` SHA-256 `2EBBDFF3F2DAFFDA9CAB6B6E6B8EC0CAE5BE6DBCC6BC79DD4E7BAD543619B446`。遠端發行目錄 `/opt/ymes/releases/wp604-semi-read-20261129-a1/`。
+- `ymes-api:current`／`ymes-api:wp604-semi-read-20261129-a1` image ID `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`；rollback tag `ymes-api:before-wp604-semi-read-20261129-a1` 保留 WP302 image `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`。候選 container 先用 loopback 18091 驗 readiness／匿名拒絕；正式切換後只重建 `ymes-api`。`ymes-web`、`ymes-master-web`、`yakuyama-web` 容器 ID 均未改變。
+- 正式 API healthy、readiness 200、匿名半成品庫 lookup 401；正式 app-browser Demo session 驗證 Inventory lookup `[]`、page=0 400、未知庫別／庫存明細 404、SEMI In lookup `[]`、不存在單據 404。正式 DB 沒有可安全使用的正向 fixture，沒有建立業務資料列。未更新正式 Vue；唯讀查詢 API 尚待公司端 UI 接線，Confirm／Turn commands 未提供。
+- 本次沒有套用 SQL／調整資料庫權限。根分割區仍約 1.1 GiB 可用／99%；未清理其他專案映像或容器。完整路由、資料表與 ACL 審核記錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md) 和 [WP604 規格](docs/modules/WIP/半成品庫帳務維護.md)。
+
 ## 家用端 WIP WP302 載具現況唯讀 API a1（2026-11-29；API-only）
 
 - `.NET 9` Release build／publish 成功；NuGet 弱點 metadata feed 無法連線，產生 `NU1900` 警告，0 errors。發行 context SHA-256 `1389E705A1B75B720CF16D5756317F46DDA636EDA0451F7C97517B60889BEDB4`，共 11 個 publish files、6,287,462 bytes；`YMes.Api.dll` SHA-256 `FD747F441391C7D1333CDC687091515748D09A2744EE84E9F7ABF92308B3BBF1`。遠端來源 `/opt/ymes/releases/wp302-carrier-state-20261129-a1/`。

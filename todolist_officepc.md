@@ -1,5 +1,20 @@
 # 公司端待辦
 
+## 公司端 WP604 半成品庫帳務 Production UI 接線／writer 原生契約（2026-11-29）
+
+家用端已核對 PostgreSQL 14 張直接相依表都存在 YMES，沒有套 DDL／migration 或調整 ACL，並只部署登入保護唯讀 API。公司端不連 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
+
+- `GET /YMES/API/api/wip/semi-inventory/lookups/inventories?search=&page=1&pageSize=50`：只回 InventoryType=2；搜尋 InventoryNo／InventoryName。
+- `GET /YMES/API/api/wip/semi-inventory/stock?inventoryNo=...&page=1&pageSize=50`：只回 LocQty>0，依 ProductNo／LotNo／LocatorNo 排序。
+- `GET /YMES/API/api/wip/semi-inventory/stock/details?inventoryNo=...&lotNo=...&locatorNo=...`：以完整父鍵查詢；優先回 Component，沒有 Component 才依 TBLSYSBIN.BINORDER 對應 GoodBin 的 BIN1–BIN8。
+- `GET /YMES/API/api/wip/semi-inventory/semi-in/tickets?search=&page=1&pageSize=50`：只回 State=0；`GET /YMES/API/api/wip/semi-inventory/semi-in/tickets/{semiInNo}` 回單頭、Detail 與 Component 分離陣列。
+
+- [ ] Pull 最新 GitHub 功能分支後，將正式 Vue `/YMES/WIP/SemiInventory` 接上上述 GET API。清單分頁 header 為 `X-Page`、`X-Page-Size`、`X-Has-More`，預設 50、最多 100；呈現 loading／empty／400／401／404／422／503，Production 不可讀 localStorage DEV 假資料或顯示假成功。
+- [ ] 正式 UI 接線後以 app-browser 逐項驗證庫別查找、庫存查詢、選列明細、SEMI In 單據查找／明細、分頁、錯誤狀態、Close 與重進。正式資料無可安全使用的正向 fixture 時不要新增測試列，記錄未驗證的正向結果。
+- [ ] 從 SEMI In Confirm 的 Service/Core 提供完整呼叫鏈與實際 SQL／參數、TransactionID 產生器、Basis 0→1→2/3、防重與並發鎖、錯誤／部分成功、WIP／SEMI 來源扣帳、庫存與 Component、Lot／Component state、Capacity 及 Lot release-log 寫入（UserActiveId=13）。交易 Source 固定 20；Basis Source 0/1 是不同欄位。
+- [ ] 從 Turn Inv 提供各 WIP／FGD／SEMI 轉向的完整 Service/Core 呼叫鏈、SQL／參數、來源數量與狀態、目的庫／核准 Locator／容量、交易與並發邊界、Component／Lot 正反向狀態、release log（UserActiveId=15）及錯誤回滾行為。
+- [ ] 核對 `SEMI_WAFER`、`TBLWIPCOMPRULEMAP_*`、`TBLINVTemp_Component` 與外部 WIP release-log handler 的實際來源／套件／schema。需提交可追溯的程式或介面契約，不只摘要；未核實前家用端不開 Confirm／Turn writer，也不新增資料庫權限。
+
 ## 公司端 WP302 載具現況 Production UI 接線與原生寫入契約（2026-11-29）
 
 家用端已完成 migration 0133／0134、正式唯讀 API 及 API-only 發行。`/YMES/API` 下兩個登入保護 GET 為：

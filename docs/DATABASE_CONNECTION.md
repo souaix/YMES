@@ -1,5 +1,13 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP604 半成品庫唯讀 API（2026-11-29）
+
+- PPK／SSH 以唯讀 catalog 核對 14 張 WP604 直接相依表，全部已存在於正式 PostgreSQL `YMES` schema。`tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblinvsemiinventorycomponent` 四張專用表的欄位與來源 PK 相符；`tblinvsemiinventory`、Transaction State／Log 及共用 Bin／Lot／Component 表沿用既有 reference。沒有建立 migration、DDL 或查改業務列。
+- API 直接讀取的八表均已有 `ymes_app` SELECT：`tblinvinventorybasis`、`tblinvsemiinventory`、`tblinvsemiinventorycomponent`、`tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblsysbin`、`tblwipgoodbinstate`。catalog 顯示 Inventory Basis／SEMI Inventory／SEMI Inventory Component／SYS Bin／Good Bin 為 SELECT-only；SEMI In Basis 有既有 SELECT／INSERT／UPDATE，SEMI In Detail 有既有 SELECT／INSERT／UPDATE，SEMI In Component 已有 SELECT／INSERT／UPDATE／DELETE。此次沒有變更任何 ACL，API 僅註冊 GET。
+- 以 `.NET 9` Release build／publish，0 errors，NuGet metadata feed 回 `NU1900` warning。發行 context 12 個檔案、6,525,890 bytes，SHA-256 `32008389E8E331EE49F08A404BE34688BB6F1D9BC2AD65003A14B588A8B4FAEE`；其中 `YMes.Api.dll` SHA-256 `2EBBDFF3F2DAFFDA9CAB6B6E6B8EC0CAE5BE6DBCC6BC79DD4E7BAD543619B446`。部署 image `ymes-api:current`／`ymes-api:wp604-semi-read-20261129-a1` ID `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`；rollback tag 指向前版 WP302 image `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`。只重建 `ymes-api`，其他網站／專案容器維持原狀。
+- 正式 container healthy，readiness 200、匿名 API 401；正式 app-browser Demo session 驗證庫別 sentinel `[]`、`page=0` 400、未知庫別與庫存明細 404、SEMI In sentinel `[]`、不存在單據 404。沒有正向資料可安全驗收，未寫入正式列；完整 API 回應限制與尚待 UI／writer 項目見 [WP604 規格](modules/WIP/半成品庫帳務維護.md)。
+- 根分割區部署後仍約 1.1 GiB 可用／99% 使用；沒有清理或 prune 其他服務的映像與容器。
+
 ## 最新：WIP WP603 在製品庫帳務結構（0131／0132，2026-11-29）
 
 - 從 GitHub `main` `2fc56f2` 接手後，以 PPK／SSH 在 PostgreSQL 14.24 只讀核對九張 WP603 表及相關共享 WIP 表。九張來源表有三張已存在於 `YMES`，六張在所有 schema 均缺少：`tblinvwip_incoming`、`tblwipcont_error`、`tblinvscrinbasis`、`tblinvscrindetail`、`tblinvscrincomponent`、`tblinvscrinfailbin`。既有 `tblinvwip_componentscrap`／`tblinvwip_failbin` 欄位、PK 及 BaseLotNo 索引符合來源；`tblinvwipinventory_component` 的 13 欄與四欄 PK 符合來源，但 migration 0074 漏了 Oracle 的三欄獨立唯一索引 `PK_TBLWIPINV_COMPONENT`。

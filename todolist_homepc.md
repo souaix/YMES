@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME WIP WP604 半成品庫唯讀 API（2026-11-29）
+
+- [x] 讀取 WP604 規格、來源 DDL／CREATE-only，並以桌面 PPK／SSH 唯讀核對正式 PostgreSQL catalog。14 張直接相依表均存在於 YMES；四張專用表的來源欄位與 PK 相符，因此沒有建立 migration 或改 ACL。
+- [x] 完成登入保護唯讀 API：庫別 InventoryType=2 lookup、LocQty>0 SEMI Inventory、Component 優先／Good Bin fallback 明細、State=0 SEMI In 清單及單據 Detail／Component；所有查詢有界、參數化、RepeatableRead／READ ONLY、5 秒 timeout。API 契約見 [WP604 模組規格](docs/modules/WIP/半成品庫帳務維護.md)。
+- [x] .NET 9 Release build／publish 成功，只切換 ymes-api。正式 readiness 200、匿名 401；正式 app-browser Demo session 驗證空 lookup、page=0 400、未知庫別／單據 404。沒有建立正式測試資料；正向庫存與 Good Bin 列尚無可安全使用的正式 fixture。
+- [ ] 公司端接線正式 Vue `/YMES/WIP/SemiInventory` 至唯讀 API，處理 loading／empty／paging／400／401／404／422／503，不回退 localStorage 假資料；詳 [公司待辦](todolist_officepc.md)。
+- [ ] SEMI In Confirm 與 Turn writer 暫不實作。待公司端補齊交易順序、併發／冪等、庫存及 Lot／Component State、容量、release log、SEMI_WAFER／動態 Component Rule／外部 handler 契約後再開發。
+
 ## HOME WIP WP302 載具現況唯讀 API／schema（2026-11-29）
 
 - [x] 依 [WP302 規格](docs/modules/WIP/載具現況管理.md) 及可信 Oracle DDL／metadata 核對來源欄位與行為。
@@ -2535,14 +2543,10 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 - [x] 原始 WP603 home handoff 已由本檔上方「HOME WIP WP603 在製品庫帳務 schema 0131／0132」取代；目前唯一有效的查詢 API／commands 待辦與公司端來源交付要求集中在該段，避免重複維護舊狀態。
 
-## 新交接公司端 WP604 半成品庫帳務維護（2026-11-19）
 
-- [ ] Pull 最新 `main`，閱讀 [WP604 規格](docs/modules/WIP/半成品庫帳務維護.md)、`database/reference/mestest_wip_wp604_source_ddl.sql`、`mestest_wip_wp604_create.sql` 及 WP604 資料庫查證紀錄。
-- [ ] 逐表核對 YMES PostgreSQL live schema、migrations、欄位型別、nullable/default、PK、索引與現有資料；CREATE-only 僅供比對，缺表才新增 forward migration。Oracle 查到的功能表為 `tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblinvsemiinventorycomponent`；`tblinvsemiinventory` 和 `tblinvtransactionstate/log` 沿用 WP201／WP605，不重複建表。
-- [ ] 實作登入保護的 InventoryType=2 lookup、SEMI Inventory 查詢、Component 優先／Good Bin fallback 明細 API；保留 LocQty>0、排序及 TBLSYSBIN.BINORDER 動態欄位規則。
-- [ ] SEMI In 單據僅查 State=0，Confirm 需以服務端固定交易種類 Source=20 執行。注意 `TBLINVSEMIINBASIS.Source` 是另一欄：0=手動外購、1=From WIPInventory_SEMI；Source=1 需同交易扣來源庫存。重用 `TBLINVTRANSACTIONSTATE/LOG`，處理 Basis 0→1→2/3、防重、並發鎖、庫存/Component/Lot State、容量與 release log。
-- [ ] Turn API 需檢查來源數量與狀態、目的庫別/核准 Locator、容量及並發；WIP/FGD/SEMI 三向搬動的 Inventory、Component、Lot/Component State、reverse state 與 release log 同交易保存。檢查 `SEMI_WAFER`、`TBLWIPCOMPRULEMAP_*`、`TBLINVTemp_Component` 及外部 release-log handler 相依，缺乏來源時標示不可用，不略過副作用。
-- [ ] 公司端 Vue 頁 `/YMES/WIP/SemiInventory` 目前僅用 localStorage DEV 假資料，沒有 Production API/migration；家用端完成後更新規格與共用交易契約。公司電腦不連 YMES PostgreSQL。
+## WP604 舊家用交接歸檔（2026-11-29）
+
+- [x] 原始資料庫盤點與唯讀 API 工作已完成，唯一有效的公司端 UI 接線及 writer 原生契約待辦改列於本檔上方 WP604 區段與 `todolist_officepc.md`，避免過期狀態繼續被當成未開始。
 
 ## 新交接公司端 WP605 成品庫帳務維護（2026-11-19）
 
