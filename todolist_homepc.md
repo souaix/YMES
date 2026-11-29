@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME WIP WP109 API186 app-browser writer QA（2026-11-30）
+
+- [x] 從 latest `main` worktree 以 PPK／SSH 核對 QA API 明確使用 `qa-wp109-c75d5255`；DB 為隔離 PG14 clone run `c75d52550387b135b57d5cadf993c6cb`、port `15439`、system identifier `7710455448214837014`，沒有用正式 API／資料庫或公司 Oracle 驗收。
+- [x] 僅在空白 QA clone 建立臨時有效 Customer／OP fixture，使用 app-browser Demo 操作 lookup、新增、Query、選取、Edit、Copy、Approve（UNFROZEN→ACTIVE）、Void（ACTIVE→UNUSED）及 UNFROZEN Void 刪除；逐項畫面回應符合預期。細節與 SWR 編號見 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
+- [x] 以 identity／精確識別欄位交易守衛清除本輪 fixture、SWR、EventLog 與原先不存在的日流水號；獨立 READ ONLY postverify 的 Customer／OP／SWR Basis／Detail／Serial／EventLog 計數全為 0。
+- [x] 停止 QA API、Vite 與 SSH tunnel；保留隔離 PG14 clone。正式 `ymes-api` image／健康狀態未變。
+- [ ] GitHub 文件同步後 pull 最新 `main`，依本清單 WIP 優先順序接續第一項仍可執行的家用端工作；若遇公司來源／資料同步缺件，更新公司待辦後繼續下一項。
+
 ## HOME WIP WP301 設備上料 schema 0130（2026-11-29）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
@@ -147,7 +155,7 @@
 - [x] 本機 fake-auth／fake-provider API 與 Vite 獨立 origin 完成 app-browser 驗收：三層 WIP 入口、預設查詢、CustomerNo filter／lookup、必填與 Lot 客戶歸屬防呆、新增／修改／複製／核准／作廢原因／ACTIVE→UNUSED→刪除／UNFROZEN 刪除均通過。兩筆驗收資料已清除，正式 PostgreSQL／Oracle／正式站沒有寫入。
 - [x] 2026-11-28 正式站 app-browser 重新核對後，WP109 writer 已由目前 Web／API 提供：`writer-options` 回 10 MiB、`promptForAbortReason=false`、`Asia/Taipei`；新增視窗取得預覽號 `SWR261128001`，空白 Confirm 被必填驗證攔下；正式 Query 回 0 列。這次沒有送出 writer POST，正式 SWR 表仍保持空白。舊「API／UI 尚未部署」記錄不再代表目前狀態。
 - [ ] 完整 Web build 未完成：`npm run build` 的 `vue-tsc` 在 2GB／3GB Node heap OOM；獨立 Vite production build 在 1GB heap OOM。當時可用實體記憶體約 1,084MB；待記憶體空間足夠時重跑完整建置。DEV server 的 HMR 編譯與 app-browser 操作已通過。
-- [ ] 完整 writer HTTP／UI 正向流程尚未在正式頁驗收；只能在隔離且可丟棄的 QA PostgreSQL fixture 驗證新增、附件、編輯、複製、核准、作廢與清理。正式資料不可為驗收造列；在隔離環境恢復前先檢查 QA clone／API，沿用模組紀錄的 migration 與 ACL verifier。
+- [x] 2026-11-30 在隔離 QA clone 以 app-browser 完成 API186 writer UI 新增、查詢／選取、編輯、複製、核准及兩種作廢流程；只使用本輪 Customer／OP fixture，transaction guard 清理後獨立 READ ONLY 驗證相關列均歸零。見上方 2026-11-30 記錄與 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
 
 ## HOME RT413 設備 MTTR 月報唯讀 API（2026-11-28）
 
