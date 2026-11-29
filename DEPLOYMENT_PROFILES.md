@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 INV IV502 入庫草稿唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，0 errors；NuGet 弱點 metadata feed 無法連線，產生 1 個 `NU1900` warning。Publish 共 12 個檔案、6,526,530 bytes；`YMes.Api.dll` SHA-256 `91C12941565EFDD21FE67B7C9EF8FD59291C4E159B459F9421F18BEBC1C061E6`。API context tar SHA-256 `DC79C91FC56093824752A3DF601FE22EC8BD6B5FD8D81E9CE1D6CD77953503AF`，2,023,938 bytes。
+- Candidate image `ymes-api:iv502-read-api-20261129-a1`／`ymes-api:current` 為 `sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409`；回復標籤 `ymes-api:before-iv502-read-api-20261129-a1` 保留前版 WP604 image `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`。Candidate 在 loopback 18091 通過 readiness／匿名 401 後，只替換 `ymes-api`；正式 readiness 200、container healthy。`ymes-web`、`ymes-master-web`、`yakuyama-web` 容器均未改變。
+- 新增公開前綴 `/YMES/API` 下三支登入保護 GET：草稿列表、父單限定 Detail／Component、來源 Lot／Component lookup。所有查詢使用 RepeatableRead、`SET TRANSACTION READ ONLY` 與 5 秒 statement timeout；沒有新增 writer endpoint、執行 SQL migration、讀寫正式業務列或調整 ACL。
+- 正式 app-browser Demo session 驗證 FGD／SEMI sentinel 查詢均回 0 筆、未知單據／來源庫房 404、錯誤入庫類型／超過每頁 200 筆回 400；匿名請求 401。IV502 正式頁仍顯示「正式環境尚未開放此功能」，Close 返回主選單。公司端接 UI 與寫入契約仍見 `todolist_officepc.md`。部署後根目錄約 1.0 GiB 可用；未清理其他專案 images／containers。
+
 ## 家用端 WIP WP604 半成品庫唯讀 API a1（2026-11-29；API-only）
 
 - `.NET 9` Release build／publish 成功，0 errors（NuGet metadata feed unreachable produced `NU1900` warning). 發行 context 為 12 個檔案／6,525,890 bytes，SHA-256 `32008389E8E331EE49F08A404BE34688BB6F1D9BC2AD65003A14B588A8B4FAEE`；`YMes.Api.dll` SHA-256 `2EBBDFF3F2DAFFDA9CAB6B6E6B8EC0CAE5BE6DBCC6BC79DD4E7BAD543619B446`。遠端發行目錄 `/opt/ymes/releases/wp604-semi-read-20261129-a1/`。

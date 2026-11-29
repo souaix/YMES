@@ -1,5 +1,14 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：INV IV502 入庫草稿唯讀 API 部署（2026-11-29）
+
+- 以桌面 PPK／SSH 唯讀核對 API 直接讀取的 11 張 YMES 表：FGD／SEMI Basis、Detail、Component、Inventory Basis、WIP Semi Inventory、WIP Component Inventory、Lot Basis、Lot State。全部表與 API 使用欄位均存在，`ymes_app` 對每張表都有 SELECT。部分草稿／來源表原有 INSERT／UPDATE／DELETE 權限為先前業務設計；本次沒有新增或撤銷 ACL，API 僅註冊 GET。
+- API 的三個讀取路徑共用 RepeatableRead、`SET TRANSACTION READ ONLY` 及 5 秒 statement timeout；移除單據 Basis 讀取的 `FOR SHARE`，避免唯讀交易採用寫鎖。
+- `.NET 9` Release build／publish 成功，0 errors；NuGet 弱點 metadata feed 無法連線有 1 個 `NU1900` warning。Publish 12 個檔案／6,526,530 bytes；`YMes.Api.dll` SHA-256 `91C12941565EFDD21FE67B7C9EF8FD59291C4E159B459F9421F18BEBC1C061E6`。API context archive 2,023,938 bytes、SHA-256 `DC79C91FC56093824752A3DF601FE22EC8BD6B5FD8D81E9CE1D6CD77953503AF`。
+- Image `ymes-api:current`／`ymes-api:iv502-read-api-20261129-a1` 為 `sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409`。Rollback tag 保留 WP604 前版 `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`。Candidate 在 18091 驗 readiness／匿名 401 後切換正式 18088；正式 readiness=200、container healthy、匿名 IV502 API=401。只有 `ymes-api` 更新；三個 Web container ID 未變。
+- 正式 app-browser Demo session：FGD／SEMI sentinel list 均 `items=[]`／`totalCount=0`；超長單號、非法 ProductInType 與 pageSize=201 回 400；不存在 ProductInNo／來源庫房回 404。IV502 menu 頁維持 Production guard，沒有 mock 資料或可用 writer 按鈕，Close 返回主選單。未建立測試資料、未套 migration、未讀取／修改正式業務資料。
+- 部署後根目錄可用約 1,009 MiB；候選容器已停止並移除，映像與正式前版回復標籤保留；沒有 prune 其他 image／container。Production UI 接線和 writer 原生證據分列 [公司待辦](../todolist_officepc.md) 及 [IV502 模組文件](modules/INV/開立成品半成品入庫單_IV502.md)。
+
 ## 最新：WIP WP604 半成品庫唯讀 API（2026-11-29）
 
 - PPK／SSH 以唯讀 catalog 核對 14 張 WP604 直接相依表，全部已存在於正式 PostgreSQL `YMES` schema。`tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblinvsemiinventorycomponent` 四張專用表的欄位與來源 PK 相符；`tblinvsemiinventory`、Transaction State／Log 及共用 Bin／Lot／Component 表沿用既有 reference。沒有建立 migration、DDL 或查改業務列。

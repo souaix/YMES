@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME INV IV502 入庫草稿唯讀 API 部署（2026-11-29）
+
+- [x] 先檢查尚未完成的 WIP handoff；WP301／WP302／WP604 Production UI 由公司端接線，WP601／WP603／WP605 等 writer／查詢仍等原生來源，因此先完成已具可信 schema 與權限的 IV502 唯讀 API。
+- [x] PPK／SSH 唯讀確認 11 張 API 來源表、全部使用欄位及 `ymes_app` SELECT；未查業務列、未改資料表／ACL、未套 SQL。
+- [x] 列表、父單 Detail／Component、來源 Lot／Component lookup 全部採 RepeatableRead、`SET TRANSACTION READ ONLY`、5 秒 statement timeout；移除 Basis read `FOR SHARE`。Release build／publish 0 errors、1 個 NuGet `NU1900` warning；API-only image `iv502-read-api-20261129-a1` 已部署，readiness=200／匿名 API=401，三個 Web container ID 不變。證據見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md) 與 [部署設定](DEPLOYMENT_PROFILES.md)。
+- [x] 正式 app-browser Demo 驗證 FGD／SEMI sentinel 空查詢、ProductInType/pageSize 輸入限制 400、不存在單據／來源庫房 404；IV502 Production 頁維持服務未開放 guard，Close 返回主選單。未新增正式資料。
+- [ ] 公司端接線正式 `/YMES/INV/ProductIn` 到三支 GET API，處理 loading／empty／400／401／404／503；Production 不得 fallback DEV localStorage。寫入功能保持停用，直到公司端交付 IV502 serial、包裝關係與反向歷程／release-log 原生契約。詳 [公司待辦](todolist_officepc.md) 與 [IV502 模組文件](docs/modules/INV/開立成品半成品入庫單_IV502.md)。
+
 ## HOME WIP WP604 半成品庫唯讀 API（2026-11-29）
 
 - [x] 讀取 WP604 規格、來源 DDL／CREATE-only，並以桌面 PPK／SSH 唯讀核對正式 PostgreSQL catalog。14 張直接相依表均存在於 YMES；四張專用表的來源欄位與 PK 相符，因此沒有建立 migration 或改 ACL。
@@ -985,7 +993,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端已完成 IV502 `/YMES/INV/ProductIn` DEV 草稿 CRUD、WinForms／Service／Core 規格與 handoff；詳見 [IV502 規格](docs/modules/INV/開立成品半成品入庫單_IV502.md) 及 [公司端交接檔](docs/CODEX_HANDOFF_OFFICEPC.md)。
 - [x] 已核對 FGD／SEMI Basis、Detail、Component 與來源 WIP Semi／Component 的新增、編輯、作廢及 BookingFlag；FGD 包裝須完整選取最高層所有子 Lot，SEMI 不接受有 PackingNo 的 Lot。
 - [x] FGD／SEMI 入庫表沿用 WP605／WP604，來源／Lot／Package／ReverseHistory／Locator 使用 WP201／603／101／215／601／PRD112 refs；家用端已核 live PostgreSQL 並以 0074 建立 15 張缺少的空表，備份與結構／權限回讀記錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。`TBLINVFGDINVENTORYBIN` 不存在於 MESTEST，未建立。
-- [ ] 實作登入保護的限量列表、父單號限定 Detail／Component、草稿新增／編輯／作廢 API，依 FunctionKey／權限策略檢查登入功能授權；目前資料表雖就緒，正式 API 尚未接線。
+- [x] 家用端 2026-11-29 已部署登入保護唯讀列表、父單號限定 Detail／Component、來源 Lot／Component lookup；正式頁仍維持 guard，沒有接線或寫入路由。
+- [ ] 取得公司端待辦中的 serial、包裝完整性、BookingFlag／ReverseHistory／release-log 原生來源後，再實作 Create／Edit／Void writer；不要僅因資料庫 ACL 存在就開放 DML API。
 - [ ] 建單／編輯交易內重讀來源 Lot 與 Component、檢查 Qty>0／BookingFlag=0／庫房類型／完整包裝、以 DataStamp 原子更新 Basis／明細／預約／reverse history；作廢只設 State=-1 並解除預約，保留 Basis／Detail／Component。
 - [ ] IV502 只建立草稿，不扣來源數量或增加目的庫存；實際確認由 IV501 Source=30 執行。詳細交易與表清單見 IV502 模組規格。
 - [x] 公司端未連 PostgreSQL、未新增 schema／migration、未實作正式 API、未部署、未執行 build/test/browser。公司端下一項依清冊為 IV503「成品入庫單記錄」。

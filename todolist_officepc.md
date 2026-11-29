@@ -1,5 +1,16 @@
 # 公司端待辦
 
+## 公司端 INV IV502 正式 UI 接線（2026-11-29）
+
+家用端已部署登入保護的 IV502 唯讀 API 到正式 `/YMES/API`。正式 app-browser 確認 API 有輸入驗證、目前復刻庫沒有可用草稿／來源庫房資料；正式 `/YMES/INV/ProductIn` 仍顯示「正式環境尚未開放此功能」，所有操作保持關閉。公司端不連 PostgreSQL、不 SSH、不部署；家用端沒有新增正式業務列。
+
+- `GET /YMES/API/api/inventory/product-in?productInType=0|1&state=0&source=1&inventoryNo=&fromInventoryNo=&productInNo=&page=1&pageSize=50`：預設 FGD；回傳物件含 `items`／`totalCount`／`page`／`pageSize`，每頁最多 200。IV502 主清單限 State=0／Source=1。
+- `GET /YMES/API/api/inventory/product-in/{productInType}/{productInNo}/details`：`productInType` 為 0 FGD 或 1 SEMI，必須提供有效父單號；回傳 `basis`、Lot `details`、`components`。
+- `GET /YMES/API/api/inventory/product-in/lookups/source-lots?productInType=0|1&inventoryNo=...&editingProductInNo=...`：來源庫房及可選 Lot／Component；讀取使用 RepeatableRead／READ ONLY，單次最多 1,000 Lot／5,000 Component。
+- [ ] 從最新 GitHub 功能分支接上上述 GET，保留 DEV mock；正式模式顯示 loading／empty／400／401／404／503，不能讀 localStorage 假資料或顯示假成功。IV502 `Add`／`Edit`／`Delete`、列印預覽在 Production 繼續停用；此唯讀 API 不包含寫入路由。
+- [ ] 在正式 app-browser 逐項驗證 FGD／SEMI 切換、條件／清單、選列 Detail／Component、來源 Lot／Component lookup、分頁與錯誤／空結果、Close／重進。現有正式來源無可用資料時不建假單，記錄正向資料操作待同步來源到位。
+- [ ] 完成上述 UI 接線後再 `pull` 最新 `main` 並更新分支交接；不要用直接 push 覆蓋家用／公司提交。
+
 ## 公司端 WP604 半成品庫帳務 Production UI 接線／writer 原生契約（2026-11-29）
 
 家用端已核對 PostgreSQL 14 張直接相依表都存在 YMES，沒有套 DDL／migration 或調整 ACL，並只部署登入保護唯讀 API。公司端不連 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。

@@ -40,7 +40,7 @@ public sealed class InvProductInRepository(NpgsqlDataSource dataSource)
         var productIn = Search(productInNo, "ProductInNo", 20);
 
         using var connection = dataSource.OpenConnection();
-        using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
+        using var transaction = BeginReadOnlyTransaction(connection);
         using var count = new NpgsqlCommand($"WITH product_in AS ({Combined}) SELECT count(*) FROM product_in WHERE productintype=@type AND state=@state AND source=@source AND (@inventory IS NULL OR position(lower(@inventory) in lower(inventoryno))>0) AND (@from_inventory IS NULL OR position(lower(@from_inventory) in lower(COALESCE(frominventoryno,'')))>0) AND (@number IS NULL OR position(lower(@number) in lower(productinno))>0);", connection, transaction);
         BindFilters(count, type, normalizedState, normalizedSource, inventory, fromInventory, productIn);
         var totalCount = Convert.ToInt64(count.ExecuteScalar());
@@ -61,7 +61,7 @@ public sealed class InvProductInRepository(NpgsqlDataSource dataSource)
         if (productInType is not (0 or 1)) throw Rule(400, "ProductInType 僅接受 0（FGD）或 1（SEMI）。");
         var number = Required(productInNo, "ProductInNo", 20);
         using var connection = dataSource.OpenConnection();
-        using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
+        using var transaction = BeginReadOnlyTransaction(connection);
         var basis = ReadBasis(connection, transaction, productInType, number);
         var details = new List<InvProductInDetailRow>();
         var components = new List<InvProductInComponentRow>();
@@ -100,7 +100,7 @@ public sealed class InvProductInRepository(NpgsqlDataSource dataSource)
         var sourceInventory = Required(inventoryNo, "InventoryNo", 20);
         var editingNo = Search(editingProductInNo, "EditingProductInNo", 20);
         using var connection = dataSource.OpenConnection();
-        using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
+        using var transaction = BeginReadOnlyTransaction(connection);
         using (var inventory = new NpgsqlCommand("SELECT inventorytype::int,issuestate::int FROM \"YMES\".tblinvinventorybasis WHERE inventoryno=@inventory;", connection, transaction))
         {
             AddText(inventory, "inventory", sourceInventory, 20);
@@ -194,7 +194,7 @@ public sealed class InvProductInRepository(NpgsqlDataSource dataSource)
         var table = type == 0 ? "tblinvfgdinbasis" : "tblinvsemiinbasis";
         var key = type == 0 ? "fgdinno" : "semiinno";
         var toErp = type == 0 ? "toerp::int" : "NULL::int";
-        using var command = new NpgsqlCommand($"SELECT {type}::int,{key},state::int,description,creator,createdate,inventoryno,inputdate,source::int,frominventoryno,{toErp},datastamp FROM \"YMES\".{table} WHERE {key}=@number FOR SHARE;", connection, transaction);
+        using var command = new NpgsqlCommand($"SELECT {type}::int,{key},state::int,description,creator,createdate,inventoryno,inputdate,source::int,frominventoryno,{toErp},datastamp FROM \"YMES\".{table} WHERE {key}=@number;", connection, transaction);
         AddText(command, "number", number, 20);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) throw Rule(404, "找不到指定的入庫單。");
@@ -244,6 +244,24 @@ public sealed class InvProductInRepository(NpgsqlDataSource dataSource)
 
     private static void AddText(NpgsqlCommand command, string name, string? value, int length) =>
         command.Parameters.Add(name, NpgsqlDbType.Varchar, length).Value = (object?)value ?? DBNull.Value;
+
+    private static NpgsqlTransaction BeginReadOnlyTransaction(NpgsqlConnection connection)
+    {
+        var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
+        try
+        {
+            using (var readOnly = new NpgsqlCommand("SET TRANSACTION READ ONLY;", connection, transaction))
+                readOnly.ExecuteNonQuery();
+            using (var timeout = new NpgsqlCommand("SET LOCAL statement_timeout='5s';", connection, transaction))
+                timeout.ExecuteNonQuery();
+            return transaction;
+        }
+        catch
+        {
+            transaction.Dispose();
+            throw;
+        }
+    }
 
     private static string? NullableText(NpgsqlDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
     private static DateTime? NullableDate(NpgsqlDataReader reader, int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetDateTime(ordinal);
