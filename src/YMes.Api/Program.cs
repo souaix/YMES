@@ -61,6 +61,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Operations.OpB03Repository>();
     builder.Services.AddSingleton<YMes.Api.Enterprise.Et101Repository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp109ReadRepository>();
+    builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingReadRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp803CloseRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp802ReadOnlyDetailRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp804QueryRepository>();
@@ -110,6 +111,7 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
         builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
         builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingReadRepository>();
     }
 }
 builder.Services.AddControllers();

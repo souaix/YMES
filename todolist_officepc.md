@@ -20,6 +20,14 @@
 - [ ] 若要逐項證明 Legacy transaction、row-count 失敗與 rollback，仍缺真正 `ExecuteSQLNoneQuery_UPD/ChkRowCount` executor/helper 實作；桌機 checkout 的 `shared file/modKC.vb` 只有註解版。家用端若在新 API 明確實作原子交易，可依需求不再追 Legacy helper。
 - [ ] `iMESLabelManager` wrapper 仍未在 `D:\iMES\CSiMES` checkout 找到；CodeSoft/BarTender spooler acknowledgement/retry 未核。標籤列印需用受控代理或保持 unsupported。
 
+## 公司端 WP601 唯讀 API 畫面接線（2026-11-30）
+
+家用端已完成並在本機隔離 QA clone 驗證以下登入保護端點；反向代理前綴為 `/YMES/API`。正式 API 尚未部署，因此 Vue Production 模式要保留目前 fail-closed／停用寫入操作的防護，勿把 DEV localStorage 假資料當正式資料。
+
+- [ ] Pull/merge 家用端 WP601 API 版本後，將 `web/src/components/PackingMOLine.vue` 的 Production 清單接到 `GET /YMES/API/api/wip/packing-moline/packages?level={1..6}&mono={...}&page=1&pageSize=50`；依選取包裝讀 `GET /YMES/API/api/wip/packing-moline/packages/{level}/{packingNo}/contents?page=1&pageSize=50`，並以 `/relations?fromPackingNo=...` 或 `toPackingNo=...` 顯示階層關係。
+- [ ] 接線遵守登入 session、精確查詢條件與分頁；呈現 loading、空資料、400／401／404／503，不回退 DEV localStorage、不假造「查詢成功」。Relation 的無 PK 原始來源不可用未排序結果推定穩定游標。
+- [ ] UI 僅接唯讀端點；PackConfig、掃 Lot、Print Label、Pack Close、Combine、Unboxing、Delete 等尚未有 Production 寫入 API 時維持 disabled。完成接線後在本機/正式測試環境用 app-browser 驗清單、層級 Detail、Relation、分頁與錯誤狀態；正式環境不得建立假包裝業務列。
+
 ## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
 
 家用端已完成正式 PostgreSQL migration 0128，並已將 API-only release 部署至正式 `ymes-api`。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。正式 app-browser 已確認匿名請求回 401、登入後批定義 lookup 回空清單、不存在批號回 404。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。Release／回復資訊見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。

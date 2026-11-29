@@ -1,0 +1,76 @@
+namespace YMes.Api.Wip;
+
+public sealed class Wp601PackageQuery
+{
+    public int? Level { get; set; }
+    public string? PackingNo { get; set; }
+    public string? MoNo { get; set; }
+    public string? PdLineNo { get; set; }
+    public int? CloseFlag { get; set; }
+    public int? Page { get; set; }
+    public int? PageSize { get; set; }
+}
+
+public sealed class Wp601PackageContentsQuery
+{
+    public int? Page { get; set; }
+    public int? PageSize { get; set; }
+}
+
+public sealed class Wp601RelationQuery
+{
+    public string? FromPackingNo { get; set; }
+    public int? FromPackingLevel { get; set; }
+    public string? ToPackingNo { get; set; }
+    public int? Page { get; set; }
+    public int? PageSize { get; set; }
+}
+
+public sealed record Wp601PackageRow(
+    string PackingNo,
+    string PackingName,
+    string PdLineNo,
+    string MoNo,
+    int CloseFlag,
+    string Creator,
+    DateTime CreateDate,
+    string? LabelPrintId);
+
+public sealed record Wp601PackagePage(
+    int Level,
+    int Page,
+    int PageSize,
+    bool HasMore,
+    IReadOnlyList<Wp601PackageRow> Items);
+
+public sealed record Wp601PackageContentRow(
+    string ItemNo,
+    decimal? PackQty,
+    string Creator,
+    DateTime CreateDate);
+
+public sealed record Wp601PackageContentsPage(
+    int Level,
+    string PackingNo,
+    int Page,
+    int PageSize,
+    bool HasMore,
+    IReadOnlyList<Wp601PackageContentRow> Items);
+
+public sealed record Wp601PackageRelationRow(
+    string FromPackingNo,
+    int FromPackingLevel,
+    string ToPackingNo,
+    int ToPackingLevel,
+    string? MoNo);
+
+public sealed record Wp601PackageRelationPage(
+    int Page,
+    int PageSize,
+    bool HasMore,
+    IReadOnlyList<Wp601PackageRelationRow> Items);
+
+public sealed class Wp601PackingRuleException(int statusCode, string message) : Exception(message)
+{
+    public int StatusCode { get; } = statusCode;
+}
