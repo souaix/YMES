@@ -1654,4 +1654,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - Migration [0128](../database/migrations/0128_wp913_lot_property_adjust.sql) 由 PostgreSQL 14 superuser 於單一交易套用。只建立 15 欄、`propertyno` 主鍵、source comment 正確的空 `YMES.tblsyscomponentproperty`。套用後獨立 catalog 回讀確認欄位／default／PK 及 0 列；`ymes_app` 對批屬性、元件屬性有 CRUD，對元件狀態、批／元件定義有 SELECT，沒有 schema CREATE 或新定義表 DML；EventLog 保留 INSERT。沒有更動 Oracle 或既有業務列。
 - Forward／rollback SQL SHA-256 分別為 `BE838188A9F8DABE6DF0F85F9AFD9B94BF5536B6B736D3D4112E5BE419D8224C`／`B87477EF55387C825A7E7530E1707ED8CB6AE8BE9218517EF0A993D3B86CE9AE`。
 - 隔離 `ymes_wp913_d5f26e_qa` 僅使用合成 fixture。Forward migration、寫入流程與 rollback 均在隔離庫驗證；app-browser 完成 36/36 項（401／Demo、查詢、分頁、CRUD、舊值 CAS、null、邊界值、SQL injection 與 LotSerial null）。事件紀錄 17 筆皆以 `ymes` 操作者、含調整原因，`ComputerName` 保持 NULL；測後 rollback、刪除隔離 database／role，並停止 API／tunnel、清除測試頁與臨時檔。
-- `.NET 9 Release` 建置 0 warnings／0 errors。正式 API 程式碼尚未部署，正式 UI 尚未接線；整合最新 GitHub 基底及公司端 UI 後再做正式端到端驗證。
+- `.NET 9 Release` 建置 0 warnings／0 errors。正式 UI 尚未接線，交公司端後續完成 Production UI 正向驗收。
+
+### 2026-11-29：WP913 生產批屬性 API-only release
+
+- WP913 API-only release 已部署至正式 `ymes-api`，只更新 API service；正式 Web、master Web 與其他站台服務未重建。先前 API image 保留於主機以供程式回復。本共享紀錄省略主機位址、容器／映像識別碼、檔案雜湊與回復命令等內部運維細節。
+- 正式 API health=healthy；`/YMES/API/health/ready` 回 200。未登入的定義查詢／Lot 查詢皆回 401。app-browser Demo session 查詢 `definitions?kind=lot&page=1&pageSize=1` 回空陣列；唯一虛構 sentinel LotNo `HOME-PC-NO-SUCH-WP913-LOT` 回 404「找不到指定生產批」。沒有執行新增／修改／刪除或寫入任何正式業務列；本次 API 部署沒有變更正式 schema／權限。
+- 程式 image 回復與資料庫 migration 回復是分開處理。0128 rollback 只可依 migration 所列的空表守門及 rollback SQL執行；本次 API-only release 未執行資料庫 rollback。
