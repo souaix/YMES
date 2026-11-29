@@ -41,9 +41,9 @@
 - [ ] 需公司端確認原生定義的 `IssueState` 篩選／排序與 `tblsyscomponentproperty` 資料同步；元件定義表目前為空，不能從 DEV fixture 填正式值。
 - [ ] 公司端完成 Production UI 接線與正式 app-browser 操作驗收；沒有可安全使用的授權資料前保留唯讀狀態，不在正式庫造假資料。詳 [公司端待辦](todolist_officepc.md)。
 
-## HOME GitHub sync（2026-11-28）
+## HOME GitHub sync（2026-11-29）
 
-- [x] 本次先 `git fetch origin` 確認工作前本機 `main`／`origin/main` 都在 `a1e3839` 且工作樹乾淨；RT801 提交 `b1cf656` 已普通 push 至 GitHub，`main` 從 `a1e3839` 前進至 `b1cf656`。未 force push。
+- [x] 重開 Codex 後 `git fetch origin` 成功，確認遠端 `main` 從 `bd0ee8b` 前進至 `bfa09ea`，保留家用端新增的 20 個提交。RT310 本機提交 `79be153` rebase 後成為 `5ffffc8`，普通 push 至 GitHub `main`；本機與遠端同步至 `5ffffc8`，未 force push。
 
 ## HOME RT310 包裝拆並箱歷程查詢 API handoff（2026-11-29）
 
