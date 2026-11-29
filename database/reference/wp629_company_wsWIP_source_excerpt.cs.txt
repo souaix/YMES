@@ -1,0 +1,1292 @@
+# Original source excerpts; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESws_STD\wsSTD\wsWIP\wsWIP.cs
+# Original line range: 38260-38361
+        public string LoadWIPInventory_SEMI(string InXml)
+        {
+            string LoadWIPInventory_SEMIRet = default(string);
+
+            // 先給預設值,以判斷是否有傳入該參數
+            string InventoryNo = defString;
+            string ProductNo = defString;
+            string LotNo = defString;
+            string UnitNo = defString;
+            string BelongToMONo = defString;
+            string strAdditional = "";
+            int BookingFlag = defInteger;
+            string strTemp;
+
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, GetXMLCurUserNo(xmlDoc), Convert.ToString(ArriveTime));
+
+                // 判斷是否有傳入InventoryNo,若有,表示要依InventoryNo查詢
+                if (xmlDoc.DocumentElement.GetElementsByTagName("inventoryno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("inventoryno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        InventoryNo = xmlDoc.DocumentElement.GetElementsByTagName("inventoryno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                }
+                // 判斷是否有傳入ProductNo,若有,表示要依ProductNo查詢
+                if (xmlDoc.DocumentElement.GetElementsByTagName("productno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("productno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        ProductNo = xmlDoc.DocumentElement.GetElementsByTagName("productno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                }
+                // 判斷是否有傳入LotNo,若有,表示要依LotNo查詢
+                if (xmlDoc.DocumentElement.GetElementsByTagName("lotno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        LotNo = xmlDoc.DocumentElement.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("unitno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("unitno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        UnitNo = xmlDoc.DocumentElement.GetElementsByTagName("unitno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("belongtomono").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("belongtomono").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        BelongToMONo = xmlDoc.DocumentElement.GetElementsByTagName("belongtomono").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                }
+                // Additional
+                if (xmlDoc.DocumentElement.GetElementsByTagName("additional").Count > 0)
+                {
+                    strAdditional = xmlDoc.DocumentElement.GetElementsByTagName("additional").Item(0).OuterXml;
+                }
+                // BookingFlag
+                if (xmlDoc.DocumentElement.GetElementsByTagName("bookingflag").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("bookingflag").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        BookingFlag = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("bookingflag").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                }
+
+                // 呼叫Dll執行
+                strReturnValue = objLot.LoadWIPInventory_SEMI(InventoryNo, ProductNo, LotNo, UnitNo, strAdditional, BelongToMONo, BookingFlag);
+                strException = "";
+                strResult = "success";
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "Load SEMI of WIPInventory Fail!!", ex.StackTrace);
+                strResult = "fail";
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "Load SEMI of WIPInventory Fail!!", ex.StackTrace);
+                strResult = "fail";
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                LoadWIPInventory_SEMIRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+            }
+            return LoadWIPInventory_SEMIRet;
+# Original line range: 127279-128026
+        public string ExePacking(string InXml)
+        {
+            string ExePackingRet = default(string);
+
+            long LotStamp;
+
+            string MONo = default(string), PDLineNo = default(string), LotNo = default(string), ProductNo, ProductVersion, PackingRuleNo, PackingRuleVersion, UserNo = default(string);
+            string Cur_L1No, Cur_L2No, Cur_L3No, Cur_L4No, Cur_L5No, Cur_L6No;
+            bool New_L1, New_L2, New_L3, New_L4, New_L5, New_L6;
+            int MinPackingLevel, MaxPackingLevel, InlinePackingFlag = defInteger;
+
+            decimal PackQty;
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+
+                UserNo = GetXMLCurUserNo(xmlDoc);
+
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(ArriveTime));
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("mono").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("mono").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MONo = xmlDoc.DocumentElement.GetElementsByTagName("mono").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("pdlineno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("pdlineno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PDLineNo = xmlDoc.DocumentElement.GetElementsByTagName("pdlineno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PDLineNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PDLineNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("lotno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        LotNo = xmlDoc.DocumentElement.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "LotNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "LotNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("productno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("productno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        ProductNo = xmlDoc.DocumentElement.GetElementsByTagName("productno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "ProductNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "ProductNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("productversion").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("productversion").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        ProductVersion = xmlDoc.DocumentElement.GetElementsByTagName("productversion").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "ProductVersion Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "ProductVersion Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packingruleno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packingruleno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingRuleNo = xmlDoc.DocumentElement.GetElementsByTagName("packingruleno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingRuleNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingRuleNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packingruleversion").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packingruleversion").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingRuleVersion = xmlDoc.DocumentElement.GetElementsByTagName("packingruleversion").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingRuleVersion Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingRuleVersion Not Found!");
+                }
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("minpackinglevel").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("minpackinglevel").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MinPackingLevel = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("minpackinglevel").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MinPackingLevel Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MinPackingLevel Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("maxpackinglevel").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("maxpackinglevel").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MaxPackingLevel = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("maxpackinglevel").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MaxPackingLevel Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MaxPackingLevel Not Found!");
+                }
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l1no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l1no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L1No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l1no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L1No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L1No Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l2no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l2no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L2No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l2no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L2No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L2No Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l3no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l3no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L3No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l3no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L3No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L3No Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l4no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l4no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L4No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l4no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L4No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L4No Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l5no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l5no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L5No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l5no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L5No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L5No Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("cur_l6no").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("cur_l6no").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        Cur_L6No = xmlDoc.DocumentElement.GetElementsByTagName("cur_l6no").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "Cur_L6No Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "Cur_L6No Not Found!");
+                }
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l1").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l1").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L1 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l1").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L1 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L1 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l2").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l2").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L2 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l2").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L2 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L2 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l3").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l3").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L3 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l3").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L3 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L3 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l4").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l4").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L4 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l4").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L4 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L4 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l5").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l5").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L5 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l5").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L5 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L5 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("new_l6").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("new_l6").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        New_L6 = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("new_l6").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "New_L6 Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "New_L6 Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packqty").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packqty").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackQty = Convert.ToDecimal(xmlDoc.DocumentElement.GetElementsByTagName("packqty").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackQty Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackQty Not Found!");
+                }
+
+                GetXMLTagValue(ref InlinePackingFlag, xmlDoc, "inlinepackingflag", true);
+
+                // Execute
+                strReturnValue = objLot.ExePacking(MONo, PDLineNo, LotNo, ProductNo, ProductVersion, PackingRuleNo, PackingRuleVersion, MinPackingLevel, MaxPackingLevel, Cur_L1No, Cur_L2No, Cur_L3No, Cur_L4No, Cur_L5No, Cur_L6No, New_L1, New_L2, New_L3, New_L4, New_L5, New_L6, UserNo, PackQty, InlinePackingFlag);
+
+                // Return
+                strException = "";
+                strResult = "success";
+
+                objSYS.AddEventLog(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, "ExePacking,MONo:" + MONo + ",PDLineNo:" + PDLineNo, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "ExePacking fail,MONo:" + MONo + ",PDLineNo:" + PDLineNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: Convert.ToString(ex.ErrorCode));
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "ExePacking fail,MONo:" + MONo + ",PDLineNo:" + PDLineNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                ExePackingRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+
+            }
+            return ExePackingRet;
+
+        }
+
+        public string ExePacking_Close(string InXml)
+        {
+            string ExePacking_CloseRet = default(string);
+
+            string MONo = default(string), PDLineNo = default(string), UserNo = default(string);
+            int MinPackingLevel, MaxPackingLevel;
+            int ClosePackingLevel = defInteger;
+            int CloseFlag = defInteger;
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+
+                UserNo = GetXMLCurUserNo(xmlDoc);
+
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(ArriveTime));
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("mono").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("mono").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MONo = xmlDoc.DocumentElement.GetElementsByTagName("mono").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("pdlineno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("pdlineno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PDLineNo = xmlDoc.DocumentElement.GetElementsByTagName("pdlineno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PDLineNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PDLineNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("minpackinglevel").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("minpackinglevel").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MinPackingLevel = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("minpackinglevel").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MinPackingLevel Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MinPackingLevel Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("maxpackinglevel").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("maxpackinglevel").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MaxPackingLevel = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("maxpackinglevel").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MaxPackingLevel Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MaxPackingLevel Not Found!");
+                }
+
+                GetXMLTagValue(ref ClosePackingLevel, xmlDoc, "closepackinglevel", true);
+                GetXMLTagValue(ref CloseFlag, xmlDoc, "closeflag", true);
+
+                // Execute
+                strReturnValue = objLot.ExePacking_Close(MONo, PDLineNo, MinPackingLevel, MaxPackingLevel, UserNo, ClosePackingLevel, CloseFlag);
+
+                // Return
+                strException = "";
+                strResult = "success";
+
+                objSYS.AddEventLog(strServiceName, UserNo, "MONo", MONo, DateTime.Now, "ExePacking_Close,PDLineNo:" + PDLineNo + ",MONo:" + MONo, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "ExePacking_Close fail,PDLineNo:" + PDLineNo + ",MONo:" + MONo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "MONo", MONo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: Convert.ToString(ex.ErrorCode));
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "ExePacking_Close fail,PDLineNo:" + PDLineNo + ",MONo:" + MONo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "MONo", MONo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                ExePacking_CloseRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+
+            }
+            return ExePacking_CloseRet;
+
+        }
+
+        public string ExePacking_Delete(string InXml)
+        {
+            string ExePacking_DeleteRet = default(string);
+
+            string MONo, PackingRuleNo, PackingRuleVersion, PackingNo = default(string), LotNo = default(string), UserNo = default(string);
+            int PackingLevel;
+            decimal PackQty;
+            bool blnEmpty;
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+
+                UserNo = GetXMLCurUserNo(xmlDoc);
+
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(ArriveTime));
+
+                if (xmlDoc.DocumentElement.GetElementsByTagName("mono").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("mono").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        MONo = xmlDoc.DocumentElement.GetElementsByTagName("mono").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "MONo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packingruleno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packingruleno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingRuleNo = xmlDoc.DocumentElement.GetElementsByTagName("packingruleno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingRuleNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingRuleNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packingruleversion").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packingruleversion").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingRuleVersion = xmlDoc.DocumentElement.GetElementsByTagName("packingruleversion").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingRuleVersion Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingRuleVersion Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packingno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packingno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingNo = xmlDoc.DocumentElement.GetElementsByTagName("packingno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("lotno").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        LotNo = xmlDoc.DocumentElement.GetElementsByTagName("lotno").Item(0).SelectNodes("value").Item(0).InnerText;
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "LotNo Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "LotNo Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packinglevel").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packinglevel").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackingLevel = Conversions.ToInteger(xmlDoc.DocumentElement.GetElementsByTagName("packinglevel").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackingLevel Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackingLevel Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("packqty").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("packqty").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        PackQty = Convert.ToDecimal(xmlDoc.DocumentElement.GetElementsByTagName("packqty").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "PackQty Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "PackQty Not Found!");
+                }
+                if (xmlDoc.DocumentElement.GetElementsByTagName("blnempty").Count > 0)
+                {
+                    if (xmlDoc.GetElementsByTagName("blnempty").Item(0).SelectNodes("value").Count > 0)
+                    {
+                        blnEmpty = Convert.ToBoolean(xmlDoc.DocumentElement.GetElementsByTagName("blnempty").Item(0).SelectNodes("value").Item(0).InnerText);
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200002", "blnEmpty Not Found!");
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200002", "blnEmpty Not Found!");
+                }
+
+                // Execute
+                strReturnValue = objLot.ExePacking_Delete(MONo, PackingRuleNo, PackingRuleVersion, PackingNo, PackingLevel, LotNo, PackQty, blnEmpty, UserNo);
+
+                // Return
+                strException = "";
+                strResult = "success";
+
+                objSYS.AddEventLog(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, "ExePacking_Delete,PackingNo:" + PackingNo + ",LotNo:" + LotNo, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "ExePacking_Delete fail,PackingNo:" + PackingNo + ",LotNo:" + LotNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: Convert.ToString(ex.ErrorCode));
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "ExePacking_Delete fail,PackingNo:" + PackingNo + ",LotNo:" + LotNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "LotNo", LotNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                ExePacking_DeleteRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+
+            }
+            return ExePacking_DeleteRet;
+
+        }
+
+        public string LoadInvPackState(string InXml)
+        {
+            string LoadInvPackStateRet = default(string);
+
+            // 先給預設值,以判斷是否有傳入該參數
+            string LotNo = defString;
+            string AdditionalXml = "";
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, GetXMLCurUserNo(xmlDoc), Convert.ToString(ArriveTime));
+
+                // 開始解譯InXml字串
+                GetXMLTagValue(ref LotNo, xmlDoc, "lotno", false);
+                AdditionalXml = GetXMLTagValueAdditionalXml(xmlDoc);
+
+                // 呼叫Dll執行
+                strReturnValue = objLot.LoadInvPackState(LotNo, AdditionalXml);
+                strException = "";
+                strResult = "success";
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "Load InvPackState Fail!!", ex.StackTrace);
+                strResult = "fail";
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "Load InvPackState Fail!!", ex.StackTrace);
+                strResult = "fail";
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                LoadInvPackStateRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+            }
+            return LoadInvPackStateRet;
+# Original line range: 128291-128727
+        public string ExePackingDismantle(string InXml)
+        {
+            string ExePackingDismantleRet = default(string);
+
+            int DismantleType = defInteger;
+            DataTable dtDismantleFrom = new DataTable(), dtDismantleTo = new DataTable();
+            string UserNo = defString;
+
+            //用于执行重新上线后续的檢查BR是否為自動,若是啟動BR逻辑
+            string strBatchLots = "";
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+
+                UserNo = GetXMLCurUserNo(xmlDoc);
+
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(ArriveTime));
+
+                GetXMLTagValue(ref DismantleType, xmlDoc, "dismantletype", true);
+
+                dtDismantleFrom.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtDismantleFrom.Columns.Add("MONo", Type.GetType("System.String"));
+                dtDismantleFrom.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtDismantleFrom.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtDismantleFrom.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtDismantleFrom.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtDismantleFrom.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtDismantleFrom.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtDismantleFrom.Columns.Add("NodeId", Type.GetType("System.String"));
+
+                dtDismantleTo.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("CheckFlag", Type.GetType("System.Boolean"));
+                dtDismantleTo.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("MONo", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtDismantleTo.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtDismantleTo.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtDismantleTo.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtDismantleTo.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtDismantleTo.Columns.Add("NodeId", Type.GetType("System.String"));
+
+                GetXMLTagValueDataTable(dtDismantleFrom, xmlDoc, "dtdismantlefrom");
+
+                GetXMLTagValueDataTable(dtDismantleTo, xmlDoc, "dtdismantleto");
+
+                // Execute
+                strReturnValue = objLot.ExePackingDismantle(DismantleType, dtDismantleFrom, dtDismantleTo, UserNo, ref strBatchLots);
+
+
+                foreach (string LotNo in strBatchLots.Split('|'))
+                {
+                    // 2018/01/18 OwenLiu, 檢查BR是否為自動,若是啟動BR
+                    DataRow drSel = null;
+                    bool CheckMaterial = false;
+                    string BaseLotNo = LotNo;
+                    drSel = objLot.GetLotState(BaseLotNo);
+                    if (!(drSel["LotNo"] is DBNull)) // 代表資料存在
+                    {
+                        using (var objOP = new kcOP.clsOpBasis())
+                        {
+                            if (Convert.ToBoolean(Operators.ConditionalCompareObjectEqual(objOP.GetBusinessRule(Convert.ToString(drSel["BRNo"]))["RuleMethod"], 0, false)))   // Automatic
+                            {
+                                // Trigger OP,暫時的
+                                string DescriptionTmp = defString;
+                                long NewLotStampTmp = defInteger;
+                                objLot.TriggerOP(ref DescriptionTmp, ref NewLotStampTmp, BaseLotNo, UserNo: UserNo, CheckMaterial: CheckMaterial, ComputerNo: Environment.MachineName);
+                                // Trigger Phase(剛做完TriggerOP,不用再執行Attrib的變更)
+                                objLot.TriggerPhase_LotState(BaseLotNo, Conversions.ToInteger(drSel["PhaseNo"]), UserNo);
+
+                                var objBR = new tcWIP_IC.clsBusinessRule();
+                                var colParameters = new Collection();
+                                string LinkName;
+                                colParameters.Add(UserNo, "UserNo");
+                                // 執行BR
+                                LinkName = objBR.ExecuteBR(BaseLotNo, drSel["BRNo"].ToString(), colParameters);
+                                objBR = null;
+
+                                // 06/04/25,sammi.檢查LinkName是否為多批.若是只須執行轉移即可,不用繼續往下做.
+                                string[] aryTLot;
+                                aryTLot = Strings.Split(LinkName, ";"); // LinkName=PASS or LinkName=L001,PASS;L002,PASS;L003:Rework
+                                if (aryTLot.Length == 1)
+                                {
+                                    // 原本的轉移,仍延用原LotNo
+                                    // 繼續找下一個BR,Success不繼續Go,停止
+                                    if (LinkName.ToUpper() != "SUCCESS")
+                                    {
+                                        string strInXml, strOutXml, strInXmlIdentity, strInXmlParameter;
+                                        strInXmlIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(DateTime.Now));
+                                        strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", BaseLotNo, "");
+                                        strInXmlParameter = strInXmlParameter + CombineXMLParameter("linkname", "LinkName", "String", LinkName, "");
+                                        strInXml = CombineXMLRequest(strInXmlIdentity, strInXmlParameter);
+                                        try
+                                        {
+                                            strOutXml = TransferLot(strInXml);
+                                            xmlDoc.LoadXml(strOutXml);
+                                            if (!chkExecutionSuccess(xmlDoc))
+                                            {
+                                                throw new iMESException.MESException("0000-203036", "Transfer Lot fail," + GetExceptionSysMsg(xmlDoc) + '\r' + GetExceptionMesMsg(xmlDoc));
+                                            }
+                                        }
+
+                                        catch (iMESException.MESException ex)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        catch (Exception e1)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        finally
+                                        {
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    // BR可能執行了分批,系統必須轉移傳出的批號
+                                    string strInXml, strOutXml, strInXmlIdentity, strInXmlParameter;
+                                    string[] aryLink;
+                                    for (int j = 0, loopTo1 = aryTLot.Length - 1; j <= loopTo1; j++)
+                                    {
+                                        aryLink = Strings.Split(aryTLot[j], ","); // aryTLot(i) = L001,PASS
+                                                                                  // Transfer Lot
+                                        if (aryLink.Length == 1) // LinkName預設為Pass
+                                        {
+                                            strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", aryLink[0], "");
+                                        }
+                                        else
+                                        {
+                                            strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", aryLink[0], "");
+                                            strInXmlParameter = strInXmlParameter + CombineXMLParameter("linkname", "LinkName", "String", aryLink[1], "");
+                                        }
+                                        strInXmlIdentity = CombineXMLIdentity(Environment.MachineName, GetXMLCurUserNo(xmlDoc), Convert.ToString(DateTime.Now));
+                                        strInXml = CombineXMLRequest(strInXmlIdentity, strInXmlParameter);
+                                        try
+                                        {
+                                            strOutXml = TransferLot(strInXml);
+                                            xmlDoc.LoadXml(strOutXml);
+                                            if (!chkExecutionSuccess(xmlDoc))
+                                            {
+                                                throw new iMESException.MESException("0000-203036", "Transfer Lot fail," + GetExceptionSysMsg(xmlDoc) + '\r' + GetExceptionMesMsg(xmlDoc));
+                                            }
+                                        }
+                                        catch (iMESException.MESException ex)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        catch (Exception e1)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        finally
+                                        {
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                }
+
+
+                // Return
+                strException = "";
+                strResult = "success";
+
+                objSYS.AddEventLog(strServiceName, UserNo, "", "", DateTime.Now, "ExePackingDismantle", ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "ExePackingDismantle fail", ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "", "", DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: Convert.ToString(ex.ErrorCode));
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "ExePackingDismantle fail", ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "", "", DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: defWSErrCode);
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                ExePackingDismantleRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+
+            }
+
+            return ExePackingDismantleRet;
+
+        }
+
+        [WebMethod(Description = "Execute Packing Combine")]
+        public string ExePackingCombine(string InXml)
+        {
+            string ExePackingCombineRet = default(string);
+
+            string ToPackingNo = default(string), UserNo = default(string);
+
+            DataTable dtTo, dtFromDetail, dtToDetail;
+            DataRow drData;
+            System.Xml.XmlNodeList xmlList;
+
+            string strBatchLots = "";
+
+            ArriveTime = DateTime.Now;
+
+            try
+            {
+                // 讀取InXml字串
+                xmlDoc.LoadXml(InXml);
+
+                UserNo = GetXMLCurUserNo(xmlDoc);
+
+                // 組Identity字串
+                strIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(ArriveTime));
+
+                dtTo = new DataTable("CombineTo");
+                dtTo.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtTo.Columns.Add("MONo", Type.GetType("System.String"));
+                dtTo.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtTo.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtTo.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtTo.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtTo.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtTo.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtTo.Columns.Add("NodeId", Type.GetType("System.String"));
+
+                dtFromDetail = new DataTable("CombineFrom");
+                dtFromDetail.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtFromDetail.Columns.Add("MONo", Type.GetType("System.String"));
+                dtFromDetail.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtFromDetail.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtFromDetail.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtFromDetail.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtFromDetail.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtFromDetail.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtFromDetail.Columns.Add("NodeId", Type.GetType("System.String"));
+
+                dtToDetail = new DataTable("CombineToDetail");
+                dtToDetail.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtToDetail.Columns.Add("MONo", Type.GetType("System.String"));
+                dtToDetail.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtToDetail.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtToDetail.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtToDetail.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtToDetail.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtToDetail.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtToDetail.Columns.Add("NodeId", Type.GetType("System.String"));
+
+                GetXMLTagValueDataTable(dtTo, xmlDoc, "combineto");
+                GetXMLTagValueDataTable(dtFromDetail, xmlDoc, "combinefrom");
+                GetXMLTagValueDataTable(dtToDetail, xmlDoc, "combinetodetail");
+
+                dtFromDetail.Merge(dtToDetail);
+
+                dtToDetail.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                dtToDetail.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+                var col = new DataColumn("CheckFlag");
+                col.DataType = Type.GetType("System.Boolean");
+                col.DefaultValue = false;
+                dtToDetail.Columns.Add(col);
+                foreach (DataRow drToDetail in dtToDetail.Rows)
+                {
+                    drToDetail["OriginalPackingNo"] = dtTo.Rows[0]["PackingNo"];
+                    drToDetail["ParentPackingNo"] = dtTo.Rows[0]["PackingNo"];
+                    drToDetail["CheckFlag"] = true;
+                }
+
+                // Execute
+                #region "Add,20250227,19212,并箱前需要先对箱子进行整层拆箱，For 0180108: [6075標準] 包裝作業(WP601)無法包裝成箱"
+                strReturnValue = objLot.ExePackingDismantle(0, dtTo, dtToDetail, UserNo, ref strBatchLots, blnDeletePackL: false);
+
+                foreach (string LotNo in strBatchLots.Split('|'))
+                {
+                    // 2018/01/18 OwenLiu, 檢查BR是否為自動,若是啟動BR
+                    DataRow drSel = null;
+                    bool CheckMaterial = false;
+                    string BaseLotNo = LotNo;
+                    drSel = objLot.GetLotState(BaseLotNo);
+                    if (!(drSel["LotNo"] is DBNull)) // 代表資料存在
+                    {
+                        using (var objOP = new kcOP.clsOpBasis())
+                        {
+                            if (Convert.ToBoolean(Operators.ConditionalCompareObjectEqual(objOP.GetBusinessRule(Convert.ToString(drSel["BRNo"]))["RuleMethod"], 0, false)))   // Automatic
+                            {
+                                // Trigger OP,暫時的
+                                string DescriptionTmp = defString;
+                                long NewLotStampTmp = defInteger;
+                                objLot.TriggerOP(ref DescriptionTmp, ref NewLotStampTmp, BaseLotNo, UserNo: UserNo, CheckMaterial: CheckMaterial, ComputerNo: Environment.MachineName);
+                                // Trigger Phase(剛做完TriggerOP,不用再執行Attrib的變更)
+                                objLot.TriggerPhase_LotState(BaseLotNo, Conversions.ToInteger(drSel["PhaseNo"]), UserNo);
+
+                                var objBR = new tcWIP_IC.clsBusinessRule();
+                                var colParameters = new Collection();
+                                string LinkName;
+                                colParameters.Add(UserNo, "UserNo");
+                                // 執行BR
+                                LinkName = objBR.ExecuteBR(BaseLotNo, drSel["BRNo"].ToString(), colParameters);
+                                objBR = null;
+
+                                // 06/04/25,sammi.檢查LinkName是否為多批.若是只須執行轉移即可,不用繼續往下做.
+                                string[] aryTLot;
+                                aryTLot = Strings.Split(LinkName, ";"); // LinkName=PASS or LinkName=L001,PASS;L002,PASS;L003:Rework
+                                if (aryTLot.Length == 1)
+                                {
+                                    // 原本的轉移,仍延用原LotNo
+                                    // 繼續找下一個BR,Success不繼續Go,停止
+                                    if (LinkName.ToUpper() != "SUCCESS")
+                                    {
+                                        string strInXml, strOutXml, strInXmlIdentity, strInXmlParameter;
+                                        strInXmlIdentity = CombineXMLIdentity(Environment.MachineName, UserNo, Convert.ToString(DateTime.Now));
+                                        strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", BaseLotNo, "");
+                                        strInXmlParameter = strInXmlParameter + CombineXMLParameter("linkname", "LinkName", "String", LinkName, "");
+                                        strInXml = CombineXMLRequest(strInXmlIdentity, strInXmlParameter);
+                                        try
+                                        {
+                                            strOutXml = TransferLot(strInXml);
+                                            xmlDoc.LoadXml(strOutXml);
+                                            if (!chkExecutionSuccess(xmlDoc))
+                                            {
+                                                throw new iMESException.MESException("0000-203036", "Transfer Lot fail," + GetExceptionSysMsg(xmlDoc) + '\r' + GetExceptionMesMsg(xmlDoc));
+                                            }
+                                        }
+
+                                        catch (iMESException.MESException ex)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        catch (Exception e1)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        finally
+                                        {
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    // BR可能執行了分批,系統必須轉移傳出的批號
+                                    string strInXml, strOutXml, strInXmlIdentity, strInXmlParameter;
+                                    string[] aryLink;
+                                    for (int j = 0, loopTo1 = aryTLot.Length - 1; j <= loopTo1; j++)
+                                    {
+                                        aryLink = Strings.Split(aryTLot[j], ","); // aryTLot(i) = L001,PASS
+                                                                                  // Transfer Lot
+                                        if (aryLink.Length == 1) // LinkName預設為Pass
+                                        {
+                                            strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", aryLink[0], "");
+                                        }
+                                        else
+                                        {
+                                            strInXmlParameter = CombineXMLParameter("lotno", "LotNo", "String", aryLink[0], "");
+                                            strInXmlParameter = strInXmlParameter + CombineXMLParameter("linkname", "LinkName", "String", aryLink[1], "");
+                                        }
+                                        strInXmlIdentity = CombineXMLIdentity(Environment.MachineName, GetXMLCurUserNo(xmlDoc), Convert.ToString(DateTime.Now));
+                                        strInXml = CombineXMLRequest(strInXmlIdentity, strInXmlParameter);
+                                        try
+                                        {
+                                            strOutXml = TransferLot(strInXml);
+                                            xmlDoc.LoadXml(strOutXml);
+                                            if (!chkExecutionSuccess(xmlDoc))
+                                            {
+                                                throw new iMESException.MESException("0000-203036", "Transfer Lot fail," + GetExceptionSysMsg(xmlDoc) + '\r' + GetExceptionMesMsg(xmlDoc));
+                                            }
+                                        }
+                                        catch (iMESException.MESException ex)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        catch (Exception e1)
+                                        {
+                                            throw;
+                                        } // New Exception("Transfer Lot fail," & e1.Message)
+                                        finally
+                                        {
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                }
+
+                #endregion
+
+                strReturnValue = objLot.ExePackingCombine(dtTo, dtFromDetail, UserNo);
+
+                // Return
+                strException = "";
+                strResult = "success";
+
+                objSYS.AddEventLog(strServiceName, UserNo, "ToPackingNo", ToPackingNo, DateTime.Now, "ExePackingCombine," + "ToPackingNo:" + ToPackingNo, ComputerName: GetXMLCurComputer(xmlDoc));
+            }
+
+            catch (iMESException.MESException ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(Convert.ToString(ex.ErrorCode), TranslateMsg(ex.Message, GetXMLLanguageMode(xmlDoc), strResourceDir), "ExePackingCombine fail," + "ToPackingNo:" + ToPackingNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "ToPackingNo", ToPackingNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: Convert.ToString(ex.ErrorCode));
+            }
+
+            catch (Exception ex)
+            {
+                strReturnValue = "";
+                strException = CombineXMLException(defWSErrCode, ex.Message, "ExePackingCombine fail," + "ToPackingNo:" + ToPackingNo, ex.StackTrace);
+
+                strResult = "fail";
+                objSYS.AddErrorLog_ErrorCode(strServiceName, UserNo, "ToPackingNo", ToPackingNo, DateTime.Now, strException, ComputerName: GetXMLCurComputer(xmlDoc), ErrorCode: defWSErrCode);
+            }
+
+            finally
+            {
+                // 將各部份之XML字串組起來並傳出
+                ExePackingCombineRet = CombineXMLResponse(strIdentity, strReturnValue, strException, strResult, "");
+
+            }
+
+            return ExePackingCombineRet;

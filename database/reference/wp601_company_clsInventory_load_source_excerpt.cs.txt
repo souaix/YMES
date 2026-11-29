@@ -1,0 +1,532 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESkc\kcINV\clsInventory.cs
+# Original line range: 32780-33307
+
+        public string LoadMOPackingData(string PackingNo, int PackingLevel, int ShowToLevel, int ChkClosed, int ChkFullFlag)
+        {
+            string LoadMOPackingDataRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            var cnnTemp = default(IDbConnection);
+            DbDataReader drTemp;
+
+            DataSet dsTemp;
+
+            string strSQL;
+            string ProductNo = "", PackingRuleNo = "", PackingRuleVersion = "";
+            decimal decPackQty;
+            DataTable dtMO, dtPackLevel, dtL0 = default(DataTable), dtL1 = default(DataTable), dtL2 = default(DataTable), dtL3 = default(DataTable), dtL4 = default(DataTable), dtL5 = default(DataTable);
+            DataRow drAdd;
+            DataRow[] drSel;
+            var dsRPT = new DataSet();
+            DataView dvPackLevel, dvPackDetail;
+
+            DataColumn parentCol;
+            DataColumn childCol;
+            DataRelation tmpRe1;
+
+            string MONo = defString;
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // Parent
+                dtMO = new DataTable("MO");
+                dtMO.Columns.Add("PackingNo", Type.GetType("System.String"));
+                dtMO.Columns.Add("MONo", Type.GetType("System.String"));
+                dtMO.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                dtMO.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                dtMO.Columns.Add("FullBoxBoxQty", Type.GetType("System.Int16"));
+                dtMO.Columns.Add("FullBoxNumberQty", Type.GetType("System.Decimal"));
+                dtMO.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                dtMO.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                dtMO.Columns.Add("PackType", Type.GetType("System.Int16"));
+                dtMO.Columns.Add("PackPosition", Type.GetType("System.String"));
+                dtMO.Columns.Add("NodeId", Type.GetType("System.String"));
+                dsRPT.Tables.Add(dtMO);
+
+                dsTemp = new DataSet();
+                if (PackingLevel == 0)
+                {
+                    //检查生产批是否已被包装
+                    strSQL = $"Select To_PackingNo From tblWIPMOLinePackRelation Where From_PackingNo='{PackingNo}' Order By To_PackingLevel Desc";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        throw new iMESException.MESException("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%BE%]【{drTemp["To_PackingNo"]}】[%Packing%],[%Please re-enter%][%PackingNo%]。");
+                    }
+                    drTemp.Close();
+
+                    strSQL = $"Select B.MONo, A.CurQty FROM tblWIPLotState A join tblWIPLotBasis B ON A.BaseLotNo = B.BaseLotNo Where A.LotNo ='{PackingNo}'";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                    dsTemp = new DataSet();
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "LotState", cnnTemp);
+
+                    if (dsTemp.Tables["LotState"].Rows.Count == 0)
+                    {
+                        throw new iMESException.MESException("0000-202002", "[%LotNo%] : " + PackingNo);
+                    }
+
+                    //当前包装编号的信息
+                    drAdd = dtMO.NewRow();
+                    drAdd["PackingNo"] = PackingNo;
+                    drAdd["MONo"] = dsTemp.Tables["LotState"].Rows[0]["MONo"].ToString(); ;
+                    drAdd["PackingLevel"] = PackingLevel;
+                    drAdd["PackingLevelName"] = "N/A";
+                    drAdd["Cur_PackQty"] = 1;
+                    drAdd["Cur_PackLotQty"] = dsTemp.Tables["LotState"].Rows[0]["CurQty"].ToString(); ;
+                    drAdd["PackType"] = -1;
+                    drAdd["PackPosition"] = "N/A";
+                    drAdd["NodeId"] = "N/A";
+                    dtMO.Rows.Add(drAdd);
+                }
+                else
+                {
+                    //读取包装编号的相关信息
+                    strSQL = $"Select * From tblWIPMOLinePackRelation Where To_PackingNo='{PackingNo}'";
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "WIPMOLinePackRelation", cnnTemp);
+                    if (dsTemp.Tables["WIPMOLinePackRelation"].Rows.Count > 0)
+                    {
+                        MONo = dsTemp.Tables["WIPMOLinePackRelation"].Rows[0]["MONo"].ToString();
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%IS NOT EXIST%],[%Please re-enter%][%PackingNo%]。");
+                    }
+
+                    //检查包装编号是否为封箱的最高层
+                    strSQL = $"Select * From tblWIPMOLinePackRelation Where From_PackingNo='{PackingNo}' Order By To_PackingLevel Desc";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        throw new iMESException.MESException("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%BE%]【{drTemp["To_PackingNo"]}】[%Packing%],[%Please re-enter%][%PackingNo%]。");
+                    }
+                    drTemp.Close();
+
+                    //检查包装编号是否封箱
+                    if (ChkClosed != -1)
+                    {
+                        strSQL = $"Select * From TBLWIPMOLINEPACKL{PackingLevel} Where L{PackingLevel}_PackingNo='{PackingNo}' And CloseFlag={ChkClosed}";
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            throw new iMESException.MESException("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】{(ChkClosed == 0 ? "[%NotClosed%]" : "[%Already Closed%]")},[%Please re-enter%][%PackingNo%]。");
+                        }
+                        drTemp.Close();
+                    }
+
+
+                    // 建立Table
+                    for (int idx = PackingLevel - 1; idx >= ShowToLevel; idx -= 1)
+                    {
+                        switch (idx)
+                        {
+                            case 5:
+                                {
+                                    // Level5: PackingLevel, PackingNo, PackQty
+                                    dtL5 = new DataTable("L5");
+                                    dtL5.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL5.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL5.Columns.Add(col);
+
+                                    dtL5.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL5.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL5.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL5.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL5.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL5.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL5.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL5.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL5.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL5);
+                                    break;
+                                }
+                            case 4:
+                                {
+                                    // Level4: PackingLevel, PackingNo, PackQty
+                                    dtL4 = new DataTable("L4");
+                                    dtL4.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL4.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL4.Columns.Add(col);
+
+                                    dtL4.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL4.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL4.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL4.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL4.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL4.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL4.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL4.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL4.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL4);
+                                    break;
+                                }
+                            case 3:
+                                {
+                                    // Level3: PackingLevel, PackingNo, PackQty
+                                    dtL3 = new DataTable("L3");
+                                    dtL3.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL3.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL3.Columns.Add(col);
+
+                                    dtL3.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL3.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL3.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL3.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL3.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL3.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL3.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL3.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL3.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL3);
+                                    break;
+                                }
+                            case 2:
+                                {
+                                    // Level2: PackingLevel, PackingNo, PackQty
+                                    dtL2 = new DataTable("L2");
+                                    dtL2.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL2.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL2.Columns.Add(col);
+
+                                    dtL2.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL2.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL2.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL2.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL2.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL2.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL2.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL2.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL2.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL2);
+                                    break;
+                                }
+                            case 1:
+                                {
+                                    // Level1: PackingLevel, PackingNo, PackQty
+                                    dtL1 = new DataTable("L1");
+                                    dtL1.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL1.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL1.Columns.Add(col);
+
+                                    dtL1.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL1.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL1.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL1.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL1.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL1.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL1.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL1.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL1.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL1);
+                                    break;
+                                }
+                            case 0:
+                                {
+                                    // Level0: PackingLevel, PackingNo, PackQty
+                                    dtL0 = new DataTable("L0");
+                                    dtL0.Columns.Add("OriginalPackingNo", Type.GetType("System.String"));
+                                    dtL0.Columns.Add("ParentPackingNo", Type.GetType("System.String"));
+
+                                    var col = new DataColumn("CheckFlag");
+                                    col.DataType = Type.GetType("System.Boolean");
+                                    col.DefaultValue = false;
+                                    dtL0.Columns.Add(col);
+
+                                    dtL0.Columns.Add("PackingNo", Type.GetType("System.String"));
+                                    dtL0.Columns.Add("MONo", Type.GetType("System.String"));
+                                    dtL0.Columns.Add("PackingLevel", Type.GetType("System.Int16"));
+                                    dtL0.Columns.Add("PackingLevelName", Type.GetType("System.String"));
+                                    dtL0.Columns.Add("Cur_PackQty", Type.GetType("System.Decimal"));
+                                    dtL0.Columns.Add("Cur_PackLotQty", Type.GetType("System.Decimal"));
+                                    dtL0.Columns.Add("PackType", Type.GetType("System.Int16"));
+                                    dtL0.Columns.Add("PackPosition", Type.GetType("System.String"));
+                                    dtL0.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dsRPT.Tables.Add(dtL0);
+                                    break;
+                                }
+                        }
+
+                    }
+
+                    // 建立Relation
+                    DataTable dtTemp1 = new DataTable();
+                    DataTable dtTemp2 = new DataTable();
+                    for (int idx = PackingLevel; idx > ShowToLevel; idx -= 1)
+                    {
+                        switch (idx)
+                        {
+                            case 6:
+                                {
+                                    dtTemp1 = dtL5;
+                                    dtTemp2 = dtL4;
+                                    break;
+                                }
+                            case 5:
+                                {
+                                    dtTemp1 = dtL4;
+                                    dtTemp2 = dtL3;
+                                    break;
+                                }
+                            case 4:
+                                {
+                                    dtTemp1 = dtL3;
+                                    dtTemp2 = dtL2;
+                                    break;
+                                }
+                            case 3:
+                                {
+                                    dtTemp1 = dtL2;
+                                    dtTemp2 = dtL1;
+                                    break;
+                                }
+                            case 2:
+                                {
+                                    dtTemp1 = dtL1;
+                                    dtTemp2 = dtL0;
+                                    break;
+                                }
+                            case 1:
+                                {
+                                    dtTemp1 = dtL0;
+                                    break;
+                                }
+                        }
+
+                        if (idx == PackingLevel)
+                        {
+                            if (dtTemp1 == null) throw new iMESException.MESException("0000-20091", $"dtTemp1 is null.\r\n[%PackLevel%]:{PackingLevel},ShowToLevel:{ShowToLevel}");
+
+                            parentCol = dtMO.Columns["PackingNo"];
+                            childCol = dtTemp1.Columns["ParentPackingNo"];
+                            tmpRe1 = new DataRelation($"Relation{PackingLevel}", parentCol, childCol, false);
+                            dsRPT.Relations.Add(tmpRe1);
+                        }
+                        if (idx - 1 != ShowToLevel)
+                        {
+                            if (dtTemp1 == null) throw new iMESException.MESException("0000-20091", $"dtTemp1 is null.\r\n[%PackLevel%]:{PackingLevel},ShowToLevel:{ShowToLevel}");
+                            if (dtTemp2 == null) throw new iMESException.MESException("0000-20091", $"dtTemp2 is null.\r\n[%PackLevel%]:{PackingLevel},ShowToLevel:{ShowToLevel}");
+
+                            parentCol = dtTemp1.Columns["PackingNo"];
+                            childCol = dtTemp2.Columns["ParentPackingNo"];
+                            tmpRe1 = new DataRelation($"Relation{idx - 1}", parentCol, childCol, false);
+                            dsRPT.Relations.Add(tmpRe1);
+                        }
+
+                    }
+
+                    // 先取出工單對應的包裝規則
+                    strSQL = "Select A.PackingRuleNo, A.PackingRuleVersion, B.ProductNo From tblPRDPackingRuleMAP A, tblOEMOBasis B" + " Where A.ProductNo = B.ProductNo And A.ProductVersion = B.ProductVersion And B.MONo = '" + MONo + "' And B.IssueState = 2";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        ProductNo = drTemp["ProductNo"].ToString();
+                        PackingRuleNo = drTemp["PackingRuleNo"].ToString();
+                        PackingRuleVersion = drTemp["PackingRuleVersion"].ToString();
+                    }
+                    drTemp.Close();
+                    // cmmTemp.Dispose()
+
+                    if (PackingRuleVersion == "*")
+                    {
+                        strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo.Replace("'", "''") + "' And CurVersion = 1 And IssueState = 2";
+                    }
+                    else
+                    {
+                        strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo.Replace("'", "''") + "' And PackingRuleVersion = '" + PackingRuleVersion.Replace("'", "''") + "'";
+                    }
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackingRule", cnnTemp);
+
+                    if (dsTemp.Tables["PackingRule"].Rows.Count == 0)
+                    {
+                        throw new iMESException.MESException("0000-200003", "[%PackingRuleNo%]:" + PackingRuleNo + ", [%PackingRuleVersion%]:" + PackingRuleVersion);
+                    }
+
+                    strSQL = $"Select * From tblInvPackState Where L{PackingLevel}_PackingNo='{PackingNo}'";
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "InvPackState", cnnTemp);
+                    if (dsTemp.Tables["InvPackState"].Rows.Count == 0)
+                    {
+                        //当前包装编号XX在包装现况中不存在，请重新输入。
+                        throw new iMESException.MESException("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%AT1%][%Packing%][%Status2%][%Moderate%][%IS NOT EXIST%],[%PLEASE RE-ENTER%]。");
+                    }
+
+                    //当前包装编号的信息
+                    drAdd = dtMO.NewRow();
+                    drAdd["PackingNo"] = PackingNo;
+                    drAdd["MONo"] = MONo;
+                    drAdd["PackingLevel"] = PackingLevel;
+                    drAdd["PackingLevelName"] = dsTemp.Tables["PackingRule"].Rows[0][$"L{PackingLevel}_Name"];
+                    drAdd["FullBoxBoxQty"] = dsTemp.Tables["PackingRule"].Rows[0][$"L{PackingLevel}_Num"];
+                    drAdd["FullBoxNumberQty"] = dsTemp.Tables["PackingRule"].Rows[0][$"L{PackingLevel}_Qty"];
+                    drAdd["Cur_PackQty"] = dsTemp.Tables["WIPMOLinePackRelation"].Select($"From_PackingLevel={PackingLevel - 1}").Length;
+                    decimal totalPKGQTY = 0;
+                    foreach (DataRow row in dsTemp.Tables["InvPackState"].Rows)
+                    {
+                        totalPKGQTY += Convert.ToDecimal(row["PKGQTY"]);
+                    }
+                    drAdd["Cur_PackLotQty"] = totalPKGQTY;
+                    drAdd["PackType"] = dsTemp.Tables["InvPackState"].Rows[0][$"L{PackingLevel}_PkgType"];
+                    drAdd["PackPosition"] = dsTemp.Tables["InvPackState"].Rows[0][$"L{PackingLevel}_OPNo"];
+                    drAdd["NodeId"] = dsTemp.Tables["InvPackState"].Rows[0][$"L{PackingLevel}_NodeId"];
+                    dtMO.Rows.Add(drAdd);
+
+                    if (ChkFullFlag == 1)
+                    {
+                        if (drAdd["FullBoxBoxQty"].ToString() != "" && Convert.ToDecimal(drAdd["Cur_PackQty"]) >= Convert.ToDecimal(drAdd["FullBoxBoxQty"]))
+                        {
+                            //该包装编号已满箱，无法并箱，请重新输入。
+                            throw new iMESException.MESException("0000-200015", $"[%The PackingNo already full%],[%CanNot%][%Combine%],[%PLEASE RE-ENTER%]。");
+                        }
+                        else if (drAdd["FullBoxNumberQty"].ToString() != "" && Convert.ToDecimal(drAdd["Cur_PackLotQty"]) >= Convert.ToDecimal(drAdd["FullBoxNumberQty"]))
+                        {
+                            //该包装编号已满箱，无法并箱，请重新输入。
+                            throw new iMESException.MESException("0000-200015", $"[%The PackingNo already full%],[%CanNot%][%Combine%],[%PLEASE RE-ENTER%]。");
+                        }
+                    }
+
+                    //该包装内的信息
+                    for (int i = PackingLevel - 1; i >= ShowToLevel; i--)
+                    {
+                        DataTable dtTemp = new DataTable();
+                        switch (i)
+                        {
+                            case 5:
+                                {
+                                    dtTemp = dtL5;
+                                    break;
+                                }
+                            case 4:
+                                {
+                                    dtTemp = dtL4;
+                                    break;
+                                }
+                            case 3:
+                                {
+                                    dtTemp = dtL3;
+                                    break;
+                                }
+                            case 2:
+                                {
+                                    dtTemp = dtL2;
+                                    break;
+                                }
+                            case 1:
+                                {
+                                    dtTemp = dtL1;
+                                    break;
+                                }
+                            case 0:
+                                {
+                                    dtTemp = dtL0;
+                                    break;
+                                }
+                        }
+                        foreach (DataRow drRelation in dsTemp.Tables["WIPMOLinePackRelation"].Select($"From_PackingLevel={i}"))
+                        {
+                            DataRow[] drsInvPackState;
+                            if (i == 0)
+                            {
+                                drsInvPackState = dsTemp.Tables["InvPackState"].Select($"LotNo='{drRelation["From_PackingNo"]}'");
+                            }
+                            else
+                            {
+                                drsInvPackState = dsTemp.Tables["InvPackState"].Select($"L{i}_PackingNo='{drRelation["From_PackingNo"]}'");
+                            }
+                            if (dsTemp.Tables["PackRelationTemp"] != null)
+                                dsTemp.Tables.Remove("PackRelationTemp");
+                            strSQL = $"Select To_PackingNo From tblWIPMOLinePackRelation Where from_PackingNo='{drRelation["From_PackingNo"]}' And TO_PACKINGLEVEL={i + 1}";
+                            ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackRelationTemp", cnnTemp);
+                            if (dsTemp.Tables["PackRelationTemp"].Rows.Count > 0)
+                            {
+                                drAdd = dtTemp.NewRow();
+                                drAdd["OriginalPackingNo"] = drRelation["To_PackingNo"];
+                                drAdd["ParentPackingNo"] = dsTemp.Tables["PackRelationTemp"].Rows[0]["To_PackingNo"];
+                                drAdd["PackingNo"] = drRelation["From_PackingNo"];
+                                drAdd["MONo"] = MONo;
+                                drAdd["PackingLevel"] = i;
+                                drAdd["Cur_PackQty"] = dsTemp.Tables["PackRelationTemp"].Rows.Count;
+                                totalPKGQTY = 0;
+                                foreach (DataRow row in drsInvPackState)
+                                {
+                                    totalPKGQTY += Convert.ToDecimal(row["PKGQTY"]);
+                                }
+                                drAdd["Cur_PackLotQty"] = totalPKGQTY;
+                                if (i == 0)
+                                {
+                                    drAdd["PackingLevelName"] = "N/A";
+                                    drAdd["PackType"] = -1;
+                                    drAdd["PackPosition"] = "N/A";
+                                    drAdd["NodeId"] = "N/A";
+                                }
+                                else
+                                {
+                                    drAdd["PackingLevelName"] = dsTemp.Tables["PackingRule"].Rows[0][$"L{i}_Name"];
+                                    drAdd["PackType"] = drsInvPackState[0][$"L{i}_PkgType"];
+                                    drAdd["PackPosition"] = drsInvPackState[0][$"L{i}_OPNo"];
+                                    drAdd["NodeId"] = drsInvPackState[0][$"L{i}_NodeId"];
+                                }
+                                dtTemp.Rows.Add(drAdd);
+                            }
+
+                        }
+                    }
+                }
+
+
+
+                LoadMOPackingDataRet = CombineXMLReturnValue("loadmopackingdata", dsRPT.Tables[0].TableName, "DataSet", FormatXMLSchema(dsRPT.GetXmlSchema()), dsRPT.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOPackingDataRet = "fail";
+                throw;
+            } // New Exception("kcINV.LoadINVMaterialOutDetail: " & e1.Message)
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+                if (dsRPT != null)
+                {
+                    dsRPT.Dispose();
+                }
+
+            }
+
+            return LoadMOPackingDataRet;
+
+        }
+
+        /// <summary>
+        /// 清除包装所有信息
+        /// </summary>
+        /// <param name="LotNos"></param>
+        /// <param name="EventAction">执行作业 6:入成品库</param>
+        /// <returns></returns>

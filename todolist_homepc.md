@@ -18,8 +18,11 @@
 - [x] Migration `0129_wip_wp601_packaging_schema.sql` 依可信 PostgreSQL CREATE-only reference 建立其餘 18 張空來源表；正式 catalog 回讀 19 張／202 欄／17 個來源 PK。沒有建立通用 `TBLWIPMOLINEPACKL`、沒有重建 Relation、沒有讀取或寫入業務列，也沒有授予新表 SELECT／DML 權限。Rollback 在資料列非空時會拒絕刪表。
 - [x] 在同一個 PostgreSQL 交易內演練 rollback→forward 後整體 rollback；catalog 回讀確認正式結構保留。正式 app-browser 開啟 WP601 頁，確認 API 未接入提示、寫入按鈕停用，Close 返回主選單。
 - [x] 套用後保存目前狀態檢查點 `/opt/ymes/backups/ymes-after-wp601-0129-20261129.dump`：993,021 bytes，SHA-256 `4424eacac25482624896873eec591d7269c2da2605ea0f6644eb1179c4796cba`，2,678 entries，root:root／0600。0129 當時沒有專屬變更前備份；較早的 WP913 前置備份不是完整回復點。詳 [資料庫紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 正式 PackConfig／Lot／Package 查詢與封箱、刪除、Combine、Unboxing API 尚未開始。先由公司端交付可提交 repo 的 `wsWIP`／`clsLot.ExePacking*` 原始方法、實際 SQL／helper、serial 產生、交易與部分失敗語意、`ObjectFileHandler` Combine／Unboxing 及正式標籤列印代理契約；未有來源前不猜寫入流程或授予 DML。詳 [公司端待辦](todolist_officepc.md)。
-- [ ] WP629 共用包裝 domain service 需等 WP601 確認交易契約，再另核 `Status=11`／InventoryNo 分流與多 Locator 歧義規則；不可直接套用 WP601 的狀態轉換。
+- [x] 公司端已提交 `wsWIP`／`clsLot` 查詢、Pack/Close/Delete/Combine/Unboxing、serial、label 與 WP629 Inventory mode 可用原始摘錄和行號；SQL、表欄位、狀態分支、helper 呼叫與已知的 PackLog/PackState/Relation 副作用整理於 [WP601 原生交易契約補件](docs/modules/WIP/包裝作業_WP601原生交易契約補件.md)。可先設計參數化唯讀 API/DTO。
+- [ ] 正式 PackConfig／Lot／Package 唯讀查詢與 writer API 尚未開始。寫入仍不得推測 Legacy atomicity：`ExecuteSQLNoneQuery_UPD/ChkRowCount` 真正 executor/helper 不在公司 checkout，rollback/partial commit 語意未知。家用端若自行採新 transaction，需明確以原子 command 覆蓋其全部已列 side effects，且不授權超出必要表的 DML。
+- [x] 公司端已找到並提交 `INVMOPackingCombineDismantle` 完整 Form／inline Designer；DismantleType 0/1/2、Combine 的拆箱→BR/Transfer→Combine 先後及成功後非同步 `TransferLot_Multi` 已核實。正式 API 可依此映射 UI，但應以家用端原子交易涵蓋同步 side effects，不把舊 ObjectFileHandler Boolean 或 async Transfer 當交易成功。
+- [ ] 真正 `ExecuteSQLNoneQuery_UPD/ChkRowCount` executor/helper 與 `iMESLabelManager` COM wrapper 尚未取得；每個 Core helper 的 transaction/rollback 和印表機 acknowledgement/retry 仍未知。正式 API writer 需以新交易明確保證原子性；標籤 job/代理須受控，直到 wrapper/範本契約核定前不回報列印成功。
+- [x] WP629 Source delta 已記錄：Status=11、InventoryNo 取第一筆且無排序、最高層 Combine 不改成 Status 4、Unboxing 呼叫 `UpdReRun_Semi`；多 Locator 結果未定義。家用端 API 必須另行處理/拒絕歧義，不可直接套用 WP601 狀態轉換。
 
 ## HOME WIP WP603 在製品庫帳務 schema 0131／0132（2026-11-29）
 
@@ -2526,7 +2529,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 保留 WinForms 掃 Lot／PackingNo 時的 FGD In 關聯檢查；已建立 FGD In 的來源 Lot／包裝禁止重複包裝與拆併。
 - [ ] `TBLINVWIPINVENTORY_SEMI` PK 含 LocatorNo，同一 Lot 可有多個庫位列；舊 Core 只依 LotNo 查、無 `ORDER BY`，WinForms 使用 Rows(0)，無法證明其選庫位為確定規則。API 應偵測多筆有效庫位並明確回報歧義／要求明確庫位規則，不可悄悄依 PostgreSQL row order 任選。
 - [ ] 依來源把 InventoryNo 作包裝現況 OPNo、NodeID=`N/A`、PkgType=`1`；以交易維護共用包裝 Detail/Relation、PackState/Log。WP629 Pack Close 即使到最高層也不得將 Status=11 改成 Status=4；不要額外改動或扣減 WIP Inventory，除非另有經核實的來源副作用。
-- [ ] Delete 維持 Core 的層級 CloseFlag、Detail、Relation、PackState/Log 副作用；Combine／Unboxing 的來源是 `ObjectFileHandler("INVMOPackingCombineDismantle")`，未取得外掛契約時明確保留不支援，不能以 CRUD 回成功。標籤資料與列印須沿用正式 label job/授權代理，不呼叫 server WinForms COM。
+- [x] 公司端已提交 `INVMOPackingCombineDismantle` Form/inline Designer、Service/Core mapping。Combine 先拆目標箱並處理同步 BR/Transfer，再做 Combine；成功後另有非同步 TransferLot_Multi。Unboxing 有整層、零散、拆至 Lot 三種模式；不得以 CRUD 回成功。
+- [ ] 正式 WP629 Delete/Combine/Unboxing API 應在新交易內維持 Core 的 CloseFlag、Detail、Relation、PackState/Log side effects，並處理來源先後順序可能造成的部分成功；標籤資料與列印須沿用正式 label job/授權代理，不呼叫 server WinForms COM。
 - [ ] 對每一跨表 command 定義 transaction、鎖／CAS、冪等鍵及可辨識業務錯誤；先比對現有 WP601 API/migration 是否已提供共用服務，再擴充，不要重複建 endpoint 或 schema。部署與 PostgreSQL 驗收留在家用端；公司端 WP629 畫面只有獨立 DEV localStorage 假資料。
 
 

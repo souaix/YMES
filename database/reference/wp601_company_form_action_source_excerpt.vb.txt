@@ -1,0 +1,208 @@
+# Original source excerpts; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESWin\BR\BR_L_CO_Packing_MOLine\frmBR_L_CO_Packing_MOLine.vb
+# Original line range: 122-140
+    Dim ObjectFileHandler As COM_Utility.ObjectFileHandler
+    Friend WithEvents chkFullBoxeAutoClosed As UltraWinEditors.UltraCheckEditor
+    Dim vlStatus As New ValueList
+
+#Region " Windows Form 設計工具產生的程式碼 "
+
+    Public Sub New()
+        MyBase.New()
+
+        '此呼叫為 Windows Form 設計工具的必要項。
+
+        InitializeComponent()
+
+        '在 InitializeComponent() 呼叫之後加入所有的初始設定
+        Threading.ThreadPool.QueueUserWorkItem(New Threading.WaitCallback(
+                Sub(ByVal pState As Object)
+                    ' 呼叫COM_Utility.ObjectFileHandler建構子, 傳入要載入的ObjectID
+                    Me.ObjectFileHandler = New COM_Utility.ObjectFileHandler("INVMOPackingCombineDismantle")
+                End Sub))
+# Original line range: 2018-2033
+
+
+    End Function
+
+    Private Sub btnCombine_Click(sender As Object, e As EventArgs) Handles btnCombine.Click
+        Dim parameters As New Dictionary(Of String, Object)
+        parameters.Add("intTbgIndex", 1)
+        Me.ObjectFileHandler.Execute("INVMOPackingCombineDismantle", parameters)
+    End Sub
+
+    Private Sub btnUnboxing_Click(sender As Object, e As EventArgs) Handles btnUnboxing.Click
+        Dim parameters As New Dictionary(Of String, Object)
+        parameters.Add("intTbgIndex", 0)
+        Me.ObjectFileHandler.Execute("INVMOPackingCombineDismantle", parameters)
+    End Sub
+
+# Original line range: 3190-3240
+        End If
+
+        funMaxLevelTransferLot = 0
+
+    End Function
+
+    Private Function funExePacking() As Integer
+
+        funExePacking = -1
+
+        strPackingNo_NewLot = ""
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "mono", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("pdlineno", "PDLineNo", "String", CInput(strPDLineNo), "")
+            strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strLotNo), "")
+            strParameter += CombineXMLParameter("productno", "ProductNo", "String", CInput(txtProductNo.Text), "")
+            strParameter += CombineXMLParameter("productversion", "ProductVersion", "String", CInput(txtProductVersion.Text), "")
+            strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+            strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+
+            strParameter += CombineXMLParameter("minpackinglevel", "MinPackingLevel", "Integer", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("maxpackinglevel", "MaxPackingLevel", "Integer", intMaxPackLevel, "")
+
+            strParameter += CombineXMLParameter("cur_l1no", "Cur_L1No", "String", CInput(strCur_L1No), "")
+            strParameter += CombineXMLParameter("cur_l2no", "Cur_L2No", "String", CInput(strCur_L2No), "")
+            strParameter += CombineXMLParameter("cur_l3no", "Cur_L3No", "String", CInput(strCur_L3No), "")
+            strParameter += CombineXMLParameter("cur_l4no", "Cur_L4No", "String", CInput(strCur_L4No), "")
+            strParameter += CombineXMLParameter("cur_l5no", "Cur_L5No", "String", CInput(strCur_L5No), "")
+            strParameter += CombineXMLParameter("cur_l6no", "Cur_L6No", "String", CInput(strCur_L6No), "")
+
+            strParameter += CombineXMLParameter("new_l1", "New_L1", "Boolean", blnNew_L1, "")
+            strParameter += CombineXMLParameter("new_l2", "New_L2", "Boolean", blnNew_L2, "")
+            strParameter += CombineXMLParameter("new_l3", "New_L3", "Boolean", blnNew_L3, "")
+            strParameter += CombineXMLParameter("new_l4", "New_L4", "Boolean", blnNew_L4, "")
+            strParameter += CombineXMLParameter("new_l5", "New_L5", "Boolean", blnNew_L5, "")
+            strParameter += CombineXMLParameter("new_l6", "New_L6", "Boolean", blnNew_L6, "")
+            'Lot包裝數.
+            strParameter += CombineXMLParameter("packqty", "PackQty", "Decimal", IIf(intMinPackLevel = 1, decPack_LotQty_Execute, 1), "")
+            strParameter += CombineXMLParameter("inlinepackingflag", "InlinePackingFlag", "Integer", 0, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '新批號
+# Original line range: 3550-3638
+        '20240117，19212，0145724 for 封箱改为封任意阶层
+        If iugPackSet.iMESUltraGrid.ActiveRow Is Nothing Then Exit Function
+        If iugPackSet.iMESUltraGrid.ActiveRow.IsGroupByRow Then Exit Function
+        If iugPackSet.iMESUltraGrid.ActiveRow.Cells("Cur_PackQty").Value = 0 OrElse iugPackSet.iMESUltraGrid.ActiveRow.Cells("Cur_PackLotQty").Value = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%Not have any packed data%],[%not allow execute%] [%packclose%]!"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        intClosePackingLevel = iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value
+        strClosePackingLevelName = iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevelName").Value
+
+        '如果封箱的阶层上面有未封箱的阶层，需先封箱上层
+        For intCloseIndex As Integer = intMinPackLevel To intClosePackingLevel - 1
+            drSel = dtPackSet.Select($"PackingLevel={intCloseIndex}")
+            If drSel(0)("PackingNo").ToString() <> "" Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%{(IIf(CloseFlag = 1, "FullBoxeAutoClosed", "Packclose"))}%][%Fail%]!【{strClosePackingLevelName}】 [%PackLevel%][%BACK2%]【[%{drSel(0)("PackingLevelName")}%]】[%NOTCLOSED%],[%Please%][%Packclose%][%BACK2%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Return -1
+            End If
+        Next
+
+        If funExePacking_Close(CloseFlag) < 0 Then       '封箱, 列印標籤
+            Exit Function
+        End If
+
+        '刷新界面
+        drSel = dsWIP.Tables(tblPackConfig).Select
+        If drSel.Length > 0 Then
+            dtPackSet.Clear()
+            dtPackDetail.Clear()
+            funGetCurrentData(drSel(0))
+        End If
+
+        funPacking_Close = 0
+
+    End Function
+
+    Private Function funExePacking_Close(CloseFlag As Integer) As Integer
+
+        funExePacking_Close = -1
+
+        strPackingNo_Close = ""
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "mono", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("pdlineno", "PDLineNo", "String", CInput(strPDLineNo), "")
+            strParameter += CombineXMLParameter("minpackinglevel", "MinPackingLevel", "Integer", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("maxpackinglevel", "MaxPackingLevel", "Integer", intMaxPackLevel, "")
+            strParameter += CombineXMLParameter("closepackinglevel", "ClosePackingLevel", "Integer", iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value, "")
+            strParameter += CombineXMLParameter("closeflag", "CloseFlag", "Integer", CloseFlag, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking_Close", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking_Close", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '强制封箱视为选中阶层满箱状态,其他的都未满箱
+                blnFull_L1 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 1)
+                blnFull_L2 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 2)
+                blnFull_L3 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 3)
+                blnFull_L4 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 4)
+                blnFull_L5 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 5)
+                blnFull_L6 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 6)
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        If funMaxLevelTransferLot() < 0 Then
+
+        Else
+            funExePacking_Close = 0
+        End If
+
+        Try
+            '取出標籤資料
+# Original line range: 6134-6160
+            strParameter += CombineXMLParameter("packingno", "PackingNo", "String", CInput(strPackingNo), "")
+            strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strDelLotNo), "")
+            strParameter += CombineXMLParameter("packqty", "PackQty", "String", decPackQty, "")
+            strParameter += CombineXMLParameter("packinglevel", "PackingLevel", "String", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("blnempty", "blnEmpty", "Boolean", blnEmpty, "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking_Delete", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking_Delete", InXml)
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                blnReload = True
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try

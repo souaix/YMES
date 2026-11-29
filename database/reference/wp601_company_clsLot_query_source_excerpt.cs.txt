@@ -1,0 +1,1595 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESkc\kcWIP\clsLot.cs
+# Original line range: 163192-164783
+        public DataSet ShowMOLinePackConfig(string ComputerName = defString, string PDLineNo = defString, string MONo = defString, string AdditionalXml = "")
+        {
+            DataSet ShowMOLinePackConfigRet = default(DataSet);
+            // 此 Function 將資料以 Dataset 方式取出
+            // 傳入值: 索引值
+            // 傳回值: Dataset(成功), Nothing(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+            string strSQL = "";
+            string strSQL_Cond = "";
+
+            try
+            {
+                strSQL = "Select * From tblWIPMOLinePackConfig ";
+
+                if (ComputerName != defString)
+                {
+                    strSQL_Cond += " And ComputerName = '" + ComputerName + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL_Cond += " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL_Cond += " And MONo = '" + MONo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL_Cond += SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // Condition
+                if (!string.IsNullOrEmpty(strSQL_Cond))
+                {
+                    strSQL += Strings.Replace(strSQL_Cond, "And", "Where", 1, 1);
+                }
+
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackConfig", cnnTemp);
+
+                // //Return data
+                ShowMOLinePackConfigRet = dsTemp;
+            }
+
+            catch (Exception e1)
+            {
+                ShowMOLinePackConfigRet = null;
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return ShowMOLinePackConfigRet;
+
+        }
+        #endregion
+        public string LoadMOLinePackConfig(string ComputerName = defString, string PDLineNo = defString, string MONo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackConfigRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                dsTemp = ShowMOLinePackConfig(ComputerName, PDLineNo, MONo, AdditionalXml);
+
+                // //Combine return value
+                LoadMOLinePackConfigRet = CombineXMLReturnValue("loadmolinepackconfig", dsTemp.Tables[0].TableName, "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackConfigRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return LoadMOLinePackConfigRet;
+
+        }
+
+        public DataRow GetMOLinePackConfig(string ComputerName = defString, string PDLineNo = defString, string MONo = defString, string AdditionalXml = "")
+        {
+            DataRow GetMOLinePackConfigRet = default(DataRow);
+            // 此 Function 將資料以 DataRow 方式取出
+            // 傳入值: 索引值
+            // 傳回值: DataRow(成功), Nothing(失敗)
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                dsTemp = ShowMOLinePackConfig(ComputerName, PDLineNo, MONo, AdditionalXml);
+
+                // //Return data
+                if (dsTemp.Tables[0].Rows.Count > 0)
+                {
+                    GetMOLinePackConfigRet = dsTemp.Tables[0].Rows[0];
+                }
+                else
+                {
+                    GetMOLinePackConfigRet = dsTemp.Tables[0].NewRow();
+                }
+            }
+
+            catch (Exception e1)
+            {
+                GetMOLinePackConfigRet = null;
+                throw;
+            }
+
+            finally
+            {
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return GetMOLinePackConfigRet;
+
+        }
+
+        public string UpdMOLinePackConfig(string ComputerName, string PDLineNo, string MONo, int L1_PackFlag, int L2_PackFlag, int L3_PackFlag, int L4_PackFlag, int L5_PackFlag, int L6_PackFlag, string Creator = defString, DateTime CreateDate = default(DateTime), string AdditionalXml = "")
+        {
+            string UpdMOLinePackConfigRet = default(string);
+
+            var colSQL = new Collection();
+            string strSQLAddField, strSQLAddValue, strSQL;
+
+            if (CreateDate == defDateTime)
+                CreateDate = DateTime.Now;
+
+            try
+            {
+                strSQL = "Delete From tblWIPMOLinePackConfig Where ComputerName = '" + ComputerName + "'";
+                colSQL.Add(strSQL);
+
+                // Insert
+                strSQLAddField = "Insert into tblWIPMOLinePackConfig (ComputerName,PDLineNo,MONo,L1_PackFlag,L2_PackFlag,L3_PackFlag,L4_PackFlag,L5_PackFlag,L6_PackFlag";
+                strSQLAddValue = " Values ('" + ComputerName + "','" + PDLineNo + "','" + MONo + "'," + L1_PackFlag + "," + L2_PackFlag + "," + L3_PackFlag + "," + L4_PackFlag + "," + L5_PackFlag + "," + L6_PackFlag;
+
+                if (Creator != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",Creator";
+                    strSQLAddValue = strSQLAddValue + ",'" + Creator + "'";
+                }
+                if (CreateDate != defDateTime)
+                {
+                    strSQLAddField = strSQLAddField + ",CreateDate";
+                    strSQLAddValue = strSQLAddValue + ", To_Date('" + Strings.Format(CreateDate, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS')";
+                }
+
+                if (string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 當沒有額外的欄位時,直接給定strSQL
+                    strSQL = strSQLAddField + ")" + strSQLAddValue + ")";
+                }
+                else
+                {
+                    // 加上additional的field & value 後傳回
+                    strSQL = SeparateAddXML_Add(ref strSQLAddField, ref strSQLAddValue, AdditionalXml);
+                }
+                colSQL.Add(strSQL);
+
+                // //執行SQL指令
+                ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+
+                // //Return success
+                UpdMOLinePackConfigRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                UpdMOLinePackConfigRet = "fail";
+                throw;
+            }
+            return UpdMOLinePackConfigRet;
+
+        }
+
+        public string AddMOLinePackConfig(string ComputerName, string PDLineNo, string MONo, int L1_PackFlag, int L2_PackFlag, int L3_PackFlag, int L4_PackFlag, int L5_PackFlag, int L6_PackFlag, string Creator = defString, DateTime CreateDate = default(DateTime), string AdditionalXml = "")
+        {
+            string AddMOLinePackConfigRet = default(string);
+
+            var colSQL = new Collection();
+            string strSQLAddField, strSQLAddValue, strSQL;
+
+            if (CreateDate == defDateTime)
+                CreateDate = DateTime.Now;
+
+            try
+            {
+                // Insert
+                strSQLAddField = "Insert into tblWIPMOLinePackConfig (ComputerName,PDLineNo,MONo,L1_PackFlag,L2_PackFlag,L3_PackFlag,L4_PackFlag,L5_PackFlag,L6_PackFlag";
+                strSQLAddValue = " Values ('" + ComputerName + "','" + PDLineNo + "','" + MONo + "'," + L1_PackFlag + "," + L2_PackFlag + "," + L3_PackFlag + "," + L4_PackFlag + "," + L5_PackFlag + "," + L6_PackFlag;
+
+                if (Creator != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",Creator";
+                    strSQLAddValue = strSQLAddValue + ",'" + Creator + "'";
+                }
+                if (CreateDate != defDateTime)
+                {
+                    strSQLAddField = strSQLAddField + ",CreateDate";
+                    strSQLAddValue = strSQLAddValue + ", To_Date('" + Strings.Format(CreateDate, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS')";
+                }
+
+                if (string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 當沒有額外的欄位時,直接給定strSQL
+                    strSQL = strSQLAddField + ")" + strSQLAddValue + ")";
+                }
+                else
+                {
+                    // 加上additional的field & value 後傳回
+                    strSQL = SeparateAddXML_Add(ref strSQLAddField, ref strSQLAddValue, AdditionalXml);
+                }
+                colSQL.Add(strSQL);
+
+                // //執行SQL指令
+                ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+
+                // //Return success
+                AddMOLinePackConfigRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                AddMOLinePackConfigRet = "fail";
+                throw;
+            }
+            return AddMOLinePackConfigRet;
+
+        }
+
+        public string EditMOLinePackConfig(string ComputerName, string PDLineNo = defString, string MONo = defString, int L1_PackFlag = defInteger, int L2_PackFlag = defInteger, int L3_PackFlag = defInteger, int L4_PackFlag = defInteger, int L5_PackFlag = defInteger, int L6_PackFlag = defInteger, string AdditionalXml = "")
+        {
+            string EditMOLinePackConfigRet = default(string);
+
+            string strSQL = "";
+
+            try
+            {
+                // 先給定strSQL一定有的欄位
+                strSQL = "Update tblWIPMOLinePackConfig Set ";
+
+                if (PDLineNo != defString)
+                {
+                    strSQL += "PDLineNo = '" + PDLineNo + "',";
+                }
+                if (MONo != defString)
+                {
+                    strSQL += "MONo = '" + MONo + "',";
+                }
+                if (L1_PackFlag != defInteger)
+                {
+                    strSQL += "L1_PackFlag = " + L1_PackFlag + ",";
+                }
+                if (L2_PackFlag != defInteger)
+                {
+                    strSQL += "L2_PackFlag = " + L2_PackFlag + ",";
+                }
+                if (L3_PackFlag != defInteger)
+                {
+                    strSQL += "L3_PackFlag = " + L3_PackFlag + ",";
+                }
+                if (L4_PackFlag != defInteger)
+                {
+                    strSQL += "L4_PackFlag = " + L4_PackFlag + ",";
+                }
+                if (L5_PackFlag != defInteger)
+                {
+                    strSQL += "L5_PackFlag = " + L5_PackFlag + ",";
+                }
+                if (L6_PackFlag != defInteger)
+                {
+                    strSQL += "L6_PackFlag = " + L6_PackFlag + ",";
+                }
+
+                // 有額外的欄位時再Append進原來的strSQL中
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的field & value
+                    strSQL += SeparateAddXML_Edit(AdditionalXml);
+                }
+
+                // 去除strSQL中最後一個 ","
+                if (Strings.InStr(1, strSQL, ",") != 0)   // 表示有要修改的欄位
+                {
+                    if (Strings.Right(strSQL, 1) == ",")
+                    {
+                        strSQL = Strings.Mid(strSQL, 1, Strings.Len(strSQL) - 1);
+                    }
+
+                    strSQL += " Where ComputerName = '" + ComputerName + "'";
+
+                    // 有額外的條件式時再Append進原來的strSQL中
+                    if (!string.IsNullOrEmpty(AdditionalXml))
+                    {
+                        // 加上additional的condition
+                        strSQL += SeparateAddXML_Condition(AdditionalXml);
+                    }
+
+                    // 呼叫執行SQL指令
+                    ExecuteSQLNoneQuery(DataBaseType, strConnectionString, ref strSQL);
+                }
+
+                // //Return success
+                EditMOLinePackConfigRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                EditMOLinePackConfigRet = "fail";
+                throw;
+            }
+            return EditMOLinePackConfigRet;
+
+        }
+
+        public string DelMOLinePackConfig(string ComputerName)
+        {
+            string DelMOLinePackConfigRet = default(string);
+
+            var colSQL = new Collection();
+            string strSQL = "";
+
+            try
+            {
+                // 刪除主檔
+                strSQL = "Delete From tblMOLinePackConfig Where ComputerName='" + ComputerName + "'";
+                colSQL.Add(strSQL);
+
+                // 呼叫執行SQL指令
+                ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+
+                // //Return success
+                DelMOLinePackConfigRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                DelMOLinePackConfigRet = "fail";
+                throw;
+            }
+            return DelMOLinePackConfigRet;
+
+        }
+
+        // ---MOLinePackLabelPrinter
+        public DataSet ShowMOLinePackLabelPrinter(string ComputerName = defString, string LabelType = defString, string AdditionalXml = "")
+        {
+            DataSet ShowMOLinePackLabelPrinterRet = default(DataSet);
+            // 此 Function 將資料以 Dataset 方式取出
+            // 傳入值: 索引值
+            // 傳回值: Dataset(成功), Nothing(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+            string strSQL = "";
+            string strSQL_Cond = "";
+
+            try
+            {
+                strSQL = "Select * From tblWIPMOLinePackLabelPrinter ";
+
+                if (ComputerName != defString)
+                {
+                    strSQL_Cond += " And ComputerName = '" + ComputerName + "'";
+                }
+                if (LabelType != defString)
+                {
+                    strSQL_Cond += " And LabelType = '" + LabelType + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL_Cond += SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // Condition
+                if (!string.IsNullOrEmpty(strSQL_Cond))
+                {
+                    strSQL += Strings.Replace(strSQL_Cond, "And", "Where", 1, 1);
+                }
+
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackLabelPrinter", cnnTemp);
+
+                // //Return data
+                ShowMOLinePackLabelPrinterRet = dsTemp;
+            }
+
+            catch (Exception e1)
+            {
+                ShowMOLinePackLabelPrinterRet = null;
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return ShowMOLinePackLabelPrinterRet;
+
+        }
+
+        public string LoadMOLinePackLabelPrinter(string ComputerName = defString, string LabelType = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackLabelPrinterRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                dsTemp = ShowMOLinePackLabelPrinter(ComputerName, LabelType, AdditionalXml);
+
+                // //Combine return value
+                LoadMOLinePackLabelPrinterRet = CombineXMLReturnValue("loadmolinepacklabelprinter", dsTemp.Tables[0].TableName, "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackLabelPrinterRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return LoadMOLinePackLabelPrinterRet;
+
+        }
+
+        public DataRow GetMOLinePackLabelPrinter(string ComputerName = defString, string LabelType = defString, string AdditionalXml = "")
+        {
+            DataRow GetMOLinePackLabelPrinterRet = default(DataRow);
+            // 此 Function 將資料以 DataRow 方式取出
+            // 傳入值: 索引值
+            // 傳回值: DataRow(成功), Nothing(失敗)
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                dsTemp = ShowMOLinePackLabelPrinter(ComputerName, LabelType, AdditionalXml);
+
+                // //Return data
+                if (dsTemp.Tables[0].Rows.Count > 0)
+                {
+                    GetMOLinePackLabelPrinterRet = dsTemp.Tables[0].Rows[0];
+                }
+                else
+                {
+                    GetMOLinePackLabelPrinterRet = dsTemp.Tables[0].NewRow();
+                }
+            }
+
+            catch (Exception e1)
+            {
+                GetMOLinePackLabelPrinterRet = null;
+                throw;
+            }
+
+            finally
+            {
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return GetMOLinePackLabelPrinterRet;
+
+        }
+
+        public string UpdMOLinePackLabelPrinter(string ComputerName, DataTable dtLabelPrinter)
+        {
+            string UpdMOLinePackLabelPrinterRet = default(string);
+            // 此 Function 將新增多筆資料
+            // 傳入值: 各欄位新增值
+
+            // 傳回值: success(成功), fail(失敗)
+
+            var CollectionSQL = new Collection();
+
+            try
+            {
+                strSQL = "Delete From tblWIPMOLinePackLabelPrinter Where ComputerName ='" + ComputerName + "'";
+                CollectionSQL.Add(strSQL);
+
+                foreach (DataRow drPrinter in dtLabelPrinter.Rows)
+                {
+                    if (!string.IsNullOrEmpty(drPrinter["PrinterName"].ToString()))
+                    {
+                        strSQL = "Insert Into tblWIPMOLinePackLabelPrinter (ComputerName, PackingLevel, LabelType, PrinterName)" + " Values ('" + ComputerName + "'," +
+                            drPrinter["PackingLevel"] + ",'" + drPrinter["LabelType"] + "','" + drPrinter["PrinterName"].ToString() + "')";
+                        CollectionSQL.Add(strSQL);
+                    }
+                }
+
+                // 呼叫執行SQL指令
+                ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+
+                // //Return success
+                UpdMOLinePackLabelPrinterRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                UpdMOLinePackLabelPrinterRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+                throw;
+
+            }
+            return UpdMOLinePackLabelPrinterRet;
+
+        }
+
+        // --PackingRuleBasis by Product
+        public string LoadProductPackingRuleBasis(string ProductNo, string ProductVersion)
+        {
+            string LoadProductPackingRuleBasisRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+            DbDataReader drTemp = null;
+            string PackingRuleNo, PackingRuleVersion;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select PackingRuleNo, PackingRuleVersion From tblPRDPackingRuleMAP" + " Where ProductNo = '" + ProductNo + "' And ProductVersion = '" + ProductVersion + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    PackingRuleNo = drTemp["PackingRuleNo"].ToString();
+                    PackingRuleVersion = drTemp["PackingRuleVersion"].ToString();
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200003", "[%PackingRuleMap not defined%]! [%ProductNo%]: " + ProductNo + ",[%ProductVersion%]: " + ProductVersion);
+                }
+                drTemp.Close();
+
+
+                if (PackingRuleVersion == "*")
+                {
+                    strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo.Replace("'", "''") + "' And CurVersion = 1 And IssueState = 2";
+                }
+                else
+                {
+                    strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo.Replace("'", "''") + "' And PackingRuleVersion = '" + PackingRuleVersion.Replace("'", "''") + "'";
+                }
+
+                // //Select data
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackingRuleBasis", cnnTemp);
+
+
+                // //Combine return value
+                LoadProductPackingRuleBasisRet = CombineXMLReturnValue("loadproductpackingrulebasis", "PackingRuleBasis", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadProductPackingRuleBasisRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadProductPackingRuleBasisRet;
+
+        }
+
+        // --包裝資料
+        public string LoadMOLinePackL1(string L1_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL1Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL1 Where 1 =1";
+
+                if (L1_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L1_PackingNo = '" + L1_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL1", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL1Ret = CombineXMLReturnValue("loadmolinepackl1", "MOLinePackL1", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL1Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL1Ret;
+
+        }
+
+        public string LoadMOLinePackL6Detail(string L6_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL6DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL6Detail Where 1 =1";
+
+                if (L6_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L6_PackingNo = '" + L6_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL6Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL6DetailRet = CombineXMLReturnValue("loadmolinepackl6detail", "MOLinePackL6Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL6DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL6DetailRet;
+
+        }
+
+        public string LoadMOLinePackL2(string L2_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL2Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL2 Where 1 =1";
+
+                if (L2_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L2_PackingNo = '" + L2_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL2", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL2Ret = CombineXMLReturnValue("loadmolinepackl2", "MOLinePackL2", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL2Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL2Ret;
+
+        }
+
+        public string LoadMOLinePackL3(string L3_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL3Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL3 Where 1 =1";
+
+                if (L3_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L3_PackingNo = '" + L3_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL3", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL3Ret = CombineXMLReturnValue("loadmolinepackl3", "MOLinePackL3", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL3Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL3Ret;
+
+        }
+
+        public string LoadMOLinePackL4(string L4_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL4Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL4 Where 1 =1";
+
+                if (L4_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L4_PackingNo = '" + L4_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL4", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL4Ret = CombineXMLReturnValue("loadmolinepackl4", "MOLinePackL4", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL4Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL4Ret;
+
+        }
+
+        public string LoadMOLinePackL5(string L5_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL5Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL5 Where 1 =1";
+
+                if (L5_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L5_PackingNo = '" + L5_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL5", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL5Ret = CombineXMLReturnValue("loadmolinepackl5", "MOLinePackL5", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL5Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL5Ret;
+
+        }
+
+        public string LoadMOLinePackL6(string L6_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL6Ret = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL6 Where 1 =1";
+
+                if (L6_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L6_PackingNo = '" + L6_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL6", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL6Ret = CombineXMLReturnValue("loadmolinepackl6", "MOLinePackL6", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL6Ret = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL6Ret;
+
+        }
+
+        public string LoadMOLinePackL1JoinDetail(string L1_PackingNo = defString, string PDLineNo = defString, string MONo = defString, int CloseFlag = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL1JoinDetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select A.L1_PackingName, A.MONo, A.PDLineNo, A.Creator As L1_Creator, A.CreateDate As L1_CreateDate, B.* From tblWIPMOLinePackL1 A, tblWIPMOLinePackL1Detail B" + " Where A.L1_PackingNo = B.L1_PackingNo";
+
+                if (L1_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And A.L1_PackingNo = '" + L1_PackingNo + "'";
+                }
+                if (PDLineNo != defString)
+                {
+                    strSQL = strSQL + " And A.PDLineNo = '" + PDLineNo + "'";
+                }
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + " And A.MONo = '" + MONo + "'";
+                }
+                if (CloseFlag != defInteger)
+                {
+                    strSQL = strSQL + " And A.CloseFlag = " + CloseFlag + "";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1JoinDetail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL1JoinDetailRet = CombineXMLReturnValue("loadmolinepackl1joindetail", "L1JoinDetail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL1JoinDetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL1JoinDetailRet;
+
+        }
+
+        public string LoadMOLinePackL1Detail(string L1_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL1DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL1Detail Where 1 =1";
+
+                if (L1_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L1_PackingNo = '" + L1_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL1Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL1DetailRet = CombineXMLReturnValue("loadmolinepackl1detail", "MOLinePackL1Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL1DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL1DetailRet;
+
+        }
+
+        public string LoadMOLinePackL2Detail(string L2_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL2DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL2Detail Where 1 =1";
+
+                if (L2_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L2_PackingNo = '" + L2_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL2Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL2DetailRet = CombineXMLReturnValue("loadmolinepackl2detail", "MOLinePackL2Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL2DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL2DetailRet;
+
+        }
+
+        public string LoadMOLinePackL3Detail(string L3_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL3DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL3Detail Where 1 =1";
+
+                if (L3_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L3_PackingNo = '" + L3_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL3Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL3DetailRet = CombineXMLReturnValue("loadmolinepackl3detail", "MOLinePackL3Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL3DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL3DetailRet;
+
+        }
+
+        public string LoadMOLinePackL4Detail(string L4_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL4DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL4Detail Where 1 =1";
+
+                if (L4_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L4_PackingNo = '" + L4_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL4Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL4DetailRet = CombineXMLReturnValue("loadmolinepackl4detail", "MOLinePackL4Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL4DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL4DetailRet;
+
+        }
+
+        public string LoadMOLinePackL5Detail(string L5_PackingNo = defString, string AdditionalXml = "")
+        {
+            string LoadMOLinePackL5DetailRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackL5Detail Where 1 =1";
+
+                if (L5_PackingNo != defString)
+                {
+                    strSQL = strSQL + " And L5_PackingNo = '" + L5_PackingNo + "'";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // //Select data
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackL5Detail", cnnTemp);
+
+
+                // //Combine return value
+                LoadMOLinePackL5DetailRet = CombineXMLReturnValue("loadmolinepackl5detail", "MOLinePackL5Detail", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackL5DetailRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackL5DetailRet;
+
+        }
+
+        public string LoadMOLinePackRelation(string From_PackingNo = defString, int From_PackingLevel = defInteger, string To_PackingNo = defString, int To_PackingLevel = defInteger, string AdditionalXml = "")
+        {
+            string LoadMOLinePackRelationRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+            DbDataReader drTemp = null;
+            string strSQL_Cond = "";
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblWIPMOLinePackRelation";
+
+                if (From_PackingNo != defString)
+                {
+                    strSQL_Cond += " And From_PackingNo = '" + From_PackingNo + "' ";
+                }
+
+                if (From_PackingLevel != defInteger)
+                {
+                    strSQL_Cond += " And From_PackingLevel = " + From_PackingLevel + " ";
+                }
+
+                if (To_PackingNo != defString)
+                {
+                    strSQL_Cond += " And To_PackingNo = '" + To_PackingNo + "' ";
+                }
+
+                if (To_PackingLevel != defInteger)
+                {
+                    strSQL_Cond += " And To_PackingLevel = " + To_PackingLevel + " ";
+                }
+
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL_Cond += SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                // Condition
+                if (!string.IsNullOrEmpty(strSQL_Cond))
+                {
+                    strSQL += Strings.Replace(strSQL_Cond, "And", "Where", 1, 1);
+                }
+
+
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "MOLinePackRelation", cnnTemp);
+
+                // //Combine return value
+                LoadMOLinePackRelationRet = CombineXMLReturnValue("loadmolinepackrelation", "MOLinePackRelation", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+
+            catch (Exception e1)
+            {
+                LoadMOLinePackRelationRet = "fail";
+                throw;
+            }
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadMOLinePackRelationRet;
+
+        }
+
+        // 包裝處理
