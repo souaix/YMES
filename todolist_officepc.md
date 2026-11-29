@@ -15,8 +15,10 @@
 - [x] 依 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` 對應 Core 完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料查詢、報工列選取、Detail 與 Lot／Component 分頁。
 - [x] 更新 [RT801 規格與家用端 handoff](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[選單追蹤](docs/MES_MENU_FUNCTION_INVENTORY.md) 與[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md)。異動歷程表 metadata／CREATE-only 已沿用 WP912 的 MESTEST reference；本次未連 Oracle、未重複產 DDL。
 - [x] 記錄 LotNo 必填且等號查詢，報工歷程固定 `Status=1`／`StartTime` 升冪；明細以 LogGroupSerial 查詢、按 ComponentNo 分組並各自排序。DEV 僅操作 fixture，未呼叫 Service／資料庫／正式 API。
-- [ ] 家用端先核 live schema／`ymes_app` SELECT 權限，再依可信來源交付登入與 RT801 授權的有界唯讀 API；明細必須確認 LogGroupSerial 隸屬所查 Lot，並處理 Oracle 空字串轉 NULL 語意。
-- [ ] 公司端未連 PostgreSQL、未實作正式 API／schema、未執行 build／test／browser。WIP 仍最高優先；WPI05 來源缺失且沒有其他可核對 WIP 功能時，繼續清冊下一項。
+- [x] 家用端已核正式五張來源表與 `ymes_app` SELECT，完成登入保護的 RT801 唯讀 API 並正式 API-only 部署；readiness 200、匿名 401，app-browser 完成輸入防呆與 sentinel empty／404 查詢。LotNo 精確查詢、Status=1、LogGroupSerial 所屬檢查、批／元件明細、空 ComponentNo 正規化、分頁及錯誤狀態均由 API 控制。API contract 見 [RT801 模組文件](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
+- [ ] 從最新 GitHub `main` 將 DEV 頁 `/YMES/RPT/ContAttribAdjustLogQuery` 接到 `GET /YMES/API/api/reports/cont-attrib-adjust-logs?lotNo=...&page=1&pageSize=50`；選定報工列後呼叫 `.../details?lotNo=...&logGroupSerial=...&kind=lot|component&page=1&pageSize=50`，kind 切換顯示批層／元件異動。使用 `X-Page`、`X-Page-Size`、`X-Has-More`，處理 loading、空結果及 400／401／404／409／503；Production 不可回退到 DEV fixture。
+- [ ] Production UI 接線後用 app-browser 驗證列表、Detail、分頁與錯誤狀態。正式資料沒有可安全用於正向查詢的授權 Lot 時，只驗空查詢、401、sentinel 404，不建立測試業務列。
+- API 目前依專案既定方向只要求登入；尚無 per-user FunctionKey claim／授權層，不能宣稱個人 RT801 ACL 已完成。WIP 仍最高優先；WPI05 來源缺失且沒有其他可核對 WIP 功能時，繼續清冊下一項。
 
 ## 2026-11-28 RT906 指標樹歷史資料查詢公司端交接
 

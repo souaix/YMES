@@ -13,13 +13,15 @@
 
 - [x] 本次先 `git fetch origin` 確認工作前本機 `main`／`origin/main` 都在 `a1e3839` 且工作樹乾淨；RT801 提交 `b1cf656` 已普通 push 至 GitHub，`main` 從 `a1e3839` 前進至 `b1cf656`。未 force push。
 
-## HOME RT801 生產批作業站製程特性值調整記錄 API handoff（2026-11-28）
+## HOME RT801 生產批作業站製程特性值調整記錄 API（API 完成）
 
-- [ ] Pull 最新 `main`，核正式 `tblwipcont_attribadjustlog`／`tblwiplotlog_report`／`tblwiplotbasis`／`tblopbasis`／`tblsyselementbasis` schema、資料同步來源及 `ymes_app` SELECT 權限。異動表可信 MESTEST metadata 與 CREATE-only 已沿用 WP912 reference；不要照 DEV fixture 建資料。
-- [ ] 實作登入與 RPT FunctionKey RT801 授權的唯讀 API：LotNo 必填、精確查詢 `Status=1` 報工歷程、`StartTime` 遞增穩定排序、paging／row cap。明細以 `LogGroupSerial` 查歷程，但必須確認該序號屬於目前 LotNo 下可見的報工列；回傳異動列需穩定排序及筆數上限。
-- [ ] 所有 SQL 參數化，不接受 browser `AdditionalXml`；將 `ComponentNo=''` 正規化為 NULL，以分開批特性與元件特性並保持 Oracle 空字串語意。回報 400／401／403／503 等錯誤，不把 Service 漏 LogGroupSerial 時會全表讀取的行為搬入 API。
-- [ ] 完成正式 API／最小權限／migration（若 live 確認缺表）後，再交公司端把 `/YMES/RPT/ContAttribAdjustLogQuery` 接 Production API。公司端 DEV fixture 與正式模式不得互相 fallback。
-- [ ] 來源、欄位與舊程式錯誤見 [RT801 模組規格](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
+- [x] 依 MESTEST/WP912、WP201 source references 核對正式五張資料表欄位與 `ymes_app` SELECT；既有表和讀取權限已足夠，這次不重建表、不新增權限、不讀寫業務資料。紀錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [x] 完成登入保護的唯讀 API：`GET /YMES/API/api/reports/cont-attrib-adjust-logs?lotNo=...&page=1&pageSize=50` 查指定 Lot 的 `Status=1` 報工歷程；`GET /YMES/API/api/reports/cont-attrib-adjust-logs/details?lotNo=...&logGroupSerial=...&kind=lot|component&page=1&pageSize=50` 查批／元件異動。採參數化、RepeatableRead／READ ONLY、5 秒 statement timeout、每頁上限 100、穩定排序、`ComponentNo=''` 正規化及父報工歸屬檢查；輸入錯誤 400、匿名 401、非所屬序號 404、重複 Lot 歸屬 409、資料服務錯誤 503。
+- [x] API 只要求登入。現有登入票證沒有 per-user FunctionKey／RT801 entitlement，依目前專案決定先不擴建角色權限；不宣稱已完成個人 RT801 ACL。共用授權層到位時再納入。
+- [x] .NET 9 Release build 成功，0 errors；NuGet vulnerability metadata feed 連線失敗產生 1 個 `NU1900` warning，未影響編譯。正式 API-only release 已部署，只更新 `ymes-api`；readiness=200、容器 healthy，Web／master Web／其他服務未重建。沒有 schema／權限變更。
+- [x] app-browser 正式 Demo session 驗證 Lot 必填／空白／超長、page/pageSize 上限皆回 400；虛構不存在 Lot 回 `[]`；批／元件明細的不存在報工序號回 404；匿名 API 以 PPK／SSH 另驗 401。未讀取有效 Lot 業務資料，未寫正式資料。
+- [ ] 公司端將 `/YMES/RPT/ContAttribAdjustLogQuery` 接上 Production API；DEV fixture 不得 fallback 到正式模式。UI 接線後再以 app-browser 驗收報工列表、Detail、Lot／Component 分頁、分頁邊界及錯誤狀態；沒有授權業務資料時不得在正式庫造列。
+- [x] 來源、欄位與舊程式錯誤見 [RT801 模組規格](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
 
 ## 公司端 RT607 預計完工查詢 handoff（2026-11-27）
 
