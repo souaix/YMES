@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WP601 包裝查詢／規則 API（2026-11-30；API-only）
+
+- .NET 9 Release publish 成功，0 errors，1 個 NU1900（NuGet vulnerability feed 無法連線）。API artifact SHA-256 D2FBB0D89C8284FCE48278429486AD6CA0BCEDDC187AB0A89412BC6583DEF3FD；YMes.Api.dll SHA-256 0677641B8954879F27F5BD28F537DD29626C9313901CD54D674621C0486A52CE；來源封裝存於 /opt/ymes/releases/wp601-packing-rule-api-20261130-a1/，目錄與檔案為 root-only。
+- 正式 image ymes-api:current／ymes-api:wp601-packing-rule-api-20261130-a1，ID sha256:80ad6d0904786de00371c44b3d06c04acd68056902987d15169fca3dacea79e3。回復 image ymes-api:before-wp601-packing-rule-api-20261130-a1，ID sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409；前版容器保留停止狀態。只更新 ymes-api；ymes-web、ymes-master-web、yakuyama-web image/container 均未改。
+- Production API container healthy、/YMES/API/health/ready=200、匿名 WP601 API=401。app-browser Demo session 從三層選單進入 WP601；產品對應不存在回 404、工單不存在回 404、超長版次回 400。Production UI 尚未接線，因此包裝設定與所有寫入操作仍 disabled。
+- DB migration 0133／0134 及完整備份、來源結構／ACL 回讀見 docs/DATABASE_CONNECTION.md；API contract、QA 結果與待公司端接線見 docs/modules/WIP/包裝作業.md。正式新來源表沒有業務列，沒有建立測試 MO 或包裝規則。
+
 ## 家用端 WP507 預先等待唯讀查詢（2026-11-28；API/Web）
 
 - `.NET 9` API Release build／publish 與 Vue type-check／production build 成功。API 發行封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/api.tar.gz` SHA-256 `CE6BC972461AE420EA9E7FFD5A882B04B0D3916839136F32D4FF8FDEF99CBE1B`；Web 封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/web.tar.gz` SHA-256 `A2E19A1BF54C7B44E4D49D50B4955D163FA4DC3E938E52119918415CA3F6ED7E`。封裝不含 `.env`／DB 機密。

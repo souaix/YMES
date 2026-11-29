@@ -1,5 +1,15 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP601 包裝查詢權限與規則 API（0133／0134，2026-11-30）
+
+- 以家用電腦 PPK／SSH 只讀核對正式 PostgreSQL 14.24 catalog；既有包裝表欄位數、來源 PK／標記符合 reference。MESTEST 來源的產品包裝規則對應表及工單主檔在正式 YMES 全 schema 均不存在，0133 所需 12 張 L1–L6 主檔／明細表尚無 app SELECT；沒有讀既有業務列。
+- 變更前完整 custom-format 備份：/opt/ymes/backups/ymes-before-wp601-0133-0134-20261130.dump，1,025,060 bytes，SHA-256 7948268d92a221d8ecc53d8cffdc653aa612e150c19ea1cb67af0c50238d5d50，pg_restore --list 2,767 entries，root:root／0600。0133、0134 都先在正式環境交易演練並整體 ROLLBACK，再正式套用。
+- 0133 SHA-256 3AD315419136C50443119242BCA679DBCEDCB9FB77B853336779F10364E66DA6，rollback 49E90E228FB54234B551E23721A924C2B8F595E19761EA9A443197B7E340324E；只授予 ymes_app 對 12 張包裝層級主檔／明細 SELECT。0134 SHA-256 BBFE746956AD489182DA0B3672F461EF62D497D9BAE0D0275603D28A0790BF2C，rollback 033FCAFFDAF7EFB9C6D9D65F0D0CD55BE51A1B149D3A4F37896F0D6C3D5924E7；依來源建立 9 欄 PK(productno,productversion) 的 tblprdpackingrulemap 與 118 欄 PK(mono) 的 tbloemobasis，另含來源索引。兩表只授 SELECT，沒有 INSERT／UPDATE／DELETE。
+- Catalog 回讀：0133 的 12 張表均為 SELECT=true、DML=false；既有 rule basis 41 欄與來源 PK 保持，新增 map／MO 表欄數、PK 與 PD113／OE201 來源註記相符，兩表列數均為 0。沒有建立生產工單或包裝規則資料。
+- WP601 登入保護唯讀 API 已部署至正式 ymes-api：產品版本查規則與已發行工單查規則。API image sha256:80ad6d0904786de00371c44b3d06c04acd68056902987d15169fca3dacea79e3；回復 image sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409，舊容器保留停止狀態。release artifact SHA-256 D2FBB0D89C8284FCE48278429486AD6CA0BCEDDC187AB0A89412BC6583DEF3FD；YMes.Api.dll SHA-256 0677641B8954879F27F5BD28F537DD29626C9313901CD54D674621C0486A52CE。只更新 API，Web、master Web 與 Yakuyama 容器均未變；ready=200、匿名 endpoint=401、API 容器 healthy。
+- 正式 app-browser Demo 驗證 WP601 三層選單與頁面仍載入、寫入操作維持 disabled；產品未對應規則及不存在工單回 404，超長產品版次回 400。隔離 QA clone 已驗 wildcard current、明確版次、重複 current 409、非法 LevelMax 409、缺少對應／未發行工單 404、輸入界限 400，以及既有包裝清單／內容端點回歸；測試列與臨時帳號已移除。正式來源表為空，故沒有用假業務資料宣稱正向 mapping 查詢。
+- .NET 9 Release publish 成功，只有 NU1900（NuGet vulnerability feed 無法連線）。資料庫紀錄及 API 契約見 [WP601 模組文件](modules/WIP/包裝作業.md)；Vue Production 頁面接線列於 [公司待辦](../todolist_officepc.md)。
+
 ## 最新：WIP WP603 在製品庫帳務結構（0131／0132，2026-11-29）
 
 - 從 GitHub `main` `2fc56f2` 接手後，以 PPK／SSH 在 PostgreSQL 14.24 只讀核對九張 WP603 表及相關共享 WIP 表。九張來源表有三張已存在於 `YMES`，六張在所有 schema 均缺少：`tblinvwip_incoming`、`tblwipcont_error`、`tblinvscrinbasis`、`tblinvscrindetail`、`tblinvscrincomponent`、`tblinvscrinfailbin`。既有 `tblinvwip_componentscrap`／`tblinvwip_failbin` 欄位、PK 及 BaseLotNo 索引符合來源；`tblinvwipinventory_component` 的 13 欄與四欄 PK 符合來源，但 migration 0074 漏了 Oracle 的三欄獨立唯一索引 `PK_TBLWIPINV_COMPONENT`。
