@@ -21,6 +21,17 @@
 - [ ] 正式 PackConfig／Lot／Package 查詢與封箱、刪除、Combine、Unboxing API 尚未開始。先由公司端交付可提交 repo 的 `wsWIP`／`clsLot.ExePacking*` 原始方法、實際 SQL／helper、serial 產生、交易與部分失敗語意、`ObjectFileHandler` Combine／Unboxing 及正式標籤列印代理契約；未有來源前不猜寫入流程或授予 DML。詳 [公司端待辦](todolist_officepc.md)。
 - [ ] WP629 共用包裝 domain service 需等 WP601 確認交易契約，再另核 `Status=11`／InventoryNo 分流與多 Locator 歧義規則；不可直接套用 WP601 的狀態轉換。
 
+## HOME WIP WP603 在製品庫帳務 schema 0131／0132（2026-11-29）
+
+- [x] 從最新 `main` `2fc56f2` 讀 WP603 規格、Oracle source DDL 與 PostgreSQL CREATE-only，並以 PPK／SSH 唯讀盤點九張 WP603 表及共享 WIP dependencies。
+- [x] 六張來源表在所有 schema 均缺少；三張既有表結構核對完成。發現 migration 0074 漏了 `tblinvwipinventory_component` 的來源三欄唯一索引；套用前確認原表 0 列、重複鍵組 0。
+- [x] 交易內演練 0131／0132 forward→rollback；套用前完整備份 `/opt/ymes/backups/ymes-before-wp603-0131-0132-20261129.dump`：1,009,458 bytes、SHA-256 `d754daad8c9b306b72241101033a6617948bd0655219b96ad434591f393a7b5d`、2,724 entries、root:root／0600。
+- [x] 正式套用 0131 建立六張來源空表及兩個 `TBLWIPCONT_ERROR` 非唯一索引；0132 補回既有 Component Inventory 來源唯一索引。六張新增表維持空白，`ymes_app` 僅授 SELECT、沒有 DML。完整 hash／回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [x] app-browser 正式站回歸：八個頁籤可見，Production guard 保留，查詢及異動 controls disabled、沒有 DEV 假資料、console 無錯誤。本次沒有 API／Web 部署。
+- [ ] 公司端提供 `frmInventory_WIP_THEIL_BU1` 實際分支差異，以及八個可見頁籤的查詢 SQL／helper、lookup、日期／Lot 篩選、排序與 Bin 欄位來源；詳 [公司待辦](todolist_officepc.md)。收到之前不猜正式查詢或移植 THEIL 客製行為。
+- [ ] 完成以參數化、有界分頁的登入保護唯讀 API：InventoryType=6 lookup、八個可見分頁、Component／Good Bin／Scrap Error 明細；只有依據可信 SQL 與 schema 完成後才接 Production UI/API，先不開任何寫入權限。
+- [ ] 依來源逐項完成 Raw／Scrap／Component Scrap／Fail Bin／SEMI Lot、Component、Bin 的 Add/Edit/Delete、Scrap／ReRun／Merge／Split／Turn Inv 與 Scr In 副作用。每個 command 需交易／鎖／冪等與明確結果；THEIL 外掛、標籤列印及隱藏頁籤依 module spec 保持封閉，直到取得正式契約。
+
 ## 家用端進度：WP913 生產批屬性調整 API／資料庫（2026-11-29）
 
 - [x] 完成登入保護 API：批摘要、批屬性、批元件、元件屬性、`TableType=0` 定義 lookup、新增／CAS 修改／CAS 刪除與 EventLog。詳 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
@@ -2512,16 +2523,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 
 
-## WIP WP603 在製品庫帳務維護家用端 handoff（2026-11-19）
+## WIP WP603 舊 handoff 歸檔（2026-11-29）
 
-- [ ] Pull 最新 `main`，閱讀 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)、Oracle source DDL `database/reference/mestest_wip_wp603_source_ddl.sql`、CREATE-only `database/reference/mestest_wip_wp603_create.sql` 與資料庫查證紀錄。
-- [ ] 先核對 YMES PostgreSQL live schema、migrations、WP101／WP201 的 Lot/WIP 狀態及已共用的 Raw、SEMI、Scrap、Good Bin、Locator、Inventory、Material、Product、MO、OP、Customer、QC Reason 表；CREATE-only 只參考缺欄／型別／PK／索引，不得整份重建既有表。只對真正缺少的物件建立 forward migration。
-- [ ] 新增登入授權、分頁及參數化 InventoryNo／Lot／INVDate 查詢 API，回傳 8 個 WinForms 可見分頁及 Component、Good Bin、Scrap Error 明細。Bin 欄位必須以既有 BinOrder metadata 動態排序；前端不得傳自由 SQL、AdditionalXML 或受信任庫存結果。
-- [ ] Raw Add/Edit/Delete/Scrap、Scrap／Component Scrap／Fail Bin Delete／ReRun、SEMI Lot／Component／Bin Add/Delete/Merge/Split/Turn Inv 必須依規格接入正式 domain service。重新驗證使用者、Inventory、Locator、Lot／Component／Bin 數量與現況；所有跨表狀態與庫存異動要有明確交易／CAS／鎖定、冪等鍵、操作結果及既有 Log side effects。不能以 CRUD 或 Vue 假操作替代 Core。
-- [ ] `TBLWIPCONT_ERROR` Oracle 無 PK；不得自行猜唯一鍵／刪除範圍。九張功能表及五個 standalone index 詳見兩份 DDL；先與 live schema 對照再新增缺少的 migration。
-- [ ] Label Print 原本依賴客戶端外部程式、Label binary／資料與印表機；定義伺服器端安全產生資料／下載方案。`SEMI_WAFER` 特殊轉庫及 `WP_Inventory_Raw_Split` 外掛為客製依賴；來源／部署契約不足的分支須明確保留不可用，不猜測交易。
-- [ ] 本 Form Designer 預設隱藏 Return／Entrust／Wait Incoming 三頁；只有取得 THEIL Form／部署證據確認啟用後再納入正式 API，勿因 handler 存在就開放功能。
-- [ ] 公司端沒有連 YMES PostgreSQL；migration/API、正式 DB 驗證與部署由家用端執行。API 完成後更新文件、資料庫 migration/deployment 記錄與回歸證據。
+- [x] 原始 WP603 home handoff 已由本檔上方「HOME WIP WP603 在製品庫帳務 schema 0131／0132」取代；目前唯一有效的查詢 API／commands 待辦與公司端來源交付要求集中在該段，避免重複維護舊狀態。
 
 ## 新交接公司端 WP604 半成品庫帳務維護（2026-11-19）
 

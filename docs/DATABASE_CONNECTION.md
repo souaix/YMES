@@ -1,5 +1,13 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP603 在製品庫帳務結構（0131／0132，2026-11-29）
+
+- 從 GitHub `main` `2fc56f2` 接手後，以 PPK／SSH 在 PostgreSQL 14.24 只讀核對九張 WP603 表及相關共享 WIP 表。九張來源表有三張已存在於 `YMES`，六張在所有 schema 均缺少：`tblinvwip_incoming`、`tblwipcont_error`、`tblinvscrinbasis`、`tblinvscrindetail`、`tblinvscrincomponent`、`tblinvscrinfailbin`。既有 `tblinvwip_componentscrap`／`tblinvwip_failbin` 欄位、PK 及 BaseLotNo 索引符合來源；`tblinvwipinventory_component` 的 13 欄與四欄 PK 符合來源，但 migration 0074 漏了 Oracle 的三欄獨立唯一索引 `PK_TBLWIPINV_COMPONENT`。
+- 既有 Component Inventory 表在變更前為 0 列、該三欄鍵重複組數為 0；因此以獨立 migration 0132 補回來源索引。0131 建立六張空來源表與 `TBLWIPCONT_ERROR` 的兩個來源非唯一索引。兩份 migration 均依 `database/reference/mestest_wip_wp603_create.sql`，未重建既有表或寫入業務資料。Forward SHA-256：0131 `85F9D398C2845F3BE6242B47CF2B9C4C0FA7120FCBC3E0D8F41A55B03A474155`；0132 `FBACC41396AA038D7746643D9D58D48B3AFEDB8BEA9EE2A9CDBE7C9D66A7DF14`。Rollback SHA-256：0131 `983E9069C3588A10879EB8C5565933835F13ACFD2C67D29CD4DB2828D18DEFEF`；0132 `D235406718B1F82C1E1D02FAC323A15C2530EAF290154F43C90C2D51DCDD1DD5`。
+- 正式套用前在 PostgreSQL 交易中分別演練 0131／0132 forward 後整體 rollback。變更前完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp603-0131-0132-20261129.dump`：1,009,458 bytes、SHA-256 `d754daad8c9b306b72241101033a6617948bd0655219b96ad434591f393a7b5d`、`pg_restore --list` 2,724 entries、root:root／0600。
+- 正式套用並回讀：WP603 九張表全在 `YMES`，來源欄位／PK／索引均符合；六張新增表仍為 0 列。`ymes_app` 對六張新表只有 SELECT，沒有 INSERT／UPDATE／DELETE；既有三張表的 ACL 未由本次變更調整，其中 Component Inventory 原有 UPDATE 權限保留。八張已核對的共享 WIP／Bin 表存在且 `ymes_app` 有 SELECT。
+- app-browser 正式站 `/YMES/WIP/WipInventory` 已確認八個可見分頁與現有停用保護仍在；查詢、選列／編輯／新增／刪除及轉庫按鈕皆 disabled，無示範資料，console 無錯誤。這次只變更資料庫結構，未部署或修改 API／Web。庫存查詢 API 與跨表交易仍待補齊；公司端需交付 THEIL 分支 Form 差異及八分頁實際查詢／排序來源，詳 [WP603 規格](modules/WIP/在製品庫帳務維護.md)、[家用待辦](../todolist_homepc.md) 與 [公司待辦](../todolist_officepc.md)。
+
 ## 最新：WIP WP301 設備上料來源 schema（0130，2026-11-29）
 
 - 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；`TBLINVWIPINVENTORY_RAWLOG` 也缺少，但 repo 沒有可信 Oracle DDL／metadata，未猜建。沒有讀既有業務列，也沒有同名跨 schema 衝突。
