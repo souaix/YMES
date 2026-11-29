@@ -1,0 +1,3165 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESkc\kcWIP\clsLot.cs
+# Original line range: 190201-193362
+
+        public string ExePacking(string MONo, string PDLineNo, string LotNo, string ProductNo, string ProductVersion, string PackingRuleNo, string PackingRuleVersion, int MinPackingLevel, int MaxPackingLevel, string Cur_L1No, string Cur_L2No, string Cur_L3No, string Cur_L4No, string Cur_L5No, string Cur_L6No, bool New_L1, bool New_L2, bool New_L3, bool New_L4, bool New_L5, bool New_L6, string UserNo, decimal PackQty, int InlinePackingFlag)
+        {
+            string ExePackingRet = default(string);
+
+            // 相關參數由前端判定後傳至後端,以避免多次判斷.
+
+            // Cur_LnNo:目前的包裝編號, 若傳入值為空字串, 可能是1.未包該階層 2.該階層需開新箱
+            // Full_Ln:第n層包入後滿箱
+            // New_Ln:包入新的第n層包裝
+
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp = null;
+
+            DataSet dsTemp = null;
+            string strSQL = "";
+
+            var colSQL = new Collection();
+            var colSQL_Rows = new Collection();
+
+            int intSerialType;        // 11:第一層包裝編號 12:第二層包裝編號 13:第三層包裝編號 14:第四層包裝編號 15:第五層包裝編號 16:第六層包裝編號
+            bool blnECN = false;
+
+            string strOPNo = defString, strNodeId = defString, strLotSerial = defString;
+            string strLotNoTemp = defString;
+            string strInputPackingNo = defString;
+
+            try
+            {
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // 1.1先检查刷入的包装编号是否封箱
+                if (MinPackingLevel > 1)
+                {
+                    string strTableName, strPackingName, strPackingNo;
+                    int intInputLevel = MinPackingLevel - 1;
+
+                    strTableName = "tblWIPMOLinePackL" + intInputLevel.ToString();
+                    strPackingName = $"L{intInputLevel}_PackingName";
+                    strPackingNo = $"L{intInputLevel}_PackingNo";
+
+                    strSQL = $"Select {strPackingName} From {strTableName} Where MONo = '{MONo}' And {strPackingNo} = '{LotNo}' And CloseFlag = 0 ";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        throw new iMESException.MESException("0000-200015", "[%PACKINGNO%]：" + LotNo + "[%NOTCLOSED%],[%PLEASE RE-ENTER%]。");
+                    }
+                    drTemp.Close();
+
+                    //1.2再检查包装编号是否存在现况
+                    strSQL = $"Select Count(*) as Total_Temp From tblInvPackState Where L{intInputLevel}_PACKINGNO = '{LotNo}'";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (Convert.ToBoolean(Operators.ConditionalCompareObjectEqual(drTemp["Total_Temp"], 0, false)))
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%Not Exist This tblInvPackState%],[%PLEASE RE-ENTER%]。");
+                        }
+                    }
+                    drTemp.Close();
+                }
+
+                // 如果不是第一层，则需要通过刷入的包装编号去tblWIPMOLinePackRelation取一个生产批号，从而找到NodeId
+                if (MinPackingLevel == 1)
+                {
+                    strLotNoTemp = LotNo;
+                }
+                else
+                {
+                    strSQL = "Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '" + LotNo + "' And From_PackingLevel = 0";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        strLotNoTemp = drTemp["From_PackingNo"].ToString();
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200015", "[%Not have any packed data%],[%PackingNo%] : " + LotNo);
+                    }
+                }
+                // 是否需要處理ECN, 判斷 tblPRDProductBasis 的 CustomerNo 與 DeviceNo 均不為 'N/A'
+                strSQL = "Select CustomerNo, DeviceNo From tblPRDProductBasis Where ProductNo = '" + ProductNo + "' And ProductVersion = '" + ProductVersion + "'";
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    if (drTemp["CustomerNo"].ToString() != "N/A" && drTemp["DeviceNo"].ToString() != "N/A")
+                    {
+                        blnECN = true;
+                    }
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200003", "[%ProductNo%] : " + ProductNo + ", [%ProductVersion%] : " + ProductVersion);
+                }
+                drTemp.Close();
+
+                // 1.取出LotState的資料
+                strSQL = "Select LogGroupSerial,LotSerial,OPNo,CurUnitNo,CurQty,SysQty,SysUnitNo,Status,BRNo,BaseLotNo,NodeId From tblWIPLotState " + " Where LotNo ='" + strLotNoTemp + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    if (InlinePackingFlag == 0)
+                    {
+                        if (Convert.ToBoolean(Operators.ConditionalCompareObjectNotEqual(drTemp["Status"], 1, false)))
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%LotNo%]:" + strLotNoTemp + ",status is not valid(running),not allow [%packing%]!");
+                        }
+
+                        if (!(drTemp["BRNo"].ToString().ToUpper() == "L_CO_PACKING_MOLINE"))
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%LotNo%]:" + strLotNoTemp + ",BR is not PACKING,not allow execute [%packing%]!");
+                        }
+
+                        strLotSerial = drTemp["LotSerial"].ToString();
+                        strOPNo = drTemp["OPNo"].ToString();
+                        strNodeId = drTemp["NodeId"].ToString();
+
+                    }
+                    else
+                    {
+                        if (Convert.ToBoolean(Operators.ConditionalCompareObjectNotEqual(drTemp["Status"], 11, false)))
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%LotNo%]:" + strLotNoTemp + "[%CurrentLotNo%][%IS_NOT_IN%][%WIP_INV%],[%Cannot Execute BR_L_CO_Packing_MOLine_INV%],[%PLEASE RE-ENTER%]!");
+                        }
+                    }
+
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-202001", "[%LotNo%]:" + strLotNoTemp);
+                }
+                drTemp.Close();
+
+
+                if (InlinePackingFlag == 1)
+                {
+                    strSQL = "Select InventoryNo From tblINVWIPInventory_Semi " + " Where LotNo ='" + strLotNoTemp + "'";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        strOPNo = drTemp["InventoryNo"].ToString();
+                        strNodeId = "N/A";
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-200116", "[%LotNo%]:" + strLotNoTemp + "[%NOT FOUND%][%InventoryNo%]");
+                    }
+                }
+
+                // 取出包裝規則主檔資料
+                strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo + "' And PackingRuleVersion = '" + PackingRuleVersion + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackingRuleBasis", cnnTemp);
+
+
+
+                if (dsTemp.Tables["PackingRuleBasis"].Rows.Count == 0)
+                {
+                    throw new iMESException.MESException("0000-200003", "[%PackingRuleNo%]:" + PackingRuleNo + ", [%PackingRuleVersion%]:" + PackingRuleVersion);
+                }
+
+                // 4.包裝處理
+                var datEventTime = DateTime.Now;
+
+                // 此次沒有包裝的階層不處理, 需將相關參數設為False或"", 以防前端傳入錯誤值
+                // -------------------------------------------------------------------------------------------------------
+                for (int idx = 1, loopTo = MinPackingLevel - 1; idx <= loopTo; idx++)
+                {
+                    switch (idx)
+                    {
+                        case 1:
+                            {
+                                New_L1 = false;
+                                Cur_L1No = "";
+                                break;
+                            }
+
+                        case 2:
+                            {
+                                New_L2 = false;
+                                Cur_L2No = "";
+                                break;
+                            }
+
+                        case 3:
+                            {
+                                New_L3 = false;
+                                Cur_L3No = "";
+                                break;
+                            }
+
+                        case 4:
+                            {
+                                New_L4 = false;
+                                Cur_L4No = "";
+                                break;
+                            }
+
+                        case 5:
+                            {
+                                New_L5 = false;
+                                Cur_L5No = "";
+                                break;
+                            }
+                    }
+                }
+
+                for (int idx = MaxPackingLevel + 1; idx <= 6; idx++)
+                {
+                    switch (idx)
+                    {
+                        case 2:
+                            {
+                                New_L2 = false;
+                                Cur_L2No = "";
+                                break;
+                            }
+
+                        case 3:
+                            {
+                                New_L3 = false;
+                                Cur_L3No = "";
+                                break;
+                            }
+
+                        case 4:
+                            {
+                                New_L4 = false;
+                                Cur_L4No = "";
+                                break;
+                            }
+
+                        case 5:
+                            {
+                                New_L5 = false;
+                                Cur_L5No = "";
+                                break;
+                            }
+
+                        case 6:
+                            {
+                                New_L6 = false;
+                                Cur_L6No = "";
+                                break;
+                            }
+                    }
+                }
+                // -------------------------------------------------------------------------------------------------------
+
+                // L6
+                if (New_L6)
+                {
+                    string strSN_L6_Front = "";    // 序號前段
+                    string strSN_L6_Back = "";     // 序號後段
+                    int intSN_L6_SerialLength = default(int), intSN_L6_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 16;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L6的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L6_Front, ref strSN_L6_Back, ref intSN_L6_SerialLength, ref intSN_L6_DecimalType);
+
+                        Cur_L6No = InitL6_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L6_Front, strSN_L6_Back, intSN_L6_SerialLength, intSN_L6_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L6No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL6" + " (L6_PackingNo,L6_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L6No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L6_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // L5
+                if (New_L5)
+                {
+                    string strSN_L5_Front = "";    // 序號前段
+                    string strSN_L5_Back = "";     // 序號後段
+                    int intSN_L5_SerialLength = default(int), intSN_L5_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 15;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L5的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L5_Front, ref strSN_L5_Back, ref intSN_L5_SerialLength, ref intSN_L5_DecimalType);
+
+                        Cur_L5No = InitL5_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L5_Front, strSN_L5_Back, intSN_L5_SerialLength, intSN_L5_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L5No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL5" + " (L5_PackingNo,L5_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L5No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L5_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // L4
+                if (New_L4)
+                {
+                    string strSN_L4_Front = "";    // 序號前段
+                    string strSN_L4_Back = "";     // 序號後段
+                    int intSN_L4_SerialLength = default(int), intSN_L4_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 14;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L4的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L4_Front, ref strSN_L4_Back, ref intSN_L4_SerialLength, ref intSN_L4_DecimalType);
+
+                        Cur_L4No = InitL4_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L4_Front, strSN_L4_Back, intSN_L4_SerialLength, intSN_L4_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L4No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL4" + " (L4_PackingNo,L4_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L4No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L4_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // L3
+                if (New_L3)
+                {
+                    string strSN_L3_Front = "";    // 序號前段
+                    string strSN_L3_Back = "";     // 序號後段
+                    int intSN_L3_SerialLength = default(int), intSN_L3_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 13;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L3的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L3_Front, ref strSN_L3_Back, ref intSN_L3_SerialLength, ref intSN_L3_DecimalType);
+
+                        Cur_L3No = InitL3_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L3_Front, strSN_L3_Back, intSN_L3_SerialLength, intSN_L3_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L3No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL3" + " (L3_PackingNo,L3_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L3No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L3_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // L2
+                if (New_L2)
+                {
+                    string strSN_L2_Front = "";    // 序號前段
+                    string strSN_L2_Back = "";     // 序號後段
+                    int intSN_L2_SerialLength = default(int), intSN_L2_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 12;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L2的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L2_Front, ref strSN_L2_Back, ref intSN_L2_SerialLength, ref intSN_L2_DecimalType);
+
+                        Cur_L2No = InitL2_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L2_Front, strSN_L2_Back, intSN_L2_SerialLength, intSN_L2_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L2No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL2" + " (L2_PackingNo,L2_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L2No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // L1
+                if (New_L1)
+                {
+                    string strSN_L1_Front = "";    // 序號前段
+                    string strSN_L1_Back = "";     // 序號後段
+                    int intSN_L1_SerialLength = default(int), intSN_L1_DecimalType = default(int);
+                    Boolean blnLimitLength = true;      //限制長度預設為是(舊的包裝編號規則)
+
+                    intSerialType = 11;
+
+                    //2023/6/30, Ning, 138115: [6.0.7] SDD230530_01-02_取得包裝編號調整
+                    strSQL = "Select LimitLength From tblPRDPackingSerialRuleBasis Where PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "' And SerialType=" + intSerialType;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (drTemp["LimitLength"].ToString() == "0")
+                        {
+                            blnLimitLength = false;
+                        }
+                    }
+                    drTemp.Close();
+
+                    if (blnLimitLength == true)
+                    {
+                        // 取得L1的前段與後段序號
+                        funExeMOLinePackingSerial_Decode(ref cnnTemp, ref MONo, ref ProductNo, ref ProductVersion, ref PackingRuleNo, ref PackingRuleVersion, intSerialType, ref strSN_L1_Front, ref strSN_L1_Back, ref intSN_L1_SerialLength, ref intSN_L1_DecimalType);
+
+                        Cur_L1No = InitL1_PackingNo(ref cnnTemp, ref colSQL, ref colSQL_Rows, strSN_L1_Front, strSN_L1_Back, intSN_L1_SerialLength, intSN_L1_DecimalType);
+                    }
+                    else
+                    {
+                        strSQL = "Select SerialLength, DecimalType From tblPRDPackingSerialRuleDetail Where SourceType = 'SN' And PackingRuleNo='" + PackingRuleNo + "' And PackingRuleVersion='" + PackingRuleVersion + "'  And SerialType=" + intSerialType;
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            Cur_L1No = funGetMOLinePackingNo_NoLimitLength(PackingRuleNo, PackingRuleVersion, intSerialType, Conversions.ToShort(drTemp["SerialLength"]), Conversions.ToShort(drTemp["DecimalType"]), ref colSQL, ref colSQL_Rows, MONo);
+                        }
+                        drTemp.Close();
+                    }
+
+                    strSQL = "Insert into tblWIPMOLinePackL1" + " (L1_PackingNo,L1_PackingName,MONo,PDLineNo,CloseFlag,Creator,CreateDate)" + " Values ('" + Cur_L1No + "','" +
+                        dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"] + "','" + MONo + "','" + PDLineNo + "',0,'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                // 包裝明細
+                // 包裝內容物的NewFlag應為True(New_Ln), 且Cur_LnNo為此次包入的批號
+                // 此段程式不能往前挪, 否則會造成多開MinPackingLevel-1包裝主檔的情形
+                if (MinPackingLevel > 1)
+                {
+                    switch (MinPackingLevel)
+                    {
+                        case 2:
+                            {
+                                New_L1 = true;
+                                Cur_L1No = LotNo;
+                                break;
+                            }
+
+                        case 3:
+                            {
+                                New_L2 = true;
+                                Cur_L2No = LotNo;
+                                break;
+                            }
+
+                        case 4:
+                            {
+                                New_L3 = true;
+                                Cur_L3No = LotNo;
+                                break;
+                            }
+
+                        case 5:
+                            {
+                                New_L4 = true;
+                                Cur_L4No = LotNo;
+                                break;
+                            }
+
+                        case 6:
+                            {
+                                New_L5 = true;
+                                Cur_L5No = LotNo;
+                                break;
+                            }
+                    }
+                }
+
+                // 2022/2/23,Ning,只有要包第一階時, 才需要填入tblWIPMOLinePackL1Detail
+                if (MinPackingLevel == 1 && !string.IsNullOrEmpty(Cur_L1No))
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL1Detail" + " (L1_PackingNo,LotNo,PackQty,Creator,CreateDate)" + " Values ('" + Cur_L1No + "','" + LotNo + "'," + PackQty + ",'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+                if (New_L1 && !string.IsNullOrEmpty(Cur_L2No))           // 有新的第1階包裝且目前第2階包裝編號不為空時才加入Detail
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL2Detail" + " (L2_PackingNo,From_PackingNo,Creator,CreateDate)" + " Values ('" + Cur_L2No + "','" + Cur_L1No + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+                if (New_L2 && !string.IsNullOrEmpty(Cur_L3No))
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL3Detail" + " (L3_PackingNo,From_PackingNo,Creator,CreateDate)" + " Values ('" + Cur_L3No + "','" + Cur_L2No + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+                if (New_L3 && !string.IsNullOrEmpty(Cur_L4No))
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL4Detail" + " (L4_PackingNo,From_PackingNo,Creator,CreateDate)" + " Values ('" + Cur_L4No + "','" + Cur_L3No + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+                if (New_L4 && !string.IsNullOrEmpty(Cur_L5No))
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL5Detail" + " (L5_PackingNo,From_PackingNo,Creator,CreateDate)" + " Values ('" + Cur_L5No + "','" + Cur_L4No + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+                if (New_L5 && !string.IsNullOrEmpty(Cur_L6No))
+                {
+                    strSQL = "Insert into tblWIPMOLinePackL6Detail" + " (L6_PackingNo,From_PackingNo,Creator,CreateDate)" + " Values ('" + Cur_L6No + "','" + Cur_L5No + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                    colSQL_Rows.Add(-1);
+                }
+
+                int intStatus;
+                string strCur_MaxNo, strCur_PackingNo;
+
+                strCur_MaxNo = "";
+                strCur_PackingNo = "";
+
+                switch (MaxPackingLevel)
+                {
+                    case 1:
+                        {
+                            strCur_MaxNo = Cur_L1No;
+                            break;
+                        }
+
+                    case 2:
+                        {
+                            strCur_MaxNo = Cur_L2No;
+                            break;
+                        }
+
+                    case 3:
+                        {
+                            strCur_MaxNo = Cur_L3No;
+                            break;
+                        }
+
+                    case 4:
+                        {
+                            strCur_MaxNo = Cur_L4No;
+                            break;
+                        }
+
+                    case 5:
+                        {
+                            strCur_MaxNo = Cur_L5No;
+                            break;
+                        }
+
+                    case 6:
+                        {
+                            strCur_MaxNo = Cur_L6No;
+                            break;
+                        }
+                }
+
+                // 包裝關係
+                // 當包裝階層非最小階層時, 需將刷入的批號之關係, 先新增至PackRelation中
+                //if (MinPackingLevel > 1)
+                //{
+                //    strSQL = "Select * From tblWIPMOLinePackRelation Where To_PackingNo = '" + LotNo + "' And To_PackingLevel = " + (MinPackingLevel - 1);
+                //    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                //    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                //    while (drTemp.Read())
+                //    {
+                //        strSQL = Conversions.ToString("Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" +
+                //            drTemp["From_PackingNo"] + "'," + drTemp["From_PackingLevel"] + ",'" + strCur_MaxNo + "'," + MaxPackingLevel + ",'" + MONo + "')");
+                //        colSQL.Add(strSQL);
+                //        colSQL_Rows.Add(-1);
+                //    }
+                //    drTemp.Close();
+
+                //}
+                string strTempTo_PackingNo = "";
+                if (MinPackingLevel > 1)
+                {
+                    strSQL = "Select * From tblWIPMOLinePackRelation Where To_PackingNo = '" + LotNo + "' And To_PackingLevel = " + (MinPackingLevel - 1);
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    while (drTemp.Read())
+                    {
+                        for (int idx = MinPackingLevel, loopTo1 = MaxPackingLevel; idx <= loopTo1; idx++)
+                        {
+                            switch (idx)
+                            {
+                                case 1:
+                                    {
+                                        strTempTo_PackingNo = Cur_L1No;
+                                        break;
+                                    }
+                                case 2:
+                                    {
+                                        strTempTo_PackingNo = Cur_L2No;
+                                        break;
+                                    }
+                                case 3:
+                                    {
+                                        strTempTo_PackingNo = Cur_L3No;
+                                        break;
+                                    }
+                                case 4:
+                                    {
+                                        strTempTo_PackingNo = Cur_L4No;
+                                        break;
+                                    }
+                                case 5:
+                                    {
+                                        strTempTo_PackingNo = Cur_L5No;
+                                        break;
+                                    }
+                                case 6:
+                                    {
+                                        strTempTo_PackingNo = Cur_L6No;
+                                        break;
+                                    }
+                            }
+                            strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + drTemp["From_PackingNo"] + "'," + drTemp["From_PackingLevel"] + ",'" + strTempTo_PackingNo + "'," + idx + ",'" + MONo + "')".ToString();
+                            colSQL.Add(strSQL);
+                            colSQL_Rows.Add(-1);
+                        }
+
+                    }
+                    drTemp.Close();
+                }
+                else
+                {
+                    for (int idx = MinPackingLevel, loopTo1 = MaxPackingLevel; idx <= loopTo1; idx++)
+                    {
+                        switch (idx)
+                        {
+                            case 1:
+                                {
+                                    strTempTo_PackingNo = Cur_L1No;
+                                    break;
+                                }
+                            case 2:
+                                {
+                                    strTempTo_PackingNo = Cur_L2No;
+                                    break;
+                                }
+                            case 3:
+                                {
+                                    strTempTo_PackingNo = Cur_L3No;
+                                    break;
+                                }
+                            case 4:
+                                {
+                                    strTempTo_PackingNo = Cur_L4No;
+                                    break;
+                                }
+                            case 5:
+                                {
+                                    strTempTo_PackingNo = Cur_L5No;
+                                    break;
+                                }
+                            case 6:
+                                {
+                                    strTempTo_PackingNo = Cur_L6No;
+                                    break;
+                                }
+                        }
+                        strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + strTempTo_PackingNo + "'," + idx + ",'" + MONo + "')";
+                        colSQL.Add(strSQL);
+                        colSQL_Rows.Add(-1);
+                    }
+                }
+
+
+                // 當有開新箱時, 會新增資料
+                for (int idx = MinPackingLevel, loopTo1 = MaxPackingLevel; idx <= loopTo1; idx++)
+                {
+                    switch (idx)
+                    {
+                        case 1:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L1No + "',1, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                break;
+                            }
+
+                        case 2:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L2No + "',2, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                if (New_L1)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L1No + "',1,'" + Cur_L2No + "',2, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                break;
+                            }
+
+                        case 3:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L3No + "',3, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                if (New_L1)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L1No + "',1,'" + Cur_L3No + "',3, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L2)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L2No + "',2,'" + Cur_L3No + "',3, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                break;
+                            }
+
+                        case 4:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L4No + "',4, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                if (New_L1)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L1No + "',1,'" + Cur_L4No + "',4, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L2)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L2No + "',2,'" + Cur_L4No + "',4, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L3)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L3No + "',3,'" + Cur_L4No + "',4, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                break;
+                            }
+
+                        case 5:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L5No + "',5, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                if (New_L1)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L1No + "',1,'" + Cur_L5No + "',5, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L2)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L2No + "',2,'" + Cur_L5No + "',5, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L3)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L3No + "',3,'" + Cur_L5No + "',5, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L4)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L4No + "',4,'" + Cur_L5No + "',5, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                break;
+                            }
+
+                        case 6:
+                            {
+                                //if (MinPackingLevel == 1)
+                                //{
+                                //    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + LotNo + "',0,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                //    colSQL.Add(strSQL);
+                                //    colSQL_Rows.Add(-1);
+                                //}
+                                if (New_L1)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L1No + "',1,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L2)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L2No + "',2,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L3)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L3No + "',3,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L4)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L4No + "',4,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                if (New_L5)
+                                {
+                                    strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + Cur_L5No + "',5,'" + Cur_L6No + "',6, '" + MONo + "')";
+                                    colSQL.Add(strSQL);
+                                    colSQL_Rows.Add(-1);
+                                }
+                                break;
+                            }
+                    }
+                }
+
+                // 記錄來源生產批與目的生產批的關係
+                switch (MinPackingLevel)
+                {
+                    case 1:
+                        {
+                            strCur_PackingNo = Cur_L1No;
+                            break;
+                        }
+
+                    case 2:
+                        {
+                            strCur_PackingNo = Cur_L2No;
+                            break;
+                        }
+
+                    case 3:
+                        {
+                            strCur_PackingNo = Cur_L3No;
+                            break;
+                        }
+
+                    case 4:
+                        {
+                            strCur_PackingNo = Cur_L4No;
+                            break;
+                        }
+
+                    case 5:
+                        {
+                            strCur_PackingNo = Cur_L5No;
+                            break;
+                        }
+
+                    case 6:
+                        {
+                            strCur_PackingNo = Cur_L6No;
+                            break;
+                        }
+                }
+
+                // 20240117,19212,生产批包装现况保存至现况表TBLINVPACKSTATE和历史表 TBLINVPACKLOG
+                if (MinPackingLevel == 1)
+                {
+                    switch (MaxPackingLevel)
+                    {
+                        case 1:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString());
+                                break;
+                            }
+
+                        case 2:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, L2_PackingNo: Cur_L2No, L2_OPNo: strOPNo, L2_NodeID: strNodeId, L2_PkgType: InlinePackingFlag, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString(), L2_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"].ToString());
+                                break;
+                            }
+
+                        case 3:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, L2_PackingNo: Cur_L2No, L2_OPNo: strOPNo, L2_NodeID: strNodeId, L2_PkgType: InlinePackingFlag, L3_PackingNo: Cur_L3No, L3_OPNo: strOPNo, L3_NodeID: strNodeId, L3_PkgType: InlinePackingFlag, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString(), L2_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"].ToString(), L3_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L3_Name"].ToString());
+                                break;
+                            }
+
+                        case 4:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, L2_PackingNo: Cur_L2No, L2_OPNo: strOPNo, L2_NodeID: strNodeId, L2_PkgType: InlinePackingFlag, L3_PackingNo: Cur_L3No, L3_OPNo: strOPNo, L3_NodeID: strNodeId, L3_PkgType: InlinePackingFlag, L4_PackingNo: Cur_L4No, L4_OPNo: strOPNo, L4_NodeID: strNodeId, L4_PkgType: InlinePackingFlag, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString(), L2_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"].ToString(), L3_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L3_Name"].ToString(), L4_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L4_Name"].ToString());
+                                break;
+                            }
+
+                        case 5:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, L2_PackingNo: Cur_L2No, L2_OPNo: strOPNo, L2_NodeID: strNodeId, L2_PkgType: InlinePackingFlag, L3_PackingNo: Cur_L3No, L3_OPNo: strOPNo, L3_NodeID: strNodeId, L3_PkgType: InlinePackingFlag, L4_PackingNo: Cur_L4No, L4_OPNo: strOPNo, L4_NodeID: strNodeId, L4_PkgType: InlinePackingFlag, L5_PackingNo: Cur_L5No, L5_OPNo: strOPNo, L5_NodeID: strNodeId, L5_PkgType: InlinePackingFlag, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString(), L2_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"].ToString(), L3_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L3_Name"].ToString(), L4_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L4_Name"].ToString(), L5_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L5_Name"].ToString());
+                                break;
+                            }
+
+                        case 6:
+                            {
+                                AddInvPackState(MONo, LotNo, Cur_L1No, PackQty, strOPNo, strNodeId, InlinePackingFlag, UserNo, datEventTime, L2_PackingNo: Cur_L2No, L2_OPNo: strOPNo, L2_NodeID: strNodeId, L2_PkgType: InlinePackingFlag, L3_PackingNo: Cur_L3No, L3_OPNo: strOPNo, L3_NodeID: strNodeId, L3_PkgType: InlinePackingFlag, L4_PackingNo: Cur_L4No, L4_OPNo: strOPNo, L4_NodeID: strNodeId, L4_PkgType: InlinePackingFlag, L5_PackingNo: Cur_L5No, L5_OPNo: strOPNo, L5_NodeID: strNodeId, L5_PkgType: InlinePackingFlag, L6_PackingNo: Cur_L6No, L6_OPNo: strOPNo, L6_NodeID: strNodeId, L6_PkgType: InlinePackingFlag, colSQL: colSQL, colSQL_Rows: colSQL_Rows, L1_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L1_Name"].ToString(), L2_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L2_Name"].ToString(), L3_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L3_Name"].ToString(), L4_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L4_Name"].ToString(), L5_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L5_Name"].ToString(), L6_Name: dsTemp.Tables["PackingRuleBasis"].Rows[0]["L6_Name"].ToString());
+                                break;
+                            }
+                    }
+
+                }
+                else
+                {
+                    EditInvPackStateWithLevel(LotNo, MinPackingLevel, UserNo, datEventTime, ToPackingNo: strCur_PackingNo, colSQL: colSQL, colSQL_Rows: colSQL_Rows, OPNo: strOPNo, NodeID: strNodeId, PkgType: InlinePackingFlag, Name: dsTemp.Tables["PackingRuleBasis"].Rows[0][$"L{MinPackingLevel}_Name"].ToString());
+                    for (int i = MinPackingLevel + 1; i <= MaxPackingLevel; i++)
+                    {
+                        switch (i)
+                        {
+                            case 3:
+                                {
+                                    EditInvPackStateWithLevel(Cur_L2No, i, UserNo, datEventTime, ToPackingNo: Cur_L3No, colSQL: colSQL, colSQL_Rows: colSQL_Rows, OPNo: strOPNo, NodeID: strNodeId, PkgType: InlinePackingFlag, Name: dsTemp.Tables["PackingRuleBasis"].Rows[0][$"L{i}_Name"].ToString());
+                                    break;
+                                }
+
+                            case 4:
+                                {
+                                    EditInvPackStateWithLevel(Cur_L3No, i, UserNo, datEventTime, ToPackingNo: Cur_L4No, colSQL: colSQL, colSQL_Rows: colSQL_Rows, OPNo: strOPNo, NodeID: strNodeId, PkgType: InlinePackingFlag, Name: dsTemp.Tables["PackingRuleBasis"].Rows[0][$"L{i}_Name"].ToString());
+                                    break;
+                                }
+
+                            case 5:
+                                {
+                                    EditInvPackStateWithLevel(Cur_L4No, i, UserNo, datEventTime, ToPackingNo: Cur_L5No, colSQL: colSQL, colSQL_Rows: colSQL_Rows, OPNo: strOPNo, NodeID: strNodeId, PkgType: InlinePackingFlag, Name: dsTemp.Tables["PackingRuleBasis"].Rows[0][$"L{i}_Name"].ToString());
+                                    break;
+                                }
+
+                            case 6:
+                                {
+                                    EditInvPackStateWithLevel(Cur_L5No, i, UserNo, datEventTime, ToPackingNo: Cur_L6No, colSQL: colSQL, colSQL_Rows: colSQL_Rows, OPNo: strOPNo, NodeID: strNodeId, PkgType: InlinePackingFlag, Name: dsTemp.Tables["PackingRuleBasis"].Rows[0][$"L{i}_Name"].ToString());
+                                    break;
+                                }
+                        }
+                    }
+                }
+                AddInvPackLog(LotNo, MinPackingLevel - 1, 0, UserNo, datEventTime, colSQL: colSQL, colSQL_Rows: colSQL_Rows);
+
+                // 執行
+                ExecuteSQLNoneQuery_ChkRowCount(DataBaseType, strConnectionString, colSQL, colSQL_Rows);
+
+                string strReturn = "";
+
+                // 回傳新批號
+                strReturn = CombineXMLReturnValue("newlotno", "NewLotNo", "String", "", strCur_MaxNo, "");
+                if (New_L1 && MinPackingLevel == 1)
+                {
+                    strReturn += CombineXMLReturnValue("newl1_packingno", "NewL1_PackingNo", "String", "", Cur_L1No, "");
+                }
+                if (New_L2 && MinPackingLevel <= 2 && 2 <= MaxPackingLevel)
+                {
+                    strReturn += CombineXMLReturnValue("newl2_packingno", "NewL2_PackingNo", "String", "", Cur_L2No, "");
+                }
+                if (New_L3 && MinPackingLevel <= 3 && 3 <= MaxPackingLevel)
+                {
+                    strReturn += CombineXMLReturnValue("newl3_packingno", "NewL3_PackingNo", "String", "", Cur_L3No, "");
+                }
+                if (New_L4 && MinPackingLevel <= 4 && 4 <= MaxPackingLevel)
+                {
+                    strReturn += CombineXMLReturnValue("newl4_packingno", "NewL4_PackingNo", "String", "", Cur_L4No, "");
+                }
+                if (New_L5 && MinPackingLevel <= 5 && 5 <= MaxPackingLevel)
+                {
+                    strReturn += CombineXMLReturnValue("newl5_packingno", "NewL5_PackingNo", "String", "", Cur_L5No, "");
+                }
+                if (New_L6 && MinPackingLevel <= 6 && 6 <= MaxPackingLevel)
+                {
+                    strReturn += CombineXMLReturnValue("newl6_packingno", "NewL6_PackingNo", "String", "", Cur_L6No, "");
+                }
+
+                // Return
+                ExePackingRet = strReturn;
+            }
+            catch (Exception e1)
+            {
+                ExePackingRet = "fail";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+            }
+            return ExePackingRet;
+
+        }
+
+        public string ExePacking_Close(string MONo, string PDLineNo, int MinPackingLevel, int MaxPackingLevel, string UserNo, int ClosePackingLevel, int CloseFlag, Collection RefColSQL = null, Collection RefColSQL_Rows = null)
+        {
+            string ExePacking_CloseRet = default(string);
+
+            // 強制封箱
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp = null;
+            DataSet dsTemp = null;
+
+            string strSQL = "";
+
+            var colSQL = new Collection();
+
+            string strTableName, strClosePackingNo, strPackingName;
+            decimal decCurQty;
+
+            try
+            {
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // 1.封箱處理
+                var datEventTime = DateTime.Now;
+
+                // 1.1先检查封箱层内层是否有没封箱的
+                for (int idx = MinPackingLevel, loopTo = ClosePackingLevel - 1; idx <= loopTo; idx++)
+                {
+                    strTableName = "tblWIPMOLinePackL" + idx.ToString();
+                    strPackingName = $"L{idx}_PackingName";
+                    strSQL = $"Select {strPackingName} From {strTableName} Where CloseFlag = 0 And MONo = '{MONo}'";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        throw new iMESException.MESException("0000-200015", $"[%{(CloseFlag == 1 ? "FullBoxeAutoClosed" : "Packclose")}%][%Fail%]![%PackLevel%][%BACK2%]【[%{drTemp[strPackingName].ToString()}%]】[%NOTCLOSED%],[%Please%][%Packclose%][%BACK2%]");
+                    }
+                    drTemp.Close();
+                }
+                // 1.2对单一封箱阶层进行封箱
+                strTableName = "tblWIPMOLinePackL" + ClosePackingLevel.ToString();
+                strSQL = $"Update {strTableName} Set CloseFlag = {CloseFlag} Where MONo = '{MONo}' And CloseFlag = 0";
+                colSQL.Add(strSQL);
+
+                // 2查找待封箱包装编号，记录Log
+                strTableName = "tblWIPMOLinePackL" + ClosePackingLevel.ToString();
+                strClosePackingNo = "L" + ClosePackingLevel.ToString() + "_PackingNo";
+                strSQL = "Select " + strClosePackingNo + " As MaxPackingNo From " + strTableName + " Where MONo = '" + MONo + "' And PDLineNo = '" + PDLineNo + "' And CloseFlag = 0";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    strClosePackingNo = drTemp["MaxPackingNo"].ToString();
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200015", "[%Not have any packed data,not allow execute%] [%packclose%]!");
+                }
+                drTemp.Close();
+
+                // 20240117,19212,历史表 TBLINVPACKLOG
+                AddInvPackLog(strClosePackingNo, ClosePackingLevel, CloseFlag, UserNo, datEventTime, colSQL: colSQL);
+
+                //封箱阶层等于最高阶层时，如果生产批状态为1，需将包装内的生产批状态改为4，用于TransferLot_Multi过账
+                if (ClosePackingLevel == MaxPackingLevel)
+                {
+                    strSQL = $"Select LotNo From tblWIPLotState Where Status = 1 And LotNo In (Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '{strClosePackingNo}' And From_PackingLevel = 0 )";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        strSQL = $"Update tblWIPLotState Set" +
+                            $" Status=4" +
+                            $", LinkName = 'pass'" +
+                            $", EventTime=To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}','YYYY/MM/DD HH24:MI:SS')" +
+                            $", EventUserNo='{UserNo}'" +
+                            $" Where LotNo In (Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '{strClosePackingNo}' And From_PackingLevel = 0 )";
+                        colSQL.Add(strSQL);
+                    }
+                    drTemp.Close();
+
+                }
+
+                if (RefColSQL == null)
+                {
+                    // 呼叫執行SQL指令
+                    ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+                }
+                else
+                {
+                    foreach (string currentStrSQL in colSQL)
+                    {
+                        strSQL = currentStrSQL;
+                        RefColSQL.Add(strSQL);
+                        if (RefColSQL_Rows != null)
+                        {
+                            RefColSQL_Rows.Add(-1);
+                        }
+                    }
+                }
+
+                ExePacking_CloseRet = CombineXMLReturnValue("closelotno", "CloseLotNo", "String", "", strClosePackingNo, "");
+            }
+            catch (Exception e1)
+            {
+                ExePacking_CloseRet = "fail";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+            }
+            return ExePacking_CloseRet;
+
+        }
+
+        public string ExePacking_Delete(string MONo, string PackingRuleNo, string PackingRuleVersion, string PackingNo, int PackingLevel, string LotNo, decimal PackQty, bool blnEmpty, string UserNo)
+        {
+            string ExePacking_DeleteRet = default(string);
+            // 傳入的PackingNo與 PackingLevel為最小包裝編號與最小包裝階層, 即LotNo所在的Detail的包裝階層
+            // LotNo為要Delete的批號或包裝編號
+            // LotPackName為要Delete的那層的名稱, 如小箱, 若為生產批, 則為LotNo
+            // blnEmpty= True : 移出此內容物後需同時刪除該箱相關資訊
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp;
+            var colSQL = new Collection();
+            var colSQL_Rows = new Collection();
+
+            string strTableName, strColName, strPackingNoName, strToLotNo;
+            int intToLotPackingLevel;
+            decimal decPackQty;
+
+            string strTmpTo_PackingNo, strTmpFrom_PackingNo;
+            string strPackingNoList = "";// 将要从箱子里面取出的明细
+
+
+            var dsTemp = new DataSet();
+
+            ExePacking_DeleteRet = null;
+            try
+            {
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                //如果不是第一阶层，需检查取出来的东西是否已经封箱，防止阶层切换问题
+                if (PackingLevel > 1)
+                {
+                    strTableName = $"tblWIPMOLinePackL{PackingLevel - 1}";
+                    strPackingNoName = $"L{PackingLevel - 1}_PackingNo";
+                    strSQL = "Select CloseFlag From " + strTableName + " Where " + strPackingNoName + " = '" + PackingNo + "'";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        if (Convert.ToBoolean(Operators.ConditionalCompareObjectEqual(drTemp["CloseFlag"], 0, false)))
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%PackingNo%]: " + LotNo + ", [%NOTCLOSED%][%CANNOT EXECUTE UNPACKING%]");
+                        }
+                    }
+                    drTemp.Close();
+                }
+
+                //检查从箱子里面取出时，箱子是否已经封箱
+                strTableName = "tblWIPMOLinePackL" + PackingLevel.ToString();
+                strPackingNoName = "L" + PackingLevel.ToString() + "_PackingNo";
+                strSQL = "Select CloseFlag From " + strTableName + " Where " + strPackingNoName + " = '" + PackingNo + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    if (Convert.ToBoolean(Operators.ConditionalCompareObjectEqual(drTemp["CloseFlag"], 1, false)))
+                    {
+                        throw new iMESException.MESException("0000-200015", "[%PackingNo%]: " + PackingNo + ", [%already close, cannot execute UnPacking%]");
+                    }
+                }
+                drTemp.Close();
+
+                //检查东西是否还在箱子里面
+                strTableName = "tblWIPMOLinePackL" + PackingLevel.ToString() + "Detail";
+                if (PackingLevel == 1)
+                {
+                    strColName = "LotNo";
+                    strSQL = "Select " + strColName + ", PackQty From " + strTableName + " Where " + strColName + " = '" + LotNo + "' and " + strPackingNoName + " = '" + PackingNo + "'";
+                }
+                else
+                {
+                    strColName = "From_PackingNo";
+                    strSQL = "Select " + strColName + " From " + strTableName + " Where " + strColName + " = '" + LotNo + "' and " + strPackingNoName + " = '" + PackingNo + "'";
+                }
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (!drTemp.Read())
+                {
+                    throw new iMESException.MESException("0000-200015", "[%LotNo%]: " + LotNo + ", [%does not exist in PackingNo%]: " + PackingNo);
+                }
+                drTemp.Close();
+
+                //记录删除Log
+                AddInvPackLog(LotNo, PackingLevel - 1, 3, UserNo, DateTime.Now, colSQL: colSQL, colSQL_Rows: colSQL_Rows);
+                if (PackingLevel == 1)
+                {
+                    DelInvPackState(LotNo, colSQL: colSQL, colSQL_Rows: colSQL_Rows);
+                }
+                else
+                {
+                    EditInvPackStateWithLevel(LotNo, PackingLevel, colSQL: colSQL, colSQL_Rows: colSQL_Rows, blnClear: true);
+                }
+
+                //清除东西与箱子的关系
+                strTmpFrom_PackingNo = LotNo;
+                strTmpTo_PackingNo = PackingNo;
+                for (int idx = PackingLevel, loopTo2 = 6; idx <= loopTo2; idx++)
+                {
+                    if (dsTemp.Tables["PackRelation"] != null)
+                    {
+                        dsTemp.Tables.Remove("PackRelation");
+                    }
+                    strSQL = $"Select To_PackingNo from tblWIPMOLinePackRelation where To_PackingNo=(Select To_PackingNo from tblWIPMOLinePackRelation where From_PackingNo='{strTmpFrom_PackingNo}' and From_PackingLevel=To_PackingLevel-1) and From_PackingLevel=To_PackingLevel-1";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackRelation", cnnTemp);
+                    if (dsTemp.Tables["PackRelation"].Rows.Count > 1)
+                    {
+                        strTableName = "tblWIPMOLinePackL" + idx + "Detail";
+                        if (idx == 1)
+                        {
+                            strColName = "LotNo";
+                        }
+                        else
+                        {
+                            strColName = "From_PackingNo";
+                        }
+
+                        strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + strTmpFrom_PackingNo + "'";
+                        colSQL.Add(strSQL);
+                        colSQL_Rows.Add(-1);
+                        // 若不是只剩一筆資料, 表示不需刪除該階層包裝資料, 也不需再往上找更高的包裝階層, 因不可能為空, 故可跳出迴圈
+                        break;
+                    }
+                    else if (dsTemp.Tables["PackRelation"].Rows.Count == 1)
+                    {
+                        strTmpTo_PackingNo = dsTemp.Tables["PackRelation"].Rows[0]["To_PackingNo"].ToString();
+                        strTableName = "tblWIPMOLinePackL" + idx;
+                        strColName = "L" + idx + "_PackingNo";
+                        strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + strTmpTo_PackingNo + "'";
+                        colSQL.Add(strSQL);
+                        colSQL_Rows.Add(-1);
+
+                        if (idx == 1)
+                        {
+                            strColName = "LotNo";
+                        }
+                        else
+                        {
+                            strColName = "From_PackingNo";
+                        }
+                        strTableName = "tblWIPMOLinePackL" + idx + "Detail";
+                        strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + strTmpFrom_PackingNo + "'";
+                        colSQL.Add(strSQL);
+                        colSQL_Rows.Add(-1);
+
+                        strTmpFrom_PackingNo = strTmpTo_PackingNo;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+
+                //组装东西内需要清除关系的From_PackingNo
+                strPackingNoList = "'" + strTmpFrom_PackingNo + "'";
+                strSQL = "Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '" + strTmpFrom_PackingNo + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                while (drTemp.Read())
+                {
+                    strTmpFrom_PackingNo = drTemp["From_PackingNo"].ToString();
+                    strPackingNoList = strPackingNoList + ",'" + strTmpFrom_PackingNo + "'";
+                }
+                drTemp.Close();
+
+                // 刪除tblWIPMOLinePackRelation
+                strSQL = $"Delete From tblWIPMOLinePackRelation Where From_PackingNo in ({strPackingNoList}) And To_PackingLevel >{PackingLevel - 1}";
+                colSQL.Add(strSQL);
+                colSQL_Rows.Add(-1);
+
+                ////取出的生产批需要解除锁定还原状态
+                //if (PackingLevel == 1)
+                //{
+                //    //先解锁当前生产批
+                //    objReverse.SetReverseCommitState(LotNo, 0, CollectionSQL: colSQL, CommitDesc: "ExePacking_Delete", colSQL_Rows: colSQL_Rows);
+
+                //    //再查生产批是否因分批而来
+                //    strSQL = $"Select FromLotNo,ToLotSerial from tblWIPSMState where LotNo='{LotNo}' Order By EventTime desc";
+                //    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                //    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                //    while (drTemp.Read())
+                //    {
+                //        // Not support reverse
+                //        objReverse.SetReverseCommitState(drTemp["FromLotNo"].ToString(), 0, drTemp["ToLotSerial"].ToString(), colSQL, "ExePacking_Delete", colSQL_Rows);
+                //    }
+                //    drTemp.Close();
+                //}
+
+                // 執行
+                ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+            }
+            catch (Exception e1)
+            {
+                ExePacking_DeleteRet = "fail";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+            return ExePacking_DeleteRet;
+
+        }
+
+        /// <summary>
+        /// 新增包装历程
+        /// </summary>
+        /// <param name="PackingNo">包装编号或生产批号</param>
+        /// <param name="PackingLevel">包装阶层</param>
+        /// <param name="EventAction">执行作业 0:包装  1: 自动封箱  2:手动封箱  3: 删除  4: 并箱  5:拆箱  6:入成品库</param>
+        public string AddInvPackLog(string PackingNo, int PackingLevel, int EventAction, string Creator, DateTime CreateDate, string AdditionalXml = "", Collection colSQL = null, Collection colSQL_Rows = null)
+        {
+            string AddInvPackLogRet = default(string);
+            // 此 Function 將新增一筆資料
+            // 傳入值: 各欄位新增值
+
+            // 傳回值: success(成功), fail(失敗)
+
+            var CollectionSQL = new Collection();
+            string strGUID;
+            if (strDataBaseType == "oracle")
+            {
+                strGUID = "SYS_GUID()";
+            }
+            else
+            {
+                strGUID = "NEWID()";
+            }
+            try
+            {
+                strSQL = $"insert into tblInvPackLog(SERIALNO,MONO,LOTNO,L1_PACKINGNO,L2_PACKINGNO,L3_PACKINGNO,L4_PACKINGNO,L5_PACKINGNO,L6_PACKINGNO,PKGQTY,L1_OPNO,L1_NODEID,L1_PKGTYPE,L2_OPNO,L2_NODEID,L2_PKGTYPE,L3_OPNO,L3_NODEID,L3_PKGTYPE,L4_OPNO,L4_NODEID,L4_PKGTYPE,L5_OPNO,L5_NODEID,L5_PKGTYPE,L6_OPNO,L6_NODEID,L6_PKGTYPE,L1_Name,L2_Name,L3_Name,L4_Name,L5_Name,L6_Name,EVENTACTION,CREATOR,CREATEDATE) " +
+                $" Select {strGUID},MONO,LOTNO,L1_PACKINGNO,L2_PACKINGNO,L3_PACKINGNO,L4_PACKINGNO,L5_PACKINGNO,L6_PACKINGNO,PKGQTY,L1_OPNO,L1_NODEID,L1_PKGTYPE,L2_OPNO,L2_NODEID,L2_PKGTYPE,L3_OPNO,L3_NODEID,L3_PKGTYPE,L4_OPNO,L4_NODEID,L4_PKGTYPE,L5_OPNO,L5_NODEID,L5_PKGTYPE,L6_OPNO,L6_NODEID,L6_PKGTYPE,L1_Name,L2_Name,L3_Name,L4_Name,L5_Name,L6_Name,{EventAction}, '{Creator}', To_Date('{Strings.Format(CreateDate, "yyyy/MM/dd H:mm:ss")}', 'YYYY/MM/DD HH24:MI:SS') from tblInvPackState ";
+                if (PackingLevel == 0)
+                {
+                    strSQL += $" where LotNo='{PackingNo}'";
+                }
+                else
+                {
+                    strSQL += $" where L{PackingLevel}_PackingNo='{PackingNo}'";
+
+                }
+                CollectionSQL.Add(strSQL);
+
+
+                if (colSQL == null)
+                {
+                    // 呼叫執行SQL指令
+                    ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+                }
+                else
+                {
+                    foreach (string currentStrSQL in CollectionSQL)
+                    {
+                        strSQL = currentStrSQL;
+                        colSQL.Add(strSQL);
+                        if (colSQL_Rows != null)
+                        {
+                            colSQL_Rows.Add(-1);
+                        }
+                    }
+                }
+
+                // //Return success
+                AddInvPackLogRet = "success";
+            }
+            catch (Exception e1)
+            {
+                AddInvPackLogRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+
+                throw;
+
+            } // New Exception("kcWIP.AddInvPackLog: " & e1.Message)
+            return AddInvPackLogRet;
+
+        }
+
+        public string AddInvPackState(string MONo, string LotNo, string L1_PackingNo, decimal PkgQty, string L1_OPNo, string L1_NodeID, int L1_PkgType, string Creator, DateTime CreateDate, string L2_PackingNo = defString, string L3_PackingNo = defString, string L4_PackingNo = defString, string L5_PackingNo = defString, string L6_PackingNo = defString, string L2_OPNo = defString, string L2_NodeID = defString, int L2_PkgType = defInteger, string L3_OPNo = defString, string L3_NodeID = defString, int L3_PkgType = defInteger, string L4_OPNo = defString, string L4_NodeID = defString, int L4_PkgType = defInteger, string L5_OPNo = defString, string L5_NodeID = defString, int L5_PkgType = defInteger, string L6_OPNo = defString, string L6_NodeID = defString, int L6_PkgType = defInteger, string AdditionalXml = "", Collection colSQL = null, Collection colSQL_Rows = null, string L1_Name = defString, string L2_Name = defString, string L3_Name = defString, string L4_Name = defString, string L5_Name = defString, string L6_Name = defString)
+        {
+            string AddInvPackStateRet = default(string);
+            // 此 Function 將新增一筆資料
+            // 傳入值: 各欄位新增值
+
+            // 傳回值: success(成功), fail(失敗)
+
+            var CollectionSQL = new Collection();
+
+            try
+            {
+                // 现况
+                strSQLAddField = "Insert into tblInvPackState (MONo, LotNo,L1_PackingNo,L1_Name, PkgQty,L1_OPNo,L1_NodeID,L1_PkgType,Creator,CreateDate";
+                strSQLAddValue = $" Values ('{MONo}','{LotNo}','{L1_PackingNo}','{L1_Name}',{PkgQty},'{L1_OPNo}','{L1_NodeID}','{L1_PkgType}','{Creator}',To_Date('" + Strings.Format(CreateDate, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS')";
+
+                if (L2_PackingNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L2_PackingNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L2_PackingNo + "'";
+                }
+                if (L3_PackingNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L3_PackingNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L3_PackingNo + "'";
+                }
+                if (L4_PackingNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L4_PackingNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L4_PackingNo + "'";
+                }
+                if (L5_PackingNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L5_PackingNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L5_PackingNo + "'";
+                }
+                if (L6_PackingNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L6_PackingNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L6_PackingNo + "'";
+                }
+                if (L2_OPNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L2_OPNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L2_OPNo + "'";
+                }
+                if (L2_NodeID != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L2_NodeID";
+                    strSQLAddValue = strSQLAddValue + ",'" + L2_NodeID + "'";
+                }
+                if (L2_PkgType != defInteger)
+                {
+                    strSQLAddField = strSQLAddField + ",L2_PkgType";
+                    strSQLAddValue = strSQLAddValue + "," + L2_PkgType + "";
+                }
+                if (L3_OPNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L3_OPNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L3_OPNo + "'";
+                }
+                if (L3_NodeID != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L3_NodeID";
+                    strSQLAddValue = strSQLAddValue + ",'" + L3_NodeID + "'";
+                }
+                if (L3_PkgType != defInteger)
+                {
+                    strSQLAddField = strSQLAddField + ",L3_PkgType";
+                    strSQLAddValue = strSQLAddValue + "," + L3_PkgType + "";
+                }
+                if (L4_OPNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L4_OPNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L4_OPNo + "'";
+                }
+                if (L4_NodeID != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L4_NodeID";
+                    strSQLAddValue = strSQLAddValue + ",'" + L4_NodeID + "'";
+                }
+                if (L4_PkgType != defInteger)
+                {
+                    strSQLAddField = strSQLAddField + ",L4_PkgType";
+                    strSQLAddValue = strSQLAddValue + "," + L4_PkgType + "";
+                }
+                if (L5_OPNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L5_OPNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L5_OPNo + "'";
+                }
+                if (L5_NodeID != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L5_NodeID";
+                    strSQLAddValue = strSQLAddValue + ",'" + L5_NodeID + "'";
+                }
+                if (L5_PkgType != defInteger)
+                {
+                    strSQLAddField = strSQLAddField + ",L5_PkgType";
+                    strSQLAddValue = strSQLAddValue + "," + L5_PkgType + "";
+                }
+                if (L6_OPNo != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L6_OPNo";
+                    strSQLAddValue = strSQLAddValue + ",'" + L6_OPNo + "'";
+                }
+                if (L6_NodeID != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L6_NodeID";
+                    strSQLAddValue = strSQLAddValue + ",'" + L6_NodeID + "'";
+                }
+                if (L6_PkgType != defInteger)
+                {
+                    strSQLAddField = strSQLAddField + ",L6_PkgType";
+                    strSQLAddValue = strSQLAddValue + "," + L6_PkgType + "";
+                }
+                if (L2_Name != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L2_Name";
+                    strSQLAddValue = strSQLAddValue + ",'" + L2_Name + "'";
+                }
+                if (L3_Name != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L3_Name";
+                    strSQLAddValue = strSQLAddValue + ",'" + L3_Name + "'";
+                }
+                if (L4_Name != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L4_Name";
+                    strSQLAddValue = strSQLAddValue + ",'" + L4_Name + "'";
+                }
+                if (L5_Name != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L5_Name";
+                    strSQLAddValue = strSQLAddValue + ",'" + L5_Name + "'";
+                }
+                if (L6_Name != defString)
+                {
+                    strSQLAddField = strSQLAddField + ",L6_Name";
+                    strSQLAddValue = strSQLAddValue + ",'" + L6_Name + "'";
+                }
+
+                if (string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 當沒有額外的欄位時,直接給定strSQL
+                    strSQL = strSQLAddField + ")" + strSQLAddValue + ")";
+                }
+                else
+                {
+                    // 加上additional的field & value 後傳回
+
+                    strSQL = SeparateAddXML_Add(ref strSQLAddField, ref strSQLAddValue, AdditionalXml);
+                }
+                CollectionSQL.Add(strSQL);
+
+                if (colSQL == null)
+                {
+                    // 呼叫執行SQL指令
+                    ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+                }
+                else
+                {
+                    foreach (string currentStrSQL in CollectionSQL)
+                    {
+                        strSQL = currentStrSQL;
+                        colSQL.Add(strSQL);
+                        if (colSQL_Rows != null)
+                        {
+                            colSQL_Rows.Add(-1);
+                        }
+                    }
+                }
+
+                // //Return success
+                AddInvPackStateRet = "success";
+            }
+            catch (Exception e1)
+            {
+                AddInvPackStateRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+
+                throw;
+
+            } // New Exception("kcWIP.AddInvPackState: " & e1.Message)
+            return AddInvPackStateRet;
+
+        }
+
+        public string EditInvPackState(string LotNo, string MONo = defString, string L1_PackingNo = defString, string L2_PackingNo = defString, string L3_PackingNo = defString, string L4_PackingNo = defString, string L5_PackingNo = defString, string L6_PackingNo = defString, decimal PkgQty = defInteger, string L1_OPNo = defString, string L1_NodeID = defString, int L1_PkgType = defInteger, string L2_OPNo = defString, string L2_NodeID = defString, int L2_PkgType = defInteger, string L3_OPNo = defString, string L3_NodeID = defString, int L3_PkgType = defInteger, string L4_OPNo = defString, string L4_NodeID = defString, int L4_PkgType = defInteger, string L5_OPNo = defString, string L5_NodeID = defString, int L5_PkgType = defInteger, string L6_OPNo = defString, string L6_NodeID = defString, int L6_PkgType = defInteger, string Reviser = defString, DateTime ReviseDate = default(DateTime), string AdditionalXml = "", Collection colSQL = null, Collection colSQL_Rows = null)
+        {
+            string EditInvPackStateRet = default(string);
+            // 此 Function 將修改一筆資料
+            // 傳入值: 各欄位修改值
+            // 傳回值: success(成功), fail(失敗)
+            var CollectionSQL = new Collection();
+
+            try
+            {
+                // 先給定strSQL一定有的欄位
+
+                strSQL = "Update tblInvPackState Set ";
+
+                if (MONo != defString)
+                {
+                    strSQL = strSQL + "MONo = '" + MONo + "',";
+                }
+                if (L1_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L1_PackingNo = '" + L1_PackingNo + "',";
+                }
+                if (L2_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L2_PackingNo = '" + L2_PackingNo + "',";
+                }
+                if (L3_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L3_PackingNo = '" + L3_PackingNo + "',";
+                }
+                if (L4_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L4_PackingNo = '" + L4_PackingNo + "',";
+                }
+                if (L5_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L5_PackingNo = '" + L5_PackingNo + "',";
+                }
+                if (L6_PackingNo != defString)
+                {
+                    strSQL = strSQL + "L6_PackingNo = '" + L6_PackingNo + "',";
+                }
+                if (PkgQty != defInteger)
+                {
+                    strSQL = strSQL + "PkgQty = " + PkgQty + ",";
+                }
+                if (L1_OPNo != defString)
+                {
+                    strSQL = strSQL + "L1_OPNo = '" + L1_OPNo + "',";
+                }
+                if (L1_NodeID != defString)
+                {
+                    strSQL = strSQL + "L1_NodeID = '" + L1_NodeID + "',";
+                }
+                if (L1_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L1_PkgType = " + L1_PkgType + ",";
+                }
+                if (L2_OPNo != defString)
+                {
+                    strSQL = strSQL + "L2_OPNo = '" + L2_OPNo + "',";
+                }
+                if (L2_NodeID != defString)
+                {
+                    strSQL = strSQL + "L2_NodeID = '" + L2_NodeID + "',";
+                }
+                if (L2_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L2_PkgType = " + L2_PkgType + ",";
+                }
+                if (L3_OPNo != defString)
+                {
+                    strSQL = strSQL + "L3_OPNo = '" + L3_OPNo + "',";
+                }
+                if (L3_NodeID != defString)
+                {
+                    strSQL = strSQL + "L3_NodeID = '" + L3_NodeID + "',";
+                }
+                if (L3_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L3_PkgType = " + L3_PkgType + ",";
+                }
+                if (L4_OPNo != defString)
+                {
+                    strSQL = strSQL + "L4_OPNo = '" + L4_OPNo + "',";
+                }
+                if (L4_NodeID != defString)
+                {
+                    strSQL = strSQL + "L4_NodeID = '" + L4_NodeID + "',";
+                }
+                if (L4_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L4_PkgType = " + L4_PkgType + ",";
+                }
+                if (L5_OPNo != defString)
+                {
+                    strSQL = strSQL + "L5_OPNo = '" + L5_OPNo + "',";
+                }
+                if (L5_NodeID != defString)
+                {
+                    strSQL = strSQL + "L5_NodeID = '" + L5_NodeID + "',";
+                }
+                if (L5_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L5_PkgType = " + L5_PkgType + ",";
+                }
+                if (L6_OPNo != defString)
+                {
+                    strSQL = strSQL + "L6_OPNo = '" + L6_OPNo + "',";
+                }
+                if (L6_NodeID != defString)
+                {
+                    strSQL = strSQL + "L6_NodeID = '" + L6_NodeID + "',";
+                }
+                if (L6_PkgType != defInteger)
+                {
+                    strSQL = strSQL + "L6_PkgType = " + L6_PkgType + ",";
+                }
+                if (Reviser != defString)
+                {
+                    strSQL = strSQL + "Reviser = '" + Reviser + "',";
+                }
+                if (ReviseDate != defDateTime)
+                {
+                    strSQL = strSQL + "ReviseDate = To_Date('" + Strings.Format(Convert.ToDateTime(ReviseDate), "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'),";
+                }
+
+                // 有額外的欄位時再Append進原來的strSQL中
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的field & value
+                    strSQL = strSQL + SeparateAddXML_Edit(AdditionalXml);
+                }
+
+                // 去除strSQL中最後一個 ","
+                if (Strings.InStr(1, strSQL, ",") != 0)   // 表示有要修改的欄位
+                {
+
+                    if (Strings.Right(strSQL, 1) == ",")
+                    {
+                        strSQL = Strings.Mid(strSQL, 1, Strings.Len(strSQL) - 1);
+                    }
+
+                    strSQL = strSQL + " Where LotNo = '" + LotNo + "'";
+
+                    // 有額外的條件式時再Append進原來的strSQL中
+
+                    if (!string.IsNullOrEmpty(AdditionalXml))
+                    {
+                        // 加上additional的condition
+                        strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                    }
+                    CollectionSQL.Add(strSQL);
+
+                    if (colSQL == null)
+                    {
+                        // 呼叫執行SQL指令
+                        ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+                    }
+                    else
+                    {
+                        foreach (string currentStrSQL in CollectionSQL)
+                        {
+                            strSQL = currentStrSQL;
+                            colSQL.Add(strSQL);
+                            if (colSQL_Rows != null)
+                            {
+                                colSQL_Rows.Add(-1);
+                            }
+                        }
+                    }
+                }
+
+                // //Return success
+                EditInvPackStateRet = "success";
+            }
+            catch (Exception e1)
+            {
+                EditInvPackStateRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+                throw;
+
+            } // New Exception("kcWIP.EditInvPackState: " & e1.Message)
+            return EditInvPackStateRet;
+
+        }
+
+        /// <summary>
+        /// 用于便捷更新包装编号一个阶层的信息
+        /// </summary>
+        /// <param name="FromPackingNo">参考包装编号</param>
+        /// <param name="PackingLevel">参考包装阶层</param>
+        /// <param name="ToPackingNo">新包装编号</param>
+        /// <param name="blnClear">执行清除阶层信息</param>
+        /// <param name="NodeID">节点ID</param>
+        /// <param name="OPNo">作业站编号</param>
+        /// <param name="PkgType">包装类型</param>
+        /// <param name="Name">阶层名称</param>
+        /// <param name="blnPackingNoLevelIsPackingLevel">True:参考包装编号的阶层是参考包装阶层,False:参考包装编号的阶层是参考包装阶层-1</param>
+        /// <returns></returns>
+        private string EditInvPackStateWithLevel(string FromPackingNo, int PackingLevel, string Reviser = defString, DateTime ReviseDate = default(DateTime), string AdditionalXml = "", Collection colSQL = null, Collection colSQL_Rows = null, string ToPackingNo = defString, Boolean blnClear = false, string NodeID = defString, string OPNo = defString, int PkgType = defInteger, string Name = defString, Boolean blnPackingNoLevelIsPackingLevel = false)
+        {
+            string EditInvPackStateRet = default(string);
+            // 此 Function 將修改一筆資料
+            // 傳入值: 各欄位修改值
+            // 傳回值: success(成功), fail(失敗)
+            var CollectionSQL = new Collection();
+
+            try
+            {
+                // 先給定strSQL一定有的欄位
+                strSQL = "Update tblInvPackState Set ";
+
+                if (blnClear)
+                {
+                    for (int i = PackingLevel; i <= 6; i++)
+                    {
+                        strSQL = strSQL + $"L{i}_PackingNo = Null,";
+                        strSQL = strSQL + $"L{i}_Name = Null,";
+                        strSQL = strSQL + $"L{i}_OPNo = Null,";
+                        strSQL = strSQL + $"L{i}_NodeID = Null,";
+                        strSQL = strSQL + $"L{i}_PkgType = Null,";
+                    }
+                }
+                else
+                {
+                    strSQL = strSQL + $"L{PackingLevel}_PackingNo = '{ToPackingNo}',";
+                    strSQL = strSQL + $"L{PackingLevel}_Name = '{Name}',";
+                    strSQL = strSQL + $"L{PackingLevel}_OPNo = '{OPNo}',";
+                    strSQL = strSQL + $"L{PackingLevel}_NodeID = '{NodeID}',";
+                    strSQL = strSQL + $"L{PackingLevel}_PkgType = '{PkgType}',";
+                }
+
+                if (Reviser != defString)
+                {
+                    strSQL = strSQL + "Reviser = '" + Reviser + "',";
+                }
+                if (ReviseDate != defDateTime)
+                {
+                    strSQL = strSQL + "ReviseDate = To_Date('" + Strings.Format(Convert.ToDateTime(ReviseDate), "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'),";
+                }
+
+                // 有額外的欄位時再Append進原來的strSQL中
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的field & value
+                    strSQL = strSQL + SeparateAddXML_Edit(AdditionalXml);
+                }
+
+                // 去除strSQL中最後一個 ","
+                if (Strings.InStr(1, strSQL, ",") != 0)   // 表示有要修改的欄位
+                {
+
+                    if (Strings.Right(strSQL, 1) == ",")
+                    {
+                        strSQL = Strings.Mid(strSQL, 1, Strings.Len(strSQL) - 1);
+                    }
+
+                    if (blnPackingNoLevelIsPackingLevel)
+                    {
+                        strSQL = strSQL + $" Where L{PackingLevel}_PackingNo = '{FromPackingNo}'";
+                    }
+                    else
+                    {
+                        strSQL = strSQL + $" Where L{PackingLevel - 1}_PackingNo = '{FromPackingNo}'";
+                    }
+
+                    // 有額外的條件式時再Append進原來的strSQL中
+
+                    if (!string.IsNullOrEmpty(AdditionalXml))
+                    {
+                        // 加上additional的condition
+                        strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                    }
+                    CollectionSQL.Add(strSQL);
+
+                    if (colSQL == null)
+                    {
+                        // 呼叫執行SQL指令
+                        ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+                    }
+                    else
+                    {
+                        foreach (string currentStrSQL in CollectionSQL)
+                        {
+                            strSQL = currentStrSQL;
+                            colSQL.Add(strSQL);
+                            if (colSQL_Rows != null)
+                            {
+                                colSQL_Rows.Add(-1);
+                            }
+                        }
+                    }
+                }
+
+                // //Return success
+                EditInvPackStateRet = "success";
+            }
+            catch (Exception e1)
+            {
+                EditInvPackStateRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+                throw;
+
+            } // New Exception("kcWIP.EditInvPackState: " & e1.Message)
+            return EditInvPackStateRet;
+
+        }
+
+        public string DelInvPackState(string LotNo = defString, string Reviser = defString, DateTime ReviseDate = default(DateTime), string AdditionalXml = "", Collection colSQL = null, Collection colSQL_Rows = null, string PackingNo = defString, int PackingLevel = defInteger)
+        {
+            string DelInvPackStateRet = default(string);
+            // 此 Function 將刪除資料
+            // 傳入值: 刪除的索引值
+            // 傳回值: success(成功), fail(失敗)
+
+            var CollectionSQL = new Collection();
+            string strCondition = "";
+
+            try
+            {
+                if (LotNo != defString)
+                {
+                    strCondition += $" And LotNo = '{LotNo}'";
+                }
+                if (PackingNo != defString && PackingLevel != defInteger)
+                {
+                    strCondition += $" And L{PackingLevel}_PackingNo = '{PackingNo}'";
+                }
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strCondition += SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                if (!string.IsNullOrEmpty(strCondition))
+                {
+                    // 將第一個And取代為Where
+                    strCondition = Strings.Replace(strCondition, "And", "Where", 1, 1);
+
+                    strSQL = "Delete From tblInvPackState " + strCondition;
+
+                    CollectionSQL.Add(strSQL);
+
+                    if (colSQL == null)
+                    {
+                        // 呼叫執行SQL指令
+                        ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, CollectionSQL);
+                    }
+                    else
+                    {
+                        foreach (string currentStrSQL in CollectionSQL)
+                        {
+                            strSQL = currentStrSQL;
+                            colSQL.Add(strSQL);
+                            if (colSQL_Rows != null)
+                            {
+                                colSQL_Rows.Add(-1);
+                            }
+                        }
+                    }
+                }
+
+                // //Return success
+                DelInvPackStateRet = "success";
+            }
+            catch (Exception e1)
+            {
+                DelInvPackStateRet = "fail";
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+
+                throw;
+
+            } // New Exception("kcWIP.DelInvPackState: " & e1.Message)
+            return DelInvPackStateRet;
+
+        }
+
+        public string LoadInvPackState(string LotNo = defString, string AdditionalXml = "")
+        {
+            string LoadInvPackStateRet = default(string);
+            // 此 Function 將資料以XML方式取出
+            // 傳入值: 索引值
+            // 傳回值: XML(成功), fail(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+
+                dsTemp = ShowInvPackState(LotNo, AdditionalXml);
+
+                // //Combine return value
+                LoadInvPackStateRet = CombineXMLReturnValue("loadinvpackstate", "tblInvPackState", "DataSet", FormatXMLSchema(dsTemp.GetXmlSchema()), dsTemp.GetXml(), "");
+            }
+            catch (Exception e1)
+            {
+                LoadInvPackStateRet = "fail";
+                throw;
+            } // New Exception("kcWIP.LoadInvPackState: " & e1.Message)
+
+            finally
+            {
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return LoadInvPackStateRet;
+
+        }
+
+        public DataSet ShowInvPackState(string LotNo = defString, string AdditionalXml = "")
+        {
+            DataSet ShowInvPackStateRet = default(DataSet);
+            // 此 Function 將資料以 Dataset 方式取出
+            // 傳入值: 索引值
+
+            // 傳回值: Dataset(成功), Nothing(失敗)
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select * From tblInvPackState Where LotNo Is Not Null";
+
+                if (LotNo != defString)
+                {
+                    strSQL = strSQL + " And LotNo = '" + LotNo + "'";
+                }
+                if (!string.IsNullOrEmpty(AdditionalXml))
+                {
+                    // 加上additional的condition
+                    strSQL = strSQL + SeparateAddXML_Condition(AdditionalXml);
+                }
+
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "tblInvPackState", cnnTemp);
+
+                // //Return data
+                ShowInvPackStateRet = dsTemp;
+            }
+            catch (Exception e1)
+            {
+                ShowInvPackStateRet = null;
+                throw;
+            } // (New Exception("kcWIP.ShowInvPackState: " & e1.Message))
+
+            finally
+            {
+                CloseConnection(cnnTemp);
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+
+            }
+            return ShowInvPackStateRet;
+
+        }
+        public bool CheckLotPackage(ref string PackLotNo, List<string> LotNoList = null, int ReverseId = defInteger)
+        {
+            bool CheckLotPackageRet = default(bool);
+            // 傳回值: true 表示為包裝 false:已進行包裝作業
+            IDbConnection cnnTemp = null;
+            var dsTemp = new DataSet();
+            DbDataReader drTemp = null;
+            bool bCheak = false;
+            string strLotNos = "";
+            try
+            {
+                cnnTemp = CreateConnection(strConnectionString);
+
+                //20240409,19212 for 如果传入ReverseId，则将其子批母批一起检查
+                if (ReverseId != defInteger)
+                {
+                    strLotNos = funLoadLotNoSplit(LotNoList[0], ReverseId);
+                    LotNoList.AddRange(strLotNos.Split(','));
+                }
+
+                strSQL = "Select LotNo From tblINVPackState Where LotNo is Not Null";
+
+                if (LotNoList.Count == 1 && !LotNoList[0].Contains(","))
+                {
+                    strSQL += " And LotNo = '" + LotNoList[0] + "'";
+                }
+                else
+                {
+                    strSQL += " And LotNo IN (";
+                    foreach (string LotNoString in LotNoList)
+                    {
+                        string[] lotNos = LotNoString.Split(',');
+                        foreach (string lotNo in lotNos)
+                        {
+                            // 建立SQL語句，將每個LotNo加入IN子句中
+                            strSQL += "'" + lotNo + "', ";
+                        }
+                    }
+
+                    // 去除最后一个逗号和空格
+                    strSQL = strSQL.TrimEnd(',', ' ');
+
+                    strSQL += ")";
+                }
+
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "LotList", cnnTemp);
+                if (dsTemp.Tables["LotList"].Rows.Count > 0)
+                {
+                    bCheak = false; // 已經包裝作業
+
+                    foreach (DataRow dr in dsTemp.Tables["LotList"].Rows)
+                    {
+                        string lotNo = dr["LotNo"].ToString();
+                        PackLotNo += lotNo + ","; //回傳已包裝批號
+                    }
+
+                    // 去除最后一个逗号
+                    if (!string.IsNullOrEmpty(PackLotNo))
+                    {
+                        PackLotNo = PackLotNo.TrimEnd(',');
+                    }
+                }
+                else
+                {
+                    bCheak = true;
+                }
+
+                return bCheak;
+            }
+            catch (Exception e1)
+            {
+                CheckLotPackageRet = false; // system error
+                                            // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+                throw;
+            } // New Exception("kcOP.SetOPTypeIssueState: " & e1.Message)
+            finally
+            {
+                CloseConnection(cnnTemp);
+                if (dsTemp != null)
+                {
+                    dsTemp.Dispose();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 拆箱作业
+        /// </summary>
+        /// <param name="DismantleType">拆箱方式(0:整层拆箱 1:零散拆箱 2:拆至生产批)</param>
+        /// <param name="dtDismantleFrom">拆箱资料表</param>
+        /// <param name="dtDismantleTo">拆出资料表</param>
+        /// <param name="strBatchLots">用于执行重新上线后续的檢查BR是否為自動,若是啟動BR逻辑</param>
+        public string ExePackingDismantle(int DismantleType, DataTable dtDismantleFrom, DataTable dtDismantleTo, string UserNo, ref string strBatchLots, bool blnDeletePackL = true)
+        {
+            string ExePackingDismantleRet = default(string);
+
+            // 拆解單一包裝階層
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp, drTemp1, drTemp2;
+
+            DataSet dsTemp = new DataSet();
+            string strSQL;
+            var colSQL = new Collection();
+            var colSQL_Rows = new Collection();
+
+            string strTableName, strColName;
+            string MONo, FromPackNo, FromPackName, FromPackOPNo, ToPackNo, ToPackName, ToPackOPNo, FromNodeId, ToNodeId;
+            decimal FromPackQty, ToPackQty;
+            int FromPackLevel, FromPackType, ToPackLevel, ToPackType, Action = 0;
+            var datEventTime = DateTime.Now;
+
+            decimal decTemp;
+            string strTemp;
+            DataRow[] drSel;
+
+            try
+            {
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                //检查数据是否异动
+                foreach (DataRow drFrom in dtDismantleFrom.Rows)
+                {
+                    MONo = drFrom["MONo"].ToString();
+                    FromPackLevel = Conversions.ToInteger(drFrom["PackingLevel"]);
+                    FromPackNo = drFrom["PackingNo"].ToString();
+                    FromPackName = drFrom["PackingLevelName"].ToString();
+                    FromPackOPNo = drFrom["PackPosition"].ToString();
+                    FromPackType = Conversions.ToInteger(drFrom["PackType"]);
+                    FromPackQty = Convert.ToDecimal(drFrom["Cur_PackLotQty"]);
+                    ToPackLevel = Conversions.ToInteger(dtDismantleTo.Rows[0]["PackingLevel"]);
+
+                    //检查拆箱的包装编号是否为最高层
+                    strSQL = $"Select To_PackingNo From tblWIPMOLinePackRelation Where From_PackingNo='{FromPackNo}' Order By To_PackingLevel Desc";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        throw new iMESException.MESException("0000-200034", $"[%CurrentPackingNo%]【{FromPackNo}】[%BE%]【{drTemp["To_PackingNo"]}】[%Packing%],[%Please re-enter%][%PackingNo%]。");
+                    }
+                    drTemp.Close();
+
+                    //根据现况检查拆箱的包装编号是否刚好包含所有拆出的包装编号
+                    if (ToPackLevel == 0)
+                    {
+                        strColName = "LotNo";
+                    }
+                    else
+                    {
+                        strColName = $"L{ToPackLevel}_PackingNo";
+                    }
+                    strSQL = $"Select {strColName} as FromPackNo, Sum(PkgQty) As FromPackQty From tblInvPackState Where L{FromPackLevel}_PackingNo='{FromPackNo}' Group By {strColName}";
+                    if (dsTemp.Tables["InvPackState"] != null)
+                        dsTemp.Tables.Remove("InvPackState");
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "InvPackState", cnnTemp);
+                    if (dsTemp.Tables["InvPackState"].Rows.Count > 0)
+                    {
+                        if (dsTemp.Tables["InvPackState"].Rows.Count != dtDismantleTo.Select($"OriginalPackingNo='{FromPackNo}'").Length)
+                        {
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{FromPackNo}】,[%Please re-enter%]");
+                        }
+
+                        foreach (DataRow drTo in dtDismantleTo.Select($"OriginalPackingNo='{FromPackNo}'"))
+                        {
+                            if (dsTemp.Tables["InvPackState"].Select($"FromPackNo='{drTo["PackingNo"]}' And FromPackQty={drTo["Cur_PackLotQty"]} ").Length == 0)
+                            {
+                                throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{FromPackNo}】,[%Please re-enter%]");
+                            }
+                        }
+                    }
+                    else
+                    {
+                        //包装编号XX在包装现况中不存在，请重新输入。
+                        throw new iMESException.MESException("0000-200034", $"[%PackingNo%]【{FromPackNo}】[%AT1%][%Packing%][%Status2%][%Moderate%][%IS NOT EXIST%],[%PLEASE RE-ENTER%]。");
+                    }
+                }
+
+                //执行拆箱
+                switch (DismantleType)
+                {
+                    case 0:
+                        {
+                            foreach (DataRow drFrom in dtDismantleFrom.Rows)
+                            {
+                                MONo = drFrom["MONo"].ToString();
+                                FromPackLevel = Conversions.ToInteger(drFrom["PackingLevel"]);
+                                FromPackNo = drFrom["PackingNo"].ToString();
+                                FromPackName = drFrom["PackingLevelName"].ToString();
+                                FromPackOPNo = drFrom["PackPosition"].ToString();
+                                FromPackType = Conversions.ToInteger(drFrom["PackType"]);
+                                FromPackQty = Convert.ToDecimal(drFrom["Cur_PackLotQty"]);
+
+                                //在TBLINVPACKLOG插入所有下一层级的包装数据，EVENTACTION设定为5
+                                AddInvPackLog(FromPackNo, FromPackLevel, 5, UserNo, datEventTime, colSQL: colSQL);
+
+                                foreach (DataRow drTo in dtDismantleTo.Select($"OriginalPackingNo='{FromPackNo}'"))
+                                {
+                                    ToPackLevel = Conversions.ToInteger(drTo["PackingLevel"]);
+                                    ToPackNo = drTo["PackingNo"].ToString();
+                                    ToPackName = drTo["PackingLevelName"].ToString();
+                                    ToPackOPNo = drTo["PackPosition"].ToString();
+                                    ToPackType = Conversions.ToInteger(drTo["PackType"]);
+                                    ToPackQty = Convert.ToDecimal(drTo["Cur_PackLotQty"]);
+                                    //在TBLINVPACKMERGELOG插入拆并箱历程数据
+                                    strSQL = $"INSERT into tblINVPackMergeLog(MONo,FromPackLevel,FromPackNo,FromPackName,FromPackOPNo,FromPackType,FromPackQty,ToPackLevel,ToPackNo,ToPackName,ToPackOPNo,ToPackType,ToPackQty,Action,Creator,CreateDate) Values('{MONo}',{FromPackLevel},'{FromPackNo}','{FromPackName}','{FromPackOPNo}',{FromPackType},{FromPackQty},{ToPackLevel},'{ToPackNo}','{ToPackName}','{ToPackOPNo}',{ToPackType},{ToPackQty},{Action},'{UserNo}', To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}', 'YYYY/MM/DD HH24:MI:SS'))";
+                                    colSQL.Add(strSQL);
+                                }
+
+                                // 刪除tblWIPMOLinePackRelation
+                                strSQL = $"Delete From tblWIPMOLinePackRelation Where To_PackingNo = '" + FromPackNo + "'";
+                                colSQL.Add(strSQL);
+
+                                //删除现况
+                                if (FromPackLevel == 1)
+                                {
+                                    DelInvPackState(PackingNo: FromPackNo, PackingLevel: FromPackLevel, colSQL: colSQL);
+                                }
+                                else
+                                {
+                                    EditInvPackStateWithLevel(FromPackNo, FromPackLevel, colSQL: colSQL, blnClear: true, blnPackingNoLevelIsPackingLevel: true);
+                                }
+
+                                //根据包装层级，删除对应包装层级资料表
+                                if (blnDeletePackL)
+                                {
+                                    strColName = "L" + FromPackLevel + "_PackingNo";
+                                    strTableName = "tblWIPMOLinePackL" + FromPackLevel;
+                                    strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + FromPackNo + "'";
+                                    colSQL.Add(strSQL);
+                                }
+
+                                //删除Detail
+                                strColName = "L" + FromPackLevel + "_PackingNo";
+                                strTableName = "tblWIPMOLinePackL" + FromPackLevel + "Detail";
+                                strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + FromPackNo + "'";
+                                colSQL.Add(strSQL);
+
+                            }
+
+                            break;
+                        }
+                    case 1:
+                        {
+                            foreach (DataRow drFrom in dtDismantleFrom.Rows)
+                            {
+                                MONo = drFrom["MONo"].ToString();
+                                FromPackLevel = Conversions.ToInteger(drFrom["PackingLevel"]);
+                                FromPackNo = drFrom["PackingNo"].ToString();
+                                FromPackName = drFrom["PackingLevelName"].ToString();
+                                FromPackOPNo = drFrom["PackPosition"].ToString();
+                                FromPackType = Conversions.ToInteger(drFrom["PackType"]);
+                                FromPackQty = Convert.ToDecimal(drFrom["Cur_PackLotQty"]);
+
+                                decTemp = 0;
+
+                                foreach (DataRow drTo in dtDismantleTo.Select($"OriginalPackingNo='{FromPackNo}' And CheckFlag=True "))
+                                {
+                                    ToPackLevel = Conversions.ToInteger(drTo["PackingLevel"]);
+                                    ToPackNo = drTo["PackingNo"].ToString();
+                                    ToPackName = drTo["PackingLevelName"].ToString();
+                                    ToPackOPNo = drTo["PackPosition"].ToString();
+                                    ToPackType = Conversions.ToInteger(drTo["PackType"]);
+                                    ToPackQty = Convert.ToDecimal(drTo["Cur_PackLotQty"]);
+                                    decTemp += ToPackQty;
+
+                                    //在TBLINVPACKLOG插入所有下一层级的包装数据，EVENTACTION设定为5
+                                    AddInvPackLog(ToPackNo, ToPackLevel, 5, UserNo, datEventTime, colSQL: colSQL);
+
+                                    //在TBLINVPACKMERGELOG插入拆并箱历程数据
+                                    strSQL = $"INSERT into tblINVPackMergeLog(MONo,FromPackLevel,FromPackNo,FromPackName,FromPackOPNo,FromPackType,FromPackQty,ToPackLevel,ToPackNo,ToPackName,ToPackOPNo,ToPackType,ToPackQty,Action,Creator,CreateDate) Values('{MONo}',{FromPackLevel},'{FromPackNo}','{FromPackName}','{FromPackOPNo}',{FromPackType},{FromPackQty},{ToPackLevel},'{ToPackNo}','{ToPackName}','{ToPackOPNo}',{ToPackType},{ToPackQty},{Action},'{UserNo}', To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}', 'YYYY/MM/DD HH24:MI:SS'))";
+                                    colSQL.Add(strSQL);
+
+                                    // 刪除tblWIPMOLinePackRelation
+                                    strSQL = $"Delete From tblWIPMOLinePackRelation Where (from_PackingNo in(Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '{ToPackNo}') Or from_PackingNo='{ToPackNo}') And To_PackingLevel > {ToPackLevel}";
+                                    colSQL.Add(strSQL);
+
+                                    //删除现况
+                                    if (ToPackLevel == 0)
+                                    {
+                                        DelInvPackState(LotNo: ToPackNo, colSQL: colSQL);
+                                    }
+                                    else
+                                    {
+                                        EditInvPackStateWithLevel(ToPackNo, FromPackLevel, colSQL: colSQL, blnClear: true);
+                                    }
+
+                                    //删除Detail
+                                    if (ToPackLevel == 0)
+                                    {
+                                        strColName = "LotNo";
+                                    }
+                                    else
+                                    {
+                                        strColName = "From_PackingNo";
+                                    }
+                                    strTableName = "tblWIPMOLinePackL" + FromPackLevel + "Detail";
+                                    strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + ToPackNo + "'";
+                                    colSQL.Add(strSQL);
+                                }
+
+                                //拆箱数量=拆出数量，则删除对应包装层级资料表
+                                if (FromPackQty == decTemp)
+                                {
+                                    strColName = "L" + FromPackLevel + "_PackingNo";
+                                    strTableName = "tblWIPMOLinePackL" + FromPackLevel;
+                                    strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + FromPackNo + "'";
+                                    colSQL.Add(strSQL);
+                                }
+
+                            }
+
+                            break;
+                        }
+                    case 2:
+                        {
+                            foreach (DataRow drFrom in dtDismantleFrom.Rows)
+                            {
+                                MONo = drFrom["MONo"].ToString();
+                                FromPackLevel = Conversions.ToInteger(drFrom["PackingLevel"]);
+                                FromPackNo = drFrom["PackingNo"].ToString();
+                                FromPackName = drFrom["PackingLevelName"].ToString();
+                                FromPackOPNo = drFrom["PackPosition"].ToString();
+                                FromPackType = Conversions.ToInteger(drFrom["PackType"]);
+                                FromPackQty = Convert.ToDecimal(drFrom["Cur_PackLotQty"]);
+
+                                //在TBLINVPACKLOG插入所有下一层级的包装数据，EVENTACTION设定为5
+                                AddInvPackLog(FromPackNo, FromPackLevel, 5, UserNo, datEventTime, colSQL: colSQL);
+
+                                foreach (DataRow drTo in dtDismantleTo.Select($"OriginalPackingNo='{FromPackNo}'"))
+                                {
+                                    ToPackLevel = Conversions.ToInteger(drTo["PackingLevel"]);
+                                    ToPackNo = drTo["PackingNo"].ToString();
+                                    ToPackName = drTo["PackingLevelName"].ToString();
+                                    ToPackOPNo = drTo["PackPosition"].ToString();
+                                    ToPackType = Conversions.ToInteger(drTo["PackType"]);
+                                    ToPackQty = Convert.ToDecimal(drTo["Cur_PackLotQty"]);
+                                    //在TBLINVPACKMERGELOG插入拆并箱历程数据
+                                    strSQL = $"INSERT into tblINVPackMergeLog(MONo,FromPackLevel,FromPackNo,FromPackName,FromPackOPNo,FromPackType,FromPackQty,ToPackLevel,ToPackNo,ToPackName,ToPackOPNo,ToPackType,ToPackQty,Action,Creator,CreateDate) Values('{MONo}',{FromPackLevel},'{FromPackNo}','{FromPackName}','{FromPackOPNo}',{FromPackType},{FromPackQty},{ToPackLevel},'{ToPackNo}','{ToPackName}','{ToPackOPNo}',{ToPackType},{ToPackQty},{Action},'{UserNo}', To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}', 'YYYY/MM/DD HH24:MI:SS'))";
+                                    colSQL.Add(strSQL);
+                                }
+
+                                // 刪除tblWIPMOLinePackRelation
+                                strSQL = $"Delete From tblWIPMOLinePackRelation Where (from_PackingNo in(Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '{FromPackNo}') Or from_PackingNo='{FromPackNo}') ";
+                                colSQL.Add(strSQL);
+
+                                //删除现况
+                                DelInvPackState(PackingNo: FromPackNo, PackingLevel: FromPackLevel, colSQL: colSQL);
+
+                                //根据包装层级，删除对应包装层级资料表
+                                strColName = "L" + FromPackLevel + "_PackingNo";
+                                strTableName = "tblWIPMOLinePackL" + FromPackLevel;
+                                strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + FromPackNo + "'";
+                                colSQL.Add(strSQL);
+
+                                //删除Detail
+                                strColName = "L" + FromPackLevel + "_PackingNo";
+                                strTableName = "tblWIPMOLinePackL" + FromPackLevel + "Detail";
+                                strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + FromPackNo + "'";
+                                colSQL.Add(strSQL);
+                                //删除拆箱内层的资料表
+                                for (int i = FromPackLevel - 1; i > 0; i--)
+                                {
+                                    strSQL = $"Select From_PackingNo From tblWIPMOLinePackRelation Where To_PackingNo = '{FromPackNo}' And From_PackingLevel = {i} ";
+                                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                    while (drTemp.Read())
+                                    {
+                                        //根据包装层级，删除对应包装层级资料表
+
+                                        strColName = "L" + i + "_PackingNo";
+                                        strTableName = "tblWIPMOLinePackL" + i;
+                                        strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + drTemp["From_PackingNo"] + "'";
+                                        colSQL.Add(strSQL);
+
+
+                                        //删除Detail
+                                        strColName = "L" + i + "_PackingNo";
+                                        strTableName = "tblWIPMOLinePackL" + i + "Detail";
+                                        strSQL = "Delete From " + strTableName + " Where " + strColName + " = '" + drTemp["From_PackingNo"] + "'";
+                                        colSQL.Add(strSQL);
+
+                                    }
+                                    drTemp.Close();
+
+                                }
+
+                            }
+
+                            break;
+
+
+                        }
+                    default:
+                        {
+                            throw new iMESException.MESException("0000-200015", "[%UnboxingMethod%]");
+                            break;
+                        }
+                }
+
+                var loopTo1 = colSQL.Count;
+                for (int i = 1; i <= loopTo1; i++)
+                {
+                    colSQL_Rows.Add(-1);
+                }
+
+
+                foreach (DataRow drTo in dtDismantleTo.Rows)
+                {
+                    //零散拆箱未勾选的不进行拆批
+                    if (DismantleType == 1 && Convert.ToBoolean(drTo["CheckFlag"]) == false) continue;
+                    //拆至生产批需要拿第一阶层的数据去跳站
+                    DataRow drFrom;
+                    FromPackType = defInteger;
+                    FromPackOPNo = defString;
+                    FromNodeId = defString;
+                    drSel = dtDismantleFrom.Select($"PackingNo='{drTo["OriginalPackingNo"]}'");
+
+                    if (drSel.Length == 0) continue;
+                    drFrom = drSel[0];
+
+                    if (DismantleType == 2 && Conversions.ToInteger(drFrom["PackingLevel"]) > 1)
+                    {
+                        strSQL = $"Select L1_OPNo, L1_PkgType, L1_NodeId From tblInvPackState Where L{drFrom["PackingLevel"]}_PackingNo='{drFrom["PackingNo"]}'";
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            FromPackOPNo = drTemp["L1_OPNo"].ToString();
+                            FromPackType = Conversions.ToInteger(drTemp["L1_PkgType"]);
+                            FromNodeId = drTemp["L1_NodeId"].ToString();
+                        }
+                        drTemp.Close();
+                    }
+                    else
+                    {
+                        FromPackOPNo = drFrom["PackPosition"].ToString();
+                        FromPackType = Conversions.ToInteger(drFrom["PackType"]);
+                        FromNodeId = drFrom["NodeId"].ToString();
+                    }
+
+                    if (FromPackType == 0) // '线上包装
+                    {
+                        string strLots = "";
+                        if (Conversions.ToInteger(drTo["PackingLevel"]) == 0)
+                        {
+                            strLots = $"'{drTo["PackingNo"]}'";
+                        }
+                        else
+                        {
+                            strLots = $"Select LotNo From tblInvPackState Where L{drTo["PackingLevel"]}_PackingNo='{drTo["PackingNo"]}'";
+                        }
+
+                        //拆箱生产批的现况
+                        strSQL = "SELECT A.*, B.*, C.OPName, C.OPShortName, C.PartialMode, C.MaterialOption, C.MultiOperatorMode, D.PartialType,E.ProductType,E.PRODUCTNAME , F.CustomerName "; // 2020/05/07  Boyi,Add CustomerName
+                        strSQL += " FROM tblWIPLotState A join tblWIPLotBasis B ON A.BaseLotNo = B.BaseLotNo";
+                        strSQL += "   left join tblOPBasis C ON A.OPNo = C.OPNo";
+                        strSQL += "   left join tblPRSProcessBasis D ON A.ProcessNo = D.ProcessNo AND A.ProcessVersion = D.ProcessVersion";
+                        strSQL += "   INNER JOIN TBLPRDPRODUCTBASIS E ON B.ProductNo=E.PRODUCTNO and B.ProductVersion=E.ProductVersion"; // 20180808
+                        strSQL += "   Left Outer Join tblENTCustomerBasis F ON B.CustomerNo=F.CustomerNo  "; // 2020/05/07  Boyi,Add CustomerName
+                        strSQL += " WHERE A.LotNo IS NOT NULL ";
+                        strSQL += $" And A.LotNo In ({strLots}) ";
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        while (drTemp.Read())
+                        {
+                            if (Conversions.ToInteger(drTemp["status"]) == 11)
+                            {
+                                strSQL = $"Select InventoryNo from tblINVWIPInventory_SEMI Where LotNo = '{drTemp["LotNo"]}' ";
+                                drTemp1 = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp1.Read())
+                                {
+                                    // 先給預設值,以判斷是否有傳入該參數
+                                    string Temp_InventoryNo = default(string), Temp_LotNo = default(string);
+                                    decimal Temp_ReRunQty = defInteger;
+                                    string Temp_ReRunUnitNo = defString;
+                                    int Temp_intUserActiveId = defInteger;
+
+                                    Temp_InventoryNo = drTemp1["InventoryNo"].ToString();
+                                    Temp_LotNo = drTemp["LotNo"].ToString();
+                                    Temp_ReRunQty = Convert.ToDecimal(drTemp["CurQty"]);
+                                    Temp_ReRunUnitNo = drTemp["CurUnitNo"].ToString();
+                                    Temp_intUserActiveId = 16;
+
+                                    DataRow drData;
+                                    var dtProcess = new DataTable("LotProcess");
+                                    dtProcess.Columns.Add("ProcessOrder", Type.GetType("System.Int32"));
+                                    dtProcess.Columns.Add("PSNo", Type.GetType("System.String"));
+                                    dtProcess.Columns.Add("PSOrder", Type.GetType("System.Int32"));
+                                    dtProcess.Columns.Add("NodeId", Type.GetType("System.String"));
+                                    dtProcess.Columns.Add("OPNo", Type.GetType("System.String"));
+
+                                    drData = dtProcess.NewRow();
+                                    drData["ProcessOrder"] = 1;
+                                    drData["PSNo"] = drTemp["PSNo"];
+                                    drData["PSOrder"] = drTemp["PSOrder"];
+                                    drData["OPNo"] = FromPackOPNo;
+                                    drData["NodeID"] = FromNodeId;
+                                    dtProcess.Rows.Add(drData);
+
+                                    UpdReRun_Semi(Temp_InventoryNo, Temp_LotNo, dtProcess, UserNo: UserNo, ReRunQty: Temp_ReRunQty, ReRunUnitNo: Temp_ReRunUnitNo, intUserActiveId: Temp_intUserActiveId, ref_CollectionSQL: colSQL, ref_CollectionSQL_Rows: colSQL_Rows);
+
+                                    strBatchLots += Temp_LotNo + "|";
+                                }
+                                drTemp1.Close();
+                            }
+                            else if (Conversions.ToInteger(drTemp["status"]) == 0 || Conversions.ToInteger(drTemp["status"]) == 1)
+                            {
+                                long LotStamp;
+                                string LotNo = default(string);
+                                int ReleaseType;
+                                string NodeId = defString;
+                                int ReturnType = defInteger;
+                                string ReturnNodeId = defString;
+                                string InventoryNo = defString;
+                                string EventDesc = defString;
+                                string ReturnNodeVersion = defString;
+
+                                // 2011/10/03 YF, 增加解除選項所使用的變數
+                                string ModuleNo = defString;
+                                string ModuleVersion = defString;
+                                string StartNodeId = defString;
+                                string JumpModuleStageNo = defString;
+                                int JumpModuleSequence = defInteger;
+
+                                // 2011/11/09   Elena, 增加解除项目所使用的变数
+                                string ENGNo = defString;
+                                string ENGVersion = defString;
+
+                                // 2016/12/12 YF, 網狀製程等待處置
+                                bool IsPartial = false;
+                                string OPNo = defString;
+
+                                string ProcessECNNo = defString;
+                                string ProcessECNType = defString;
+                                bool UseNewECN = false;
+                                string MOPNo = defString;
+
+                                ReleaseType = 1;
+                                NodeId = FromNodeId;
+                                LotNo = drTemp["LotNo"].ToString();
+                                LotStamp = Conversions.ToLong(drTemp["LotStamp"]);
+                                OPNo = drTemp["OPNo"].ToString();
+
+                                // 20210915 13871,生產批下線歷程
+                                if (objLotLog == null)
+                                {
+                                    objLotLog = new iMESWIPReleaseLogHandler.clsLotReleaseLogHandle(12, UserNo, datEventTime);
+                                }
+                                UpdWait_LotRelease(LotStamp, LotNo, ReleaseType, NodeId, ReturnType, ReturnNodeId, InventoryNo, UserNo, EventDescription: EventDesc, ReturnNodeVersion: ReturnNodeVersion, ModuleNo: ModuleNo, ModuleVersion: ModuleVersion, StartNodeId: StartNodeId, JumpModuleStageNo: JumpModuleStageNo, JumpModuleSequence: JumpModuleSequence, ENGNo: ENGNo, ENGVersion: ENGVersion, pIsPartial: IsPartial, pOPNo: OPNo, UseNewECN: UseNewECN, ProcessECNNo: ProcessECNNo, ProcessECNType: ProcessECNType, MOPNo: MOPNo, ref_CollectionSQL: colSQL, ref_CollectionSQL_Rows: colSQL_Rows);
+
+                                strBatchLots += LotNo + "|";
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200015", $"[%Lot%]【{drTemp["LotNo"]}】[%CurrentStatusIs%]【{drTemp["status"]}】,[%CANNOT%][%Unboxing%]");
+                            }
+                        }
+                        drTemp.Close();
+
+                    }
+                }
+
+
+
+                // 執行
+                //ExecuteSQLNoneQuery_UPD(Conversions.ToString(DataBaseType), strConnectionString, colSQL);
+                ExecuteSQLNoneQuery_ChkRowCount(DataBaseType, strConnectionString, colSQL, colSQL_Rows);
+
+                strBatchLots = strBatchLots.TrimEnd('|');
+
+                ExePackingDismantleRet = "success";
+            }
+
+            catch (Exception e1)
+            {
+                ExePackingDismantleRet = "fail";
+                strBatchLots = "";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+            }
+
+            return ExePackingDismantleRet;
+
+        }
+
+        public string ExePackingCombine(DataTable dtTo, DataTable dtFromDetail, string UserNo, Collection RefColSQL = null, Collection RefColSQL_Rows = null)
+        {
+            string ExePackingCombineRet = default(string);
+
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp, drTemp2;
+
+            var dsTemp = new DataSet();
+            string strSQL;
+            var colSQL = new Collection();
+
+            string ToPackingNo, MONo, ToPackOPNo, ToPackNodeId, ToPackName;
+            int ToPackingLevel, ToPackType;
+            decimal ToPackQty;
+            string strTableName, strColName;
+            DataRow drPackRule;
+
+            string strTemp;
+            decimal decTemp;
+            bool blnChangeLotStatus;
+
+            try
+            {
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                MONo = dtTo.Rows[0]["MONo"].ToString();
+                ToPackingNo = dtTo.Rows[0]["PackingNo"].ToString();
+                ToPackingLevel = Conversions.ToInteger(dtTo.Rows[0]["PackingLevel"]);
+                ToPackName = dtTo.Rows[0]["PackingLevelName"].ToString();
+                ToPackOPNo = dtTo.Rows[0]["PackPosition"].ToString();
+                ToPackNodeId = dtTo.Rows[0]["NodeId"].ToString();
+                ToPackType = Conversions.ToInteger(dtTo.Rows[0]["PackType"]);
+                ToPackQty = Convert.ToDecimal(dtTo.Rows[0]["Cur_PackLotQty"]);
+
+                #region 检查数据是否异动，由于并箱添加拆箱逻辑，故注释该卡控
+                /*//检查目标和来源包装编号是否为封箱的最高层
+                strTemp = ToPackingNo;
+                foreach (DataRow drFrom in dtFromDetail.Rows)
+                {
+                    strTemp += "','" + drFrom["PackingNo"];
+                }
+                strSQL = $"Select From_PackingNo,To_PackingNo From tblWIPMOLinePackRelation Where From_PackingNo in ('{strTemp}') Order By To_PackingLevel Desc";
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    throw new iMESException.MESException("0000-200034", $"[%CurrentPackingNo%]【{drTemp["From_PackingNo"]}】[%BE%]【{drTemp["To_PackingNo"]}】[%Packing%],[%Please re-enter%][%PackingNo%]。");
+                }
+                drTemp.Close();
+
+                //根据现况检查目标和来源包装编号是否和传入的箱数、箱量一致
+                if (ToPackingLevel == 1)
+                {
+                    strSQL = $"Select Sum(PkgQty) As PackQty From tblInvPackState Where L{ToPackingLevel}_PackingNo='{ToPackingNo}' Group By LotNo";
+                    if (dsTemp.Tables["InvPackState"] != null)
+                        dsTemp.Tables.Remove("InvPackState");
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "InvPackState", cnnTemp);
+                    if (dsTemp.Tables["InvPackState"].Rows.Count > 0)
+                    {
+                        if (dsTemp.Tables["InvPackState"].Rows.Count != Conversions.ToInteger(dtTo.Rows[0]["Cur_PackQty"]))
+                        {
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{ToPackingNo}】[%Cur_PackQty%],[%Please re-enter%]");
+                        }
+
+                        decTemp = 0;
+                        foreach (DataRow dr in dsTemp.Tables["InvPackState"].Rows)
+                        {
+                            decTemp += Convert.ToDecimal(dr["PackQty"]);
+                        }
+                        if (decTemp != Convert.ToDecimal(dtTo.Rows[0]["Cur_PackLotQty"]))
+                        {
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{ToPackingNo}】[%Cur_PackLotQty%],[%Please re-enter%]");
+                        }
+                    }
+                    else
+                    {
+                        //包装编号XX在包装现况中不存在，请重新输入。
+                        throw new iMESException.MESException("0000-200034", $"[%PackingNo%]【{ToPackingNo}】[%AT1%][%Packing%][%Status2%][%Moderate%][%IS NOT EXIST%],[%PLEASE RE-ENTER%]。");
+                    }
+
+                    foreach (DataRow drFrom in dtFromDetail.Rows)
+                    {
+                        strSQL = $"Select CurQty FROM tblWIPLotState Where LotNo ='{drFrom["PackingNo"]}'";
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            if (Convert.ToDecimal(drTemp["CurQty"]) != Convert.ToDecimal(drFrom["Cur_PackLotQty"]))
+                            {
+                                throw new iMESException.MESException("0000-200034", $"[%LotNo%]:【{drFrom["PackingNo"]}】[%Cur_PackLotQty%],[%Please re-enter%]");
+                            }
+                        }
+                        else
+                        {
+                            throw new iMESException.MESException("0000-202002", "[%LotNo%] : " + drFrom["PackingNo"]);
+                        }
+                        drTemp.Close();
+                    }
+                }
+                else
+                {
+                    strSQL = $"Select Sum(PkgQty) As PackQty From tblInvPackState Where L{ToPackingLevel}_PackingNo='{ToPackingNo}' Group By L{ToPackingLevel - 1}_PackingNo";
+                    if (dsTemp.Tables["InvPackState"] != null)
+                        dsTemp.Tables.Remove("InvPackState");
+                    ExecuteSQLQuery_Adapter(strSQL, dsTemp, "InvPackState", cnnTemp);
+                    if (dsTemp.Tables["InvPackState"].Rows.Count > 0)
+                    {
+                        if (dsTemp.Tables["InvPackState"].Rows.Count != Conversions.ToInteger(dtTo.Rows[0]["Cur_PackQty"]))
+                        {
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{ToPackingNo}】[%Cur_PackQty%],[%Please re-enter%]");
+                        }
+
+                        decTemp = 0;
+                        foreach (DataRow dr in dsTemp.Tables["InvPackState"].Rows)
+                        {
+                            decTemp += Convert.ToDecimal(dr["PackQty"]);
+                        }
+                        if (decTemp != Convert.ToDecimal(dtTo.Rows[0]["Cur_PackLotQty"]))
+                        {
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{ToPackingNo}】[%Cur_PackLotQty%],[%Please re-enter%]");
+                        }
+                    }
+                    else
+                    {
+                        //包装编号XX在包装现况中不存在，请重新输入。
+                        throw new iMESException.MESException("0000-200034", $"[%PackingNo%]【{ToPackingNo}】[%AT1%][%Packing%][%Status2%][%Moderate%][%IS NOT EXIST%],[%PLEASE RE-ENTER%]。");
+                    }
+
+                    //根据现况检查来源并箱的包装编号是否和传入的箱数、箱量一致
+                    foreach (DataRow drFrom in dtFromDetail.Rows)
+                    {
+                        if (ToPackingLevel == 2)
+                        {
+                            strColName = "LotNo";
+                        }
+                        else
+                        {
+                            strColName = $"L{ToPackingLevel - 2}_PackingNo";
+                        }
+                        strSQL = $"Select Sum(PkgQty) As PackQty From tblInvPackState Where L{ToPackingLevel - 1}_PackingNo='{drFrom["PackingNo"]}' Group By {strColName}";
+                        if (dsTemp.Tables["InvPackState"] != null)
+                            dsTemp.Tables.Remove("InvPackState");
+                        ExecuteSQLQuery_Adapter(strSQL, dsTemp, "InvPackState", cnnTemp);
+                        if (dsTemp.Tables["InvPackState"].Rows.Count > 0)
+                        {
+                            if (dsTemp.Tables["InvPackState"].Rows.Count != Conversions.ToInteger(drFrom["Cur_PackQty"]))
+                            {
+                                throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{drFrom["PackingNo"]}】[%Cur_PackQty%],[%Please re-enter%]");
+                            }
+
+                            decTemp = 0;
+                            foreach (DataRow dr in dsTemp.Tables["InvPackState"].Rows)
+                            {
+                                decTemp += Convert.ToDecimal(dr["PackQty"]);
+                            }
+                            if (decTemp != Convert.ToDecimal(drFrom["Cur_PackLotQty"]))
+                            {
+                                throw new iMESException.MESException("0000-200034", $"[%PackingNo%]:【{drFrom["PackingNo"]}】[%Cur_PackLotQty%],[%Please re-enter%]");
+                            }
+                        }
+                        else
+                        {
+                            //包装编号XX在包装现况中不存在，请重新输入。
+                            throw new iMESException.MESException("0000-200034", $"[%PackingNo%]【{drFrom["PackingNo"]}】[%AT1%][%Packing%][%Status2%][%Moderate%][%IS NOT EXIST%],[%PLEASE RE-ENTER%]。");
+                        }
+                    }
+                }*/
+                #endregion
+                // 2.併箱處理
+                var datEventTime = DateTime.Now;
+
+                foreach (DataRow drFrom in dtFromDetail.Rows)
+                {
+                    //包装关系
+                    if (ToPackingLevel == 1)
+                    {
+                        strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + $" Values('{drFrom["PackingNo"]}',{drFrom["PackingLevel"]},'{ToPackingNo}',{ToPackingLevel},'{MONo}')";
+                        colSQL.Add(strSQL);
+                    }
+                    else
+                    {
+                        strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + $" Values('{drFrom["PackingNo"]}',{drFrom["PackingLevel"]},'{ToPackingNo}',{ToPackingLevel},'{MONo}')";
+                        colSQL.Add(strSQL);
+
+                        strSQL = $"Select From_PackingNo, From_PackingLevel From tblWIPMOLinePackRelation Where To_PackingNo = '{drFrom["PackingNo"]}' And To_PackingLevel = {drFrom["PackingLevel"]}";
+                        // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        while (drTemp.Read())
+                        {
+                            strSQL = "Insert Into tblWIPMOLinePackRelation (From_PackingNo, From_PackingLevel, To_PackingNo, To_PackingLevel, MONo)" + " Values('" + drTemp["From_PackingNo"] + "'," + drTemp["From_PackingLevel"] + ",'" + ToPackingNo + "'," + ToPackingLevel + ",'" + MONo + "')".ToString();
+                            colSQL.Add(strSQL);
+                        }
+                        drTemp.Close();
+                    }
+
+                    // 包裝明細
+                    if (ToPackingLevel == 1)
+                    {
+                        strSQL = "Insert Into tblWIPMOLinePackL1Detail (L1_PackingNo, LotNo, PackQty, Creator, CreateDate)" + " Values ('" + ToPackingNo + "','" +
+                        drFrom["PackingNo"] + "'," + drFrom["Cur_PackLotQty"] + ",'" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") +
+                        "','YYYY/MM/DD HH24:MI:SS'))";
+                        colSQL.Add(strSQL);
+                    }
+                    else
+                    {
+                        strTableName = "tblWIPMOLinePackL" + ToPackingLevel + "Detail";
+                        strColName = "L" + ToPackingLevel + "_PackingNo";
+                        strSQL = "Insert Into " + strTableName + "(" + strColName + ", From_PackingNo, Creator, CreateDate)" + " Values ('" + ToPackingNo + "','" +
+                                drFrom["PackingNo"] + "','" + UserNo + "'," + " To_Date('" + Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss") + "','YYYY/MM/DD HH24:MI:SS'))";
+                        colSQL.Add(strSQL);
+
+                    }
+
+                    //包装现况
+                    if (ToPackingLevel == 1)
+                    {
+                        AddInvPackState(MONo, Convert.ToString(drFrom["PackingNo"]), ToPackingNo, Convert.ToDecimal(drFrom["Cur_PackLotQty"]), ToPackOPNo, ToPackNodeId, ToPackType, UserNo, datEventTime, colSQL: colSQL, L1_Name: ToPackName);
+                    }
+                    else
+                    {
+                        EditInvPackStateWithLevel(Convert.ToString(drFrom["PackingNo"]), ToPackingLevel, UserNo, datEventTime, ToPackingNo: ToPackingNo, colSQL: colSQL, OPNo: ToPackOPNo, NodeID: ToPackNodeId, PkgType: ToPackType, Name: ToPackName);
+                    }
+
+                    //包装历程
+                    AddInvPackLog(Convert.ToString(drFrom["PackingNo"]), Conversions.ToInteger(drFrom["PackingLevel"]), 4, UserNo, datEventTime, colSQL: colSQL);
+
+                    //拆并箱历程
+                    strSQL = $"INSERT into tblINVPackMergeLog(MONo,FromPackLevel,FromPackNo,FromPackName,FromPackOPNo,FromPackType,FromPackQty,ToPackLevel,ToPackNo,ToPackName,ToPackOPNo,ToPackType,ToPackQty,Action,Creator,CreateDate) Values('{MONo}',{drFrom["PackingLevel"]},'{drFrom["PackingNo"]}','{drFrom["PackingLevelName"]}','{drFrom["PackPosition"]}','{drFrom["PackType"]}',{drFrom["Cur_PackLotQty"]},{ToPackingLevel},'{ToPackingNo}','{ToPackName}','{ToPackOPNo}',{ToPackType},{ToPackQty},{1},'{UserNo}', To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}', 'YYYY/MM/DD HH24:MI:SS'))";
+                    colSQL.Add(strSQL);
+                }
+
+                //Add,20250228,19212,只有是最后一个包装层级封箱后才能给生产批自动过站
+                if (ToPackingLevel == 6)
+                {
+                    blnChangeLotStatus = true;
+                }
+                else
+                {
+                    strSQL = $"Select * From tblWIPMOLinePackConfig Where MONo = '{MONo}' And L{ToPackingLevel}_PACKFLAG = 1 And L{ToPackingLevel + 1}_PACKFLAG = 0";
+                    using (drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp))
+                    {
+                        blnChangeLotStatus = drTemp.Read();
+                    }
+                }
+
+                //如果生产批状态为1，需将包装内的生产批状态改为4，用于TransferLot_Multi过账
+                if (blnChangeLotStatus)
+                {
+                    foreach (DataRow drFrom in dtFromDetail.Rows)
+                    {
+                        string strLots = "";
+                        if (Conversions.ToInteger(drFrom["PackingLevel"]) == 0)
+                        {
+                            strLots = $"'{drFrom["PackingNo"]}'";
+                        }
+                        else
+                        {
+                            strLots = $"Select LotNo From tblInvPackState Where L{drFrom["PackingLevel"]}_PackingNo='{drFrom["PackingNo"]}'";
+                        }
+
+                        strSQL = $"Select LotNo From tblWIPLotState Where Status = 1 And LotNo In ({strLots})";
+                        // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                        drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                        if (drTemp.Read())
+                        {
+                            strSQL = $"Update tblWIPLotState Set" +
+                                $" Status=4" +
+                                $", LinkName = 'pass'" +
+                                $", EventTime=To_Date('{Strings.Format(datEventTime, "yyyy/MM/dd H:mm:ss")}','YYYY/MM/DD HH24:MI:SS')" +
+                                $", EventUserNo='{UserNo}'" +
+                                $" Where LotNo In ({strLots})";
+                            colSQL.Add(strSQL);
+                        }
+                        drTemp.Close();
+
+                    }
+                }
+
+
+                if (RefColSQL == null)
+                {
+                    // 呼叫執行SQL指令
+                    ExecuteSQLNoneQuery_UPD(DataBaseType, strConnectionString, colSQL);
+                }
+                else
+                {
+                    foreach (string currentStrSQL in colSQL)
+                    {
+                        strSQL = currentStrSQL;
+                        RefColSQL.Add(strSQL);
+                        if (RefColSQL_Rows != null)
+                        {
+                            RefColSQL_Rows.Add(-1);
+                        }
+                    }
+                }
+                string strReturn;
+                strReturn = CombineXMLReturnValue("continue", "Continue", "String", "", blnChangeLotStatus ? "true" : "fail", "");
+                ExePackingCombineRet = strReturn;
+            }
+
+            catch (Exception e1)
+            {
+                ExePackingCombineRet = "fail";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+                // If Not daTemp Is Nothing Then daTemp.Dispose()
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+
+            }
+
+            return ExePackingCombineRet;
+
+        }
+
+        /// <summary>
+        /// 查生产批的分批信息
+        /// </summary>
+        private string funLoadLotNoSplit(string LotNo, int ReverseID)
+        {
+            string funLoadLotNoSplitRet = default(string);
+            // 此Function提供處理各家延伸出的欄位
+            // 傳入值: dtColumn
+            // 傳回值: success(成功), fail(失敗)
+
+            funLoadLotNoSplitRet = "";
+
+            IDbConnection cnnTemp = null;
+            DbDataReader drTemp;
+            string strSQL;
+
+            string FromLotNo = default(string), FromLotSerial = default(string);
+            int FromReverseID = defInteger;
+
+            int ReverseType;
+            string strLotNos = "";
+
+            try
+            {
+                // //Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                strSQL = "Select ReverseType,LotSerial From tblWIPReverseHistory" + " Where LotNo ='" + LotNo + "'" + " And ReverseID = " + ReverseID;
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL); // add on 2008/06/18 Chin
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    ReverseType = Conversions.ToInteger(drTemp["ReverseType"]);
+                }
+                else
+                {
+                    goto lblFinish;
+                }
+                drTemp.Close();
+
+                if (ReverseType == 1)  // FromLot
+                {
+                    strSQL = "Select * From tblWIPSplitContent" + " Where FromLotNo ='" + LotNo + "'" + " And FromReverseID = " + ReverseID;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    while (drTemp.Read())
+                    {
+                        strLotNos += drTemp["ToLotNo"] + ",";
+                    }
+                    strLotNos = strLotNos.TrimEnd(',');
+                    drTemp.Close();
+                }
+                else if (ReverseType == 2)  // ToLot
+                {
+                    strSQL = "Select FromLotNo, FromReverseID, FromLotSerial From tblWIPSplitContent" + " Where ToLotNo ='" + LotNo + "'" + " And ToReverseID = " + ReverseID;
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    if (drTemp.Read())
+                    {
+                        FromLotNo = drTemp["FromLotNo"].ToString();
+                        FromReverseID = Conversions.ToInteger(drTemp["FromReverseID"]);
+                        FromLotSerial = drTemp["FromLotSerial"].ToString();
+                    }
+                    else
+                    {
+                        goto lblFinish;
+                    }
+                    drTemp.Close();
+
+                    // 母批的子批
+                    strSQL = "Select ToLotNo, ToLotSerial, ToReverseID From tblWIPSplitContent" + " Where FromLotNo ='" + FromLotNo + "'" + " And FromReverseID = " + FromReverseID + " And ToLotNo <> '" + LotNo + "'";
+                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                    while (drTemp.Read())
+                    {
+                        strLotNos += drTemp["ToLotNo"] + ",";
+                    }
+                    strLotNos = strLotNos.TrimEnd(',');
+                    drTemp.Close();
+                }
+
+                lblFinish:
+                ;
+
+
+                funLoadLotNoSplitRet = strLotNos;
+            }
+            catch (Exception e1)
+            {
+                // 發生錯誤時丟回本身的Function Name及系統錯誤訊息
+                throw;
+
+            } // New Exception("kcWIP.funLoadLotNoSplit: " & e1.Message)
+            finally
+            {
+                CloseConnection(cnnTemp);
+            }
+            return funLoadLotNoSplitRet;
+        }
+
+
+        #endregion
+
+        #region 0190399: [同欣] [SPC] inline檢驗問題

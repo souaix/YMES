@@ -350,6 +350,7 @@ import KpiTreeBasis from './components/KpiTreeBasis.vue'
 import KpiTreeQuery from './components/KpiTreeQuery.vue'
 import KpiTreeLog from './components/KpiTreeLog.vue'
 import ContAttribAdjustLogQuery from './components/ContAttribAdjustLogQuery.vue'
+import MoPackingCombineDismantleReport from './components/MoPackingCombineDismantleReport.vue'
 import ConfirmLot from './components/ConfirmLot.vue'
 import HoldLot from './components/HoldLot.vue'
 import WaitLot from './components/WaitLot.vue'
@@ -1316,6 +1317,7 @@ const menuRoutes: Record<string, string> = {
   'function:RPT:KPI TREE QUERY': appBasePath + '/RPT/KpiTreeQuery',
   'function:RPT:KPI TREE LOG': appBasePath + '/RPT/KpiTreeLog',
   'function:RPT:LOT OP CONT ATTRIB ADJUSTLOG': appBasePath + '/RPT/ContAttribAdjustLogQuery',
+  'function:RPT:MO PACKING COMBINE DISMANTLE REPORT': appBasePath + '/RPT/MoPackingCombineDismantleReport',
   'function:RPT:CONFIRM LOT': appBasePath + '/RPT/ConfirmLot',
   'function:RPT:HOLD LOT': appBasePath + '/RPT/HoldLot',
   'function:RPT:WAIT LOT': appBasePath + '/RPT/WaitLot',
@@ -1821,6 +1823,7 @@ const isRt904KpiTreeBasisPage = computed(() => activeMasterKey.value === 'functi
 const isRt905KpiTreeQueryPage = computed(() => activeMasterKey.value === 'function:RPT:KPI TREE QUERY')
 const isRt906KpiTreeLogPage = computed(() => activeMasterKey.value === 'function:RPT:KPI TREE LOG')
 const isRt801ContAttribAdjustLogPage = computed(() => activeMasterKey.value === 'function:RPT:LOT OP CONT ATTRIB ADJUSTLOG')
+const isRt310MoPackingCombineDismantleReportPage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING COMBINE DISMANTLE REPORT')
 const isRt501ConfirmLotPage = computed(() => activeMasterKey.value === 'function:RPT:CONFIRM LOT')
 const isRt502HoldLotPage = computed(() => activeMasterKey.value === 'function:RPT:HOLD LOT')
 const isRt503WaitLotPage = computed(() => activeMasterKey.value === 'function:RPT:WAIT LOT')
@@ -4161,6 +4164,12 @@ async function signOut(): Promise<void> {
         />
         <ContAttribAdjustLogQuery
           v-else-if="isRt801ContAttribAdjustLogPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <MoPackingCombineDismantleReport
+          v-else-if="isRt310MoPackingCombineDismantleReportPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"

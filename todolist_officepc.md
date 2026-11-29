@@ -12,11 +12,13 @@
 
 家用端已依 MESTEST DDL 在正式 YMES 套用 migration 0129，建立缺少的 18 張 WP601 空來源表；既有 Relation 保留原結構與 SELECT-only 權限。正式網頁仍顯示 API 尚未接入，包裝操作維持停用。API／DML 權限及部署由家用端負責；公司端只需從 MES 原生來源補齊以下程式契約並提交 GitHub，不連家用 PostgreSQL、不 SSH、不修改正式資料庫。
 
-- [ ] 提交 `wsWIP` 的 PackConfig／packing rule／level／label printer 查詢方法，以及 `clsLot`／實際呼叫 helper 的原始 `ExePacking*` 方法。保留完整 SQL、where/join 條件、參數來源、列序、序號產生與各分支，不只寫摘要或 DDL。
-- [ ] 分項說明掃 Lot、掃 package、分批／Lot split、Pack Close `CloseFlag=1|2`、Delete 的跨表寫入次序、鎖定／版本檢查、transaction 邊界、錯誤回傳、部分成功與 rollback 行為；列出各步驟實際讀寫的表／欄位及輔助方法。
-- [ ] 提交 Combine／Unboxing 的 `ObjectFileHandler("INVMOPackingCombineDismantle")` 外掛介面與呼叫參數／回傳／失敗方式；另說明 CodeSoft／BarTender COM、標籤範本、printer 設定、補印及列印成功／失敗回報契約。不可提交密碼、connection string、printer 私有路徑或業務資料列。
-- [ ] 補列 WP629 `PACKING_MOLINE_INV` 相對 WP601 共用流程的原生差異：`Status=11`、InventoryNo 取得及驗證、包裝完成／Delete／拆併箱後狀態與庫存副作用；說明同 Lot 多個 Locator 的 Legacy 選取行為，若不確定需明確標記未知。
-- [ ] 將程式碼片段與來源檔名／行號放入 `database/reference/` 或對應 WP601 模組 MD，確認沒有測試帳密或業務資料；更新 [WP601 模組規格](docs/modules/WIP/包裝作業.md) 後通知家用端接續 API 設計。
+- [x] 提交完整可用的 `wsWIP` PackConfig／packing rule／L1–L6／Detail／Relation／label printer Service/Core 方法，以及 `clsLot.ExePacking*` 原文、SQL、where/join、參數、序號 helper 與分支。摘錄及行號索引見 [WP601 原生交易契約補件](docs/modules/WIP/包裝作業_WP601原生交易契約補件.md)。
+- [x] 分析掃 Lot/package、分批、CloseFlag 1/2、Delete、Combine/Unboxing 可見的跨表 SQL 與 helper 呼叫、錯誤碼、LotStamp 檢查及狀態副作用；標出 SQL executor 缺來源，未宣稱已知 transaction/rollback/partial commit。
+- [x] 保存 `INVMOPackingCombineDismantle` 完整 Form／inline Designer 與 `ObjectFileHandler` 呼叫；核實 Combine=1、Unboxing=0、DismantleType 0/1/2、Service 先拆再 Combine、BR/Transfer side effects 及後續非同步 `TransferLot_Multi`。CodeSoft/BarTender 呼叫及 PrintID 回報也已摘錄；外掛文件見 [WP601 補件](docs/modules/WIP/包裝作業_WP601原生交易契約補件.md)。
+- [x] 補列 WP629 的 Status=11、InventoryNo、Close/Combine/Delete/Unboxing 共用 Core 差異；LotNo→InventoryNo SQL 無排序且只讀第一列，多 Locator 選擇未定義。WP629 Form／Service 摘錄與來源限制已寫入 [WP629 規格](docs/modules/WIP/在製品庫包裝作業.md)。
+- [x] 程式摘錄與來源檔名/行號、WP601/WP629 規格及家用端待辦已更新；credential-pattern scan 無匹配，未包含業務列或印表機私有值。
+- [ ] 若要逐項證明 Legacy transaction、row-count 失敗與 rollback，仍缺真正 `ExecuteSQLNoneQuery_UPD/ChkRowCount` executor/helper 實作；桌機 checkout 的 `shared file/modKC.vb` 只有註解版。家用端若在新 API 明確實作原子交易，可依需求不再追 Legacy helper。
+- [ ] `iMESLabelManager` wrapper 仍未在 `D:\iMES\CSiMES` checkout 找到；CodeSoft/BarTender spooler acknowledgement/retry 未核。標籤列印需用受控代理或保持 unsupported。
 
 ## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
 
@@ -27,6 +29,14 @@
 - [ ] 分頁使用 `X-Page`、`X-Page-Size`、`X-Has-More`。定義 lookup 僅以 server 回傳為準；Production `tblsyscomponentproperty` 目前為空，未完成來源資料同步前元件屬性不得以 DEV fixture fallback。
 - [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
 - [ ] Production UI 接線後使用 app-browser 驗證正式 UI 查詢、分頁與載入／空結果／400／401／404／409／503 顯示；增改刪只在有可安全使用的授權資料時驗證，否則保留唯讀狀態，不在正式庫造假資料。
+
+## 2026-11-29 RT310 包裝拆並箱歷程查詢公司端交接
+
+- [x] 依 `frmRPT_MOPackingCombineDismantle`／inline Designer、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle` 完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料篩選與 16 欄 Grid。
+- [x] 模擬 From／To PackNo 前綴、MONo 精確、EventAction、可選含界 Process Date、查詢結果 CreateDate 升冪與 Close；記錄空條件會使舊 Core 讀全表、SQL 字串拼接、缺分頁／row cap／穩定 tie-breaker。
+- [x] 更新 [RT310 規格與家用端 handoff](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[清冊](docs/MES_MENU_FUNCTION_INVENTORY.md)、[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md) 與[家用端待辦](todolist_homepc.md)。沿用 WP601 的 `TBLINVPACKMERGELOG` MESTEST DDL／metadata，未新查 Oracle 或猜 CREATE。
+- [ ] 家用端先核 live schema／同步來源／`ymes_app` SELECT 權限，再實作 RT310 登入授權的有界唯讀 API；由於來源表沒有 PK／索引，先確認穩定 paging identity 和可接受的篩選／日期跨度上限。
+- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端未連 PostgreSQL、未做正式 API/schema、未執行 build／test／browser。
 
 ## 2026-11-28 RT801 生產批作業站製程特性值調整記錄公司端交接
 

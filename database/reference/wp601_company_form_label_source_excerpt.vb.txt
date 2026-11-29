@@ -1,0 +1,493 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESWin\BR\BR_L_CO_Packing_MOLine\frmBR_L_CO_Packing_MOLine.vb
+# Original line range: 3439-3928
+
+    Private Function funExeMOLinePackLabelDataCreate(ByRef LabelType As String) As Integer
+
+        funExeMOLinePackLabelDataCreate = -1
+
+        If Not dsWIP.Tables(tblMOLabelData) Is Nothing Then
+            dsWIP.Tables.Remove(tblMOLabelData)
+        End If
+
+        '20240314,19212 根据当前封箱的包装编号，获取一笔明细(避免多层封箱明细清空时报错)
+        'If strLotNo = "" Then
+        '    If dtPackDetail.Rows.Count > 0 Then
+        '        strLotNo = dtPackDetail.Rows(0)("PackingNo")
+        '    Else
+        '        Exit Function
+        '    End If
+        'End If
+        Dim strClosePackingNo, strRefLotNo As String
+        strClosePackingNo = iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingNo").Value
+        funLoadMOLinePackRelation(To_PackingNo:=strClosePackingNo)
+        If dsWIP.Tables(tblPackRelation).Rows.Count > 0 Then
+            strRefLotNo = dsWIP.Tables(tblPackRelation).Select($"From_PackingLevel={intMinPackLevel - 1}")(0)("From_PackingNo")
+        Else
+            Exit Function
+        End If
+
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("labeltype", "LabelType", "String", LabelType, "")
+        '改为拿明细里面的第一笔
+        'strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strLotNo), "")
+        strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strRefLotNo), "")
+        strParameter += CombineXMLParameter("lotpackinglevel", "LotPackingLevel", "integer", intMinPackLevel - 1, "")
+        strParameter += CombineXMLParameter("creator", "Creator", "String", gUserNo, "")
+        '20240314,19212 新版包装，批号一定在同L1内，故不再传L1_PackingNo
+        '加上L1_PackingNo,各批數量不一定是1,同一批可能包在不同L1內.
+        'strParameter += CombineXMLParameter("l1_packingno", "L1_PackingNo", "String", strCur_L1No, "")
+        '包裝規則編號, 版本
+        strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+        strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+        Dim XmlDoc As New XmlDocument
+
+        Try
+            ' 2016 YF, OutXml = wsWIP.ExeMOPackingLabelDataCreate(InXml)
+            OutXml = InvokeSrv("wsWIP.ExeMOLinePackLabelDataCreate", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblMOLabelData = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("exemolinepacklabeldatacreate").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("exemolinepacklabeldatacreate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsWIP.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("exemolinepacklabeldatacreate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsWIP.ReadXml(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Finally
+            XmlDoc = Nothing
+        End Try
+
+        funExeMOLinePackLabelDataCreate = 0
+
+    End Function
+
+    Private Function funStatus_Show(ByRef Status As Integer) As String
+
+        funStatus_Show = Status
+        For Each item In vlStatus.ValueListItems
+            If item.DataValue = Status Then
+                funStatus_Show = item.DisplayText
+                Exit For
+            End If
+        Next
+
+    End Function
+
+    ''' <summary>
+    ''' 封箱
+    ''' </summary>
+    ''' <param name="CloseFlag">1:自动封箱；2:强制封箱</param>
+    ''' <returns></returns>
+    Private Function funPacking_Close(CloseFlag As Integer) As Integer
+
+        funPacking_Close = -1
+        Dim strClosePackingLevelName As String
+        Dim intClosePackingLevel As Integer
+
+        '1.執行強制封箱作業
+        If strCur_L1No = "" AndAlso strCur_L2No = "" AndAlso strCur_L3No = "" AndAlso strCur_L4No = "" AndAlso strCur_L5No = "" AndAlso strCur_L6No = "" Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%Not have any packed data%],[%not allow execute%] [%packclose%]!"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        '20240117，19212，0145724 for 封箱改为封任意阶层
+        If iugPackSet.iMESUltraGrid.ActiveRow Is Nothing Then Exit Function
+        If iugPackSet.iMESUltraGrid.ActiveRow.IsGroupByRow Then Exit Function
+        If iugPackSet.iMESUltraGrid.ActiveRow.Cells("Cur_PackQty").Value = 0 OrElse iugPackSet.iMESUltraGrid.ActiveRow.Cells("Cur_PackLotQty").Value = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%Not have any packed data%],[%not allow execute%] [%packclose%]!"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        intClosePackingLevel = iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value
+        strClosePackingLevelName = iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevelName").Value
+
+        '如果封箱的阶层上面有未封箱的阶层，需先封箱上层
+        For intCloseIndex As Integer = intMinPackLevel To intClosePackingLevel - 1
+            drSel = dtPackSet.Select($"PackingLevel={intCloseIndex}")
+            If drSel(0)("PackingNo").ToString() <> "" Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%{(IIf(CloseFlag = 1, "FullBoxeAutoClosed", "Packclose"))}%][%Fail%]!【{strClosePackingLevelName}】 [%PackLevel%][%BACK2%]【[%{drSel(0)("PackingLevelName")}%]】[%NOTCLOSED%],[%Please%][%Packclose%][%BACK2%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Return -1
+            End If
+        Next
+
+        If funExePacking_Close(CloseFlag) < 0 Then       '封箱, 列印標籤
+            Exit Function
+        End If
+
+        '刷新界面
+        drSel = dsWIP.Tables(tblPackConfig).Select
+        If drSel.Length > 0 Then
+            dtPackSet.Clear()
+            dtPackDetail.Clear()
+            funGetCurrentData(drSel(0))
+        End If
+
+        funPacking_Close = 0
+
+    End Function
+
+    Private Function funExePacking_Close(CloseFlag As Integer) As Integer
+
+        funExePacking_Close = -1
+
+        strPackingNo_Close = ""
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "mono", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("pdlineno", "PDLineNo", "String", CInput(strPDLineNo), "")
+            strParameter += CombineXMLParameter("minpackinglevel", "MinPackingLevel", "Integer", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("maxpackinglevel", "MaxPackingLevel", "Integer", intMaxPackLevel, "")
+            strParameter += CombineXMLParameter("closepackinglevel", "ClosePackingLevel", "Integer", iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value, "")
+            strParameter += CombineXMLParameter("closeflag", "CloseFlag", "Integer", CloseFlag, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking_Close", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking_Close", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '强制封箱视为选中阶层满箱状态,其他的都未满箱
+                blnFull_L1 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 1)
+                blnFull_L2 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 2)
+                blnFull_L3 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 3)
+                blnFull_L4 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 4)
+                blnFull_L5 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 5)
+                blnFull_L6 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 6)
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        If funMaxLevelTransferLot() < 0 Then
+
+        Else
+            funExePacking_Close = 0
+        End If
+
+        Try
+            '取出標籤資料
+            Call funGetLabelData()
+            '列印標籤
+            Call funLabelPrint()
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Function
+
+    Private Function funUpdateLabelPrintID(ByVal PackingLevel As Integer, ByVal PackingNo As String, LabelType As String) As Integer
+
+        funUpdateLabelPrintID = -1
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("packingno", "PackingNo", "String", CInput(PackingNo), "")
+            strParameter += CombineXMLParameter("packinglevel", "PackingLevel", "Integer", PackingLevel, "")
+
+            drSel = dsWIP.Tables(tblLabelBasis).Select($"LabelType='{LabelType}'")
+
+            'haoqian 221114
+            strParameter += CombineXMLParameter("labeltype", "LabelType", "String", CInput(drSel(0)("LabelType")), "")
+            strParameter += CombineXMLParameter("productno", "ProductNo", "String", CInput(txtProductNo.Text), "")
+            strParameter += CombineXMLParameter("productversion", "ProductVersion", "String", CInput(txtProductVersion.Text), "")
+            strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+            strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+            strParameter += CombineXMLParameter("printuserno", "PrintUserNo ", "String", gUserNo, "")
+            strParameter += CombineXMLParameter("printcomputername", "PrintComputerName ", "String", gComputerName, "")
+            strParameter += CombineXMLParameter("printapplication", "PrintApplication ", "String", CInput(strLabelSoftWare.ToUpper), "")
+            strParameter += CombineXMLParameter("printlabelqty", "PrintLabelQty ", "Integer", CInput(drSel(0)("PrintCount")), "")
+
+            'haoqian 221114
+            Dim intItemCount As Integer
+            Dim strColumn As String
+            Dim strContent As String = ""
+            intItemCount = dsWIP.Tables(tblMOLabelData).Columns.Count
+
+            For j = 0 To dsWIP.Tables(tblMOLabelData).Rows.Count - 1
+                Dim strCombineTemp As String = ""
+                For k = 0 To intItemCount - 1
+                    If dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                    Else
+                        Try
+                            strColumn = (dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName).ToLower
+                            If Not IsValidXmlTagName(strColumn) Then
+                                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015",
+                                                                                                                $"PD112 [%PackingRuleNo%]【{drSel(0)("PackingRuleNo")}】" +
+                                                                                                                $"[%PackingRuleVersion%]【{drSel(0)("PackingRuleVersion")}】" +
+                                                                                                                $"[%LabelRule%]" +
+                                                                                                                $"[%LabelType%]【{drSel(0)("LabelType")}】" +
+                                                                                                                $"[%ItemName%]【{strColumn}】" + ControlChars.CrLf +
+                                                                                                                $"[%NotSatisfy%] [%XML tag naming conventions%] "
+                                                                                                                ), MsgBoxStyle.Exclamation, Me.Text)
+                                Exit Function
+                            End If
+                            strCombineTemp += CombineXMLValue(strColumn, CInput(dsWIP.Tables(tblMOLabelData).Rows(j)(strColumn)))
+                        Catch ex As Exception
+                        End Try
+                    End If
+                Next
+                strContent += CombineXMLValueTag(strCombineTemp)
+            Next
+            strParameter += CombineXMLParameterMultiValue("content", "Content", "String", strContent, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            OutXml = InvokeSrv("wsWIP.UpdateLabelPrintID_Content", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                funUpdateLabelPrintID = 0
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+    End Function
+
+
+    Private Function funLabelPrint() As Integer
+
+        '2.列印標籤
+        Dim drJob() As DataRow
+        Dim drLabel As DataRow
+        Dim intItemCount As Integer
+        Dim j, k As Integer
+
+        If strLabelSoftWare.ToUpper = "CodeSoft".ToUpper Then
+            '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Try
+                '===
+                drJob = dtMessage.Select($"JobNo Like 'L{iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value}%' ")
+                For Each drLabel In drJob
+                    '列印標籤時,出現繼續的詢問視窗.
+                    If chkPLContDialog.Checked Then
+                        If iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-100601", "Is continue [%print%] " & drLabel("JobName") & " ?"), MsgBoxStyle.YesNo + MsgBoxStyle.Question) = MsgBoxResult.No Then
+                            GoTo lblexit
+                        End If
+                    End If
+
+                    'Label產生資料
+                    If funExeMOLinePackLabelDataCreate(drLabel("JobNo")) < 0 Then
+                        drLabel("Result") = "列印失敗(取出標籤資料失敗)!"
+                        GoTo lblexit
+                    Else
+                        If dsWIP.Tables(tblMOLabelData).Rows.Count = 0 Then
+                            drLabel("Result") = "列印失敗(沒有標籤資料)!"
+                            GoTo lblexit
+                        End If
+
+                        'Label列印
+                        'intItemCount = dsWIP.Tables(tblMOLabelData).Columns.Count
+                        'Dim objCS_ActDoc As LabelManager2.Document
+                        Try
+                            'haoqian 230314 打印改用共用组件
+                            LPCodeSoft.CreateAppInstance()
+                            'If objCS_App Is Nothing Then objCS_App = New LabelManager2.Application
+
+                            LPCodeSoft.LoadLabelFormatFile(drLabel("LabelPath").ToString)
+                            'objCS_App.Documents.Open(drLabel("LabelPath").ToString, True)
+                            'If objCS_App.Documents.Count > 0 Then
+                            '    objCS_ActDoc = objCS_App.ActiveDocument
+                            'Else
+                            '    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "開啟標籤檔失敗!" & ControlChars.CrLf &
+                            '        "[%LabelPath%]:" & drLabel("LabelPath").ToString), MsgBoxStyle.Exclamation, Me.Text)
+                            '    Exit Function
+                            'End If
+                            'objCS_ActDoc.Printer = drLabel("LabelPrinter").ToString
+                            'objCS_ActDoc.Printer.SwitchTo(drLabel("LabelPrinter").ToString)
+
+                            ''不要使用GetObject,因GetObject會取用SystemMemory內最早被New起來的objCS_App,當objCS_App.Quit時會造成原本CreateObject的那個功能無法正常運作.
+                            'objCS_App = GetObject(drLabel("LabelPath").ToString, "Lppx2.Application")
+                            'objCS_Doc = objCS_App.ActiveDocument
+
+                            For j = 0 To dsWIP.Tables(tblMOLabelData).Rows.Count - 1
+                                LPCodeSoft.BindingDataToLabelObject(dsWIP.Tables(tblMOLabelData), j)
+                                'For k = 0 To intItemCount - 1
+                                '    If dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                                '    Else
+                                '        Try
+                                '            'Label內可能沒有設定ItemName的變數.
+                                '            objCS_ActDoc.Variables.Item(dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName).Value = dsWIP.Tables(tblMOLabelData).Rows(j)(k)
+                                '        Catch ex As Exception
+                                '        End Try
+                                '    End If
+                                'Next
+
+                                'Print
+                                LPCodeSoft.PrintLabel(drLabel("LabelPrinter").ToString)
+                                'objCS_ActDoc.PrintLabel(1)
+                                'objCS_ActDoc.FormFeed()
+
+                                ' ''Preview
+                                ''objCS_Doc.CopyToClipboard()
+                                ''Dim frmPreview As New frmCOMLabelPreview
+                                ''frmPreview.pbxPreview.Image = Clipboard.GetImage()
+                                ''frmPreview.ShowDialog()
+                                ''frmPreview.Dispose()
+                                Application.DoEvents()
+                            Next
+
+                            drLabel("Result") = "列印完成!"
+
+                            '更新PrintLabelID
+                            Call funUpdateLabelPrintID(drLabel("PackingLevel"), drLabel("PackingNo"), drLabel("JobNo"))
+
+                        Catch ex As Exception
+                            'drLabel("Result") = "列印失敗(" & ChgTranslateName_Msg("0000-200091", "[%EXECUTE CODESOFT FAIL , PLEASE CHECK CODESOFT SETTING%]") & ")!"
+                            'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%EXECUTE CODESOFT FAIL , PLEASE CHECK CODESOFT SETTING%]"), MsgBoxStyle.Exclamation, Me.Text)
+                            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+                            GoTo lblexit
+                        Finally
+                            'If Not IsNothing(objCS_ActDoc) Then
+                            '    objCS_ActDoc.Close(False)
+                            '    objCS_ActDoc = Nothing
+                            'End If
+                        End Try
+                    End If
+                Next
+                '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Catch ex As Exception
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%NOWUSE%]" & strLabelSoftWare & "[%NOTDETECTED%][%LABELSOFTWARE%],[%PLEASE CHECK INSTALLED%]?"), MsgBoxStyle.Exclamation, Me.Text)
+            End Try
+            '===
+        ElseIf strLabelSoftWare.ToUpper = "BarTender".ToUpper Then
+            '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Try
+                '===
+                drJob = dtMessage.Select($"JobNo like 'L{iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value}%' ")
+                For Each drLabel In drJob
+                    '列印標籤時,出現繼續的詢問視窗.
+                    If chkPLContDialog.Checked Then
+                        If iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-100601", "Is continue [%print%] " & drLabel("JobName") & " ?"), MsgBoxStyle.YesNo + MsgBoxStyle.Question) = MsgBoxResult.No Then
+                            GoTo lblexit
+                        End If
+                    End If
+
+                    'Label產生資料
+                    If funExeMOLinePackLabelDataCreate(drLabel("JobNo")) < 0 Then
+                        drLabel("Result") = "列印失敗(取出標籤資料失敗)!"
+                        GoTo lblexit
+                    Else
+                        If dsWIP.Tables(tblMOLabelData).Rows.Count = 0 Then
+                            drLabel("Result") = "列印失敗(沒有標籤資料)!"
+                            GoTo lblexit
+                        End If
+
+                        'Label列印
+                        'intItemCount = dsWIP.Tables(tblMOLabelData).Columns.Count
+
+                        Try
+                            'haoqian 230314 打印改用共用组件
+                            LPBarTender.CreateAppInstance()
+                            'If objBarTender Is Nothing Then objBarTender = New BarTender.Application
+                            'intBarTenderPid = objBarTender.ProcessId
+
+                            LPBarTender.LoadLabelFormatFile(drLabel("LabelPath").ToString)
+                            'objBTFormat = objBarTender.Formats.Open(drLabel("LabelPath").ToString)
+
+                            'objBTFormat.Printer = drLabel("LabelPrinter").ToString
+
+                            'If objBTFormat.Documents.Count > 0 Then
+                            '    objBTFormat = objBarTender.ActiveDocument
+                            'Else
+                            '    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "開啟標籤檔失敗!" & ControlChars.CrLf & _
+                            '        "[%LabelPath%]:" & drLabel("LabelPath").ToString), MsgBoxStyle.Exclamation, Me.Text)
+                            '    Exit Function
+                            'End If
+
+                            For j = 0 To dsWIP.Tables(tblMOLabelData).Rows.Count - 1
+
+                                LPBarTender.BindingDataToLabelObject(dsWIP.Tables(tblMOLabelData), j)
+
+                                'For k = 0 To intItemCount - 1
+                                '    If dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                                '    Else
+                                '        Try
+                                '            'Label內可能沒有設定ItemName的變數.
+                                '            objBTFormat.SetNamedSubStringValue(dsWIP.Tables(tblMOLabelData).Columns(k).ColumnName, dsWIP.Tables(tblMOLabelData).Rows(j)(k))
+                                '        Catch ex As Exception
+                                '        End Try
+                                '    End If
+                                'Next
+
+                                'Print
+                                LPBarTender.PrintLabel(drLabel("LabelPrinter").ToString)
+                                'objBTFormat.PrintOut(False, False)
+
+                                Application.DoEvents()
+                            Next
+                            drLabel("Result") = "列印完成!"
+
+                            '更新PrintLabelID
+                            Call funUpdateLabelPrintID(drLabel("PackingLevel"), drLabel("PackingNo"), drLabel("JobNo"))
+
+                        Catch ex As Exception
+                            'drLabel("Result") = "列印失敗(" & ChgTranslateName_Msg("0000-200091", "[%EXECUTE BARTENDER FAIL , PLEASE CHECK BARTENDER SETTING%]") & ")!"
+                            'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%EXECUTE BARTENDER FAIL , PLEASE CHECK BARTENDER SETTING%]"), MsgBoxStyle.Exclamation, Me.Text)
+                            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+                            GoTo lblexit
+
+                        End Try
+                    End If
+                Next
+                '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Catch ex As Exception
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%NOWUSE%]" & strLabelSoftWare & "[%NOTDETECTED%][%LABELSOFTWARE%],[%PLEASE CHECK INSTALLED%]?"), MsgBoxStyle.Exclamation, Me.Text)
+            End Try
+            '===
+        End If
+
+        drLabel = Nothing
+
+lblexit:
+
+    End Function

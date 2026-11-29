@@ -1,0 +1,459 @@
+# Original source excerpts; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESWin\BR\BR_L_CO_Packing_MOLine_INV\frmBR_L_CO_Packing_MOLine_INV.vb
+# Original line range: 123-141
+    Dim ObjectFileHandler As COM_Utility.ObjectFileHandler
+
+
+#Region " Windows Form 設計工具產生的程式碼 "
+
+    Public Sub New()
+        MyBase.New()
+
+        '此呼叫為 Windows Form 設計工具的必要項。
+
+        InitializeComponent()
+
+        '在 InitializeComponent() 呼叫之後加入所有的初始設定
+        Threading.ThreadPool.QueueUserWorkItem(New Threading.WaitCallback(
+                Sub(ByVal pState As Object)
+                    ' 呼叫COM_Utility.ObjectFileHandler建構子, 傳入要載入的ObjectID
+                    Me.ObjectFileHandler = New COM_Utility.ObjectFileHandler("INVMOPackingCombineDismantle")
+                End Sub))
+    End Sub
+# Original line range: 1738-1752
+
+    End Sub
+
+    Private Sub btnCombine_Click(sender As Object, e As EventArgs) Handles btnCombine.Click
+        Dim parameters As New Dictionary(Of String, Object)
+        parameters.Add("intTbgIndex", 1)
+        Me.ObjectFileHandler.Execute("INVMOPackingCombineDismantle", parameters)
+    End Sub
+
+    Private Sub btnUnboxing_Click(sender As Object, e As EventArgs) Handles btnUnboxing.Click
+        Dim parameters As New Dictionary(Of String, Object)
+        parameters.Add("intTbgIndex", 0)
+        Me.ObjectFileHandler.Execute("INVMOPackingCombineDismantle", parameters)
+    End Sub
+
+# Original line range: 2032-2140
+    Private Function funLoadWIPInventory_SEMI(ByRef SNNo As String) As Integer
+
+        funLoadWIPInventory_SEMI = -1
+
+        If Not IsNothing(dsWIP.Tables(tblWIPInventory_SEMI)) Then
+            dsWIP.Tables.Remove(tblWIPInventory_SEMI)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("lotno", "LotNo", "String", SNNo, "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadWIPInventory_SEMI", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblWIPInventory_SEMI = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadwipinventory_semi").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semi").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsWIP.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semi").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsWIP.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funLoadWIPInventory_SEMI = 0
+
+    End Function
+
+    Private Function funLoadInvPackState(PkgNo As String, PkgLevel As Integer) As Integer
+
+        funLoadInvPackState = -1
+
+        If Not IsNothing(dsWIP.Tables(tblInvPackState)) Then
+            dsWIP.Tables.Remove(tblInvPackState)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = ""
+        strParameter += CombineXMLAdditional(CombineAddXML_Condition($" L{PkgLevel}_PACKINGNO = '{PkgNo}' "))
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadInvPackState", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblInvPackState = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadinvpackstate").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadinvpackstate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsWIP.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadinvpackstate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsWIP.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funLoadInvPackState = 0
+# Original line range: 3251-3476
+    Private Function funExePacking() As Integer
+
+        funExePacking = -1
+
+        strPackingNo_NewLot = ""
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "mono", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("pdlineno", "PDLineNo", "String", CInput(strPDLineNo), "")
+            strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strLotNo), "")
+            strParameter += CombineXMLParameter("productno", "ProductNo", "String", CInput(txtProductNo.Text), "")
+            strParameter += CombineXMLParameter("productversion", "ProductVersion", "String", CInput(txtProductVersion.Text), "")
+            strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+            strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+
+            strParameter += CombineXMLParameter("minpackinglevel", "MinPackingLevel", "Integer", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("maxpackinglevel", "MaxPackingLevel", "Integer", intMaxPackLevel, "")
+
+            strParameter += CombineXMLParameter("cur_l1no", "Cur_L1No", "String", CInput(strCur_L1No), "")
+            strParameter += CombineXMLParameter("cur_l2no", "Cur_L2No", "String", CInput(strCur_L2No), "")
+            strParameter += CombineXMLParameter("cur_l3no", "Cur_L3No", "String", CInput(strCur_L3No), "")
+            strParameter += CombineXMLParameter("cur_l4no", "Cur_L4No", "String", CInput(strCur_L4No), "")
+            strParameter += CombineXMLParameter("cur_l5no", "Cur_L5No", "String", CInput(strCur_L5No), "")
+            strParameter += CombineXMLParameter("cur_l6no", "Cur_L6No", "String", CInput(strCur_L6No), "")
+
+            strParameter += CombineXMLParameter("new_l1", "New_L1", "Boolean", blnNew_L1, "")
+            strParameter += CombineXMLParameter("new_l2", "New_L2", "Boolean", blnNew_L2, "")
+            strParameter += CombineXMLParameter("new_l3", "New_L3", "Boolean", blnNew_L3, "")
+            strParameter += CombineXMLParameter("new_l4", "New_L4", "Boolean", blnNew_L4, "")
+            strParameter += CombineXMLParameter("new_l5", "New_L5", "Boolean", blnNew_L5, "")
+            strParameter += CombineXMLParameter("new_l6", "New_L6", "Boolean", blnNew_L6, "")
+            'Lot包裝數.
+            strParameter += CombineXMLParameter("packqty", "PackQty", "Decimal", IIf(intMinPackLevel = 1, decPack_LotQty_Execute, 1), "")
+            strParameter += CombineXMLParameter("inlinepackingflag", "InlinePackingFlag", "Integer", 1, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '新批號
+                If XmlDoc.DocumentElement.GetElementsByTagName("newlotno").Count > 0 Then
+                    strPackingNo_NewLot = XmlDoc.DocumentElement.GetElementsByTagName("newlotno").Item(0).SelectNodes("value").Item(0).InnerXml
+                End If
+                '新L1_PackingNo(列印標籤需及強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl1_packingno").Count > 0 Then
+                    strCur_L1No = XmlDoc.DocumentElement.GetElementsByTagName("newl1_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =1")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L1No
+                        Next
+                    End If
+                    If Not blnFull_L1 Then          '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =1")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L1No
+                        End If
+                        If intMaxPackLevel = 1 Then
+                            txtPackingNo.Text = strCur_L1No
+                        End If
+                    End If
+                End If
+                '新L2_PackingNo(強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl2_packingno").Count > 0 Then
+                    strCur_L2No = XmlDoc.DocumentElement.GetElementsByTagName("newl2_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =2")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L2No
+                        Next
+                    End If
+                    If Not blnFull_L2 Then          '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =2")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L2No
+                        End If
+                        If intMaxPackLevel = 2 Then
+                            txtPackingNo.Text = strCur_L2No
+                        End If
+                    End If
+                End If
+                '新L3_PackingNo(強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl3_packingno").Count > 0 Then
+                    strCur_L3No = XmlDoc.DocumentElement.GetElementsByTagName("newl3_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =3")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L3No
+                        Next
+                    End If
+                    If Not blnFull_L3 Then              '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =3")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L3No
+                        End If
+                        If intMaxPackLevel = 3 Then
+                            txtPackingNo.Text = strCur_L3No
+                        End If
+                    End If
+                End If
+                '新L4_PackingNo(強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl4_packingno").Count > 0 Then
+                    strCur_L4No = XmlDoc.DocumentElement.GetElementsByTagName("newl4_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =4")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L4No
+                        Next
+                    End If
+                    If Not blnFull_L4 Then              '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =4")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L4No
+                        End If
+                        If intMaxPackLevel = 4 Then
+                            txtPackingNo.Text = strCur_L4No
+                        End If
+                    End If
+                End If
+                '新L5_PackingNo(強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl5_packingno").Count > 0 Then
+                    strCur_L5No = XmlDoc.DocumentElement.GetElementsByTagName("newl5_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =5")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L5No
+                        Next
+                    End If
+                    If Not blnFull_L5 Then              '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =5")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L5No
+                        End If
+                        If intMaxPackLevel = 5 Then
+                            txtPackingNo.Text = strCur_L5No
+                        End If
+                    End If
+                End If
+                '新L6_PackingNo(強制封箱可能用到)
+                If XmlDoc.DocumentElement.GetElementsByTagName("newl6_packingno").Count > 0 Then
+                    strCur_L6No = XmlDoc.DocumentElement.GetElementsByTagName("newl6_packingno").Item(0).SelectNodes("value").Item(0).InnerXml
+                    '有新產生的箱號, 需回填給標籤列印的PackingNo
+                    drSel = dtMessage.Select("PackingLevel =6")
+                    If drSel.Length > 0 Then
+                        For Each drLabel As DataRow In drSel
+                            drLabel("PackingNo") = strCur_L6No
+                        Next
+                    End If
+                    If Not blnFull_L6 Then                  '若該階層有新包裝編號且未封箱, 需將裝箱資訊的包裝編號顯示出來
+                        drSel = dtPackSet.Select("PackingLevel =6")
+                        If drSel.Length > 0 Then
+                            drSel(0)("PackingNo") = strCur_L6No
+                        End If
+                        If intMaxPackLevel = 6 Then
+                            txtPackingNo.Text = strCur_L6No
+                        End If
+                    End If
+                End If
+
+                '若該階層已封箱, 需將裝箱資訊的包裝編號清空
+                If blnFull_L1 Then
+                    drSel = dtPackSet.Select("PackingLevel =1")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 1 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+                If blnFull_L2 Then
+                    drSel = dtPackSet.Select("PackingLevel =2")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 2 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+                If blnFull_L3 Then
+                    drSel = dtPackSet.Select("PackingLevel =3")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 3 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+                If blnFull_L4 Then
+                    drSel = dtPackSet.Select("PackingLevel =4")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 4 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+                If blnFull_L5 Then
+                    drSel = dtPackSet.Select("PackingLevel =5")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 5 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+                If blnFull_L6 Then
+                    drSel = dtPackSet.Select("PackingLevel =6")
+                    If drSel.Length > 0 Then
+                        drSel(0)("PackingNo") = ""
+                    End If
+                    If intMaxPackLevel = 6 Then
+                        txtPackingNo.Text = ""
+                    End If
+                End If
+
+                funExePacking = 0
+# Original line range: 3641-3686
+    Private Function funExePacking_Close(CloseFlag As Integer) As Integer
+
+        funExePacking_Close = -1
+
+        strPackingNo_Close = ""
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "mono", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("pdlineno", "PDLineNo", "String", CInput(strPDLineNo), "")
+            strParameter += CombineXMLParameter("minpackinglevel", "MinPackingLevel", "Integer", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("maxpackinglevel", "MaxPackingLevel", "Integer", intMaxPackLevel, "")
+            strParameter += CombineXMLParameter("closepackinglevel", "ClosePackingLevel", "Integer", iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value, "")
+            strParameter += CombineXMLParameter("closeflag", "CloseFlag", "Integer", CloseFlag, "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking_Close", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking_Close", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '强制封箱视为选中阶层满箱状态,其他的都未满箱
+                blnFull_L1 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 1)
+                blnFull_L2 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 2)
+                blnFull_L3 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 3)
+                blnFull_L4 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 4)
+                blnFull_L5 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 5)
+                blnFull_L6 = (iugPackSet.iMESUltraGrid.ActiveRow.Cells("PackingLevel").Value = 6)
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funExePacking_Close = 0
+
+# Original line range: 5800-5835
+            Case 5
+                strPackingNo = strCur_L5No
+            Case 6
+                strPackingNo = strCur_L6No
+        End Select
+
+        Try
+            Cursor.Current = Cursors.WaitCursor
+
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("mono", "MONo", "String", CInput(txtMONo.Text), "")
+            strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+            strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsWIP.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+            strParameter += CombineXMLParameter("packingno", "PackingNo", "String", CInput(strPackingNo), "")
+            strParameter += CombineXMLParameter("packingno", "PackingNo", "String", CInput(strPackingNo), "")
+            strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strDelLotNo), "")
+            strParameter += CombineXMLParameter("packqty", "PackQty", "String", decPackQty, "")
+            strParameter += CombineXMLParameter("packinglevel", "PackingLevel", "String", intMinPackLevel, "")
+            strParameter += CombineXMLParameter("blnempty", "blnEmpty", "Boolean", blnEmpty, "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            'OutXml = InvokeSrv("wsWIP.ExeMOLinePacking_Delete", InXml)
+            OutXml = InvokeSrv("wsWIP.ExePacking_Delete", InXml)
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                blnReload = True
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Sub
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Sub

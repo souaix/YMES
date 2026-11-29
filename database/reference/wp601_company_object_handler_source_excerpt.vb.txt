@@ -1,0 +1,507 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESWin\COM\COM_Utility\ObjectFileHandler.vb
+# Original line range: 1-503
+
+Imports System.Data
+Imports COM_Kit.clsKit
+Imports COM_Kit.clsGlobalVariables
+Imports System.Deployment.Application
+Imports System.Reflection
+Imports iMESExceptionManager
+Imports System.IO
+
+Public Class ObjectFileHandler
+
+    Public Class CurrentObject
+        Public Instance As Assembly
+        Public FormName As String
+    End Class
+
+    ' 存放此次會使用到的物件
+    Dim Objects As New Dictionary(Of String, Object())
+    ' 存放所有物件是否均已產生
+    Dim IsGenerateComplete As Boolean = False
+    'Dim InXml, OutXml, strIdentity, strParameter, XmlData, XmlSchema As String
+    'Dim strSPCLog As String = ""
+
+    Public Sub New(ParamArray pObjectID() As String)
+
+        Dim ObjectID As String = ""
+
+        Try
+            ' 將ObjectID以逗號組成一字串
+            For Each id As String In pObjectID
+                ObjectID += id + ","
+            Next
+
+            ObjectID = ObjectID.TrimEnd(",")
+
+            ' 產生此次所有使用到的物件
+            If (GenerateObject(ObjectID)) Then
+                IsGenerateComplete = True
+            End If
+
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Sub
+
+    ' 依ObjectID回傳Assembly物件
+    Public Function GetObject(ByVal pObjectID As String) As CurrentObject
+
+        Dim result As CurrentObject = Nothing
+
+        Try
+            '20250924 add by 13865 for 開啟統計品管加記Log
+            'If pObjectID.Contains("SC_OnlineControl") Then
+            '    strSPCLog = pObjectID
+            '    Call funSaveSPCLog(strSPCLog)
+            '    'MsgBox(pObjectID)
+            'End If
+
+            ' 判斷所有物件是否均已產生, 若尚未產生完畢則等待, 避免同時配置記憶體
+            While (Not Me.IsGenerateComplete)
+                System.Threading.Thread.Sleep(10)
+            End While
+
+            ' 若物件不存在, 則建立
+            If (Not Me.Objects.ContainsKey(pObjectID)) Then
+
+                ' 建立失敗回傳nothing
+                If Not GenerateObject(pObjectID) Then
+                    Return Nothing
+                End If
+
+            End If
+
+            ' 取出物件回傳
+            result = New CurrentObject
+            result.Instance = Me.Objects(pObjectID)(0)
+            result.FormName = Me.Objects(pObjectID)(1)
+
+        Catch ex As Exception
+            result = Nothing
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        Finally
+        End Try
+
+        Return result
+
+    End Function
+
+    ' 產生此次所有使用到的物件
+    Private Function GenerateObject(ByVal pObjectID As String) As Boolean
+
+        Dim result As Boolean = False
+        Dim dtTemp As DataTable
+        Dim AppBase As String
+        Dim FilePath As String
+
+        Try
+
+            ' 判斷是否有傳入ObjectID參數
+            If (pObjectID = "") Then
+                Throw New iMESException.MESException("0000-200002", "[%ObjectID%] [%NOT PASS ARGUMENTS%]!")
+            End If
+
+            ' 至後端取回ObjectFile
+            dtTemp = LoadObjectFile(pObjectID)
+
+            ' 判斷是否使用ClickOnce
+            If ApplicationDeployment.IsNetworkDeployed Then
+                Dim tempUri As System.Uri = IIf(ApplicationDeployment.CurrentDeployment.ActivationUri Is Nothing, ApplicationDeployment.CurrentDeployment.UpdateLocation, ApplicationDeployment.CurrentDeployment.ActivationUri)
+
+                Dim strAppBase As String = tempUri.ToString
+                If Not strAppBase.IndexOf("?") = -1 Then
+                    strAppBase = strAppBase.Substring(0, strAppBase.IndexOf("?"))
+                End If
+                AppBase = strAppBase.Replace("/ClickOnce/MESSeries.application", "")
+            Else
+                AppBase = AppDomain.CurrentDomain.BaseDirectory
+            End If
+
+            ' 建立物件, 並放至記憶體
+            Dim assLoad As New iMESLoadAssembly.AssemblyLoad
+            For Each row As DataRow In dtTemp.Rows
+
+                FilePath = AppBase & "/" & row("FileName").ToString
+
+                ''2025/07/09 0000096034_MES_0202_MES版更邏輯調整 16756
+                ''網路環境下，改成自行處理檔案下載更新
+                'If ApplicationDeployment.IsNetworkDeployed OrElse Application.ExecutablePath.ToLower.StartsWith("http") Then
+                '    FilePath = funDownloadFile(Strings.Left(FilePath, InStrRev(FilePath, "/") - 1), Path.GetFileName(FilePath))
+                'End If
+
+                ' 檢查檔案是否存在
+                If (Not CheckFileExist(FilePath)) Then
+                    Throw New iMESException.MESException("0000-202115", "[%OBJECTID%]: " & row("ObjectID").ToString & ", [%OBJECT%] [%FILE%] [%IS NOT EXIST%]" & vbCrLf & FilePath)
+                End If
+
+                ' 記憶體不存在才放到記憶體
+                If (Not Me.Objects.ContainsKey(row("ObjectID").ToString)) Then
+                    Objects.Add(row("ObjectID").ToString, New Object() {assLoad.LoadAssembly(FilePath), row("FormName").ToString})
+                End If
+
+            Next
+
+            result = True
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        Finally
+            Me.IsGenerateComplete = True
+        End Try
+
+        Return result
+
+    End Function
+
+    ' 取出物件對應檔的資料
+    Private Function LoadObjectFile(ByVal pObjectID As String) As DataTable
+
+        Dim result As DataTable = Nothing
+        Dim Identity As String
+        Dim Parameter As String
+        Dim InXml As String
+        Dim OutXml As String
+        Dim XmlDoc As New XmlDocument
+        Dim XMLSchema As String
+        Dim XmlData As String
+        Dim sr As System.IO.StringReader
+        Dim dsTemp As New DataSet
+
+        Try
+
+            ' 組InXml的字串
+            Identity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            Parameter = CombineXMLParameter("objectid", "ObjectID", "String", pObjectID, "")
+            InXml = CombineXMLRequest(Identity, Parameter)
+
+            ' 呼叫Web Service取出ObjectFile資料
+            OutXml = InvokeSrv("wsSYS.LoadObjectFile", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+
+            If ChkExecutionSuccess(XmlDoc) Then
+
+                '取出Schema
+                XMLSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadobjectfile").Item(0).SelectNodes("schema").Item(0).InnerXml
+
+                If XMLSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    sr = New System.IO.StringReader(XMLSchema)
+                    dsTemp.ReadXmlSchema(sr)
+                    sr.Close()
+                End If
+
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadobjectfile").Item(0).SelectNodes("value").Item(0).InnerXml
+
+                If XmlData <> "" Then
+                    sr = New System.IO.StringReader(XmlData)
+                    dsTemp.ReadXml(sr)
+                    sr.Close()
+                End If
+
+                If (dsTemp.Tables.Count > 0) AndAlso (dsTemp.Tables(0).Rows.Count > 0) Then
+                    result = dsTemp.Tables(0).Copy
+                Else
+                    Throw New iMESException.MESException("0000-003000", "[%ObjectID%]: " & pObjectID & ", [%ObjectFile%] [%NOT DEFINE%]!")
+                End If
+
+            Else
+                Throw New iMESException.MESException(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc))
+            End If
+
+        Catch ex As iMESException.MESException
+            Throw
+        Catch ex As Exception
+            Throw
+        Finally
+            dsTemp = Nothing
+            XmlDoc = Nothing
+            sr = Nothing
+        End Try
+
+        Return result
+
+    End Function
+
+    ' 檢查檔案是否存在
+    Private Function CheckFileExist(ByVal pFilePath As String) As Boolean
+
+        'Network架構下
+        If ApplicationDeployment.IsNetworkDeployed OrElse Application.ExecutablePath.ToLower.StartsWith("http") Then
+            '暫不檢查
+        ElseIf IO.File.Exists(pFilePath) = False Then
+            '檔案架構下
+            Return False
+        End If
+
+        Return True
+
+    End Function
+
+    ' 依傳入的物件代號及參數直接執行該物件
+    ' pParameters: 傳入的參數, Key為要執行的物件需傳入的參數名稱(變數)
+    ' pValues: 要取回的值, Key為要執行的物件需取回的參數名稱(變數)
+    Public Function Execute(ByVal pObjectID As String, pParameters As Dictionary(Of String, Object), Optional pValues As Dictionary(Of String, Object) = Nothing,
+                            Optional pFormName As String = "", Optional ByVal pArgs As Object() = Nothing, Optional ByVal pIsShowDialog As Boolean = True，
+                            Optional ByRef pReturnForm As Form = Nothing) As Boolean
+
+        Dim result As Boolean = False
+        Dim obj As CurrentObject
+        Dim pi As PropertyInfo
+        Dim fi As FieldInfo
+
+        Try
+
+            ' 取得物件
+            obj = GetObject(pObjectID)
+
+            If (obj Is Nothing) Then
+                Exit Try
+            End If
+
+            If (pFormName = "") Then
+                pFormName = obj.FormName
+            End If
+
+            ' 建立Class Instance
+            Dim form As Form = obj.Instance.CreateInstance(obj.Instance.GetName.Name & "." & pFormName, True, Reflection.BindingFlags.Default, Nothing, pArgs, Nothing, Nothing)
+
+            If IsNothing(pArgs) Then
+                form = obj.Instance.CreateInstance(obj.Instance.GetName.Name & "." & pFormName, True)
+            Else
+                form = obj.Instance.CreateInstance(obj.Instance.GetName.Name & "." & pFormName, True, Reflection.BindingFlags.Default, Nothing, pArgs, Nothing, Nothing)
+            End If
+
+            If (form Is Nothing) Then
+                Throw New iMESException.MESException("0000-200003", "[%ObjectID%]: " & pObjectID & ", [%Form%]: " & pFormName & " [%IS NOT EXIST%]!")
+            End If
+
+            ' 設定值予公用變數
+            If (Not pParameters Is Nothing) Then
+
+                For Each k As String In pParameters.Keys
+
+                    ' 先判斷是否有其屬性, 若沒有屬性再判斷欄位(變數)
+                    pi = form.GetType().GetProperty(k)
+
+                    If (pi Is Nothing) Then
+
+                        ' 判斷變數
+                        fi = form.GetType.GetField(k)
+
+                        If (Not fi Is Nothing) Then
+
+
+                            '如果型別不一樣，系統做轉換
+                            If fi.FieldType.FullName <> pParameters.GetType.FullName Then
+                                Select Case fi.FieldType.FullName
+
+                                    Case "System.DateTime"
+                                        If IsDate(pParameters(k)) Then
+                                            fi.SetValue(form, CDate(pParameters(k)))
+                                        Else
+                                            '通常會發生exception，因為傳入值不是日期格式，這要檢查叫用程式為什麼傳入不是日期格式的字串
+                                            fi.SetValue(form, pParameters(k))
+                                        End If
+
+                                    'Case "System.String"   '碰到再補
+
+                                    'Case "System.Decimal"  '碰到再補
+
+                                    'Case "System.Boolean"  '碰到再補
+
+                                    Case "System.Int32"
+                                        fi.SetValue(form, CInt(pParameters(k)))
+                                    Case Else
+                                        fi.SetValue(form, pParameters(k))
+                                End Select
+                            Else
+                                fi.SetValue(form, pParameters(k))
+                            End If
+                        Else
+                            '實際執行時不應該碰到
+                            '開發上阻擋用，代表呼叫端有垃圾程式碼，傳入無效參數
+                            Throw New iMESException.MESException("0000-003000", "Source code error!!")
+                            'MsgBox("Source code error")
+
+                        End If
+
+                    Else
+
+                        Select Case pi.PropertyType
+                            Case GetType(Infragistics.Win.UltraWinEditors.UltraTextEditor), GetType(TextBox), GetType(GroupBox),
+                                 GetType(Infragistics.Win.Misc.UltraButton), GetType(Button)
+
+                                Dim p As ObjectProperty = TryCast(pParameters(k), ObjectProperty)
+                                Dim ctl As Control = form.Controls.Item(form.Controls.IndexOfKey(k))
+
+                                If (p.Text <> "") Then
+                                    ctl.Text = p.Text
+                                End If
+
+                                If (p.Visible.HasValue) Then
+                                    ctl.Visible = p.Visible
+                                End If
+
+                                If (Not p.OnClickEvent Is Nothing) Then
+
+                                    AddHandler ctl.Click, Sub(sender As Object, ByVal e As EventArgs)
+                                                              p.OnClickEvent.Invoke(sender, e)
+                                                          End Sub
+
+                                End If
+
+                            Case Else
+                                pi.SetValue(form, pParameters(k), Nothing)
+                        End Select
+
+                    End If
+
+                Next
+
+            End If
+
+            form.WindowState = FormWindowState.Normal
+            form.StartPosition = FormStartPosition.CenterScreen
+
+            If (pIsShowDialog) Then
+                form.ShowDialog()
+            Else
+                form.Show()
+            End If
+
+            ' 取回變數或屬性
+            If (Not pValues Is Nothing) Then
+
+                For i As Integer = pValues.Keys.Count - 1 To 0 Step -1
+
+                    ' 先判斷是否有其屬性, 若沒有屬性再判斷欄位(變數)
+                    pi = form.GetType.GetProperty(pValues.Keys(i))
+
+                    If (pi Is Nothing) Then
+
+                        ' 判斷變數
+                        fi = form.GetType.GetField(pValues.Keys(i))
+
+                        If (Not fi Is Nothing) Then
+                            pValues(pValues.Keys(i)) = fi.GetValue(form)
+                        End If
+
+                    Else
+                        pValues(pValues.Keys(i)) = pi.GetValue(form, Nothing)
+                    End If
+
+                Next
+
+            End If
+
+            '回傳form
+            pReturnForm = form
+
+            'form.Show()，如果遇到form.Dispose就會顯示不出來
+            If pIsShowDialog Then
+                form.Dispose()
+            End If
+
+            result = True
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+        Return result
+
+    End Function
+
+#Region "0000096034_MES_0202_MES版更邏輯調整"
+
+    Private Shared Function fundownloadfile(ByVal strserverpath As String, ByVal strfilename As String, Optional ByVal strlocalpath As String = defString, Optional ByVal strparentfilename As String = "n/a") As String
+
+        fundownloadfile = ""
+
+        Try
+
+            '本地存放路徑
+            If strlocalpath = defString Then
+                'strlocalpath = system.environment.getenvironmentvariable("appdata") & "\imestech\messeries\" & gsettingmode & "\" & path.getfilenamewithoutextension(strfilename)
+                strlocalpath = System.Environment.GetEnvironmentVariable("appdata") & "\imestech\messeries\" & gSettingMode
+            End If
+
+            '不存在時先建立
+            If Not Directory.Exists(strlocalpath) Then
+                Directory.CreateDirectory(strlocalpath)
+            End If
+
+            '下載檔案
+            Try
+                If Not My.Computer.FileSystem.FileExists(strlocalpath & "\" & strfilename) Then
+                    If Not funCheckInclude(strfilename) Then
+                        My.Computer.Network.DownloadFile(strserverpath & "/" & strfilename, strlocalpath & "\" & strfilename)
+
+                        '下載references檔案
+                        'try
+                        For Each referencesfile As AssemblyName In Reflection.Assembly.ReflectionOnlyLoadFrom(strlocalpath & "\" & strfilename).GetReferencedAssemblies()
+                            Call fundownloadfile(strserverpath, referencesfile.Name & ".dll", strlocalpath, strfilename)
+                        Next
+                        'catch ex as exception
+                        '    throw new imesexception.mesexception("0000-200091", "列舉references檔案失敗(" & ex.message & ")" & vbcrlf & "父檔案[" & strparentfilename & "]")
+                        'end try
+                    End If
+                End If
+            Catch ex As iMESException.MESException
+                Throw
+            Catch ex As Exception
+                Throw New iMESException.MESException("0000-200091", "下載檔案[" & strfilename & "]失敗，父檔案[" & strparentfilename & "]" & vbCrLf & "錯誤訊息:" & ex.Message)
+            End Try
+
+            fundownloadfile = strlocalpath & "\" & strfilename
+
+        Catch e1 As Exception
+            'throw new imesexception.mesexception("0000-200091", "此電腦目前擁有多個環境，會造成版更失敗，再請確認環境!!")
+            'throw new imesexception.mesexception("0000-200091", "下載檔案[" & strfilename & "]失敗(" & e1.message & ")" & vbcrlf & "父檔案[" & strparentfilename & "]")
+            Throw
+        End Try
+
+    End Function
+
+    Private Shared Function funCheckInclude(ByVal strCheckFileName As String) As Boolean
+
+        funCheckInclude = False
+
+        '排除特定開頭的Dll
+        If strCheckFileName.StartsWith("Microsoft.") OrElse strCheckFileName.StartsWith("System.") Then
+            funCheckInclude = True
+            Exit Function
+        End If
+
+        For Each RefAssembly As Assembly In AppDomain.CurrentDomain.GetAssemblies()
+            If RefAssembly.FullName.StartsWith("Microsoft.") OrElse RefAssembly.FullName.StartsWith("System.") Then
+                Continue For
+            End If
+
+            If RefAssembly.IsDynamic Then
+                Continue For
+            End If
+
+            If strCheckFileName = Path.GetFileName(RefAssembly.Location) Then
+                funCheckInclude = True
+                Exit Function
+            End If
+        Next
+
+    End Function
+
+#End Region
+
+#Region "20250924 add by 13865 for 開啟統計品管加記Log"
+
+    'Private Function funSaveSPCLog(ByVal strSPCLog As String)

@@ -1,0 +1,3398 @@
+# Original source excerpt; complete plugin Form/inline Designer is preserved below.
+# Source: D:\iMES\CSiMES\STD\MESWin\INV\IV_MOPackingCombineDismantle\frmINVMOPackingCombineDismantle.vb
+# Original line range: 1-3397
+Imports iMESExceptionManager
+Imports Infragistics.Win
+Imports Infragistics.Win.UltraWinGrid
+Imports System.Xml
+Imports System.Text
+Imports System.IO
+Imports COM_Search
+
+Public Class frmINVMOPackingCombineDismantle
+    Inherits System.Windows.Forms.Form
+    Public PrivFunNo As String = defString
+    Public intTbgIndex As Integer = defInteger
+
+    Dim XmlDoc As New XmlDocument()
+
+    Dim tmpStringReader As System.IO.StringReader           '將字串轉換成可讀入DataSet的物件
+    Dim InXml, OutXml, strIdentity, strParameter, XmlData, XmlSchema As String
+
+    '//資料表相關變數
+    Dim dsINV As New DataSet
+    Dim dsUnboxing, dsCombineTo, dsCombineFrom As New DataSet()
+    Dim tblMOPackingData, tblPackRelation, tblLotState, tblInvPackState, strSEMI, tblNodeBasis, tblWIPInventory_SEMI As String
+    Dim tblLabelBasis, tblLabelPrinter, tblPackingRuleBasis, tblMOBasis, tblMOLabelData, tblLabelSoftware As String
+    Dim dtMessage, dtPrinter As DataTable
+
+    '成品入库单相关变量
+    Dim tblFGDIn As String
+
+    '公共变量
+    Dim intUnboxingLevel, intCombineToLevel As Integer
+    Dim vlPackType, vlLotStatus As Infragistics.Win.ValueList
+    Dim strCombineToPackingNo As String
+
+    Dim drSel() As DataRow = Nothing
+    Dim strLabelSoftWare As String = "CodeSoft"            '標籤軟體預設為CodeSoft
+    Dim LPBarTender As New iMESLabelManager.clsBartender
+    Dim LPCodeSoft As New iMESLabelManager.clsCodesoft
+
+    Friend WithEvents tbcIntergrated As UltraWinTabControl.UltraTabControl
+    Friend WithEvents UltraTabSharedControlsPage1 As UltraWinTabControl.UltraTabSharedControlsPage
+    Friend WithEvents tbgSplitPackage As UltraWinTabControl.UltraTabPageControl
+    Friend WithEvents pnlBasicinformation1 As Misc.UltraPanel
+    Friend WithEvents txtUnboxingPackingNo As UltraWinEditors.UltraTextEditor
+    Friend WithEvents lblPackingNo As Misc.UltraLabel
+    Friend WithEvents cboUnboxingMethod As UltraWinEditors.UltraComboEditor
+    Friend WithEvents tbgMergePackage As UltraWinTabControl.UltraTabPageControl
+    Friend WithEvents btnDel As Misc.UltraButton
+    Friend WithEvents btnConfirm As Misc.UltraButton
+    Friend WithEvents iugINVMOPackingData As iMESUltraGrid.iMESUltraGridControl
+    Friend WithEvents UltraPanel1 As Misc.UltraPanel
+    Friend WithEvents txtCombineToPackNo As UltraWinEditors.UltraTextEditor
+    Friend WithEvents UltraPanel3 As Misc.UltraPanel
+    Friend WithEvents UltraPanel2 As Misc.UltraPanel
+    Friend WithEvents lblCombineToPackNo As Misc.UltraLabel
+    Friend WithEvents iugCombineTo As iMESUltraGrid.iMESUltraGridControl
+    Friend WithEvents iugCombineFrom As iMESUltraGrid.iMESUltraGridControl
+    Friend WithEvents lblCombineFromPackNo As Misc.UltraLabel
+    Friend WithEvents txtCombineFromPackNo As UltraWinEditors.UltraTextEditor
+    Friend WithEvents btnDel5 As Misc.UltraButton
+    Friend WithEvents iugLabelBasis As iMESUltraGrid.iMESUltraGridControl
+    Friend WithEvents chkFullBoxeAutoClosed As CheckBox
+    Friend WithEvents pnl1 As Misc.UltraPanel
+    Friend WithEvents UltraPanel4 As Misc.UltraPanel
+    Friend WithEvents UltraSplitter2 As Misc.UltraSplitter
+    Friend WithEvents UltraSplitter1 As Misc.UltraSplitter
+    Friend WithEvents UltraPanel5 As Misc.UltraPanel
+    Friend WithEvents btnPackClose As Misc.UltraButton
+    Private WithEvents btnClose1 As Misc.UltraButton
+    Friend WithEvents lblUnboxingMethod As Misc.UltraLabel
+
+
+#Region " Windows Form 設計工具產生的程式碼 "
+
+    Public Sub New()
+        MyBase.New()
+
+        '此為 Windows Form 設計工具所需的呼叫。
+
+        InitializeComponent()
+
+        '在 InitializeComponent() 呼叫之後加入所有的初始設定
+
+    End Sub
+
+    'Form 覆寫 Dispose 以清除元件清單。
+
+    Protected Overloads Overrides Sub Dispose(ByVal disposing As Boolean)
+        If disposing Then
+            If Not (components Is Nothing) Then
+                components.Dispose()
+            End If
+        End If
+        MyBase.Dispose(disposing)
+    End Sub
+
+    '為 Windows Form 設計工具的必要項
+    Private components As System.ComponentModel.IContainer
+    Private WithEvents btnClose As Infragistics.Win.Misc.UltraButton
+    <System.Diagnostics.DebuggerStepThrough()> Private Sub InitializeComponent()
+        Dim Appearance1 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance2 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance3 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance4 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance5 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance6 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim Appearance7 As Infragistics.Win.Appearance = New Infragistics.Win.Appearance()
+        Dim tabReceiver As Infragistics.Win.UltraWinTabControl.UltraTab = New Infragistics.Win.UltraWinTabControl.UltraTab()
+        Dim tabInitiator As Infragistics.Win.UltraWinTabControl.UltraTab = New Infragistics.Win.UltraWinTabControl.UltraTab()
+        Me.tbgSplitPackage = New Infragistics.Win.UltraWinTabControl.UltraTabPageControl()
+        Me.pnl1 = New Infragistics.Win.Misc.UltraPanel()
+        Me.btnConfirm = New Infragistics.Win.Misc.UltraButton()
+        Me.btnClose = New Infragistics.Win.Misc.UltraButton()
+        Me.iugINVMOPackingData = New iMESUltraGrid.iMESUltraGridControl()
+        Me.pnlBasicinformation1 = New Infragistics.Win.Misc.UltraPanel()
+        Me.btnDel = New Infragistics.Win.Misc.UltraButton()
+        Me.cboUnboxingMethod = New Infragistics.Win.UltraWinEditors.UltraComboEditor()
+        Me.lblPackingNo = New Infragistics.Win.Misc.UltraLabel()
+        Me.lblUnboxingMethod = New Infragistics.Win.Misc.UltraLabel()
+        Me.txtUnboxingPackingNo = New Infragistics.Win.UltraWinEditors.UltraTextEditor()
+        Me.tbgMergePackage = New Infragistics.Win.UltraWinTabControl.UltraTabPageControl()
+        Me.UltraPanel4 = New Infragistics.Win.Misc.UltraPanel()
+        Me.UltraPanel3 = New Infragistics.Win.Misc.UltraPanel()
+        Me.btnDel5 = New Infragistics.Win.Misc.UltraButton()
+        Me.iugCombineFrom = New iMESUltraGrid.iMESUltraGridControl()
+        Me.lblCombineFromPackNo = New Infragistics.Win.Misc.UltraLabel()
+        Me.txtCombineFromPackNo = New Infragistics.Win.UltraWinEditors.UltraTextEditor()
+        Me.UltraSplitter2 = New Infragistics.Win.Misc.UltraSplitter()
+        Me.UltraSplitter1 = New Infragistics.Win.Misc.UltraSplitter()
+        Me.UltraPanel2 = New Infragistics.Win.Misc.UltraPanel()
+        Me.iugLabelBasis = New iMESUltraGrid.iMESUltraGridControl()
+        Me.UltraPanel1 = New Infragistics.Win.Misc.UltraPanel()
+        Me.chkFullBoxeAutoClosed = New System.Windows.Forms.CheckBox()
+        Me.iugCombineTo = New iMESUltraGrid.iMESUltraGridControl()
+        Me.lblCombineToPackNo = New Infragistics.Win.Misc.UltraLabel()
+        Me.txtCombineToPackNo = New Infragistics.Win.UltraWinEditors.UltraTextEditor()
+        Me.UltraPanel5 = New Infragistics.Win.Misc.UltraPanel()
+        Me.btnPackClose = New Infragistics.Win.Misc.UltraButton()
+        Me.btnClose1 = New Infragistics.Win.Misc.UltraButton()
+        Me.tbcIntergrated = New Infragistics.Win.UltraWinTabControl.UltraTabControl()
+        Me.UltraTabSharedControlsPage1 = New Infragistics.Win.UltraWinTabControl.UltraTabSharedControlsPage()
+        Me.tbgSplitPackage.SuspendLayout()
+        Me.pnl1.ClientArea.SuspendLayout()
+        Me.pnl1.SuspendLayout()
+        Me.pnlBasicinformation1.ClientArea.SuspendLayout()
+        Me.pnlBasicinformation1.SuspendLayout()
+        CType(Me.cboUnboxingMethod, System.ComponentModel.ISupportInitialize).BeginInit()
+        CType(Me.txtUnboxingPackingNo, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.tbgMergePackage.SuspendLayout()
+        Me.UltraPanel4.ClientArea.SuspendLayout()
+        Me.UltraPanel4.SuspendLayout()
+        Me.UltraPanel3.ClientArea.SuspendLayout()
+        Me.UltraPanel3.SuspendLayout()
+        CType(Me.txtCombineFromPackNo, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.UltraPanel2.ClientArea.SuspendLayout()
+        Me.UltraPanel2.SuspendLayout()
+        Me.UltraPanel1.ClientArea.SuspendLayout()
+        Me.UltraPanel1.SuspendLayout()
+        CType(Me.txtCombineToPackNo, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.UltraPanel5.ClientArea.SuspendLayout()
+        Me.UltraPanel5.SuspendLayout()
+        CType(Me.tbcIntergrated, System.ComponentModel.ISupportInitialize).BeginInit()
+        Me.tbcIntergrated.SuspendLayout()
+        Me.SuspendLayout()
+        '
+        'tbgSplitPackage
+        '
+        Me.tbgSplitPackage.Controls.Add(Me.pnl1)
+        Me.tbgSplitPackage.Controls.Add(Me.pnlBasicinformation1)
+        Me.tbgSplitPackage.Location = New System.Drawing.Point(-10000, -10000)
+        Me.tbgSplitPackage.Name = "tbgSplitPackage"
+        Me.tbgSplitPackage.Size = New System.Drawing.Size(996, 561)
+        '
+        'pnl1
+        '
+        '
+        'pnl1.ClientArea
+        '
+        Me.pnl1.ClientArea.Controls.Add(Me.btnConfirm)
+        Me.pnl1.ClientArea.Controls.Add(Me.btnClose)
+        Me.pnl1.ClientArea.Controls.Add(Me.iugINVMOPackingData)
+        Me.pnl1.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.pnl1.Location = New System.Drawing.Point(0, 48)
+        Me.pnl1.Name = "pnl1"
+        Me.pnl1.Size = New System.Drawing.Size(996, 513)
+        Me.pnl1.TabIndex = 7
+        '
+        'btnConfirm
+        '
+        Me.btnConfirm.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnConfirm.Location = New System.Drawing.Point(817, 471)
+        Me.btnConfirm.Name = "btnConfirm"
+        Me.btnConfirm.Size = New System.Drawing.Size(88, 32)
+        Me.btnConfirm.TabIndex = 7
+        Me.btnConfirm.Text = "Confirm"
+        '
+        'btnClose
+        '
+        Me.btnClose.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnClose.Font = New System.Drawing.Font("Times New Roman", 9.0!)
+        Me.btnClose.Location = New System.Drawing.Point(916, 471)
+        Me.btnClose.Name = "btnClose"
+        Me.btnClose.Size = New System.Drawing.Size(80, 32)
+        Me.btnClose.TabIndex = 3
+        Me.btnClose.Text = "Close (&X)"
+        '
+        'iugINVMOPackingData
+        '
+        Me.iugINVMOPackingData.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
+            Or System.Windows.Forms.AnchorStyles.Left) _
+            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.iugINVMOPackingData.BRFormNotShowStatusBar = True
+        Me.iugINVMOPackingData.EnterDirection = iMESUltraGrid.iMESUltraGridControl.EnterDirectionEnum.Down
+        Me.iugINVMOPackingData.GroupBoxPromptText = "Drag a column header here to group by that column."
+        Me.iugINVMOPackingData.GroupBoxTextForeColor = System.Drawing.Color.Red
+        Me.iugINVMOPackingData.Identity = "IMes"
+        Me.iugINVMOPackingData.IdentityForm = ""
+        Me.iugINVMOPackingData.LayOutFilePath = ""
+        Me.iugINVMOPackingData.Location = New System.Drawing.Point(3, 6)
+        Me.iugINVMOPackingData.Name = "iugINVMOPackingData"
+        Me.iugINVMOPackingData.PrintFitWidthToPages = 0
+        Me.iugINVMOPackingData.PrintLandscape = True
+        Me.iugINVMOPackingData.PrintPageFooter = ""
+        Me.iugINVMOPackingData.PrintPageFooterHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugINVMOPackingData.PrintPageFooterHeight = 20
+        Me.iugINVMOPackingData.PrintPageHeader = ""
+        Me.iugINVMOPackingData.PrintPageHeaderHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugINVMOPackingData.PrintPageHeaderHeight = 20
+        Me.iugINVMOPackingData.PrintZoom = 1.0R
+        Me.iugINVMOPackingData.ShowStatusBar = True
+        Me.iugINVMOPackingData.Size = New System.Drawing.Size(988, 459)
+        Me.iugINVMOPackingData.TabIndex = 14
+        Me.iugINVMOPackingData.UserNo = "IMes"
+        '
+        'pnlBasicinformation1
+        '
+        '
+        'pnlBasicinformation1.ClientArea
+        '
+        Me.pnlBasicinformation1.ClientArea.Controls.Add(Me.btnDel)
+        Me.pnlBasicinformation1.ClientArea.Controls.Add(Me.cboUnboxingMethod)
+        Me.pnlBasicinformation1.ClientArea.Controls.Add(Me.lblPackingNo)
+        Me.pnlBasicinformation1.ClientArea.Controls.Add(Me.lblUnboxingMethod)
+        Me.pnlBasicinformation1.ClientArea.Controls.Add(Me.txtUnboxingPackingNo)
+        Me.pnlBasicinformation1.Dock = System.Windows.Forms.DockStyle.Top
+        Me.pnlBasicinformation1.Location = New System.Drawing.Point(0, 0)
+        Me.pnlBasicinformation1.Name = "pnlBasicinformation1"
+        Me.pnlBasicinformation1.Size = New System.Drawing.Size(996, 48)
+        Me.pnlBasicinformation1.TabIndex = 11
+        '
+        'btnDel
+        '
+        Me.btnDel.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnDel.Location = New System.Drawing.Point(911, 10)
+        Me.btnDel.Name = "btnDel"
+        Me.btnDel.Size = New System.Drawing.Size(80, 32)
+        Me.btnDel.TabIndex = 56
+        Me.btnDel.Text = "Delete"
+        '
+        'cboUnboxingMethod
+        '
+        Me.cboUnboxingMethod.DropDownStyle = Infragistics.Win.DropDownStyle.DropDownList
+        Me.cboUnboxingMethod.Location = New System.Drawing.Point(119, 15)
+        Me.cboUnboxingMethod.Name = "cboUnboxingMethod"
+        Me.cboUnboxingMethod.Size = New System.Drawing.Size(154, 22)
+        Me.cboUnboxingMethod.TabIndex = 2
+        '
+        'lblPackingNo
+        '
+        Appearance1.TextHAlignAsString = "Right"
+        Appearance1.TextVAlignAsString = "Middle"
+        Me.lblPackingNo.Appearance = Appearance1
+        Me.lblPackingNo.Location = New System.Drawing.Point(305, 15)
+        Me.lblPackingNo.Name = "lblPackingNo"
+        Me.lblPackingNo.Size = New System.Drawing.Size(90, 22)
+        Me.lblPackingNo.TabIndex = 3
+        Me.lblPackingNo.Text = "Packing No"
+        '
+        'lblUnboxingMethod
+        '
+        Appearance2.TextHAlignAsString = "Right"
+        Appearance2.TextVAlignAsString = "Middle"
+        Me.lblUnboxingMethod.Appearance = Appearance2
+        Me.lblUnboxingMethod.Location = New System.Drawing.Point(13, 15)
+        Me.lblUnboxingMethod.Name = "lblUnboxingMethod"
+        Me.lblUnboxingMethod.Size = New System.Drawing.Size(100, 22)
+        Me.lblUnboxingMethod.TabIndex = 1
+        Me.lblUnboxingMethod.Text = "Unboxing Method"
+        '
+        'txtUnboxingPackingNo
+        '
+        Appearance3.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtUnboxingPackingNo.Appearance = Appearance3
+        Me.txtUnboxingPackingNo.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtUnboxingPackingNo.Location = New System.Drawing.Point(401, 15)
+        Me.txtUnboxingPackingNo.Name = "txtUnboxingPackingNo"
+        Me.txtUnboxingPackingNo.Size = New System.Drawing.Size(223, 22)
+        Me.txtUnboxingPackingNo.TabIndex = 4
+        '
+        'tbgMergePackage
+        '
+        Me.tbgMergePackage.Controls.Add(Me.UltraPanel4)
+        Me.tbgMergePackage.Controls.Add(Me.UltraPanel5)
+        Me.tbgMergePackage.Location = New System.Drawing.Point(1, 23)
+        Me.tbgMergePackage.Name = "tbgMergePackage"
+        Me.tbgMergePackage.Size = New System.Drawing.Size(996, 561)
+        '
+        'UltraPanel4
+        '
+        '
+        'UltraPanel4.ClientArea
+        '
+        Me.UltraPanel4.ClientArea.Controls.Add(Me.UltraPanel3)
+        Me.UltraPanel4.ClientArea.Controls.Add(Me.UltraSplitter2)
+        Me.UltraPanel4.ClientArea.Controls.Add(Me.UltraSplitter1)
+        Me.UltraPanel4.ClientArea.Controls.Add(Me.UltraPanel2)
+        Me.UltraPanel4.ClientArea.Controls.Add(Me.UltraPanel1)
+        Me.UltraPanel4.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.UltraPanel4.Location = New System.Drawing.Point(0, 0)
+        Me.UltraPanel4.Name = "UltraPanel4"
+        Me.UltraPanel4.Size = New System.Drawing.Size(996, 520)
+        Me.UltraPanel4.TabIndex = 7
+        '
+        'UltraPanel3
+        '
+        '
+        'UltraPanel3.ClientArea
+        '
+        Me.UltraPanel3.ClientArea.Controls.Add(Me.btnDel5)
+        Me.UltraPanel3.ClientArea.Controls.Add(Me.iugCombineFrom)
+        Me.UltraPanel3.ClientArea.Controls.Add(Me.lblCombineFromPackNo)
+        Me.UltraPanel3.ClientArea.Controls.Add(Me.txtCombineFromPackNo)
+        Me.UltraPanel3.Dock = System.Windows.Forms.DockStyle.Fill
+        Me.UltraPanel3.Location = New System.Drawing.Point(0, 196)
+        Me.UltraPanel3.Name = "UltraPanel3"
+        Me.UltraPanel3.Size = New System.Drawing.Size(996, 218)
+        Me.UltraPanel3.TabIndex = 5
+        '
+        'btnDel5
+        '
+        Me.btnDel5.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnDel5.Location = New System.Drawing.Point(910, 3)
+        Me.btnDel5.Name = "btnDel5"
+        Me.btnDel5.Size = New System.Drawing.Size(80, 32)
+        Me.btnDel5.TabIndex = 59
+        Me.btnDel5.Text = "Delete"
+        '
+        'iugCombineFrom
+        '
+        Me.iugCombineFrom.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
+            Or System.Windows.Forms.AnchorStyles.Left) _
+            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.iugCombineFrom.BRFormNotShowStatusBar = True
+        Me.iugCombineFrom.EnterDirection = iMESUltraGrid.iMESUltraGridControl.EnterDirectionEnum.Down
+        Me.iugCombineFrom.GroupBoxPromptText = "Drag a column header here to group by that column."
+        Me.iugCombineFrom.GroupBoxTextForeColor = System.Drawing.Color.Red
+        Me.iugCombineFrom.Identity = "IMes"
+        Me.iugCombineFrom.IdentityForm = ""
+        Me.iugCombineFrom.LayOutFilePath = ""
+        Me.iugCombineFrom.Location = New System.Drawing.Point(6, 41)
+        Me.iugCombineFrom.Name = "iugCombineFrom"
+        Me.iugCombineFrom.PrintFitWidthToPages = 0
+        Me.iugCombineFrom.PrintLandscape = True
+        Me.iugCombineFrom.PrintPageFooter = ""
+        Me.iugCombineFrom.PrintPageFooterHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugCombineFrom.PrintPageFooterHeight = 20
+        Me.iugCombineFrom.PrintPageHeader = ""
+        Me.iugCombineFrom.PrintPageHeaderHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugCombineFrom.PrintPageHeaderHeight = 20
+        Me.iugCombineFrom.PrintZoom = 1.0R
+        Me.iugCombineFrom.ShowStatusBar = True
+        Me.iugCombineFrom.Size = New System.Drawing.Size(984, 171)
+        Me.iugCombineFrom.TabIndex = 58
+        Me.iugCombineFrom.UserNo = "IMes"
+        '
+        'lblCombineFromPackNo
+        '
+        Appearance4.TextHAlignAsString = "Right"
+        Appearance4.TextVAlignAsString = "Middle"
+        Me.lblCombineFromPackNo.Appearance = Appearance4
+        Me.lblCombineFromPackNo.Location = New System.Drawing.Point(6, 9)
+        Me.lblCombineFromPackNo.Name = "lblCombineFromPackNo"
+        Me.lblCombineFromPackNo.Size = New System.Drawing.Size(133, 22)
+        Me.lblCombineFromPackNo.TabIndex = 57
+        Me.lblCombineFromPackNo.Text = "Combine From PackNo"
+        '
+        'txtCombineFromPackNo
+        '
+        Appearance5.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtCombineFromPackNo.Appearance = Appearance5
+        Me.txtCombineFromPackNo.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtCombineFromPackNo.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper
+        Me.txtCombineFromPackNo.Location = New System.Drawing.Point(145, 8)
+        Me.txtCombineFromPackNo.Name = "txtCombineFromPackNo"
+        Me.txtCombineFromPackNo.Size = New System.Drawing.Size(170, 22)
+        Me.txtCombineFromPackNo.TabIndex = 56
+        '
+        'UltraSplitter2
+        '
+        Me.UltraSplitter2.BackColor = System.Drawing.SystemColors.Control
+        Me.UltraSplitter2.Dock = System.Windows.Forms.DockStyle.Bottom
+        Me.UltraSplitter2.Location = New System.Drawing.Point(0, 414)
+        Me.UltraSplitter2.Name = "UltraSplitter2"
+        Me.UltraSplitter2.RestoreExtent = 100
+        Me.UltraSplitter2.Size = New System.Drawing.Size(996, 6)
+        Me.UltraSplitter2.TabIndex = 4
+        '
+        'UltraSplitter1
+        '
+        Me.UltraSplitter1.BackColor = System.Drawing.SystemColors.Control
+        Me.UltraSplitter1.Dock = System.Windows.Forms.DockStyle.Top
+        Me.UltraSplitter1.Location = New System.Drawing.Point(0, 190)
+        Me.UltraSplitter1.Name = "UltraSplitter1"
+        Me.UltraSplitter1.RestoreExtent = 190
+        Me.UltraSplitter1.Size = New System.Drawing.Size(996, 6)
+        Me.UltraSplitter1.TabIndex = 2
+        '
+        'UltraPanel2
+        '
+        '
+        'UltraPanel2.ClientArea
+        '
+        Me.UltraPanel2.ClientArea.Controls.Add(Me.iugLabelBasis)
+        Me.UltraPanel2.Dock = System.Windows.Forms.DockStyle.Bottom
+        Me.UltraPanel2.Location = New System.Drawing.Point(0, 420)
+        Me.UltraPanel2.Name = "UltraPanel2"
+        Me.UltraPanel2.Size = New System.Drawing.Size(996, 100)
+        Me.UltraPanel2.TabIndex = 3
+        '
+        'iugLabelBasis
+        '
+        Me.iugLabelBasis.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
+            Or System.Windows.Forms.AnchorStyles.Left) _
+            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.iugLabelBasis.BRFormNotShowStatusBar = True
+        Me.iugLabelBasis.EnterDirection = iMESUltraGrid.iMESUltraGridControl.EnterDirectionEnum.Down
+        Me.iugLabelBasis.GroupBoxPromptText = "Drag a column header here to group by that column."
+        Me.iugLabelBasis.GroupBoxTextForeColor = System.Drawing.Color.Red
+        Me.iugLabelBasis.Identity = "IMes"
+        Me.iugLabelBasis.IdentityForm = ""
+        Me.iugLabelBasis.LayOutFilePath = ""
+        Me.iugLabelBasis.Location = New System.Drawing.Point(7, 6)
+        Me.iugLabelBasis.Name = "iugLabelBasis"
+        Me.iugLabelBasis.PrintFitWidthToPages = 0
+        Me.iugLabelBasis.PrintLandscape = True
+        Me.iugLabelBasis.PrintPageFooter = ""
+        Me.iugLabelBasis.PrintPageFooterHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugLabelBasis.PrintPageFooterHeight = 20
+        Me.iugLabelBasis.PrintPageHeader = ""
+        Me.iugLabelBasis.PrintPageHeaderHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugLabelBasis.PrintPageHeaderHeight = 20
+        Me.iugLabelBasis.PrintZoom = 1.0R
+        Me.iugLabelBasis.ShowStatusBar = True
+        Me.iugLabelBasis.Size = New System.Drawing.Size(983, 91)
+        Me.iugLabelBasis.TabIndex = 54
+        Me.iugLabelBasis.UserNo = "IMes"
+        '
+        'UltraPanel1
+        '
+        '
+        'UltraPanel1.ClientArea
+        '
+        Me.UltraPanel1.ClientArea.Controls.Add(Me.chkFullBoxeAutoClosed)
+        Me.UltraPanel1.ClientArea.Controls.Add(Me.iugCombineTo)
+        Me.UltraPanel1.ClientArea.Controls.Add(Me.lblCombineToPackNo)
+        Me.UltraPanel1.ClientArea.Controls.Add(Me.txtCombineToPackNo)
+        Me.UltraPanel1.Dock = System.Windows.Forms.DockStyle.Top
+        Me.UltraPanel1.Location = New System.Drawing.Point(0, 0)
+        Me.UltraPanel1.Name = "UltraPanel1"
+        Me.UltraPanel1.Size = New System.Drawing.Size(996, 190)
+        Me.UltraPanel1.TabIndex = 1
+        '
+        'chkFullBoxeAutoClosed
+        '
+        Me.chkFullBoxeAutoClosed.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.chkFullBoxeAutoClosed.Checked = True
+        Me.chkFullBoxeAutoClosed.CheckState = System.Windows.Forms.CheckState.Checked
+        Me.chkFullBoxeAutoClosed.Location = New System.Drawing.Point(855, 11)
+        Me.chkFullBoxeAutoClosed.Name = "chkFullBoxeAutoClosed"
+        Me.chkFullBoxeAutoClosed.Size = New System.Drawing.Size(135, 19)
+        Me.chkFullBoxeAutoClosed.TabIndex = 167
+        Me.chkFullBoxeAutoClosed.Text = "Full Boxe Auto Closed"
+        '
+        'iugCombineTo
+        '
+        Me.iugCombineTo.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
+            Or System.Windows.Forms.AnchorStyles.Left) _
+            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.iugCombineTo.BRFormNotShowStatusBar = True
+        Me.iugCombineTo.EnterDirection = iMESUltraGrid.iMESUltraGridControl.EnterDirectionEnum.Down
+        Me.iugCombineTo.GroupBoxPromptText = "Drag a column header here to group by that column."
+        Me.iugCombineTo.GroupBoxTextForeColor = System.Drawing.Color.Red
+        Me.iugCombineTo.Identity = "IMes"
+        Me.iugCombineTo.IdentityForm = ""
+        Me.iugCombineTo.LayOutFilePath = ""
+        Me.iugCombineTo.Location = New System.Drawing.Point(7, 37)
+        Me.iugCombineTo.Name = "iugCombineTo"
+        Me.iugCombineTo.PrintFitWidthToPages = 0
+        Me.iugCombineTo.PrintLandscape = True
+        Me.iugCombineTo.PrintPageFooter = ""
+        Me.iugCombineTo.PrintPageFooterHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugCombineTo.PrintPageFooterHeight = 20
+        Me.iugCombineTo.PrintPageHeader = ""
+        Me.iugCombineTo.PrintPageHeaderHAlign = Infragistics.Win.HAlign.[Default]
+        Me.iugCombineTo.PrintPageHeaderHeight = 20
+        Me.iugCombineTo.PrintZoom = 1.0R
+        Me.iugCombineTo.ShowStatusBar = True
+        Me.iugCombineTo.Size = New System.Drawing.Size(984, 147)
+        Me.iugCombineTo.TabIndex = 55
+        Me.iugCombineTo.UserNo = "IMes"
+        '
+        'lblCombineToPackNo
+        '
+        Appearance6.TextHAlignAsString = "Right"
+        Appearance6.TextVAlignAsString = "Middle"
+        Me.lblCombineToPackNo.Appearance = Appearance6
+        Me.lblCombineToPackNo.Location = New System.Drawing.Point(7, 9)
+        Me.lblCombineToPackNo.Name = "lblCombineToPackNo"
+        Me.lblCombineToPackNo.Size = New System.Drawing.Size(133, 22)
+        Me.lblCombineToPackNo.TabIndex = 23
+        Me.lblCombineToPackNo.Text = "Combine To PackNo"
+        '
+        'txtCombineToPackNo
+        '
+        Appearance7.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtCombineToPackNo.Appearance = Appearance7
+        Me.txtCombineToPackNo.BackColor = System.Drawing.Color.FromArgb(CType(CType(255, Byte), Integer), CType(CType(255, Byte), Integer), CType(CType(192, Byte), Integer))
+        Me.txtCombineToPackNo.CharacterCasing = System.Windows.Forms.CharacterCasing.Upper
+        Me.txtCombineToPackNo.Location = New System.Drawing.Point(146, 8)
+        Me.txtCombineToPackNo.Name = "txtCombineToPackNo"
+        Me.txtCombineToPackNo.Size = New System.Drawing.Size(170, 22)
+        Me.txtCombineToPackNo.TabIndex = 1
+        '
+        'UltraPanel5
+        '
+        '
+        'UltraPanel5.ClientArea
+        '
+        Me.UltraPanel5.ClientArea.Controls.Add(Me.btnPackClose)
+        Me.UltraPanel5.ClientArea.Controls.Add(Me.btnClose1)
+        Me.UltraPanel5.Dock = System.Windows.Forms.DockStyle.Bottom
+        Me.UltraPanel5.Location = New System.Drawing.Point(0, 520)
+        Me.UltraPanel5.Name = "UltraPanel5"
+        Me.UltraPanel5.Size = New System.Drawing.Size(996, 41)
+        Me.UltraPanel5.TabIndex = 8
+        '
+        'btnPackClose
+        '
+        Me.btnPackClose.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnPackClose.Location = New System.Drawing.Point(812, 4)
+        Me.btnPackClose.Name = "btnPackClose"
+        Me.btnPackClose.Size = New System.Drawing.Size(88, 32)
+        Me.btnPackClose.TabIndex = 9
+        Me.btnPackClose.Text = "Pack Close"
+        '
+        'btnClose1
+        '
+        Me.btnClose1.Anchor = CType((System.Windows.Forms.AnchorStyles.Bottom Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.btnClose1.Font = New System.Drawing.Font("Times New Roman", 9.0!)
+        Me.btnClose1.Location = New System.Drawing.Point(911, 4)
+        Me.btnClose1.Name = "btnClose1"
+        Me.btnClose1.Size = New System.Drawing.Size(80, 32)
+        Me.btnClose1.TabIndex = 8
+        Me.btnClose1.Text = "Close (&X)"
+        '
+        'tbcIntergrated
+        '
+        Me.tbcIntergrated.Anchor = CType((((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Bottom) _
+            Or System.Windows.Forms.AnchorStyles.Left) _
+            Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
+        Me.tbcIntergrated.Controls.Add(Me.UltraTabSharedControlsPage1)
+        Me.tbcIntergrated.Controls.Add(Me.tbgSplitPackage)
+        Me.tbcIntergrated.Controls.Add(Me.tbgMergePackage)
+        Me.tbcIntergrated.Location = New System.Drawing.Point(4, 2)
+        Me.tbcIntergrated.Name = "tbcIntergrated"
+        Me.tbcIntergrated.SharedControlsPage = Me.UltraTabSharedControlsPage1
+        Me.tbcIntergrated.Size = New System.Drawing.Size(1000, 587)
+        Me.tbcIntergrated.TabIndex = 6
+        tabReceiver.TabPage = Me.tbgSplitPackage
+        tabInitiator.TabPage = Me.tbgMergePackage
+        Me.tbcIntergrated.Tabs.AddRange(New Infragistics.Win.UltraWinTabControl.UltraTab() {tabReceiver, tabInitiator})
+        '
+        'UltraTabSharedControlsPage1
+        '
+        Me.UltraTabSharedControlsPage1.Location = New System.Drawing.Point(-10000, -10000)
+        Me.UltraTabSharedControlsPage1.Name = "UltraTabSharedControlsPage1"
+        Me.UltraTabSharedControlsPage1.Size = New System.Drawing.Size(996, 561)
+        '
+        'frmINVMOPackingCombineDismantle
+        '
+        Me.AutoScaleBaseSize = New System.Drawing.Size(5, 14)
+        Me.ClientSize = New System.Drawing.Size(1008, 591)
+        Me.Controls.Add(Me.tbcIntergrated)
+        Me.Font = New System.Drawing.Font("Times New Roman", 9.0!)
+        Me.Name = "frmINVMOPackingCombineDismantle"
+        Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
+        Me.Text = "INV MO Packing Combine Dismantle"
+        Me.tbgSplitPackage.ResumeLayout(False)
+        Me.pnl1.ClientArea.ResumeLayout(False)
+        Me.pnl1.ResumeLayout(False)
+        Me.pnlBasicinformation1.ClientArea.ResumeLayout(False)
+        Me.pnlBasicinformation1.ClientArea.PerformLayout()
+        Me.pnlBasicinformation1.ResumeLayout(False)
+        CType(Me.cboUnboxingMethod, System.ComponentModel.ISupportInitialize).EndInit()
+        CType(Me.txtUnboxingPackingNo, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.tbgMergePackage.ResumeLayout(False)
+        Me.UltraPanel4.ClientArea.ResumeLayout(False)
+        Me.UltraPanel4.ResumeLayout(False)
+        Me.UltraPanel3.ClientArea.ResumeLayout(False)
+        Me.UltraPanel3.ClientArea.PerformLayout()
+        Me.UltraPanel3.ResumeLayout(False)
+        CType(Me.txtCombineFromPackNo, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.UltraPanel2.ClientArea.ResumeLayout(False)
+        Me.UltraPanel2.ResumeLayout(False)
+        Me.UltraPanel1.ClientArea.ResumeLayout(False)
+        Me.UltraPanel1.ClientArea.PerformLayout()
+        Me.UltraPanel1.ResumeLayout(False)
+        CType(Me.txtCombineToPackNo, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.UltraPanel5.ClientArea.ResumeLayout(False)
+        Me.UltraPanel5.ResumeLayout(False)
+        CType(Me.tbcIntergrated, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.tbcIntergrated.ResumeLayout(False)
+        Me.ResumeLayout(False)
+
+    End Sub
+
+#End Region
+
+
+    Private Sub frmINVMOPackingCombineDismantle_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles MyBase.Load
+
+        '先初始化表單項目
+        funInitialize()
+
+        '取得此電腦的標籤印表機設定資料
+        If funLoadMOLinePackLabelPrinter() < 0 Then Exit Sub
+
+        '检查是否需要切换标签
+        If intTbgIndex <> defInteger Then
+            tbcIntergrated.SelectedTab = tbcIntergrated.Tabs(intTbgIndex)
+        End If
+
+        '語系切換
+        Call ExeChangeResource(Me, gLanguageMode)
+        ExeGroupControlPriv(Me, PrivFunNo)  '權限設定
+
+    End Sub
+
+
+#Region "---Botton---"
+
+    Private Sub btnDel_Click(sender As Object, e As EventArgs) Handles btnDel.Click
+        Dim drSel As DataRow()
+        Dim strDtLevel, strPackingNo As String
+
+        If iugINVMOPackingData.iMESUltraGrid.ActiveRow Is Nothing Then Exit Sub
+        If iugINVMOPackingData.iMESUltraGrid.ActiveRow.IsGroupByRow Then Exit Sub
+
+        '選取目前游標所在 rows
+        If Not Me.iugINVMOPackingData.iMESUltraGrid.ActiveRow Is Nothing Then
+            Me.iugINVMOPackingData.iMESUltraGrid.ActiveRow.Selected = True
+        End If
+        If iugINVMOPackingData.iMESUltraGrid.Selected.Rows.Count = 0 Then Exit Sub
+
+        If iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-100001", "[%ARE YOU SURE TO DELETE ALL SELECTED RECORDS%]?"), MsgBoxStyle.OkCancel + MsgBoxStyle.Question + MsgBoxStyle.DefaultButton2, Me.Text) = MsgBoxResult.Cancel Then
+            Exit Sub
+        End If
+
+        '支援多筆刪除
+        For i As Integer = iugINVMOPackingData.iMESUltraGrid.Selected.Rows.Count - 1 To 0 Step -1
+
+            Dim packingNo As String = iugINVMOPackingData.iMESUltraGrid.Selected.Rows(i).Cells("PackingNo").Value
+
+            funDelRelations(dsUnboxing, tblMOPackingData, packingNo)
+
+        Next
+
+    End Sub
+
+
+    Private Sub btnClose_Click(sender As Object, e As EventArgs) Handles btnClose.Click, btnClose1.Click
+        Me.Close()
+    End Sub
+
+    Private Sub cboUnboxingMethod_ValueChanged(sender As Object, e As EventArgs) Handles cboUnboxingMethod.ValueChanged
+
+        dsUnboxing.Clear()
+        dsUnboxing = New DataSet
+
+    End Sub
+
+    Private Sub btnConfirm_Click(sender As Object, e As EventArgs) Handles btnConfirm.Click
+
+        Dim ugrRow As Infragistics.Win.UltraWinGrid.UltraGridRow
+        Dim dtDismantleFrom As DataTable
+        Dim dtDismantleTo As DataTable
+
+        If dsUnboxing.Tables(tblMOPackingData) Is Nothing OrElse dsUnboxing.Tables(tblMOPackingData).Rows.Count = 0 Then Exit Sub
+
+
+        If cboUnboxingMethod.Value = 0 Then '拆解單一包裝階層
+            dtDismantleFrom = dsUnboxing.Tables(tblMOPackingData).Copy()
+            dtDismantleTo = dsUnboxing.Tables($"L{intUnboxingLevel - 1}").Copy()
+        ElseIf cboUnboxingMethod.Value = 1 Then
+            dtDismantleFrom = dsUnboxing.Tables(tblMOPackingData).Copy()
+            dtDismantleTo = dsUnboxing.Tables($"L{intUnboxingLevel - 1}").Copy()
+
+            For i = dtDismantleFrom.Rows.Count - 1 To 0 Step -1
+                If dtDismantleTo.Select($"CheckFlag = True And OriginalPackingNo = '{dtDismantleFrom.Rows(i)("PackingNo")}'").Length = 0 Then
+                    For Each childRow As DataRow In dtDismantleTo.Select($"OriginalPackingNo = '{dtDismantleFrom.Rows(i)("PackingNo")}'")
+                        childRow.Delete()
+                    Next
+                    dtDismantleFrom.Rows(i).Delete()
+                End If
+            Next
+            dtDismantleTo.AcceptChanges()
+            dtDismantleFrom.AcceptChanges()
+        ElseIf cboUnboxingMethod.Value = 2 Then '拆解到生產批
+            dtDismantleFrom = dsUnboxing.Tables(tblMOPackingData).Copy()
+            dtDismantleTo = dsUnboxing.Tables("L0").Copy()
+        Else
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%UnboxingMethod%]"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Sub
+        End If
+
+        If cboUnboxingMethod.Value = 1 AndAlso dtDismantleTo.Select("CheckFlag = True").Length = 0 Then Exit Sub
+
+        For Each drTo In dtDismantleTo.Rows
+            '零散拆箱未勾选的不进行拆批
+            If cboUnboxingMethod.Value = 1 AndAlso drTo("CheckFlag") = False Then Continue For
+            '拆至生产批需要拿第一阶层的数据去跳站
+            Dim drFrom As DataRow
+            If cboUnboxingMethod.Value = 2 AndAlso intUnboxingLevel > 1 AndAlso dsUnboxing.Tables("L1") IsNot Nothing Then
+                drFrom = dsUnboxing.Tables("L1").Select($"PackingNo='{drTo("ParentPackingNo")}'")(0)
+            Else
+                drFrom = dtDismantleFrom.Select($"PackingNo='{drTo("OriginalPackingNo")}'")(0)
+            End If
+
+            If drFrom("PackType") = 0 Then '线上包装
+                Dim strLots = ""
+                If drTo("PackingLevel") = 0 Then
+                    strLots = drTo("PackingNo")
+                Else
+                    funLoadInvPackState(drTo("PackingNo"), drTo("PackingLevel"))
+                    strLots = dsINV.Tables(tblInvPackState).Rows(0)("LotNo")
+                    For i = 1 To dsINV.Tables(tblInvPackState).Rows.Count - 1
+                        strLots += "|" + dsINV.Tables(tblInvPackState).Rows(i)("LotNo")
+                    Next
+                End If
+
+                funLoadLotState(strLots)
+
+                For Each drLotState In dsINV.Tables(tblLotState).Rows
+                    If drLotState("status") = 11 Then
+                    ElseIf drLotState("status") = 0 OrElse drLotState("status") = 1 Then
+                    Else
+                        Dim vlItem = vlLotStatus.FindByDataValue(drLotState("status"))
+                        iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%Lot%]【{drLotState("LotNo")}】[%CurrentStatusIs%]【{vlItem.DisplayText}】,[%CANNOT%][%Unboxing%]."), MsgBoxStyle.Exclamation, Me.Text)
+                        Exit Sub
+                    End If
+                Next
+            ElseIf drFrom("PackType") = 1 Then '线别仓包装，则生产批无需跳站，状态仍为在线边仓
+            Else
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"【{drTo("PackingNo")}】[%PackType%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Sub
+            End If
+        Next
+
+
+        If funPackingDismantle(cboUnboxingMethod.Value, dtDismantleFrom, dtDismantleTo) < 0 Then Exit Sub
+
+        dsUnboxing.Clear()
+
+    End Sub
+
+    Private Sub txtUnboxingPackingNo_KeyPress(sender As Object, e As KeyPressEventArgs) Handles txtUnboxingPackingNo.KeyPress
+
+        If e.KeyChar <> Convert.ToChar(13) Then Exit Sub
+
+        If txtUnboxingPackingNo.Text = "" Then Exit Sub
+
+        Cursor.Current = Cursors.WaitCursor
+
+        '生产批的包装编号进行拆箱、并箱、包装处理时如果包装编号已开立成品入库单，则禁止相关操作
+        If funCheckFGDIn(PackingNo:=txtUnboxingPackingNo.Text) Then
+            txtUnboxingPackingNo.Focus()
+            Exit Sub
+        End If
+
+        If funChkPackingNoIsMax(txtUnboxingPackingNo.Text) < 0 Then Exit Sub
+
+        '读取刷入的包装编号信息
+        Dim intPackingLevel As Integer
+        Dim strMONo As String
+        If funChkPackingNoIsExist(txtUnboxingPackingNo.Text, strMONo, intPackingLevel) < 0 Then Exit Sub
+
+        If funChkMONoAndLevel(dsUnboxing, txtUnboxingPackingNo.Text, intPackingLevel, strMONo) < 0 Then Exit Sub
+
+        intUnboxingLevel = intPackingLevel
+
+        If Not dsUnboxing.Tables(tblMOPackingData) Is Nothing AndAlso dsUnboxing.Tables(tblMOPackingData).Rows.Count = 0 Then
+            dsUnboxing.Clear()
+            dsUnboxing = New DataSet
+        End If
+
+        Select Case cboUnboxingMethod.Value
+            Case 0
+                If funLoadMOPackingData(dsUnboxing, txtUnboxingPackingNo.Text, intUnboxingLevel, ShowToLevel:=intUnboxingLevel - 1, ChkClosed:=0) < 0 Then Exit Sub
+            Case 1
+                If funLoadMOPackingData(dsUnboxing, txtUnboxingPackingNo.Text, intUnboxingLevel, ShowToLevel:=intUnboxingLevel - 1, ChkClosed:=0) < 0 Then Exit Sub
+            Case 2
+                If funLoadMOPackingData(dsUnboxing, txtUnboxingPackingNo.Text, intUnboxingLevel, ChkClosed:=0) < 0 Then Exit Sub
+            Case Else
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%UnboxingMethod%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Sub
+        End Select
+
+        '通过赋值不同来源，以此触发iug初始化事件
+        If dsUnboxing.Tables(tblMOPackingData).Rows.Count = 1 Then
+            iugINVMOPackingData.iMESUltraGrid.DataSource = dsUnboxing.Tables(tblMOPackingData)
+        End If
+        iugINVMOPackingData.iMESUltraGrid.DataSource = dsUnboxing.Tables(tblMOPackingData).DefaultView
+        iugINVMOPackingData.iMESUltraGrid.Rows.ExpandAll(True)
+
+        txtUnboxingPackingNo.Text = ""
+
+        Cursor.Current = Cursors.Default
+
+    End Sub
+
+    Private Sub txtCombineToPackNo_KeyPress(sender As Object, e As KeyPressEventArgs) Handles txtCombineToPackNo.KeyPress
+        If e.KeyChar <> Convert.ToChar(13) Then Exit Sub
+
+        If txtCombineToPackNo.Text = "" Then Exit Sub
+
+        Cursor.Current = Cursors.WaitCursor
+
+        '生产批的包装编号进行拆箱、并箱、包装处理时如果包装编号已开立成品入库单，则禁止相关操作
+        If funCheckFGDIn(PackingNo:=txtCombineToPackNo.Text) Then
+            txtCombineToPackNo.Focus()
+            Exit Sub
+        End If
+
+        If funChkPackingNoIsMax(txtCombineToPackNo.Text) < 0 Then Exit Sub
+
+        '读取刷入的包装编号信息
+        Dim intPackingLevel As Integer
+        Dim strMONo As String
+        If funChkPackingNoIsExist(txtCombineToPackNo.Text, strMONo, intPackingLevel) < 0 Then Exit Sub
+
+        intCombineToLevel = intPackingLevel
+        strCombineToPackingNo = txtCombineToPackNo.Text
+
+        dsCombineTo.Clear()
+        dsCombineFrom.Clear()
+        If Not dsINV.Tables(tblLabelBasis) Is Nothing Then
+            dsINV.Tables(tblLabelBasis).Clear()
+        End If
+
+        If funLoadMOPackingData(dsCombineTo, txtCombineToPackNo.Text, intCombineToLevel, ShowToLevel:=intCombineToLevel - 1, ChkClosed:=0, ChkFullFlag:=1) < 0 Then Exit Sub
+
+        '取出工單資料
+        If funLoadMOBasis(strMONo) < 0 Then Exit Sub
+
+        '取出包裝規則主檔
+        If funLoadProductPackingRuleBasis(dsINV.Tables(tblMOBasis).Rows(0)("ProductNo"),
+        dsINV.Tables(tblMOBasis).Rows(0)("ProductVersion").ToString) < 0 Then Exit Sub
+
+        If dsINV.Tables(tblPackingRuleBasis).Rows.Count = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200003", "[%PackingRule%] [%is not exist%], [%ProductNo%]: " &
+        dsINV.Tables(tblMOBasis).Rows(0)("ProductNo") & ", [%ProductVersion%]: " & dsINV.Tables(tblMOBasis).Rows(0)("ProductVersion")), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Sub
+        End If
+
+        '取出列印標籤
+        If funLoadPRDPackingLabelRuleBasis(dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo"),
+        dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion").ToString) < 0 Then Exit Sub
+
+        iugCombineTo.iMESUltraGrid.DataSource = dsCombineTo.Tables(tblMOPackingData)
+        iugCombineTo.iMESUltraGrid.DataSource = dsCombineTo.Tables(tblMOPackingData).DefaultView
+        iugCombineTo.iMESUltraGrid.Rows.ExpandAll(True)
+
+        txtCombineToPackNo.Text = ""
+
+        Cursor.Current = Cursors.Default
+    End Sub
+
+
+    Private Sub txtCombineFromPackNo_KeyPress(sender As Object, e As KeyPressEventArgs) Handles txtCombineFromPackNo.KeyPress
+        If e.KeyChar <> Convert.ToChar(13) Then Exit Sub
+
+        If txtCombineFromPackNo.Text = "" Then Exit Sub
+
+        Cursor.Current = Cursors.WaitCursor
+
+        If dsCombineTo.Tables(tblMOPackingData) Is Nothing OrElse dsCombineTo.Tables(tblMOPackingData).Rows.Count = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200001", "[%Please keyin CombineTo Packing data first%]!"), MsgBoxStyle.Information, Me.Text)
+            txtCombineToPackNo.Focus()
+            Exit Sub
+        End If
+
+        If funChkPackingNoIsMax(txtCombineFromPackNo.Text) < 0 Then Exit Sub
+
+        Dim intPackingLevel As Integer
+        Dim strMONo As String
+        Dim strLotNo As String
+
+        If intCombineToLevel = 1 Then
+            '生产批的包装编号进行拆箱、并箱、包装处理时如果包装编号已开立成品入库单，则禁止相关操作
+            If funCheckFGDIn(LotNos:=txtCombineFromPackNo.Text) Then
+                txtCombineFromPackNo.Focus()
+                Exit Sub
+            End If
+
+            funLoadLotState(txtCombineFromPackNo.Text)
+            If dsINV.Tables(tblLotState).Rows.Count = 0 Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200003", "[%LotNo%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Sub
+            End If
+            intPackingLevel = 0
+            strMONo = dsINV.Tables(tblLotState).Rows(0)("MONo")
+            strLotNo = txtCombineFromPackNo.Text
+        Else
+            '生产批的包装编号进行拆箱、并箱、包装处理时如果包装编号已开立成品入库单，则禁止相关操作
+            If funCheckFGDIn(PackingNo:=txtCombineFromPackNo.Text) Then
+                txtCombineFromPackNo.Focus()
+                Exit Sub
+            End If
+
+            If funChkPackingNoIsExist(txtCombineFromPackNo.Text, strMONo, intPackingLevel, strLotNo) < 0 Then Exit Sub
+        End If
+
+        If strMONo <> dsCombineTo.Tables(tblMOPackingData).Rows(0)("MONo") OrElse intPackingLevel <> intCombineToLevel - 1 Then
+            '当前工单编号(包装名称为XX)，无法并箱，请重新输入。
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CombineFromPackNo%][%must be%][%MO NO%]【{dsCombineTo.Tables(tblMOPackingData).Rows(0)("MONo").ToString()}】,[%PackLevel%]【{intCombineToLevel - 1}】,[%Please re-enter%]."), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Sub
+        End If
+
+        If funChkOPNoOrInventoryNo(strLotNo) Then Exit Sub
+
+        If funChkMONoAndLevel(dsCombineFrom, txtCombineFromPackNo.Text, intPackingLevel, strMONo) < 0 Then Exit Sub
+
+        If funLoadMOPackingData(dsCombineFrom, txtCombineFromPackNo.Text, intCombineToLevel - 1, ShowToLevel:=intCombineToLevel - 1, ChkClosed:=0) < 0 Then Exit Sub
+
+        '由于将刷入的数据加载后直接赋值给界面ds，所以如果超出目标满箱设定就再删掉
+        If funChkFullOrOver(txtCombineFromPackNo.Text) < 0 Then Exit Sub
+
+        If Not dsCombineFrom.Tables(tblMOPackingData).Columns.Contains("ItemNo") Then
+            dsCombineFrom.Tables(tblMOPackingData).Columns.Add("ItemNo", System.Type.GetType("System.Int16"))
+        End If
+
+        '重排ItemNo
+        For i As Integer = 0 To dsCombineFrom.Tables(tblMOPackingData).Rows.Count - 1
+            dsCombineFrom.Tables(tblMOPackingData).Rows(i)("ItemNo") = i + 1
+        Next
+
+        iugCombineFrom.iMESUltraGrid.DataSource = dsCombineFrom.Tables(tblMOPackingData)
+        iugCombineFrom.iMESUltraGrid.DataSource = dsCombineFrom.Tables(tblMOPackingData).DefaultView
+        txtCombineFromPackNo.Text = ""
+
+        Cursor.Current = Cursors.Default
+    End Sub
+
+    Private Sub btnDel5_Click(sender As Object, e As EventArgs) Handles btnDel5.Click
+        Dim drSel As DataRow()
+        Dim strDtLevel, strPackingNo As String
+
+        If iugCombineFrom.iMESUltraGrid.ActiveRow Is Nothing Then Exit Sub
+        If iugCombineFrom.iMESUltraGrid.ActiveRow.IsGroupByRow Then Exit Sub
+
+        '選取目前游標所在 rows
+        If Not Me.iugCombineFrom.iMESUltraGrid.ActiveRow Is Nothing Then
+            Me.iugCombineFrom.iMESUltraGrid.ActiveRow.Selected = True
+        End If
+        If iugCombineFrom.iMESUltraGrid.Selected.Rows.Count = 0 Then Exit Sub
+
+        If iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-100001", "[%ARE YOU SURE TO DELETE ALL SELECTED RECORDS%]?"), MsgBoxStyle.OkCancel + MsgBoxStyle.Question + MsgBoxStyle.DefaultButton2, Me.Text) = MsgBoxResult.Cancel Then
+            Exit Sub
+        End If
+
+        '支援多筆刪除
+        For i As Integer = iugCombineFrom.iMESUltraGrid.Selected.Rows.Count - 1 To 0 Step -1
+            Dim packingNo As String = iugCombineFrom.iMESUltraGrid.Selected.Rows(i).Cells("PackingNo").Value
+            funDelRelations(dsCombineFrom, tblMOPackingData, packingNo)
+        Next
+
+        '重排ItemNo
+        For i As Integer = 0 To dsCombineFrom.Tables(tblMOPackingData).Rows.Count - 1
+            dsCombineFrom.Tables(tblMOPackingData).Rows(i)("ItemNo") = i + 1
+        Next
+
+    End Sub
+
+    Private Sub btnPackClose_Click(sender As Object, e As EventArgs) Handles btnPackClose.Click
+
+        Dim drAdd As DataRow
+
+        If dsCombineTo.Tables(tblMOPackingData) Is Nothing OrElse dsCombineTo.Tables(tblMOPackingData).Rows.Count = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200001", "[%Please keyin CombineTo Packing data first%]!"), MsgBoxStyle.Information, Me.Text)
+            Exit Sub
+        End If
+
+        If dsCombineFrom.Tables(tblMOPackingData) Is Nothing OrElse dsCombineFrom.Tables(tblMOPackingData).Rows.Count = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200001", "[%CombineFromData%]!"), MsgBoxStyle.Information, Me.Text)
+            Exit Sub
+        End If
+
+        If funExePackingCombine() < 0 Then Exit Sub
+
+        '取出標籤資料
+        Call funGetLabelData()
+
+        '取得標籤軟體設定
+        If dsINV.Tables(tblLabelSoftware) Is Nothing Then Call funLoadLabelSoftware()
+
+        '列印標籤
+        Call funLabelPrint()
+
+
+    End Sub
+
+#End Region
+
+#Region "---UltraGrid---"
+
+    Private Sub iugINVMOPackingData_iMESUltraGrid_InitializeLayOut(sender As Object, e As InitializeLayoutEventArgs) Handles iugINVMOPackingData.iMESUltraGrid_InitializeLayOut
+        iugINVMOPackingData.iMESUltraGrid.DisplayLayout.Override.AllowUpdate = Infragistics.Win.DefaultableBoolean.True
+
+        Dim colShow As New Collection
+        Dim strColumnName As String
+
+        '用于比较栏位宽度
+        Dim strTempTable As String
+        Dim colTempShowWidth As New Collection
+        strTempTable = ""
+
+        ' 处理各个 Relation 的相关设置
+        For Each relationName In {"Relation1", "Relation2", "Relation3", "Relation4", "Relation5", "Relation6"}
+            If Not dsUnboxing.Relations(relationName) Is Nothing Then
+                With e.Layout.Bands(relationName)
+                    For i As Integer = 0 To .Columns.Count - 1
+                        .Columns(i).Width = .Columns(i).CalculateAutoResizeWidth(PerformAutoSizeType.AllRowsInBand, True)
+                        .Columns(i).CellActivation = Infragistics.Win.UltraWinGrid.Activation.ActivateOnly
+                        .Columns(i).Header.VisiblePosition = 99
+                        .Columns(i).Hidden = True
+                        If .Columns(i).DataType.Name = "Int16" OrElse .Columns(i).DataType.Name = "Decimal" Then
+                            .Columns(i).CellAppearance.TextHAlign = HAlign.Right
+                        End If
+                    Next
+
+                    '安排欄位顯示順序
+                    colShow.Clear()
+                    If cboUnboxingMethod.Value = 1 AndAlso relationName = $"Relation{intUnboxingLevel}" Then
+                        colShow.Add("CheckFlag")
+                    End If
+                    colShow.Add("PackingNo")
+                    colShow.Add("MONo")
+                    colShow.Add("PackingLevel")
+                    colShow.Add("PackingLevelName")
+                    colShow.Add("Cur_PackQty")
+                    colShow.Add("Cur_PackLotQty")
+                    colShow.Add("PackType")
+                    colShow.Add("PackPosition")
+                    For i As Integer = 1 To colShow.Count
+                        strColumnName = Convert.ToString(colShow(i))
+
+                        With .Columns(strColumnName)
+                            .Hidden = False
+                            .Header.VisiblePosition = i
+
+                            '个性化调整列
+                            Select Case strColumnName
+                                Case "PackType"
+                                    .ValueList = vlPackType.Clone
+                                Case "CheckFlag"
+                                    .Header.Caption = "Select"
+                                    .Width = 50
+                                    .Header.VisiblePosition = 0
+                                    .Style = Infragistics.Win.UltraWinGrid.ColumnStyle.CheckBox
+                                    .CellActivation = Infragistics.Win.UltraWinGrid.Activation.AllowEdit
+                                Case "Cur_PackLotQty"
+                                    .Format = "0.0000"
+                            End Select
+
+                            '和子栏位宽度对比，使用更宽的作为该栏位宽度
+                            If strTempTable <> "" Then
+                                If i < colTempShowWidth.Count Then
+                                    If i = 1 Then
+                                        .Width = Math.Max(colTempShowWidth(i) + 20, .Width)
+                                    Else
+                                        .Width = Math.Max(colTempShowWidth(i), .Width)
+                                    End If
+                                End If
+                            End If
+                        End With
+                    Next
+                End With
+
+                strTempTable = relationName
+                colTempShowWidth.Clear()
+                For i As Integer = 1 To colShow.Count
+                    colTempShowWidth.Add(e.Layout.Bands(strTempTable).Columns(colShow(i)).Width)
+                Next
+            End If
+        Next
+
+        With e.Layout.Bands(tblMOPackingData)
+            For i As Integer = 0 To .Columns.Count - 1
+                '自動依資料內容顯示欄寬
+                .Columns(i).Width = .Columns(i).CalculateAutoResizeWidth(PerformAutoSizeType.AllRowsInBand, True)
+                .Columns(i).CellActivation = Infragistics.Win.UltraWinGrid.Activation.ActivateOnly
+                .Columns(i).Header.VisiblePosition = 99
+                .Columns(i).Hidden = True
+
+                '按类型通用调整
+                If .Columns(i).DataType.Name = "Int16" OrElse .Columns(i).DataType.Name = "Decimal" Then
+                    .Columns(i).CellAppearance.TextHAlign = HAlign.Right
+                End If
+            Next
+
+            '安排欄位顯示順序
+            colShow.Clear()
+            colShow.Add("PackingNo")
+            colShow.Add("MONo")
+            colShow.Add("PackingLevel")
+            colShow.Add("PackingLevelName")
+            colShow.Add("Cur_PackQty")
+            colShow.Add("Cur_PackLotQty")
+            colShow.Add("PackType")
+            colShow.Add("PackPosition")
+            For i As Integer = 1 To colShow.Count
+                strColumnName = Convert.ToString(colShow(i))
+                With .Columns(strColumnName)
+                    .Hidden = False
+                    .Header.VisiblePosition = i
+
+                    '个性化调整列
+                    Select Case strColumnName
+                        Case "PackType"
+                            .ValueList = vlPackType.Clone
+                        Case "Cur_PackLotQty"
+                            .Format = "0.0000"
+                    End Select
+
+                    '和子栏位宽度对比，使用更宽的作为该栏位宽度
+                    If strTempTable <> "" Then
+                        If i < colTempShowWidth.Count Then
+                            If i = 1 Then
+                                .Width = Math.Max(colTempShowWidth(i) + 20, .Width)
+                            Else
+                                .Width = Math.Max(colTempShowWidth(i), .Width)
+                            End If
+                        End If
+                    End If
+                End With
+            Next
+        End With
+
+        Call ExeChangeResource(Me, gLanguageMode)
+    End Sub
+
+    Private Sub iugCombineTo_iMESUltraGrid_InitializeLayOut(sender As Object, e As InitializeLayoutEventArgs) Handles iugCombineTo.iMESUltraGrid_InitializeLayOut
+        Dim colShow As New Collection
+        Dim strColumnName As String
+
+        '用于比较栏位宽度
+        Dim strTempTable As String
+        Dim colTempShowWidth As New Collection
+        strTempTable = ""
+
+        ' 处理各个 Relation 的相关设置
+        For Each relationName In {"Relation1", "Relation2", "Relation3", "Relation4", "Relation5", "Relation6"}
+            If Not dsCombineTo.Relations(relationName) Is Nothing Then
+                With e.Layout.Bands(relationName)
+                    For i As Integer = 0 To .Columns.Count - 1
+                        .Columns(i).Width = .Columns(i).CalculateAutoResizeWidth(PerformAutoSizeType.AllRowsInBand, True)
+                        .Columns(i).CellActivation = Infragistics.Win.UltraWinGrid.Activation.ActivateOnly
+                        .Columns(i).Header.VisiblePosition = 99
+                        .Columns(i).Hidden = True
+                        If .Columns(i).DataType.Name = "Int16" OrElse .Columns(i).DataType.Name = "Decimal" Then
+                            .Columns(i).CellAppearance.TextHAlign = HAlign.Right
+                        End If
+                    Next
+
+                    '安排欄位顯示順序
+                    colShow.Clear()
+                    colShow.Add("PackingNo")
+                    colShow.Add("MONo")
+                    colShow.Add("PackingLevel")
+                    colShow.Add("PackingLevelName")
+                    colShow.Add("Cur_PackQty")
+                    colShow.Add("Cur_PackLotQty")
+                    colShow.Add("PackType")
+                    colShow.Add("PackPosition")
+                    For i As Integer = 1 To colShow.Count
+                        strColumnName = Convert.ToString(colShow(i))
+                        With .Columns(strColumnName)
+                            .Hidden = False
+                            .Header.VisiblePosition = i
+
+                            '个性化调整列
+                            Select Case strColumnName
+                                Case "PackType"
+                                    .ValueList = vlPackType.Clone
+                                Case "Cur_PackLotQty"
+                                    .Format = "0.0000"
+                            End Select
+
+                            '和子栏位宽度对比，使用更宽的作为该栏位宽度
+                            If strTempTable <> "" Then
+                                If i < colTempShowWidth.Count Then
+                                    If i = 1 Then
+                                        .Width = Math.Max(colTempShowWidth(i) + 20, .Width)
+                                    Else
+                                        .Width = Math.Max(colTempShowWidth(i), .Width)
+                                    End If
+                                End If
+                            End If
+                        End With
+                    Next
+                End With
+
+                strTempTable = relationName
+                colTempShowWidth.Clear()
+                For i As Integer = 1 To colShow.Count
+                    colTempShowWidth.Add(e.Layout.Bands(strTempTable).Columns(colShow(i)).Width)
+                Next
+            End If
+        Next
+
+
+        With e.Layout.Bands(tblMOPackingData)
+            For i As Integer = 0 To .Columns.Count - 1
+                '自動依資料內容顯示欄寬
+                .Columns(i).Width = .Columns(i).CalculateAutoResizeWidth(PerformAutoSizeType.AllRowsInBand, True)
+                .Columns(i).CellActivation = Infragistics.Win.UltraWinGrid.Activation.ActivateOnly
+                .Columns(i).Header.VisiblePosition = 99
+                .Columns(i).Hidden = True
+
+                '按类型通用调整
+                If .Columns(i).DataType.Name = "Int16" OrElse .Columns(i).DataType.Name = "Decimal" Then
+                    .Columns(i).CellAppearance.TextHAlign = HAlign.Right
+                End If
+            Next
+
+            '安排欄位顯示順序
+            colShow.Clear()
+            colShow.Add("PackingNo")
+            colShow.Add("MONo")
+            colShow.Add("PackingLevel")
+            colShow.Add("PackingLevelName")
+            colShow.Add("FullBoxBoxQty")
+            colShow.Add("FullBoxNumberQty")
+            colShow.Add("Cur_PackQty")
+            colShow.Add("Cur_PackLotQty")
+            colShow.Add("PackType")
+            colShow.Add("PackPosition")
+            For i As Integer = 1 To colShow.Count
+                strColumnName = Convert.ToString(colShow(i))
+                With .Columns(strColumnName)
+                    .Hidden = False
+                    .Header.VisiblePosition = i
+
+                    '个性化调整列
+                    Select Case strColumnName
+                        Case "PackType"
+                            .ValueList = vlPackType.Clone
+                        Case "Cur_PackLotQty"
+                            .Format = "0.0000"
+                    End Select
+
+                    '和子栏位宽度对比，使用更宽的作为该栏位宽度
+                    If strTempTable <> "" Then
+                        If i < colTempShowWidth.Count Then
+                            If i = 1 Then
+                                .Width = Math.Max(colTempShowWidth(i) + 20, .Width)
+                            Else
+                                .Width = Math.Max(colTempShowWidth(i), .Width)
+                            End If
+                        End If
+                    End If
+                End With
+            Next
+        End With
+
+
+        Call ExeChangeResource(Me, gLanguageMode)
+    End Sub
+
+    Private Sub iugCombineFrom_iMESUltraGrid_InitializeLayOut(sender As Object, e As InitializeLayoutEventArgs) Handles iugCombineFrom.iMESUltraGrid_InitializeLayOut
+        Dim colShow As New Collection
+        Dim strColumnName As String
+        With e.Layout.Bands(tblMOPackingData)
+            For i As Integer = 0 To .Columns.Count - 1
+                '自動依資料內容顯示欄寬
+                .Columns(i).Width = .Columns(i).CalculateAutoResizeWidth(PerformAutoSizeType.AllRowsInBand, True)
+                .Columns(i).CellActivation = Infragistics.Win.UltraWinGrid.Activation.ActivateOnly
+                .Columns(i).Header.VisiblePosition = 99
+                .Columns(i).Hidden = True
+
+                '按类型通用调整
+                If .Columns(i).DataType.Name = "Int16" OrElse .Columns(i).DataType.Name = "Decimal" Then
+                    .Columns(i).CellAppearance.TextHAlign = HAlign.Right
+                End If
+            Next
+            '安排欄位顯示順序
+            colShow.Clear()
+            colShow.Add("ItemNo")
+            colShow.Add("PackingNo")
+            colShow.Add("MONo")
+            colShow.Add("PackingLevel")
+            colShow.Add("PackingLevelName")
+            colShow.Add("Cur_PackQty")
+            colShow.Add("Cur_PackLotQty")
+            colShow.Add("PackType")
+            colShow.Add("PackPosition")
+            For i As Integer = 1 To colShow.Count
+                strColumnName = Convert.ToString(colShow(i))
+
+                .Columns(strColumnName).Hidden = False
+                .Columns(strColumnName).Header.VisiblePosition = i
+
+                '个性化调整列
+                Select Case strColumnName
+                    Case "PackType"
+                        .Columns(strColumnName).ValueList = vlPackType.Clone
+                    Case "Cur_PackLotQty"
+                        .Columns(strColumnName).Format = "0.0000"
+                End Select
+            Next
+        End With
+
+        Call ExeChangeResource(Me, gLanguageMode)
+    End Sub
+
+    Private Sub iugLabelBasis_iMESUltraGrid_InitializeLayOut(sender As Object, e As InitializeLayoutEventArgs) Handles iugLabelBasis.iMESUltraGrid_InitializeLayOut
+
+        Dim i As Integer
+
+        With e.Layout
+            For i = 0 To dsINV.Tables(tblLabelBasis).Columns.Count - 1
+                With .Bands(tblLabelBasis).Columns(dsINV.Tables(tblLabelBasis).Columns(i).ColumnName.ToUpper)
+                    .Hidden = True
+                End With
+            Next
+
+            With .Bands(tblLabelBasis).Columns("PrintCount")
+                .Hidden = False
+                .Width = 80
+                .CellAppearance.TextHAlign = HAlign.Right
+                .CellActivation = Activation.NoEdit '點入後不要出現小數位數資料.
+                .Header.VisiblePosition = 1
+            End With
+            With .Bands(tblLabelBasis).Columns("LabelTypeShow")
+                .Hidden = False
+                .Width = 200
+                .Header.VisiblePosition = 2
+            End With
+            With .Bands(tblLabelBasis).Columns("Printer")
+                .Hidden = False
+                .Width = 270
+                .Header.VisiblePosition = 3
+                'Printer格子的右邊出現按鈕
+                .Style = ColumnStyle.EditButton    '設定編輯按鈕
+                .ButtonDisplayStyle = UltraWinGrid.ButtonDisplayStyle.OnMouseEnter      '點Row才出現
+                .CellActivation = Activation.ActivateOnly    '不能編輯
+                .CellButtonAppearance.BackColor = Color.FromArgb(192, 192, 255)
+            End With
+            With .Bands(tblLabelBasis).Columns("LabelTemplates")
+                .Hidden = False
+                .Width = 200
+                .Style = Infragistics.Win.UltraWinGrid.ColumnStyle.Button
+                .CellAppearance.BackColor = System.Drawing.Color.Pink
+                .Header.VisiblePosition = 4
+            End With
+            '語系切換
+            Call ExeChangeResource(Me, gLanguageMode)
+
+        End With
+
+    End Sub
+
+#End Region
+
+#Region "---Load Function---"
+
+    Private Sub funLoadMOLinePackRelation(Optional To_PackingNo As String = defString, Optional From_PackingNo As String = defString)
+
+        If Not dsINV.Tables(tblPackRelation) Is Nothing Then
+            dsINV.Tables.Remove(tblPackRelation)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = ""
+        If To_PackingNo <> defString Then
+            strParameter += CombineXMLParameter("to_packingno", "To_PackingNo", "String", CInput(To_PackingNo), "")
+        End If
+        If From_PackingNo <> defString Then
+            strParameter += CombineXMLParameter("from_packingno", "From_PackingNo", "String", CInput(From_PackingNo), "")
+        End If
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadMOLinePackRelation", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblPackRelation = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadmolinepackrelation").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadmolinepackrelation").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadmolinepackrelation").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Sub
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Sub
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Sub
+
+        End Try
+
+    End Sub
+
+    ''' <summary>
+    ''' 加载刷入的包装编号资料
+    ''' </summary>
+    ''' <param name="PackingNo">包装编号</param>
+    ''' <param name="PackingLevel">包装层级</param>
+    ''' <param name="ShowToLevel">显示到的最小层级</param>
+    ''' <param name="ChkClosed">检查包装编号封箱情况(-1:不检查 0:未封箱 1:已封箱)</param>
+    ''' <param name="ChkFullFlag">检查包装编号满箱情况(-1:不检查 0:未满箱 1:已满箱)</param>
+    Private Function funLoadMOPackingData(dsData As DataSet, PackingNo As String, PackingLevel As Integer, Optional ShowToLevel As Integer = 0, Optional ChkClosed As Integer = -1, Optional ChkFullFlag As Integer = -1) As Integer
+        funLoadMOPackingData = -1
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("packingno", "PackingNo", "String", CInput(PackingNo), "")
+        strParameter += CombineXMLParameter("packinglevel", "PackingLevel", "Integer", PackingLevel, "")
+        strParameter += CombineXMLParameter("showtolevel", "ShowToLevel", "Integer", ShowToLevel, "")
+        strParameter += CombineXMLParameter("chkclosed", "ChkClosed", "Integer", ChkClosed, "")
+        strParameter += CombineXMLParameter("chkfullflag", "ChkFullFlag", "Integer", ChkFullFlag, "")
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            Dim XmlDoc As New XmlDocument
+            OutXml = InvokeSrv("wsINV.LoadMOPackingData", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblMOPackingData = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadmopackingdata").Item(0).SelectNodes("name").Item(0).InnerXml
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadmopackingdata").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsData.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadmopackingdata").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsData.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+                funLoadMOPackingData = 0
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As Exception
+            'MsgBox("Unexpected Error. Load Release MO Failed," & e1.Message, MsgBoxStyle.Exclamation)
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Function
+
+    Private Function funLoadWIPInventory_SEMI(ByRef SNNo As String) As Integer
+
+        funLoadWIPInventory_SEMI = -1
+
+        If Not IsNothing(dsINV.Tables(tblWIPInventory_SEMI)) Then
+            dsINV.Tables.Remove(tblWIPInventory_SEMI)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("lotno", "LotNo", "String", SNNo, "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadWIPInventory_SEMI", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblWIPInventory_SEMI = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadwipinventory_semi").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semi").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semi").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funLoadWIPInventory_SEMI = 0
+
+    End Function
+
+    Private Sub funLoadLotState(ByVal LotNo As String)
+
+        '先判斷是否dataset中已有Inventory之datatable,若有,需先remove否則會有錯誤
+        If Not IsNothing(dsINV.Tables(tblLotState)) Then
+            dsINV.Tables.Remove(tblLotState)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("lotno", "LotNo", "String", CInput(LotNo), "")
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+
+            'Using wsWIP As New wsWIP.wsWIP
+            '    ' 2016 YF, wsWIP.Url = LocalizeWebService(wsWIP.Url.ToString)
+            '    ' 2016 YF, wsWIP.EnableDecompression = True
+
+            '    ' 2016 YF, OutXml = wsWIP.LoadLotBasisJoinState(InXml)
+            OutXml = InvokeSrv("wsWIP.LoadLotBasisJoinState", InXml)
+
+            'End Using
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+
+            Dim tmpStringReader As System.IO.StringReader = Nothing
+            Dim XmlData As String = String.Empty
+            Dim xmlSchema As String = String.Empty
+
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblLotState = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadlotbasisjoinstate").Item(0).SelectNodes("name").Item(0).InnerXml
+                xmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadlotbasisjoinstate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If xmlSchema <> "" Then
+                    tmpStringReader = New System.IO.StringReader(xmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadlotbasisjoinstate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Sub
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Sub
+
+    Private Sub funLoadInvPackState(PackNo As String, Level As Integer)
+
+        '先判斷是否dataset中已有Inventory之datatable,若有,需先remove否則會有錯誤
+        If Not IsNothing(dsINV.Tables(tblInvPackState)) Then
+            dsINV.Tables.Remove(tblInvPackState)
+        End If
+
+        Dim strAdditional As String
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = ""
+        strAdditional = $" L{Level}_PackingNo = '{PackNo}' "
+        strParameter += CombineXMLAdditional(CombineAddXML_Condition(strAdditional))
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadInvPackState", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+
+            Dim tmpStringReader As System.IO.StringReader = Nothing
+            Dim XmlData As String = String.Empty
+            Dim xmlSchema As String = String.Empty
+
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblInvPackState = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadinvpackstate").Item(0).SelectNodes("name").Item(0).InnerXml
+                xmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadinvpackstate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If xmlSchema <> "" Then
+                    tmpStringReader = New System.IO.StringReader(xmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadinvpackstate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Sub
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Sub
+
+    Private Function funLoadNodeBasis(strProcessNo As String, strProcessVersion As String, strOPNo As String) As Integer
+
+        Dim intReturn As Integer = -1
+        Dim tmpStringReader As System.IO.StringReader '將字串轉換成可讀入DataSet的物件
+        Dim XmlData As String '儲存取回之資料
+        Dim XmlSchema As String '儲存取回之資料結構
+
+        '先判斷是否 DataSet 中已有 tblOPBasis 之 DataTable,若有,需先remove否則會有錯誤
+        If Not IsNothing(dsINV.Tables(tblNodeBasis)) Then
+            dsINV.Tables.Remove(tblNodeBasis)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = ""
+        strParameter = strParameter & CombineXMLParameter("processno", "ProcessNo", "String", strProcessNo, "")
+        strParameter = strParameter & CombineXMLParameter("processversion", "ProcessVersion", "String", strProcessVersion, "")
+        strParameter = strParameter & CombineXMLParameter("opno", "OPNo", "String", strOPNo, "")
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            Dim XmlDoc As New XmlDocument   '處理Xml字串之物件
+            ' 2016 YF, OutXml = wsPRS.LoadNodeBasisJoinOP(InXml)
+            OutXml = InvokeSrv("wsPRS.LoadNodeBasisJoinOP", InXml)
+
+
+            '利用XmlDoc物件處理ReturnValue
+            XmlDoc.LoadXml(OutXml)
+
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+
+                tblNodeBasis = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadnodebasisjoinop").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadnodebasisjoinop").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadnodebasisjoinop").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+
+                    If Not dsINV.Tables(tblNodeBasis).Rows.Count.Equals(0) Then
+                        dsINV.Tables(tblNodeBasis).DefaultView.Sort = "OPNo"
+                        intReturn = 0
+                    End If
+
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+        Catch ex As Exception
+            'MsgBox("Unexpected Error. Load Operator Login State Failed," & e1.Message, MsgBoxStyle.Exclamation)
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+
+        End Try
+
+        Return intReturn
+
+    End Function
+
+    Private Sub funLoadWipInventory_SEMI_Lot(ByRef strLotNo As String)
+
+        '先判斷是否dataset中已有Inventory之datatable,若有,需先remove否則會有錯誤
+        If Not IsNothing(dsINV.Tables(strSEMI)) Then
+            dsINV.Tables.Remove(strSEMI)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("bookingflag", "BookingFlag", "integer", 0, "")
+        strParameter = strParameter & CombineXMLParameter("havecomponent", "HaveComponent", "integer", 0, "")
+        strParameter = strParameter & CombineXMLParameter("havelevel", "HaveLevel", "integer", 0, "")
+        strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strLotNo), "")
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            Dim XmlDoc As New XmlDocument
+            ' 2016 YF, OutXml = wsWIP.LoadWIPInventory_SEMIJoinLotBasisSplit(InXml)
+            OutXml = InvokeSrv("wsWIP.LoadWIPInventory_SEMIJoinLotBasisSplit", InXml)
+
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                strSEMI = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadwipinventory_semijoinlotbasissplit").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semijoinlotbasissplit").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadwipinventory_semijoinlotbasissplit").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+                dsINV.Tables(strSEMI).DefaultView.Sort = "LotNo,LocatorNo"
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Sub
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+        End Try
+
+    End Sub
+
+    Private Function funLoadPRDPackingLabelRuleBasis(ByRef PackingRuleNo As String, ByRef PackingRuleVersion As String) As Integer
+
+        funLoadPRDPackingLabelRuleBasis = -1
+
+        If Not dsINV.Tables(tblLabelBasis) Is Nothing Then
+            dsINV.Tables.Remove(tblLabelBasis)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(PackingRuleNo), "")
+        strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(PackingRuleVersion), "")
+
+        Dim strAdditional As String
+        Dim strLabelType As String
+        Select Case intCombineToLevel
+            Case 1
+                strLabelType = strLabelType & ",'L1_T1','L1_T2'"
+            Case 2
+                strLabelType = strLabelType & ",'L2_T1','L2_T2'"
+            Case 3
+                strLabelType = strLabelType & ",'L3_T1','L3_T2'"
+            Case 4
+                strLabelType = strLabelType & ",'L4_T1','L4_T2'"
+            Case 5
+                strLabelType = strLabelType & ",'L5_T1','L5_T2'"
+            Case 6
+                strLabelType = strLabelType & ",'L6_T1','L6_T2'"
+        End Select
+        If Mid(strLabelType, 1, 1) = "," Then
+            strLabelType = Mid(strLabelType, 2)
+        End If
+        strAdditional = CombineXMLAdditional(CombineAddXML_Condition("LabelType in(" & strLabelType & ")"))
+        strParameter += strAdditional
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Dim XmlDoc As New XmlDocument
+
+        Try
+            OutXml = InvokeSrv("wsPRD.LoadPRDPackingLabelRuleBasis", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblLabelBasis = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadprdpackinglabelrulebasis").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadprdpackinglabelrulebasis").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadprdpackinglabelrulebasis").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+
+                dsINV.Tables(tblLabelBasis).Columns.Add("LabelTypeShow", System.Type.GetType("System.String"))
+                dsINV.Tables(tblLabelBasis).Columns.Add("Printer", System.Type.GetType("System.String"))
+                dsINV.Tables(tblLabelBasis).Columns("LabelPath").ColumnName = "LabelTemplates"
+                'Srot
+                dsINV.Tables(tblLabelBasis).DefaultView.Sort = "LabelType"
+                For Each drLabel As DataRow In dsINV.Tables(tblLabelBasis).Rows
+                    Select Case drLabel("LabelType")
+                        Case "L1_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L1_Name").ToString & "-Type1"
+                        Case "L1_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L1_Name").ToString & "-Type2"
+                        Case "L2_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L2_Name").ToString & "-Type1"
+                        Case "L2_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L2_Name").ToString & "-Type2"
+                        Case "L3_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L3_Name").ToString & "-Type1"
+                        Case "L3_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L3_Name").ToString & "-Type2"
+                        Case "L4_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L4_Name").ToString & "-Type1"
+                        Case "L4_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L4_Name").ToString & "-Type2"
+                        Case "L5_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L5_Name").ToString & "-Type1"
+                        Case "L5_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L5_Name").ToString & "-Type2"
+                        Case "L6_T1"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L6_Name").ToString & "-Type1"
+                        Case "L6_T2"
+                            drLabel("LabelTypeShow") = dsINV.Tables(tblPackingRuleBasis).Rows(0)("L6_Name").ToString & "-Type2"
+                    End Select
+                    If Not dsINV.Tables(tblLabelPrinter) Is Nothing Then
+                        Dim drSelP = dsINV.Tables(tblLabelPrinter).Select("LabelType = '" & drLabel("LabelType") & "'")
+                        If drSelP.Length > 0 Then
+                            drLabel("Printer") = drSelP(0)("PrinterName").ToString
+                        End If
+                    End If
+                Next
+                iugLabelBasis.iMESUltraGrid.DataSource = dsINV.Tables(tblLabelBasis).DefaultView
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Finally
+            XmlDoc = Nothing
+        End Try
+
+        funLoadPRDPackingLabelRuleBasis = 0
+
+    End Function
+
+    Private Function funLoadMOLinePackLabelPrinter() As Integer
+
+        funLoadMOLinePackLabelPrinter = -1
+
+        If Not dsINV.Tables(tblLabelPrinter) Is Nothing Then
+            dsINV.Tables.Remove(tblLabelPrinter)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("computername1", "ComputerName1", "String", CInput(gComputerName), "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadMOLinePackLabelPrinter", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblLabelPrinter = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadmolinepacklabelprinter").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadmolinepacklabelprinter").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadmolinepacklabelprinter").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+
+        End Try
+
+        funLoadMOLinePackLabelPrinter = 0
+
+    End Function
+
+    Private Function funLoadProductPackingRuleBasis(ByVal ProductNo As String, ByVal ProductVersion As String) As Integer
+
+        funLoadProductPackingRuleBasis = -1
+
+        If Not IsNothing(dsINV.Tables(tblPackingRuleBasis)) Then
+            dsINV.Tables.Remove(tblPackingRuleBasis)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("productno", "ProductNo", "String", CInput(ProductNo), "")
+        strParameter += CombineXMLParameter("productversion", "ProductVersion", "String", CInput(ProductVersion), "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsWIP.LoadProductPackingRuleBasis", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                '讀取取出資料表之名稱
+                tblPackingRuleBasis = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadproductpackingrulebasis").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadproductpackingrulebasis").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadproductpackingrulebasis").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funLoadProductPackingRuleBasis = 0
+
+    End Function
+
+    Private Function funLoadMOBasis(ByRef MONo As String) As Integer
+
+        funLoadMOBasis = -1
+
+        If Not IsNothing(dsINV.Tables(tblMOBasis)) Then
+            dsINV.Tables.Remove(tblMOBasis)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("mono", "MONo", "String", CInput(MONo), "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Dim XmlDoc As New XmlDocument
+
+        Try
+            ' 2016 YF, OutXml = wsOE.LoadMOBasis(InXml)
+            OutXml = InvokeSrv("wsOE.LoadMOBasis", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblMOBasis = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadmobasis").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadmobasis").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadmobasis").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Finally
+            XmlDoc = Nothing
+        End Try
+
+        funLoadMOBasis = 0
+
+
+    End Function
+
+    Private Sub iugLabelBasis_iMESUltraGrid_ClickCellButton(sender As Object, e As CellEventArgs) Handles iugLabelBasis.iMESUltraGrid_ClickCellButton
+        Cursor.Current = Cursors.WaitCursor
+        Select Case e.Cell.Column.Key.ToUpper
+
+            Case "PRINTER"
+
+                Dim fSearch As New frmCOMSearch
+                fSearch.dvSearch = dtPrinter.DefaultView
+                fSearch.strFindColumnName = "PrinterName"
+                '20221214,13871,右鍵 儲存設計 需要使用Owner(程式碼由程序建立)
+                fSearch.ShowDialog(Me)
+                fSearch.Dispose()
+
+                If Not drSearch Is Nothing Then
+                    e.Cell.Value = drSearch("PrinterName").ToString
+                End If
+            Case "LABELTEMPLATES"
+                Dim strFilePath As String
+
+                strFilePath = e.Cell.Row.Cells("LabelTemplates").Value.ToString.Trim
+
+                If strFilePath = "" Then Exit Sub
+
+                If IO.File.Exists(strFilePath) Then
+                    strFilePath = IO.Path.GetDirectoryName(strFilePath)
+                End If
+
+                Try
+                    Dim objProcess As New Process
+                    objProcess.Start(strFilePath)
+
+                Catch ex As iMESException.MESException
+                    ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+                Catch ex As Exception
+                    ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+                End Try
+            Case Else
+                'Do Nothing
+        End Select
+
+        Cursor.Current = Cursors.Default
+    End Sub
+
+
+#End Region
+
+#Region "---Other Function---"
+
+    Private Function funInitialize()
+
+        'iugINVMOPackingData
+        iugINVMOPackingData.iMESUltraGrid.Text = ""
+        iugINVMOPackingData.iMESUltraGrid.DisplayLayout.GroupByBox.Hidden = True
+        iugINVMOPackingData.iMESUltraGrid.DisplayLayout.UseFixedHeaders = True
+        '系統會以UserNo做為Layout的檔名.UserNo的設定必須放在觸發InitalLayout之前,設定值才會有效.
+        iugINVMOPackingData.UserNo = gUserNo
+
+        'iugCombineTo
+        iugCombineTo.iMESUltraGrid.Text = ""
+        iugCombineTo.iMESUltraGrid.DisplayLayout.GroupByBox.Hidden = True
+        iugCombineTo.iMESUltraGrid.DisplayLayout.UseFixedHeaders = True
+        '系統會以UserNo做為Layout的檔名.UserNo的設定必須放在觸發InitalLayout之前,設定值才會有效.
+        iugCombineTo.UserNo = gUserNo
+
+        'iugCombineFrom
+        iugCombineFrom.iMESUltraGrid.Text = ""
+        iugCombineFrom.iMESUltraGrid.DisplayLayout.GroupByBox.Hidden = True
+        iugCombineFrom.iMESUltraGrid.DisplayLayout.UseFixedHeaders = True
+        '系統會以UserNo做為Layout的檔名.UserNo的設定必須放在觸發InitalLayout之前,設定值才會有效.
+        iugCombineFrom.UserNo = gUserNo
+
+        'iugLabelBasis
+        iugLabelBasis.iMESUltraGrid.Text = ""
+        iugLabelBasis.iMESUltraGrid.DisplayLayout.GroupByBox.Hidden = True
+        iugLabelBasis.iMESUltraGrid.DisplayLayout.UseFixedHeaders = True
+        '系統會以UserNo做為Layout的檔名.UserNo的設定必須放在觸發InitalLayout之前,設定值才會有效.
+        iugLabelBasis.UserNo = gUserNo
+
+        Dim vlUnboxingMethod As Infragistics.Win.ValueList
+        vlUnboxingMethod = COM_Utility.ValueListProvider.GetInstance.GetValueList("TBLINVPACKMERGELOG", "UNBOXINGMETHOD", True)
+
+        cboUnboxingMethod.ValueList = vlUnboxingMethod
+        cboUnboxingMethod.SelectedIndex = 0
+
+        vlPackType = COM_Utility.ValueListProvider.GetInstance.GetValueList("TBLPRDPACKINGRULEBASIS", "INLINEPACKINGFLAG", True)
+        With vlPackType.ValueListItems
+            .Add(-1, ChgTranslateName_Content("[%Lot%]"))
+        End With
+
+        vlLotStatus = COM_Utility.ValueListProvider.GetInstance.GetValueList("TBLWIPLOTSTATE", "STATUS", True)
+
+
+        Dim drAdd As DataRow
+        dtPrinter = New DataTable("Printer")
+        dtPrinter.Columns.Add("PrinterName", System.Type.GetType("System.String"))
+
+        ' 取出Client安裝的印表機
+        For Each strPrinterName As String In System.Drawing.Printing.PrinterSettings.InstalledPrinters
+            drAdd = dtPrinter.NewRow
+            drAdd("PrinterName") = strPrinterName
+            dtPrinter.Rows.Add(drAdd)
+        Next
+
+        dtMessage = New DataTable("Message")
+        dtMessage.Columns.Add("SequenceNo", System.Type.GetType("System.Byte"))
+        dtMessage.Columns.Add("JobNo", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("JobName", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("LabelPath", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("LabelPrinter", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("Result", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("PackingNo", System.Type.GetType("System.String"))
+        dtMessage.Columns.Add("PackingLevel", System.Type.GetType("System.Int16"))
+
+    End Function
+
+    ''' <summary>
+    ''' 检查刷入包装编号是否处于包装关系的最高层
+    ''' </summary>
+    ''' <param name="dsData">已刷入的资料</param>
+    ''' <param name="PackingNo">将要刷入的包装编号</param>
+    Private Function funChkPackingNoIsMax(PackingNo As String) As Integer
+
+        funChkPackingNoIsMax = -1
+        '检查包装编号是否为最高层
+        Call funLoadMOLinePackRelation(From_PackingNo:=PackingNo)
+        If dsINV.Tables(tblPackRelation).Rows.Count > 0 Then
+            Dim dv As New DataView(dsINV.Tables(tblPackRelation))
+            dv.Sort = "To_PackingLevel DESC"
+            Dim firstRow As DataRowView = dv(0)
+            '当前包装编号XX被XX包装
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%BE%]【{firstRow("TO_PACKINGNO").ToString()}】[%Packing%],[%Please re-enter%][%PackingNo%]。"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        funChkPackingNoIsMax = 0
+    End Function
+
+    ''' <summary>
+    ''' 检查包装编号是否存在,顺便获取该包装编号的工单、阶层以及任意一个生产批号
+    ''' </summary>
+    ''' <param name="PackingNo">包装编号</param>
+    ''' <returns></returns>
+    Private Function funChkPackingNoIsExist(PackingNo As String, ByRef MONo As String, ByRef PackingLevel As Integer, Optional ByRef LotNo As String = defString) As Integer
+        funChkPackingNoIsExist = -1
+
+        Call funLoadMOLinePackRelation(To_PackingNo:=PackingNo)
+        If dsINV.Tables(tblPackRelation).Rows.Count = 0 Then
+            '当前包装编号XX在包装现况中不存在，请重新输入。
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%In PackState%][%IS NOT EXIST%],[%Please re-enter%]。"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        '读取刷入的包装编号信息
+        PackingLevel = dsINV.Tables(tblPackRelation).Rows(0)("To_PackingLevel")
+        MONo = dsINV.Tables(tblPackRelation).Rows(0)("MONo")
+        LotNo = dsINV.Tables(tblPackRelation).Select("From_PackingLevel=0")(0)("From_PackingNo")
+
+        funChkPackingNoIsExist = 0
+    End Function
+
+    ''' <summary>
+    ''' 检查刷入包装编号的工单、阶层是否相同,以及是否已经刷入
+    ''' </summary>
+    ''' <param name="dsData">已刷入的资料</param>
+    ''' <param name="PackingNo">将要刷入的包装编号</param>
+    ''' <param name="PackingLevel">将要刷入的包装阶层</param>
+    ''' <param name="MONo">将要刷入的工单编号</param>
+    Private Function funChkMONoAndLevel(dsData As DataSet, PackingNo As String, PackingLevel As Integer, MONo As String) As Integer
+
+        funChkMONoAndLevel = -1
+
+        If Not dsData.Tables(tblMOPackingData) Is Nothing AndAlso dsData.Tables(tblMOPackingData).Rows.Count > 0 Then
+            If dsData.Tables(tblMOPackingData).Rows(0)("PackingLevel") <> PackingLevel Then
+                '当前包装编号XX与XX包装阶层不一致
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%AND2%]{dsData.Tables(tblMOPackingData).Rows(0)("PackingNo")}[%PackLevel%][%IS NOT THE SAME%]。"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            If dsData.Tables(tblMOPackingData).Rows(0)("MONo") <> MONo Then
+                '当前包装编号XX与XX工单编号不一致
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%AND2%]{dsData.Tables(tblMOPackingData).Rows(0)("PackingNo")}[%MO NO%][%IS NOT THE SAME%]。"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            If dsData.Tables(tblMOPackingData).Select($"PackingNo='{PackingNo}'").Length > 0 Then
+                '当前包装编号XX已在包装拆并箱作业
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%CurrentPackingNo%]【{PackingNo}】[%IS EXIST%][%INVMOPACKINGCOMBINEDISMANTLE%]。"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+        End If
+
+        funChkMONoAndLevel = 0
+    End Function
+
+    ''' <summary>
+    ''' '检查来源包装编号的作业站或线边仓与目标包装位置一致性
+    ''' </summary>
+    ''' <param name="LotNo">来源包装编号里面第一个批号</param>
+    Private Function funChkOPNoOrInventoryNo(LotNo As String) As Integer
+
+        funChkOPNoOrInventoryNo = -1
+
+        Dim ToPackPosition = Convert.ToString(dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackPosition"))
+        Dim ToPackType = Convert.ToInt16(dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackType")) ' 0：线上包装；1:线边仓包装
+
+        funLoadLotState(LotNo)
+
+        If dsINV.Tables(tblLotState).Rows.Count = 0 Then
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200003", "[%LotNo%]"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        If dsINV.Tables(tblLotState).Rows(0)("Status") = 1 Then
+            If ToPackType <> 0 Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%CombineFromPackNo%][%LotNo%]" + LotNo + "[%LOTSTATUS%][%AND2%][%CombineToPackNo%][%PackType%][%is not the same%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            If dsINV.Tables(tblLotState).Rows(0)("OPNo") <> dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackPosition") Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%CombineFromPackNo%][%LotNo%]" + LotNo + $"[%OPNo%]【{dsINV.Tables(tblLotState).Rows(0)("OPNo")}】[%AND2%][%CombineToPackNo%][%is not the same%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+
+        ElseIf dsINV.Tables(tblLotState).Rows(0)("Status") = 11 Then
+            If ToPackType <> 1 Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%CombineFromPackNo%][%LotNo%]" + LotNo + "[%LOTSTATUS%][%AND2%][%CombineToPackNo%][%PackType%][%is not the same%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            If funLoadWIPInventory_SEMI(LotNo) < 0 Then Exit Function
+            If dsINV.Tables(tblWIPInventory_SEMI).Rows.Count = 0 Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%CombineFromPackNo%][%LotNo%]" + LotNo + "[%NOT FOUND%][%InventoryNo%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            If dsINV.Tables(tblWIPInventory_SEMI).Rows(0)("InventoryNo") <> dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackPosition") Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%CombineFromPackNo%][%LotNo%]" + LotNo + $"[%InventoryNo%]【{dsINV.Tables(tblWIPInventory_SEMI).Rows(0)("InventoryNo")}】[%AND2%][%CombineToPackNo%][%is not the same%]"), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+        Else
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%LotStatus Error%]"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        funChkOPNoOrInventoryNo = 0
+    End Function
+
+    ''' <summary>
+    ''' '检查刷入来源包装编号后是否到达或超出满箱设定
+    ''' </summary>
+    ''' <param name="PackNo">刷入的来源包装编号(用于超出满箱设定时从来源中删除)</param>
+    Private Function funChkFullOrOver(PackNo As String) As Integer
+
+        funChkFullOrOver = -1
+
+        Dim iResult As Integer
+        Dim strMsg As String
+        Dim blnFullNum As Boolean = False
+        Dim blnFullQty As Boolean = False
+        Dim blnOver As Boolean = False
+        Dim blnCombine As Boolean = False
+        Dim intToSetNum, intToNum, intFromNum As Integer
+        Dim decToSetQty, decToQty, decFromQty As Decimal
+
+        intToNum = CDec(dsCombineTo.Tables(tblMOPackingData).Rows(0)("Cur_PackQty"))
+        decToQty = CDec(dsCombineTo.Tables(tblMOPackingData).Rows(0)("Cur_PackLotQty"))
+
+        intFromNum = 0
+        decFromQty = 0D
+        For Each drFrom In dsCombineFrom.Tables(tblMOPackingData).Rows
+            intFromNum += 1
+            decFromQty += CDec(drFrom("Cur_PackLotQty"))
+        Next
+
+        If dsCombineTo.Tables(tblMOPackingData).Rows(0)("FullBoxBoxQty").ToString() <> "" Then
+            intToSetNum = CInt(dsCombineTo.Tables(tblMOPackingData).Rows(0)("FullBoxBoxQty"))
+            If intFromNum + intToNum > intToSetNum Then
+                blnOver = True
+            ElseIf intFromNum + intToNum = intToSetNum Then
+                blnFullNum = True
+            End If
+        End If
+        If dsCombineTo.Tables(tblMOPackingData).Rows(0)("FullBoxNumberQty").ToString() <> "" Then
+            decToSetQty = CDec(dsCombineTo.Tables(tblMOPackingData).Rows(0)("FullBoxNumberQty"))
+            If decFromQty + decToQty > decToSetQty Then
+                blnOver = True
+            ElseIf decFromQty + decToQty = decToSetQty Then
+                blnFullQty = True
+            End If
+        End If
+
+        If blnOver Then
+            drSel = dsCombineFrom.Tables(tblMOPackingData).Select($"PackingNo='{PackNo}'")
+            If drSel.Length > 0 Then
+                drSel(0).Delete()
+            End If
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%FromPackNo Qty(Num) is greater than Full Num(Qty)%]"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+        If blnFullNum AndAlso blnFullQty Then
+            If Not chkFullBoxeAutoClosed.Checked Then
+                strMsg = ChgTranslateName_Msg("0000-100012", $"[%FromPackNo Can AutoClosed%],[%whether to execute%]？")
+                iResult = iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(strMsg, MsgBoxStyle.OkCancel + MsgBoxStyle.Exclamation + MsgBoxStyle.DefaultButton2, Me.Text)
+                If iResult = MsgBoxResult.Ok Then
+                    blnCombine = True
+                End If
+            Else
+                blnCombine = True
+            End If
+        ElseIf blnFullNum OrElse blnFullQty Then
+            strMsg = ChgTranslateName_Msg("0000-100012", "[%Combine To Pack Num(Qty) already Full,Please First Execute PackClose%]")
+            iResult = iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(strMsg, MsgBoxStyle.OkCancel + MsgBoxStyle.Exclamation + MsgBoxStyle.DefaultButton2, Me.Text)
+            If iResult = MsgBoxResult.Ok Then
+                blnCombine = True
+            End If
+        End If
+
+        If blnCombine Then
+            If funExePackingCombine() < 0 Then Exit Function
+
+            '取出標籤資料
+            Call funGetLabelData()
+
+            '取得標籤軟體設定
+            If dsINV.Tables(tblLabelSoftware) Is Nothing Then Call funLoadLabelSoftware()
+
+            '列印標籤
+            Call funLabelPrint()
+        End If
+
+        funChkFullOrOver = 0
+    End Function
+
+    ''' <summary>
+    ''' 递归处理所有相关主从表
+    ''' </summary>
+    ''' <param name="dsData">整个拆出或并入来源的ds信息</param>
+    ''' <param name="strPackingNo">主表中需要删除的包装编号</param>
+    Private Sub funDelRelations(dsData As DataSet, strTableName As String, strPackingNo As String)
+
+        Dim dtMaster = dsData.Tables(strTableName)
+        drSel = dtMaster.Select($"PackingNo = '{strPackingNo}'")
+
+        If drSel.Length = 0 Then Exit Sub
+
+        For Each relation In dsData.Relations
+            If dtMaster.Equals(relation.ParentTable) Then
+                For Each childRow As DataRow In relation.ChildTable.Select($"ParentPackingNo = '{strPackingNo}'")
+                    funDelRelations(dsData, relation.ChildTable.TableName, childRow("PackingNo"))
+                Next
+            End If
+        Next
+
+        For Each childRow As DataRow In dtMaster.Select($"PackingNo = '{strPackingNo}'")
+            childRow.Delete()
+        Next
+        dtMaster.AcceptChanges()
+
+    End Sub
+
+    Private Function funPackingDismantle(ByVal DismantleType As Integer, ByVal dtDismantleFrom As DataTable, ByVal dtDismantleTo As DataTable) As Integer
+
+        Dim strFromDetail As String = ""
+        Dim strToDetail As String = ""
+        Dim strTemp As String = ""
+
+        funPackingDismantle = -1
+
+        Try
+            For Each drDetail As DataRow In dtDismantleFrom.Rows
+                strFromDetail += CombineXMLValueTag(
+                            CombineXMLValue("mono", CInput(drDetail("MONo"))) &
+                            CombineXMLValue("packinglevel", drDetail("PackingLevel")) &
+                            CombineXMLValue("packingno", CInput(drDetail("PackingNo"))) &
+                            CombineXMLValue("packinglevelname", CInput(drDetail("PackingLevelName"))) &
+                            CombineXMLValue("packposition", CInput(drDetail("PackPosition"))) &
+                            CombineXMLValue("packtype", drDetail("PackType")) &
+                            CombineXMLValue("cur_packqty", drDetail("Cur_PackQty")) &
+                            CombineXMLValue("nodeid", drDetail("NodeId")) &
+                            CombineXMLValue("cur_packlotqty", drDetail("Cur_PackLotQty")))
+            Next
+            For Each drDetail As DataRow In dtDismantleTo.Rows
+                strToDetail += CombineXMLValueTag(
+                            CombineXMLValue("mono", CInput(drDetail("MONo"))) &
+                            CombineXMLValue("originalpackingno", CInput(drDetail("OriginalPackingNo"))) &
+                            CombineXMLValue("checkflag", drDetail("CheckFlag")) &
+                            CombineXMLValue("parentpackingno", CInput(drDetail("ParentPackingNo"))) &
+                            CombineXMLValue("packinglevel", drDetail("PackingLevel")) &
+                            CombineXMLValue("packingno", CInput(drDetail("PackingNo"))) &
+                            CombineXMLValue("packinglevelname", CInput(drDetail("PackingLevelName"))) &
+                            CombineXMLValue("packposition", CInput(drDetail("PackPosition"))) &
+                            CombineXMLValue("packtype", drDetail("PackType")) &
+                            CombineXMLValue("cur_packqty", drDetail("Cur_PackQty")) &
+                            CombineXMLValue("nodeid", drDetail("NodeId")) &
+                            CombineXMLValue("cur_packlotqty", drDetail("Cur_PackLotQty")))
+            Next
+
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("dismantletype", "DismantleType", "Integer", DismantleType, "")
+            strParameter += CombineXMLParameterMultiValue("dtdismantlefrom", "dtDismantleFrom", "String", strFromDetail, "")
+            strParameter += CombineXMLParameterMultiValue("dtdismantleto", "dtDismantleTo", "String", strToDetail, "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+
+            OutXml = InvokeSrv("wsWIP.ExePackingDismantle", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+
+                'For Each drTo In dtDismantleTo.Rows
+                '    '零散拆箱未勾选的不进行拆批
+                '    If cboUnboxingMethod.Value = 1 AndAlso drTo("CheckFlag") = False Then Continue For
+                '    '拆至生产批需要拿第一阶层的数据去跳站
+                '    Dim drFrom As DataRow
+                '    If cboUnboxingMethod.Value = 2 AndAlso intUnboxingLevel > 1 AndAlso dsUnboxing.Tables("L1") IsNot Nothing Then
+                '        drFrom = dsUnboxing.Tables("L1").Select($"PackingNo='{drTo("ParentPackingNo")}'")(0)
+                '    Else
+                '        drFrom = dtDismantleFrom.Select($"PackingNo='{drTo("OriginalPackingNo")}'")(0)
+                '    End If
+
+                '    funChkJumpOP(drFrom, drTo)
+                'Next
+
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-000001", "[%Packing%] [%Dismantle%] [%successfully%]!"), MsgBoxStyle.Information, Me.Text)
+
+                funPackingDismantle = 0
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+    End Function
+
+    Private Function funChkJumpOP(drFrom As DataRow, drTo As DataRow)
+
+        If drFrom("PackType") = 0 Then '线上包装
+            Dim strLots = ""
+            If drTo("PackingLevel") = 0 Then
+                strLots = drTo("PackingNo")
+            Else
+                funLoadInvPackState(drTo("PackingNo"), drTo("PackingLevel"))
+                strLots = dsINV.Tables(tblInvPackState).Rows(0)("LotNo")
+                For i = 1 To dsINV.Tables(tblInvPackState).Rows.Count - 1
+                    strLots += "|" + dsINV.Tables(tblInvPackState).Rows(i)("LotNo")
+                Next
+            End If
+
+            funLoadLotState(strLots)
+
+            For Each drLotState In dsINV.Tables(tblLotState).Rows
+                funLoadNodeBasis(drLotState("ProcessNo"), drLotState("ProcessVersion"), drFrom("PackPosition"))
+
+                If drLotState("status") = 11 Then
+                    funLoadWipInventory_SEMI_Lot(drLotState("LotNo"))
+                    funReRun_Semi(drLotState, drFrom, drTo, dsINV.Tables(tblNodeBasis).Rows(0)("NodeId"), dsINV.Tables(strSEMI).Rows(0)("InventoryNo"))
+                ElseIf drLotState("status") = 0 OrElse drLotState("status") = 1 Then
+                    funJumpOP(drLotState, dsINV.Tables(tblNodeBasis).Rows(0)("NodeId"))
+                Else
+                    Dim vlItem = vlLotStatus.FindByDataValue(drLotState("status"))
+                    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"[%Lot%]【{drLotState("LotNo")}】[%CurrentStatusIs%]【{vlItem.DisplayText}】,[%CANNOT%][%Unboxing%]."), MsgBoxStyle.Exclamation, Me.Text)
+                    Exit Function
+                End If
+            Next
+        ElseIf drFrom("PackType") = 1 Then '线别仓包装，则生产批无需跳站，状态仍为在线边仓
+        Else
+            iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", $"【{drTo("PackingNo")}】[%PackType%]"), MsgBoxStyle.Exclamation, Me.Text)
+            Exit Function
+        End If
+
+
+    End Function
+
+    Private Sub funReRun_Semi(drLotState As DataRow, drDismantleFrom As DataRow, drDismantleTo As DataRow, strNodeId As String, InventoryNo As String)
+
+        Cursor.Current = Cursors.WaitCursor
+        Dim strProcess As String = ""
+
+        strProcess = strProcess & CombineXMLValueTag(
+            CombineXMLValue("psno", drLotState("PSNo")) &
+            CombineXMLValue("psorder", drLotState("PSOrder")) &
+            CombineXMLValue("nodeid", strNodeId) &
+            CombineXMLValue("processorder", 1) &
+            CombineXMLValue("opno", drDismantleFrom("PackPosition")))
+        '===
+        '3.Execute
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("inventoryno", "InventoryNo", "String", CInput(InventoryNo), "")
+            strParameter = strParameter & CombineXMLParameter("lotno", "LotNo", "String", CInput(drLotState("LotNo")), "")
+            strParameter = strParameter & CombineXMLParameterMultiValue("lotprocess", "LotProcess", "String", strProcess, "")
+            '2019/12/19,Ning,增加傳入重新上線的數量與單位
+            strParameter = strParameter & CombineXMLParameter("rerunqty", "ReRunQty", "String", drLotState("CurQty"), "")
+            strParameter = strParameter & CombineXMLParameter("rerununitno", "ReRunUnitNo", "String", CInput(drLotState("CurUnitNo")), "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            ' 2016 YF, OutXml = wsWIP.ReRun_Semi(InXml)
+            OutXml = InvokeSrv("wsWIP.ReRun_Semi", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                ''成功執行完成,避免再按下一次
+                'btnConfirm.Enabled = False
+                'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-000001", "[%ReRun%] Successfully!!"), MsgBoxStyle.Information, Me.Text)
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                GoTo lblExitProcedure
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As Exception
+            'MsgBox("Unexpected Error. Re Run failed! " & e1.Message, MsgBoxStyle.Exclamation)
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            GoTo lblExitProcedure
+        End Try
+
+lblExitProcedure:
+
+        Cursor.Current = Cursors.Default
+        Exit Sub
+
+
+    End Sub
+
+    Private Sub funJumpOP(drLotState As DataRow, strNodeId As String)
+
+        Cursor.Current = Cursors.WaitCursor
+
+        '3.Execute
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("releasetype", "ReleaseType", "Integer", 1, "")
+            strParameter = strParameter & CombineXMLParameter("nodeid", "NodeId", "String", strNodeId, "")
+            strParameter = strParameter & CombineXMLParameter("lotno", "LotNo", "String", drLotState("LotNo"), "")
+            strParameter = strParameter & CombineXMLParameter("lotstamp", "LotStamp", "Long", drLotState("LotStamp"), "")
+            strParameter = strParameter & CombineXMLParameter("opno", "OPNo", "String", CInput(drLotState("OPNo")), "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+
+            OutXml = InvokeSrv("wsWIP.Exe_Wait_LotRelease", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                ''成功執行完成,避免再按下一次
+                'btnConfirm.Enabled = False
+                'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-000001", "[%JumpOP%][%Successfully%]!!"), MsgBoxStyle.Information, Me.Text)
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                GoTo lblExitProcedure
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As Exception
+            'MsgBox("Unexpected Error. Re Run failed! " & e1.Message, MsgBoxStyle.Exclamation)
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            GoTo lblExitProcedure
+        End Try
+
+lblExitProcedure:
+
+        Cursor.Current = Cursors.Default
+        Exit Sub
+
+
+    End Sub
+
+    Private Function funExePackingCombine() As Integer
+
+        Dim strCombineTo As String = ""
+        Dim strCombineToDetail As String = ""
+        Dim strCombineFrom As String = ""
+        Dim drAdd As DataRow
+        funExePackingCombine = -1
+
+        Try
+            For Each drDetail As DataRow In dsCombineTo.Tables(tblMOPackingData).Rows
+                strCombineTo += CombineXMLValueTag(
+                            CombineXMLValue("mono", CInput(drDetail("MONo"))) &
+                            CombineXMLValue("packinglevel", drDetail("PackingLevel")) &
+                            CombineXMLValue("packingno", CInput(drDetail("PackingNo"))) &
+                            CombineXMLValue("packinglevelname", CInput(drDetail("PackingLevelName"))) &
+                            CombineXMLValue("packposition", CInput(drDetail("PackPosition"))) &
+                            CombineXMLValue("packtype", drDetail("PackType")) &
+                            CombineXMLValue("cur_packqty", drDetail("Cur_PackQty")) &
+                            CombineXMLValue("nodeid", drDetail("NodeId")) &
+                            CombineXMLValue("cur_packlotqty", drDetail("Cur_PackLotQty")))
+            Next
+            For Each drDetail As DataRow In dsCombineFrom.Tables(tblMOPackingData).Rows
+                strCombineFrom += CombineXMLValueTag(
+                            CombineXMLValue("mono", CInput(drDetail("MONo"))) &
+                            CombineXMLValue("packinglevel", drDetail("PackingLevel")) &
+                            CombineXMLValue("packingno", CInput(drDetail("PackingNo"))) &
+                            CombineXMLValue("packinglevelname", CInput(drDetail("PackingLevelName"))) &
+                            CombineXMLValue("packposition", CInput(drDetail("PackPosition"))) &
+                            CombineXMLValue("packtype", drDetail("PackType")) &
+                            CombineXMLValue("cur_packqty", drDetail("Cur_PackQty")) &
+                            CombineXMLValue("nodeid", drDetail("NodeId")) &
+                            CombineXMLValue("cur_packlotqty", drDetail("Cur_PackLotQty")))
+            Next
+            For Each drDetail As DataRow In dsCombineTo.Tables($"L{dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackingLevel") - 1}").Rows
+                strCombineToDetail += CombineXMLValueTag(
+                            CombineXMLValue("mono", CInput(drDetail("MONo"))) &
+                            CombineXMLValue("packinglevel", drDetail("PackingLevel")) &
+                            CombineXMLValue("packingno", CInput(drDetail("PackingNo"))) &
+                            CombineXMLValue("packinglevelname", CInput(drDetail("PackingLevelName"))) &
+                            CombineXMLValue("packposition", CInput(drDetail("PackPosition"))) &
+                            CombineXMLValue("packtype", drDetail("PackType")) &
+                            CombineXMLValue("cur_packqty", drDetail("Cur_PackQty")) &
+                            CombineXMLValue("nodeid", drDetail("NodeId")) &
+                            CombineXMLValue("cur_packlotqty", drDetail("Cur_PackLotQty")))
+            Next
+
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameterMultiValue("combineto", "CombineTo", "String", strCombineTo, "")
+            strParameter += CombineXMLParameterMultiValue("combinefrom", "CombineFrom", "String", strCombineFrom, "")
+            strParameter += CombineXMLParameterMultiValue("combinetodetail", "CombineToDetail", "String", strCombineToDetail, "")
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+
+            OutXml = InvokeSrv("wsWIP.ExePackingCombine", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                Dim strContinue As String
+                If XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("continue").Count > 0 Then
+                    If XmlDoc.GetElementsByTagName("continue").Item(0).SelectNodes("value").Count > 0 Then
+                        strContinue = XmlDoc.DocumentElement.GetElementsByTagName("continue").Item(0).SelectNodes("value").Item(0).InnerText
+                    End If
+                End If
+                If strContinue = "true" Then
+                    '目标并箱包装类型是【线上包装】才进行过站操作
+                    If dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackType") = 0 Then
+                        dsCombineFrom.Tables(tblMOPackingData).Merge(dsCombineTo.Tables($"L{dsCombineTo.Tables(tblMOPackingData).Rows(0)("PackingLevel") - 1}"))
+                        funFromCombineTransferLot()
+                    End If
+                End If
+
+                dsCombineTo.Clear()
+                dsCombineFrom.Clear()
+                dsINV.Clear()
+
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-000001", "[%Packing%] [%Combine%] [%successfully%]!"), MsgBoxStyle.Information, Me.Text)
+                funExePackingCombine = 0
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+    End Function
+
+    ''' <summary>
+    ''' 并箱来源必須Transfer Lot
+    ''' </summary>
+    Private Function funFromCombineTransferLot() As Integer
+        funFromCombineTransferLot = -1
+
+        Dim batchLots, sTemp As String
+
+        If intCombineToLevel = 1 Then
+            sTemp = String.Join("|", (From row In dsCombineFrom.Tables(tblMOPackingData).Rows
+                                      Select row("PackingNo")).ToArray())
+        Else
+            For Each drFrom In dsCombineFrom.Tables(tblMOPackingData).Rows
+                Call funLoadMOLinePackRelation(drFrom("PackingNo"))
+                sTemp += "|" & String.Join("|", (From row In dsINV.Tables(tblPackRelation).Rows
+                                                 Where row("From_PackingLevel") = 0
+                                                 Select row("From_PackingNo")).ToArray())
+                sTemp = sTemp.TrimStart("|")
+            Next
+        End If
+        funLoadBatchLotState(sTemp)
+        For Each drLot As DataRow In dsINV.Tables(tblLotState).Rows
+            sTemp = CombineXMLValue("lotno", CInput(drLot("LotNo"))) &
+                    CombineXMLValue("lotstamp", CInput(drLot("LotStamp")))
+
+            batchLots = batchLots & CombineXMLValueTag(sTemp)
+        Next
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, Now)
+        strParameter = CombineXMLParameterMultiValue("lots", "Lots", "String", batchLots, "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+        Try
+            '用非同步的方式執行,不Throw任何ErrorMessage.因各批的情況不同,故有可能有些完成,有些不會成功完成
+            'wsWIP.BeginTransferLot_Multi(InXml, Nothing, Nothing)
+            BeginInvokeSrv("wsWIP.TransferLot_Multi", InXml)
+        Catch e1 As Exception
+        End Try
+
+
+        funFromCombineTransferLot = 0
+
+    End Function
+
+    Private Function funLoadBatchLotState(SNNo As String) As Integer
+
+        funLoadBatchLotState = -1
+
+        If Not dsINV.Tables(tblLotState) Is Nothing Then
+            dsINV.Tables.Remove(tblLotState)
+        End If
+        Dim drTo = dsCombineTo.Tables(tblMOPackingData).Rows(0)
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, Now)
+        strParameter = CombineXMLParameter("opno", "OPNo", "String", CInput(drTo("PackPosition")), "")
+        strParameter = strParameter & CombineXMLParameter("brno", "BRNo", "String", "L_CO_PACKING_MOLINE", "")
+        strParameter = strParameter & CombineXMLParameter("status", "Status", "String", "1", "")          'Running
+        strParameter = CombineXMLParameter("lotno", "LotNo", "String", CInput(SNNo), "")
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            Dim XmlDoc As New XmlDocument
+            ' 2016 YF, OutXml = wsWIP.LoadLotBasisJoinState(InXml)
+            OutXml = InvokeSrv("wsWIP.LoadLotBasisJoinStateJoinTempLotState", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblLotState = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadlotbasisjoinstatejointemplotstate").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadlotbasisjoinstatejointemplotstate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadlotbasisjoinstatejointemplotstate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+                'Sort
+                dsINV.Tables(tblLotState).DefaultView.Sort = "LotNo"
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funLoadBatchLotState = 0
+
+    End Function
+
+    Private Function funTransferLot_SFC_ASM(ByVal LotNo As String, ByVal LinkName As String, ByVal BatchLot As String) As Integer
+
+        funTransferLot_SFC_ASM = -1
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, Now)
+        strParameter = CombineXMLParameter("lotno", "LotNo", "String", LotNo, "")
+        strParameter &= CombineXMLParameter("linkname", "LinkName", "String", LinkName, "")
+        strParameter &= CombineXMLParameterMultiValue("batchlot", "BatchLot", "String", BatchLot, "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+
+            OutXml = InvokeSrv("wsWIP_SFC.TransferLot_SFC_ASM", InXml)
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+        funTransferLot_SFC_ASM = 0
+
+    End Function
+
+#End Region
+
+#Region "---打印标签---"
+
+    Private Function funLoadLabelSoftware() As Integer
+
+        If Not dsINV.Tables(tblLabelSoftware) Is Nothing Then
+            dsINV.Tables.Remove(tblLabelSoftware)
+        End If
+
+        funLoadLabelSoftware = -1
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("parameterno", "ParameterNo", "String", "LabelSoftware", "")
+        strParameter += CombineXMLParameter("parametertype", "ParameterType", "String", "SysInfo", "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            OutXml = InvokeSrv("wsSYS.LoadParameter", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblLabelSoftware = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadparameter").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadparameter").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadparameter").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+                If dsINV.Tables(tblLabelSoftware).Rows.Count > 0 Then
+                    strLabelSoftWare = dsINV.Tables(tblLabelSoftware).Rows(0)("ParameterValue").ToString
+                End If
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+
+        End Try
+
+        funLoadLabelSoftware = 0
+
+    End Function
+
+
+    Private Function funGetLabelData()
+
+        Dim intSequenceNo As Integer = 1
+        Dim drSelP As DataRow()
+        Dim drAdd As DataRow
+
+        Dim printDoc As New System.Drawing.Printing.PrintDocument()
+        Dim strDefaultPrinter As String = printDoc.PrinterSettings.PrinterName '取得預設的印表機名稱
+
+        dtMessage.Clear()
+
+        intSequenceNo += 1
+
+        '列印項目
+        drSel = dsINV.Tables(tblLabelBasis).Select($"LabelType='L{intCombineToLevel}_T1' or LabelType='L{intCombineToLevel}_T2'")
+        For i = 0 To drSel.Length - 1
+            '檢查LabelPath是否存在
+            If Not File.Exists(drSel(i)("LabelTemplates")) Then
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200003", "[%LabelPath%]:" & drSel(i)("LabelPath")), MsgBoxStyle.Exclamation, Me.Text)
+                Exit Function
+            End If
+            drAdd = dtMessage.NewRow
+            drAdd("SequenceNo") = intSequenceNo
+            drAdd("JobNo") = drSel(i)("LabelType")
+            drAdd("JobName") = drSel(i)("LabelType")
+            drAdd("LabelPath") = drSel(i)("LabelTemplates")
+            drAdd("LabelPrinter") = strDefaultPrinter
+            If Not dsINV.Tables(tblLabelPrinter) Is Nothing Then
+                drSelP = dsINV.Tables(tblLabelPrinter).Select("LabelType = '" & drSel(i)("LabelType") & "'")
+                If drSelP.Length > 0 Then
+                    drAdd("LabelPrinter") = drSelP(0)("PrinterName").ToString
+                End If
+            End If
+            drAdd("PackingNo") = strCombineToPackingNo
+            drAdd("PackingLevel") = intCombineToLevel
+            dtMessage.Rows.Add(drAdd)
+            intSequenceNo += 1
+        Next
+
+    End Function
+
+    Private Function funLabelPrint() As Integer
+
+        '2.列印標籤
+        Dim drJob() As DataRow
+        Dim drLabel As DataRow
+        Dim intItemCount As Integer
+        Dim j, k As Integer
+
+        If strLabelSoftWare.ToUpper = "CodeSoft".ToUpper Then
+            '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Try
+                '===
+                drJob = dtMessage.Select("SequenceNo>1")
+                For Each drLabel In drJob
+                    'Label產生資料
+                    If funExeMOLinePackLabelDataCreate(drLabel("JobNo")) < 0 Then
+                        drLabel("Result") = "列印失敗(取出標籤資料失敗)!"
+                        GoTo lblexit
+                    Else
+                        If dsINV.Tables(tblMOLabelData).Rows.Count = 0 Then
+                            drLabel("Result") = "列印失敗(沒有標籤資料)!"
+                            GoTo lblexit
+                        End If
+
+                        'Label列印
+                        'intItemCount = dsINV.Tables(tblMOLabelData).Columns.Count
+                        'Dim objCS_ActDoc As LabelManager2.Document
+                        Try
+                            'haoqian 230314 打印改用共用组件
+                            LPCodeSoft.CreateAppInstance()
+                            'If objCS_App Is Nothing Then objCS_App = New LabelManager2.Application
+
+                            LPCodeSoft.LoadLabelFormatFile(drLabel("LabelPath").ToString)
+                            'objCS_App.Documents.Open(drLabel("LabelPath").ToString, True)
+                            'If objCS_App.Documents.Count > 0 Then
+                            '    objCS_ActDoc = objCS_App.ActiveDocument
+                            'Else
+                            '    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "開啟標籤檔失敗!" & ControlChars.CrLf &
+                            '        "[%LabelPath%]:" & drLabel("LabelPath").ToString), MsgBoxStyle.Exclamation, Me.Text)
+                            '    Exit Function
+                            'End If
+                            'objCS_ActDoc.Printer = drLabel("LabelPrinter").ToString
+                            'objCS_ActDoc.Printer.SwitchTo(drLabel("LabelPrinter").ToString)
+
+                            ''不要使用GetObject,因GetObject會取用SystemMemory內最早被New起來的objCS_App,當objCS_App.Quit時會造成原本CreateObject的那個功能無法正常運作.
+                            'objCS_App = GetObject(drLabel("LabelPath").ToString, "Lppx2.Application")
+                            'objCS_Doc = objCS_App.ActiveDocument
+
+                            For j = 0 To dsINV.Tables(tblMOLabelData).Rows.Count - 1
+                                LPCodeSoft.BindingDataToLabelObject(dsINV.Tables(tblMOLabelData), j)
+                                'For k = 0 To intItemCount - 1
+                                '    If dsINV.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                                '    Else
+                                '        Try
+                                '            'Label內可能沒有設定ItemName的變數.
+                                '            objCS_ActDoc.Variables.Item(dsINV.Tables(tblMOLabelData).Columns(k).ColumnName).Value = dsINV.Tables(tblMOLabelData).Rows(j)(k)
+                                '        Catch ex As Exception
+                                '        End Try
+                                '    End If
+                                'Next
+
+                                'Print
+                                LPCodeSoft.PrintLabel(drLabel("LabelPrinter").ToString)
+                                'objCS_ActDoc.PrintLabel(1)
+                                'objCS_ActDoc.FormFeed()
+
+                                ' ''Preview
+                                ''objCS_Doc.CopyToClipboard()
+                                ''Dim frmPreview As New frmCOMLabelPreview
+                                ''frmPreview.pbxPreview.Image = Clipboard.GetImage()
+                                ''frmPreview.ShowDialog()
+                                ''frmPreview.Dispose()
+                                Application.DoEvents()
+                            Next
+
+                            drLabel("Result") = "列印完成!"
+
+                            '更新PrintLabelID
+                            Call funUpdateLabelPrintID(drLabel("PackingLevel"), drLabel("PackingNo"), drLabel("JobNo"))
+
+                        Catch ex As Exception
+                            'drLabel("Result") = "列印失敗(" & ChgTranslateName_Msg("0000-200091", "[%EXECUTE CODESOFT FAIL , PLEASE CHECK CODESOFT SETTING%]") & ")!"
+                            'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%EXECUTE CODESOFT FAIL , PLEASE CHECK CODESOFT SETTING%]"), MsgBoxStyle.Exclamation, Me.Text)
+                            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+                            GoTo lblexit
+                        Finally
+                            'If Not IsNothing(objCS_ActDoc) Then
+                            '    objCS_ActDoc.Close(False)
+                            '    objCS_ActDoc = Nothing
+                            'End If
+                        End Try
+                    End If
+                Next
+                '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Catch ex As Exception
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%NOWUSE%]" & strLabelSoftWare & "[%NOTDETECTED%][%LABELSOFTWARE%],[%PLEASE CHECK INSTALLED%]?"), MsgBoxStyle.Exclamation, Me.Text)
+            End Try
+            '===
+        ElseIf strLabelSoftWare.ToUpper = "BarTender".ToUpper Then
+            '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Try
+                '===
+                drJob = dtMessage.Select("SequenceNo>1")
+                For Each drLabel In drJob
+
+                    'Label產生資料
+                    If funExeMOLinePackLabelDataCreate(drLabel("JobNo")) < 0 Then
+                        drLabel("Result") = "列印失敗(取出標籤資料失敗)!"
+                        GoTo lblexit
+                    Else
+                        If dsINV.Tables(tblMOLabelData).Rows.Count = 0 Then
+                            drLabel("Result") = "列印失敗(沒有標籤資料)!"
+                            GoTo lblexit
+                        End If
+
+                        'Label列印
+                        'intItemCount = dsINV.Tables(tblMOLabelData).Columns.Count
+
+                        Try
+                            'haoqian 230314 打印改用共用组件
+                            LPBarTender.CreateAppInstance()
+                            'If objBarTender Is Nothing Then objBarTender = New BarTender.Application
+                            'intBarTenderPid = objBarTender.ProcessId
+
+                            LPBarTender.LoadLabelFormatFile(drLabel("LabelPath").ToString)
+                            'objBTFormat = objBarTender.Formats.Open(drLabel("LabelPath").ToString)
+
+                            'objBTFormat.Printer = drLabel("LabelPrinter").ToString
+
+                            'If objBTFormat.Documents.Count > 0 Then
+                            '    objBTFormat = objBarTender.ActiveDocument
+                            'Else
+                            '    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "開啟標籤檔失敗!" & ControlChars.CrLf & _
+                            '        "[%LabelPath%]:" & drLabel("LabelPath").ToString), MsgBoxStyle.Exclamation, Me.Text)
+                            '    Exit Function
+                            'End If
+
+                            For j = 0 To dsINV.Tables(tblMOLabelData).Rows.Count - 1
+
+                                LPBarTender.BindingDataToLabelObject(dsINV.Tables(tblMOLabelData), j)
+
+                                'For k = 0 To intItemCount - 1
+                                '    If dsINV.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                                '    Else
+                                '        Try
+                                '            'Label內可能沒有設定ItemName的變數.
+                                '            objBTFormat.SetNamedSubStringValue(dsINV.Tables(tblMOLabelData).Columns(k).ColumnName, dsINV.Tables(tblMOLabelData).Rows(j)(k))
+                                '        Catch ex As Exception
+                                '        End Try
+                                '    End If
+                                'Next
+
+                                'Print()
+                                LPBarTender.PrintLabel(drLabel("LabelPrinter").ToString)
+                                'objBTFormat.PrintOut(False, False)
+
+                                Application.DoEvents()
+                            Next
+                            drLabel("Result") = "列印完成!"
+
+                            '更新PrintLabelID
+                            Call funUpdateLabelPrintID(drLabel("PackingLevel"), drLabel("PackingNo"), drLabel("JobNo"))
+
+                        Catch ex As Exception
+                            'drLabel("Result") = "列印失敗(" & ChgTranslateName_Msg("0000-200091", "[%EXECUTE BARTENDER FAIL , PLEASE CHECK BARTENDER SETTING%]") & ")!"
+                            'iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%EXECUTE BARTENDER FAIL , PLEASE CHECK BARTENDER SETTING%]"), MsgBoxStyle.Exclamation, Me.Text)
+                            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+                            GoTo lblexit
+
+                        End Try
+                    End If
+                Next
+                '=== 2021/09/03 0098591: 6.0.5 標籤打印沒安裝軟體會報錯
+            Catch ex As Exception
+                iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200091", "[%NOWUSE%]" & strLabelSoftWare & "[%NOTDETECTED%][%LABELSOFTWARE%],[%PLEASE CHECK INSTALLED%]?"), MsgBoxStyle.Exclamation, Me.Text)
+            End Try
+            '===
+        End If
+
+        drLabel = Nothing
+
+lblexit:
+
+    End Function
+
+    Private Function funExeMOLinePackLabelDataCreate(ByRef LabelType As String) As Integer
+
+        funExeMOLinePackLabelDataCreate = -1
+
+        If Not dsINV.Tables(tblMOLabelData) Is Nothing Then
+            dsINV.Tables.Remove(tblMOLabelData)
+        End If
+
+        Dim strRefLotNo As String
+        funLoadMOLinePackRelation(To_PackingNo:=strCombineToPackingNo)
+        If dsINV.Tables(tblPackRelation).Rows.Count > 0 Then
+            strRefLotNo = dsINV.Tables(tblPackRelation).Select($"From_PackingLevel={intCombineToLevel - 1}")(0)("From_PackingNo")
+        Else
+            Exit Function
+        End If
+
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        strParameter = CombineXMLParameter("labeltype", "LabelType", "String", LabelType, "")
+        '改为拿明细里面的第一笔
+        'strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strLotNo), "")
+        strParameter += CombineXMLParameter("lotno", "LotNo", "String", CInput(strRefLotNo), "")
+        strParameter += CombineXMLParameter("lotpackinglevel", "LotPackingLevel", "integer", intCombineToLevel - 1, "")
+        strParameter += CombineXMLParameter("creator", "Creator", "String", gUserNo, "")
+
+        '包裝規則編號, 版本
+        strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+        strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+        Dim XmlDoc As New XmlDocument
+
+        Try
+            ' 2016 YF, OutXml = wsWIP.ExeMOPackingLabelDataCreate(InXml)
+            OutXml = InvokeSrv("wsWIP.ExeMOLinePackLabelDataCreate", InXml)
+
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblMOLabelData = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("exemolinepacklabeldatacreate").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("exemolinepacklabeldatacreate").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("exemolinepacklabeldatacreate").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Finally
+            XmlDoc = Nothing
+        End Try
+
+        funExeMOLinePackLabelDataCreate = 0
+
+    End Function
+
+    Private Function funUpdateLabelPrintID(ByVal PackingLevel As Integer, ByVal PackingNo As String, LabelType As String) As Integer
+
+        funUpdateLabelPrintID = -1
+
+        Try
+            strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+            strParameter = CombineXMLParameter("packingno", "PackingNo", "String", CInput(PackingNo), "")
+            strParameter += CombineXMLParameter("packinglevel", "PackingLevel", "Integer", PackingLevel, "")
+
+            drSel = dsINV.Tables(tblLabelBasis).Select($"LabelType='{LabelType}'")
+
+            'haoqian 221114
+            strParameter += CombineXMLParameter("labeltype", "LabelType", "String", CInput(drSel(0)("LabelType")), "")
+            strParameter += CombineXMLParameter("productno", "ProductNo", "String", CInput(dsINV.Tables(tblMOBasis).Rows(0)("ProductNo").ToString), "")
+            strParameter += CombineXMLParameter("productversion", "ProductVersion", "String", CInput(dsINV.Tables(tblMOBasis).Rows(0)("ProductVersion").ToString), "")
+            strParameter += CombineXMLParameter("packingruleno", "PackingRuleNo", "String", CInput(dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleNo")), "")
+            strParameter += CombineXMLParameter("packingruleversion", "PackingRuleVersion", "String", CInput(dsINV.Tables(tblPackingRuleBasis).Rows(0)("PackingRuleVersion")), "")
+            strParameter += CombineXMLParameter("printuserno", "PrintUserNo ", "String", gUserNo, "")
+            strParameter += CombineXMLParameter("printcomputername", "PrintComputerName ", "String", gComputerName, "")
+            strParameter += CombineXMLParameter("printapplication", "PrintApplication ", "String", CInput(strLabelSoftWare.ToUpper), "")
+            strParameter += CombineXMLParameter("printlabelqty", "PrintLabelQty ", "Integer", CInput(drSel(0)("PrintCount")), "")
+
+            'haoqian 221114
+            Dim intItemCount As Integer
+            Dim strColumn As String
+            Dim strContent As String = ""
+            intItemCount = dsINV.Tables(tblMOLabelData).Columns.Count
+
+            For j = 0 To dsINV.Tables(tblMOLabelData).Rows.Count - 1
+                Dim strCombineTemp As String = ""
+                For k = 0 To intItemCount - 1
+                    If dsINV.Tables(tblMOLabelData).Columns(k).ColumnName = "SequenceNo" Then
+                    Else
+                        Try
+                            strColumn = (dsINV.Tables(tblMOLabelData).Columns(k).ColumnName).ToLower
+                            strCombineTemp += CombineXMLValue(strColumn, CInput(dsINV.Tables(tblMOLabelData).Rows(j)(strColumn)))
+                        Catch ex As Exception
+                        End Try
+                    End If
+                Next
+                strContent += CombineXMLValueTag(strCombineTemp)
+            Next
+            strParameter += CombineXMLParameterMultiValue("content", "Content", "String", strContent, "")
+
+            InXml = CombineXMLRequest(strIdentity, strParameter)
+            OutXml = InvokeSrv("wsWIP.UpdateLabelPrintID_Content", InXml)
+
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                funUpdateLabelPrintID = 0
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As iMESException.MESException
+            ExceptionManager.iMESShowDialog(ex.ErrorCode, ex.Message, ex.StackTrace)
+            Exit Function
+        Catch ex As Exception
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+    End Function
+
+
+#End Region
+
+#Region "检查是否已开立成品入库单"
+    Function funCheckFGDIn(Optional PackingNo As String = defString, Optional LotNos As String = defString) As Boolean
+
+        funCheckFGDIn = False
+
+        If Not IsNothing(dsINV.Tables(tblFGDIn)) Then
+            dsINV.Tables.Remove(tblFGDIn)
+        End If
+
+        '組InXml的字串
+        strIdentity = CombineXMLIdentity(gComputerName, gUserNo, GetNow())
+        '只取UnConfirm狀態之進料單
+        strParameter = CombineXMLParameter("state", "State", "Integer", 0, "")
+        If PackingNo <> defString Then
+            strParameter += CombineXMLParameter("packingno", "PackingNo", "String", PackingNo, "")
+        End If
+        If LotNos <> defString Then
+            strParameter += CombineXMLParameter("lotnos", "LotNos", "String", LotNos, "")
+        End If
+
+        InXml = CombineXMLRequest(strIdentity, strParameter)
+
+        Try
+            ' 2016 YF, OutXml = wsINV.LoadINVFGDInBasis(InXml)
+            OutXml = InvokeSrv("wsINV.LoadINVFGDInBasisAndDetail", InXml)
+
+            Dim XmlDoc As New XmlDocument
+            XmlDoc.LoadXml(OutXml)
+            If ChkExecutionSuccess(XmlDoc) Then
+                tblFGDIn = XmlDoc.GetElementsByTagName("returnvalue").Item(0).SelectNodes("loadinvfgdinbasisanddetail").Item(0).SelectNodes("name").Item(0).InnerXml
+                '取出Schema,dataset讀取Schema可防止Null Field及DateTime的問題
+                XmlSchema = XmlDoc.DocumentElement.GetElementsByTagName("loadinvfgdinbasisanddetail").Item(0).SelectNodes("schema").Item(0).InnerXml
+                If XmlSchema <> "" Then
+                    '將XML讀入String Reader object中,因為Dataset讀入XML時必須透過String Reader物件
+                    tmpStringReader = New System.IO.StringReader(XmlSchema)
+                    dsINV.ReadXmlSchema(tmpStringReader)
+                    tmpStringReader.Close()
+                End If
+                '取出Data
+                XmlData = XmlDoc.DocumentElement.GetElementsByTagName("loadinvfgdinbasisanddetail").Item(0).SelectNodes("value").Item(0).InnerXml
+                If XmlData <> "" Then
+                    tmpStringReader = New System.IO.StringReader(XmlData)
+                    dsINV.ReadXml(tmpStringReader, XmlReadMode.InferSchema)
+                    tmpStringReader.Close()
+                End If
+
+                If dsINV.Tables(tblFGDIn).Rows.Count > 0 Then
+                    iMESExceptionManager.ExceptionManager.iMESMsgBoxShowDialog(ChgTranslateName_Msg("0000-200015", "[%the packageNo has been Created FGD Sheet, the relevant operation is prohibited%]!"), MsgBoxStyle.Exclamation, Me.Text)
+                    funCheckFGDIn = True
+                End If
+
+            Else
+                ExceptionManager.iMESShowDialog(GetExceptionCode(XmlDoc), GetExceptionSysMsg(XmlDoc), GetExceptionStack(XmlDoc))
+                Exit Function
+            End If
+
+            XmlDoc = Nothing
+
+        Catch ex As Exception
+            'MsgBox("Unexpected Error.Load FGD In Basis failed," & e1.Message, MsgBoxStyle.Exclamation)
+            ExceptionManager.iMESShowDialog(defWinErrCode, ex.Message, ex.StackTrace)
+            Exit Function
+        End Try
+
+    End Function
+
+#End Region
+
+End Class

@@ -1,0 +1,1356 @@
+# Original source excerpt; source lines are preserved below.
+# Source: D:\iMES\CSiMES\STD\MESkc\kcWIP\clsLot.cs
+# Original line range: 171175-172527
+
+        public string ExeMOLinePackLabelDataReprint(string PackingNo, int PackingLevel, string LabelType, string UserNo, string PackingRuleNo, string PackingRuleVersion, string MONo)
+        {
+            string ExeMOLinePackLabelDataReprintRet = default(string);
+
+            // 包裝作業一定是滿箱後才可分併箱,故包裝作業包入的一定是同一工單的.
+            // 分併箱後可能混機種,不同機種的不可印在同張標籤上,但可能會影響取出之(FactoryNo).
+            // 分併箱在L1Detail的紀錄上會保留原有的MONo.
+
+            // Lot包裝:各批數量不一定是1,同一批可能包在不同L1內.
+
+            IDbConnection cnnTemp = null;
+
+            DataSet dsTemp = null;
+            DbDataReader drTemp = null;
+
+            DateTime datEventTime;
+            DateTime datLotMaxCreateDate;
+
+            var objWIP = new kcWIP.clsWIP();
+            DataRow drPackingRule;
+
+            // Dim intPackingLevel As Integer
+
+            try
+            {
+                // 只Support包裝類型的標籤.
+                if (!(LabelType == "L1_T1" || LabelType == "L1_T2" || LabelType == "L2_T1" || LabelType == "L2_T2" || LabelType == "L3_T1" || LabelType == "L3_T2" || LabelType == "L4_T1" || LabelType == "L4_T2" || LabelType == "L5_T1" || LabelType == "L5_T2" || LabelType == "L6_T1" || LabelType == "L6_T2"))
+                {
+                    throw new iMESException.MESException("0000-103034", "[%LabelType%]:" + LabelType + " !");
+                }
+
+                // intPackingLevel = CInt(Mid(LabelType, 2, 1))        '包裝階層為LabelType第2碼
+
+                // Create connection
+                cnnTemp = CreateConnection(strConnectionString);
+
+                // 取出包裝規則主檔資料
+                strSQL = "Select * From tblPRDPackingRuleBasis Where PackingRuleNo = '" + PackingRuleNo + "' And PackingRuleVersion = '" + PackingRuleVersion + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "PackingRuleBasis", cnnTemp);
+
+
+
+                if (dsTemp.Tables["PackingRuleBasis"].Rows.Count == 0)
+                {
+                    throw new iMESException.MESException("0000-200003", "[%PackingRuleNo%]:" + PackingRuleNo + ", [%PackingRuleVersion%]:" + PackingRuleVersion);
+                }
+                drPackingRule = dsTemp.Tables["PackingRuleBasis"].Rows[0];
+
+                // 1.取出LotNo資料, Lot是可包階層的小一階, 印的標籤階層一定是大於Lot的階層
+                string strL1_PackingNo, strL2_PackingNo, strL3_PackingNo, strL4_PackingNo, strL5_PackingNo, strL6_PackingNo;
+                strL1_PackingNo = "";
+                strL2_PackingNo = "";
+                strL3_PackingNo = "";
+                strL4_PackingNo = "";
+                strL5_PackingNo = "";
+                strL6_PackingNo = "";
+
+                switch (PackingLevel)
+                {
+                    case 1:
+                        {
+                            strL1_PackingNo = PackingNo;
+                            break;
+                        }
+
+                    case 2:
+                        {
+                            strL2_PackingNo = PackingNo;
+                            break;
+                        }
+
+                    case 3:
+                        {
+                            strL3_PackingNo = PackingNo;
+                            break;
+                        }
+
+                    case 4:
+                        {
+                            strL4_PackingNo = PackingNo;
+                            break;
+                        }
+
+                    case 5:
+                        {
+                            strL5_PackingNo = PackingNo;
+                            break;
+                        }
+
+                    case 6:
+                        {
+                            strL6_PackingNo = PackingNo;
+                            break;
+                        }
+                }
+
+
+                // 取出工單資料
+                // 分併箱後可能混機種,不同機種的不可印在同張標籤上,但可能會影響取出之(FactoryNo).
+                string strFactoryNo, strProductNo, strProductVersion;
+
+                strSQL = "Select FactoryNo,ProductNo,ProductVersion " + " From tblOEMOBasis Where MONo='" + MONo + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    strFactoryNo = drTemp["FactoryNo"].ToString();
+                    strProductNo = drTemp["ProductNo"].ToString();
+                    strProductVersion = drTemp["ProductVersion"].ToString();
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200003", "[%MONo%]:" + MONo + " is not exist!");
+                }
+                drTemp.Close();
+
+
+                // 取出標籤規則.
+                int intPrintCount; // 重覆列印張數
+
+                // 主資料
+                strSQL = "Select PrintCount From tblPRDPackingLabelRuleBasis " + " Where PackingRuleNo='" + PackingRuleNo + "'" + " And PackingRuleVersion='" + PackingRuleVersion + "'" + " And LabelType='" + LabelType + "'";
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                if (drTemp.Read())
+                {
+                    intPrintCount = Conversions.ToInteger(drTemp["PrintCount"]);
+                }
+                else
+                {
+                    throw new iMESException.MESException("0000-200003", "[%ProductNo%]:" + strProductNo + ",[%ProductVersion%]:" + strProductVersion + ",[%LabelType%]:" + funLabelType_Show(ref LabelType, ref drPackingRule) + ",[%LabelRule%] is not exist!");
+                }
+                drTemp.Close();
+
+
+                // 明細資料
+                // 包裝類型的標籤允許沒有明細,因Label可能只會放至一個圖檔.
+                strSQL = "Select ItemName,DataProperty,UserDefine,SourceType,SourceData,Description," + " Nvl(SearchStart,1) as SearchStart,Nvl(SearchEnd,0) as SearchEnd,SeparateSign " + " From tblPRDPackingLabelRuleDetail " + " Where PackingRuleNo = '" + PackingRuleNo + "'" + " And PackingRuleVersion ='" + PackingRuleVersion + "'" + " And LabelType='" + LabelType + "'" + " Order by ItemNo ";
+                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                // daTemp = New OleDb.OleDbDataAdapter(cmmTemp)
+                dsTemp = new DataSet();
+                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "LabelRule", cnnTemp);
+                // If dsTemp.Tables("LabelRule").Rows.Count = 0 Then
+                // Throw New iMESException.MESException("0000-200003", "[%ProductNo%]:" & strProductNo & ",[%ProductVersion%]:" & strProductVersion & ",[%LabelType%]:" & funLabelType_Show(LabelType) & ",[%LabelRule%] [%detail%] is not exist!")
+                // End If
+
+
+                // 儲存標籤資料
+                DataTable dtLabel;
+                dtLabel = new DataTable("LabelData");
+                dtLabel.Columns.Add("SequenceNo", Type.GetType("System.Int32"));
+                // dtLabel.Columns.Add("LotNo", System.Type.GetType("System.String"))
+                // 取出ItemName及取出Multi明細資料
+                DataRow drLabel;
+                bool blnHaveMulti = false;
+                int intCount_LS = 0;
+                bool blnHave_PQ = false;
+                bool blnHave_2D = false;
+
+                DbDataReader drTemp1 = null;
+                string strSQL1 = "";
+                string strBaseLotNo, strLotNo;
+                int i;
+                string SourceType, SourceData = default(string), SourceValue, ItemName;
+
+                try
+                {
+                    // 2.取出Lot資料
+                    strSQL1 = "Select B.LotNo,A.ProductNo,A.ProductVersion,A.BaseLotNo " + " From tblWIPLotBasis A, tblWIPLotState B " + " Where A.MONo ='" + MONo + "' And A.BaseLotNo = B.BaseLotNo ";
+                    // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                    drTemp1 = ExecuteSQLQuery_Reader(strSQL1, cnnTemp);
+                    if (drTemp1.Read())
+                    {
+                        strLotNo = drTemp1["LotNo"].ToString();
+                        strProductNo = drTemp1["ProductNo"].ToString();
+                        strProductVersion = drTemp1["ProductVersion"].ToString();
+                        strBaseLotNo = drTemp1["BaseLotNo"].ToString();
+                    }
+                    else
+                    {
+                        throw new iMESException.MESException("0000-202002", "[%MONo%] : " + MONo);
+                    }
+                    drTemp1.Close();
+                }
+                finally
+                {
+
+                }
+
+                foreach (DataRow currentDrLabel in dsTemp.Tables["LabelRule"].Rows)
+                {
+                    drLabel = currentDrLabel;
+                    int iDataProperty = -1;
+                    if (!int.TryParse(drLabel["DataProperty"].ToString(), out iDataProperty))
+                        iDataProperty = -1;
+                    switch (iDataProperty)
+                    {
+                        case 1: // User Define
+                            {
+                                if (string.IsNullOrEmpty(drLabel["UserDefine"].ToString()))
+                                {
+                                    throw new iMESException.MESException("0000-200005", "[%ItemName%]:" +
+                                        drLabel["ItemName"] + ",[%UserDefine%] is null!");
+                                }
+                                break;
+                            }
+
+
+                        case 2: // System
+                            {
+                                if (string.IsNullOrEmpty(drLabel["SourceType"].ToString()))
+                                {
+                                    throw new iMESException.MESException("0000-200005", "[%ItemName%]:" +
+                                        drLabel["ItemName"] + ",[%SourceType%] is null!");
+                                }
+                                SourceType = drLabel["SourceType"].ToString();
+
+                                if (!string.IsNullOrEmpty(drLabel["SourceData"].ToString()))
+                                {
+                                    SourceData = drLabel["SourceData"].ToString();
+                                }
+                                if (!string.IsNullOrEmpty(drLabel["Description"].ToString()))
+                                {
+                                    SourceValue = "";
+                                    drLabel["Description"] = "";
+                                }
+                                if (!string.IsNullOrEmpty(drLabel["ItemName"].ToString()))
+                                {
+                                    ItemName = drLabel["ItemName"].ToString();
+                                }
+
+                                strSQL = "";
+                                switch (drLabel["SourceType"].ToString())
+                                {
+                                    case "D2":
+                                    case "M2":
+                                    case "M3":
+                                    case "Y1":
+                                    case "Y2":
+                                    case "Y4":
+                                    case "W2":       // 日期碼
+                                        {
+                                            break;
+                                        }
+
+
+                                    case "PT":
+                                    case "PN":
+                                    case "PU":           // 產品類別, 產品編號, 產品單位
+                                        {
+                                            break;
+                                        }
+
+
+                                    case "EP": // 空白
+                                        {
+                                            break;
+                                        }
+
+                                    case "LN":   // 包裝編號
+                                        {
+                                            break;
+                                        }
+
+
+                                    case "LS": // 包裝內內序號,Multi內不允許設定此項目. 設一個LS會印一個序號
+                                        {
+                                            intCount_LS += 1;
+                                            break;
+                                        }
+
+
+                                    case "PQ": // 實際包裝數
+                                        {
+                                            blnHave_PQ = true;
+                                            break;
+                                        }
+
+
+                                    case "2D": // 箱內序號2D條碼文字
+                                        {
+                                            if (drLabel["SeparateSign"] is DBNull)
+                                            {
+                                                throw new iMESException.MESException("0000-200005", "[%ItemName%]:" +
+                                                    drLabel["ItemName"] + ",[%SeparateSign%] is null!");
+                                            }
+
+                                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                                            blnHave_2D = true;
+                                            break;
+                                        }
+
+                                    case "LOTSTATE":
+                                        {
+                                            break;
+                                        }
+
+                                    // 生產批現況
+                                    case "LOTBASIS":
+                                        {
+                                            break;
+                                        }
+
+                                    // 生產批基本資料
+                                    case "MOBASIS":
+                                        {
+                                            break;
+                                        }
+
+                                    // 工單基本資料
+                                    case "PRDBASIS":
+                                        {
+                                            break;
+                                        }
+
+                                    // 產品基本資料
+                                    case "SQL":
+                                        {
+                                            break;
+                                        }
+
+                                    case "SC":
+                                        {
+                                            break;
+                                        }
+
+                                    default:
+                                        {
+                                            throw new iMESException.MESException("0000-200015", "[%ItemName%]:" +
+                                                drLabel["ItemName"] + ",[%SourceType%] is not valid!");
+                                        }
+                                }
+                                break;
+                            }
+
+                        case 3: // Multi
+                            {
+                                if (!blnHaveMulti)
+                                    blnHaveMulti = true;
+
+                                // 取出Multi明細資料
+                                strSQL = "Select ItemName,MultiItemNo,DataProperty,UserDefine,SourceType," + " Nvl(SearchStart,1) as SearchStart,Nvl(SearchEnd,0) as SearchEnd " + " From tblPRDPackingLabelRuleDetail_M " + " Where PackingRuleNo = '" + PackingRuleNo + "'" + " And PackingRuleVersion = '" + PackingRuleVersion + "'" + " And LabelType='" + LabelType + "'" + " And ItemName='" +
+                                    drLabel["ItemName"] + "'";
+                                strSQL = SQLCommandTuning(strDataBaseType, ref strSQL);
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "LabelRule_M", cnnTemp);
+
+                                // 先取出及判斷,以避免後續使用時才取出又沒有的情況.
+                                if (dsTemp.Tables["LabelRule_M"].Select("ItemName='" + drLabel["ItemName"] + "'").Length == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%PackingRuleNo%]:" + PackingRuleNo + ",[%PackingRuleVersion%]:" + PackingRuleVersion + ",[%LabelType%]:" + funLabelType_Show(ref LabelType, ref drPackingRule) + ",[%ItemName%]:" +
+                                        drLabel["ItemName"] + ",[%LabelMultiRule%] is not exist!");
+                                }
+                                break;
+                            }
+
+                        default:
+                            {
+                                throw new iMESException.MESException("0000-200015", "[%ItemName%]:" +
+                                    drLabel["ItemName"] + ",[%DataProperty%] is not valid!");
+                            }
+                    }
+                    // 產生ItemName欄位.
+                    dtLabel.Columns.Add(Convert.ToString(drLabel["ItemName"]), Type.GetType("System.String"));
+
+                }
+
+                // 4.依LabelType取出共用資料.
+                string strST_PackQty = "";
+                var intLabelLotCount = default(int); // 每張標籤的生產批個數.
+
+                if (blnHaveMulti)
+                {
+                    if (!blnHave_PQ)
+                    {
+                        if (dsTemp.Tables["LabelRule_M"].Select("SourceType='PQ'").Length > 0)
+                        {
+                            blnHave_PQ = true;
+                        }
+                    }
+                }
+
+                switch (LabelType)
+                {
+                    case "L1_T1":
+                    case "L1_T2":
+                        {
+
+                            // 取出L1內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select B.LotNo From tblWIPMOLinePackL1 A,tblWIPMOLinePackL1Detail B, tblOEMOBasis C  " + " Where A.L1_PackingNo = B.L1_PackingNo" + " And A.MONo=C.MONo" + " And A.L1_PackingNo='" + strL1_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L1_PackingNo%]:" + strL1_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(B.PackQty) as PackQty From tblWIPMOLinePackL1 A, tblWIPMOLinePackL1Detail B,tblOEMOBasis C " + " Where A.L1_PackingNo = B.L1_PackingNo" + " And A.MONo=C.MONo" + " And A.L1_PackingNo='" + strL1_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L1_PackingNo%]:" + strL1_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            // 不可以Join tblWIPLotState,因包完後,Lot會結批(Delete)
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B " + " Where A.LotNo=B.BaseLotNo" + " And A.L1_PackingNo='" + strL1_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L1_PackingNo%]:" + strL1_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L1_PackingNo%]:" + strL1_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select B.LotNo From tblWIPMOLinePackL1 A,tblWIPMOLinePackL1Detail B, tblOEMOBasis C  " + " Where A.L1_PackingNo = B.L1_PackingNo" + " And A.MONo=C.MONo" + " And A.L1_PackingNo='" + strL1_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+
+                    case "L2_T1":
+                    case "L2_T2":
+                        {
+                            // 取出L2內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL2 A,tblWIPMOLinePackL2Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D  " + " Where A.L2_PackingNo = B.L2_PackingNo" + " And A.MONo=C.MONo" + " And A.L2_PackingNo='" + strL2_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = D.L1_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L2_PackingNo%]:" + strL2_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(D.PackQty) As PackQty From tblWIPMOLinePackL2 A,tblWIPMOLinePackL2Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D  " + " Where A.L2_PackingNo = B.L2_PackingNo" + " And A.MONo=C.MONo" + " And A.L2_PackingNo='" + strL2_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = D.L1_PackingNo";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L2_PackingNo%]:" + strL2_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B, tblWIPMOLinePackL2Detail C " + " Where A.LotNo=B.BaseLotNo" + " And C.From_PackingNo = A.L1_PackingNo" + " And C.L2_PackingNo='" + strL2_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L2_PackingNo%]:" + strL2_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L2_PackingNo%]:" + strL2_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL2 A,tblWIPMOLinePackL2Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D " + " Where A.L2_PackingNo = B.L2_PackingNo" + " And A.MONo=C.MONo" + " And A.L2_PackingNo='" + strL2_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " And B.From_PackingNo = D.L1_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+
+                    case "L3_T1":
+                    case "L3_T2":
+                        {
+                            // 取出L3內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL3 A,tblWIPMOLinePackL3Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E " + " Where A.L3_PackingNo = B.L3_PackingNo" + " And A.MONo=C.MONo" + " And A.L3_PackingNo='" + strL3_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = E.L2_PackingNo And E.From_PackingNo = D.L1_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L3_PackingNo%]:" + strL3_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(D.PackQty) As PackQty From tblWIPMOLinePackL3 A,tblWIPMOLinePackL3Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E " + " Where A.L3_PackingNo = B.L3_PackingNo" + " And A.MONo=C.MONo" + " And A.L3_PackingNo='" + strL3_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = E.L2_PackingNo And E.From_PackingNo = D.L1_PackingNo";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L3_PackingNo%]:" + strL3_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B, tblWIPMOLinePackL2Detail C, tblWIPMOLinePackL3Detail D " + " Where A.LotNo=B.BaseLotNo" + " And C.From_PackingNo = A.L1_PackingNo And D.From_PackingNo = C.L2_PackingNo" + " And D.L3_PackingNo='" + strL3_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L3_PackingNo%]:" + strL3_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L3_PackingNo%]:" + strL3_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL3 A,tblWIPMOLinePackL3Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E " + " Where A.L3_PackingNo = B.L3_PackingNo" + " And A.MONo=C.MONo" + " And A.L3_PackingNo='" + strL3_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = E.L2_PackingNo And E.From_PackingNo = D.L1_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+
+                    case "L4_T1":
+                    case "L4_T2":
+                        {
+                            // 取出L4內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL4 A,tblWIPMOLinePackL4Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E, tblWIPMOLinePackL3Detail F " + " Where A.L4_PackingNo = B.L4_PackingNo" + " And A.MONo=C.MONo" + " And A.L4_PackingNo='" + strL4_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = F.L3_PackingNo And E.From_PackingNo = D.L1_PackingNo And F.From_PackingNo = E.L2_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L4_PackingNo%]:" + strL4_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(D.PackQty) As PackQty From tblWIPMOLinePackL4 A,tblWIPMOLinePackL4Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E, tblWIPMOLinePackL3Detail F " + " Where A.L4_PackingNo = B.L4_PackingNo" + " And A.MONo=C.MONo" + " And A.L4_PackingNo='" + strL4_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = F.L3_PackingNo And E.From_PackingNo = D.L1_PackingNo And F.From_PackingNo = E.L2_PackingNo";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L4_PackingNo%]:" + strL4_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B, tblWIPMOLinePackL2Detail C, tblWIPMOLinePackL3Detail D, tblWIPMOLinePackL4Detail E " + " Where A.LotNo=B.BaseLotNo" + " And C.From_PackingNo = A.L1_PackingNo And D.From_PackingNo = C.L2_PackingNo And E.From_PackingNo = D.L3_PackingNo" + " And E.L4_PackingNo='" + strL4_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L4_PackingNo%]:" + strL4_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L4_PackingNo%]:" + strL4_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL4 A,tblWIPMOLinePackL4Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, tblWIPMOLinePackL2Detail E, tblWIPMOLinePackL3Detail F " + " Where A.L4_PackingNo = B.L4_PackingNo" + " And A.MONo=C.MONo" + " And A.L4_PackingNo='" + strL4_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = F.L3_PackingNo And E.From_PackingNo = D.L1_PackingNo And F.From_PackingNo = E.L2_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+
+                    case "L5_T1":
+                    case "L5_T2":
+                        {
+                            // 取出L5內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL5 A,tblWIPMOLinePackL5Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4 " + " Where A.L5_PackingNo = B.L5_PackingNo" + " And A.MONo=C.MONo" + " And A.L5_PackingNo='" + strL5_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L4.L4_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L4_PackingNo%]:" + strL4_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(D.PackQty) As PackQty From tblWIPMOLinePackL5 A,tblWIPMOLinePackL5Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4 " + " Where A.L5_PackingNo = B.L5_PackingNo" + " And A.MONo=C.MONo" + " And A.L5_PackingNo='" + strL5_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L4.L4_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L5_PackingNo%]:" + strL5_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B, " + " tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4,  tblWIPMOLinePackL5Detail L5 " + " Where A.LotNo=B.BaseLotNo" + " And L2.From_PackingNo = A.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo And L5.From_PackingNo = L4.L4_PackingNo" + " And L5.L5_PackingNo='" + strL5_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L5_PackingNo%]:" + strL5_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L5_PackingNo%]:" + strL5_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL5 A,tblWIPMOLinePackL5Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4 " + " Where A.L5_PackingNo = B.L5_PackingNo" + " And A.MONo=C.MONo" + " And A.L5_PackingNo='" + strL5_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L4.L4_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+
+                    case "L6_T1":
+                    case "L6_T2":
+                        {
+                            // 取出L6內的序號
+                            // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                            if (intCount_LS > 0)
+                            {
+                                intLabelLotCount = intCount_LS;
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL6 A,tblWIPMOLinePackL6Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4, tblWIPMOLinePackL4Detail L5 " + " Where A.L6_PackingNo = B.L6_PackingNo" + " And A.MONo=C.MONo" + " And A.L6_PackingNo='" + strL6_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L5.L5_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo And L5.From_PackingNo = L4.L4_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail", cnnTemp);
+
+                                // 至少要有一個
+                                if (dsTemp.Tables["L1Detail"].Rows.Count == 0)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L4_PackingNo%]:" + strL4_PackingNo + ",[%L1Detail%] is empty!");
+                                }
+                            }
+
+                            if (blnHave_PQ)
+                            {
+                                // 分併箱後可能混機種,不同機種的不可印在同張標籤上.
+                                strSQL = "Select Sum(D.PackQty) As PackQty From tblWIPMOLinePackL6 A,tblWIPMOLinePackL6Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4, tblWIPMOLinePackL4Detail L5 " + " Where A.L6_PackingNo = B.L6_PackingNo" + " And A.MONo=C.MONo" + " And A.L6_PackingNo='" + strL6_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L5.L5_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo And L5.From_PackingNo = L4.L4_PackingNo";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                if (drTemp.Read())
+                                {
+                                    if (drTemp["PackQty"] is DBNull)
+                                    {
+                                        throw new iMESException.MESException("0000-200005", "[%L6_PackingNo%]:" + strL6_PackingNo + " [%PackQty%] is null!");
+                                    }
+                                    else
+                                    {
+                                        strST_PackQty = Strings.Format(drTemp["PackQty"], "0.####");
+                                    }
+                                }
+                                drTemp.Close();
+
+                            }
+
+                            strSQL = "Select Max(B.CreateDate) as CreateDate From tblWIPMOLinePackL1Detail A,tblWIPLotBasis B, " + " tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4,  tblWIPMOLinePackL5Detail L5, tblWIPMOLinePackL6Detail L6 " + " Where A.LotNo=B.BaseLotNo" + " And L2.From_PackingNo = A.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo And L5.From_PackingNo = L4.L4_PackingNo And L6.From_PackingNo = L5.L5_PackingNo" + " And L6.L6_PackingNo='" + strL6_PackingNo + "'";
+                            // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                            drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                            if (drTemp.Read())
+                            {
+                                if (drTemp["CreateDate"] is DBNull)
+                                {
+                                    throw new iMESException.MESException("0000-200003", "[%L6_PackingNo%]:" + strL6_PackingNo + ",Lot Max Create Date is not exist!");
+                                }
+                                else
+                                {
+                                    datLotMaxCreateDate = Convert.ToDateTime(drTemp["CreateDate"]);
+                                }
+                            }
+                            else
+                            {
+                                throw new iMESException.MESException("0000-200003", "[%L6_PackingNo%]:" + strL6_PackingNo + ",Lot Max Create Date is not exist!");
+                            }
+                            drTemp.Close();
+
+
+                            // 標籤內是否有設定-箱內序號2D條碼文字項目.
+                            if (blnHave_2D)
+                            {
+                                // 以包入順序印出
+                                strSQL = "Select D.LotNo From tblWIPMOLinePackL6 A,tblWIPMOLinePackL6Detail B, tblOEMOBasis C, tblWIPMOLinePackL1Detail D, " + "tblWIPMOLinePackL2Detail L2, tblWIPMOLinePackL3Detail L3, tblWIPMOLinePackL4Detail L4, tblWIPMOLinePackL4Detail L5 " + " Where A.L6_PackingNo = B.L6_PackingNo" + " And A.MONo=C.MONo" + " And A.L6_PackingNo='" + strL6_PackingNo + "'" + " And C.ProductNo='" + strProductNo + "'" + " And C.ProductVersion='" + strProductVersion + "'" + " ANd B.From_PackingNo = L5.L5_PackingNo And L2.From_PackingNo = D.L1_PackingNo And L3.From_PackingNo = L2.L2_PackingNo And L4.From_PackingNo = L3.L3_PackingNo And L5.From_PackingNo = L4.L4_PackingNo" + " Order by B.CreateDate";
+                                // cmmTemp = New OleDb.OleDbCommand(strSQL, cnnTemp)
+                                // daTemp.SelectCommand = cmmTemp
+                                ExecuteSQLQuery_Adapter(strSQL, dsTemp, "L1Detail_2D", cnnTemp);
+
+                            }
+                            break;
+                        }
+
+                    default:
+                        {
+                            throw new iMESException.MESException("0000-103034", "[%LabelType%]:" + funLabelType_Show(ref LabelType, ref drPackingRule) + " !");
+                        }
+                }
+
+                // 4.產生標籤資料.
+                DataRow drAdd;
+                DataRow drCopy;
+                string strItem_Data = "";
+                long lngItemNo = 1L;
+                int intLabelCount = 1;
+                int intL1DetailCount = 0;
+                int intIndex_SN = 0;
+                int ii, j;
+
+                datEventTime = DateTime.Now;
+
+                // 計算LabelCount
+                if (intLabelLotCount > 0)
+                {
+                    decimal decTmp;
+                    intL1DetailCount = dsTemp.Tables["L1Detail"].Rows.Count;
+                    decTmp = (decimal)(intL1DetailCount / (double)intLabelLotCount);
+                    // 判斷是否有小數
+                    if (Strings.InStr(decTmp.ToString(), ".", CompareMethod.Text) > 0)
+                    {
+                        intLabelCount = (int)Math.Round(Conversion.Fix(decTmp) + 1m);
+                    }
+                    else
+                    {
+                        intLabelCount = (int)Math.Round(Conversion.Fix(decTmp));
+                    }
+                }
+
+                // 若Label上有序號,所有L1Detail內的序號都必須印出.
+                // 若一張Labe只能放3個序號,Codesoft會設定3個項目,每個項目印一個條碼.若一箱中有8個序號,應列印出3張標籤
+                var loopTo = intLabelCount;
+                for (i = 1; i <= loopTo; i++) // 列印張數
+                {
+                    // Add
+                    drAdd = dtLabel.NewRow();
+                    drAdd["SequenceNo"] = lngItemNo;
+
+                    foreach (DataRow currentDrLabel1 in dsTemp.Tables["LabelRule"].Rows)
+                    {
+                        drLabel = currentDrLabel1;
+                        int iDataProperty = -1;
+                        if (!int.TryParse(drLabel["DataProperty"].ToString(), out iDataProperty))
+                            iDataProperty = -1;
+                        switch (iDataProperty)
+                        {
+                            case 1: // User Define
+                                {
+                                    strItem_Data = drLabel["UserDefine"].ToString();
+                                    break;
+                                }
+
+
+                            case 2: // System
+                                {
+                                    SourceType = drLabel["SourceType"].ToString();
+                                    if (!string.IsNullOrEmpty(drLabel["SourceData"].ToString()))
+                                    {
+                                        SourceData = drLabel["SourceData"].ToString();
+                                    }
+                                    if (!string.IsNullOrEmpty(drLabel["Description"].ToString()))
+                                    {
+                                        SourceValue = "";
+                                        drLabel["Description"] = "";
+                                    }
+                                    if (!string.IsNullOrEmpty(drLabel["ItemName"].ToString()))
+                                    {
+                                        ItemName = drLabel["ItemName"].ToString();
+                                    }
+                                    strSQL = "";
+                                    switch (drLabel["SourceType"].ToString())
+                                    {
+                                        case "D2":
+                                        case "M2":
+                                        case "M3":
+                                        case "Y1":
+                                        case "Y2":
+                                        case "Y4":
+                                        case "W2":
+                                            {
+                                                strItem_Data = objWIP.funExeMOPackingLabelDataCreate_System_Date(datLotMaxCreateDate, drLabel["SourceType"].ToString());
+                                                break;
+                                            }
+
+
+                                        case "PT":
+                                        case "PN":
+                                        case "FN":
+                                        case "PU":
+                                            {
+                                                // Case "PD", "BT", "BC", "PC", "PN", "FN", "MC", "LC", "PU"
+                                                string strSourceType = drLabel["SourceType"].ToString();
+                                                int intSearchStart = Conversions.ToInteger(drLabel["SearchStart"]);
+                                                int intSearchEnd = Conversions.ToInteger(drLabel["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString(ref cnnTemp, ref strSourceType, ref intSearchStart, ref intSearchEnd, ref strProductNo, ref strProductVersion);
+                                                drLabel["SourceType"] = strSourceType;
+                                                drLabel["SearchStart"] = intSearchStart;
+                                                drLabel["SearchEnd"] = intSearchEnd;
+                                                break;
+                                            }
+
+
+                                        case "EP": // 空白
+                                            {
+                                                strItem_Data = " ";
+                                                break;
+                                            }
+
+
+                                        case "LN": // 包裝編號
+                                            {
+                                                strItem_Data = PackingNo;
+                                                break;
+                                            }
+
+
+                                        case "LS":
+                                            {
+                                                if (intIndex_SN < intL1DetailCount)
+                                                {
+                                                    strItem_Data = dsTemp.Tables["L1Detail"].Rows[intIndex_SN]["LotNo"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    strItem_Data = "";
+                                                }
+
+                                                // 每使用一個就加一.
+                                                intIndex_SN += 1;
+                                                break;
+                                            }
+
+
+                                        case "PQ": // 實際包裝數
+                                            {
+                                                strItem_Data = strST_PackQty;
+                                                break;
+                                            }
+
+
+                                        case "2D": // 箱內序號2D條碼文字
+                                            {
+                                                strItem_Data = "";
+
+                                                DataRow drSN;
+                                                foreach (DataRow currentDrSN in dsTemp.Tables["L1Detail_2D"].Rows)
+                                                {
+                                                    drSN = currentDrSN;
+                                                    if (string.IsNullOrEmpty(strItem_Data))
+                                                    {
+                                                        strItem_Data = drSN["LotNo"].ToString();
+                                                    }
+                                                    else
+                                                    {
+                                                        strItem_Data = strItem_Data + drLabel["SeparateSign"] + drSN["LotNo"].ToString();
+                                                    }
+                                                }
+                                                drSN = null;
+                                                break;
+                                            }
+
+                                        case "LOTSTATE":
+                                            {
+                                                // 生產批現況
+                                                SourceData = " RTrim( " + SourceData + ")";
+                                                strSQL = "Select " + SourceData + " As SourceValue From tblWIPLotState Where LotNo='" + strLotNo + "'";
+                                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                if (drTemp.Read())
+                                                {
+                                                    strItem_Data = drTemp["SourceValue"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                }
+                                                var tmp3 = drLabel;
+                                                string argSourceType = tmp3["SourceType"].ToString();
+                                                var tmp4 = drLabel;
+                                                int argSearchStart1 = Conversions.ToInteger(tmp4["SearchStart"]);
+                                                var tmp5 = drLabel;
+                                                int argSearchEnd1 = Conversions.ToInteger(tmp5["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString2(ref strItem_Data, ref argSourceType, ref argSearchStart1, ref argSearchEnd1);
+                                                tmp3["SourceType"] = argSourceType;
+                                                tmp4["SearchStart"] = argSearchStart1;
+                                                tmp5["SearchEnd"] = argSearchEnd1;
+                                                break;
+                                            }
+
+                                        case "LOTBASIS":
+                                            {
+                                                // 生產批基本資料
+                                                SourceData = " RTrim( " + SourceData + ")";
+                                                strSQL = "Select " + SourceData + " As SourceValue  From tblWIPLotBasis Where BaseLotNo='" + strBaseLotNo + "'";
+                                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                if (drTemp.Read())
+                                                {
+                                                    strItem_Data = drTemp["SourceValue"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                }
+                                                var tmp6 = drLabel;
+                                                string argSourceType1 = tmp6["SourceType"].ToString();
+                                                var tmp7 = drLabel;
+                                                int argSearchStart2 = Conversions.ToInteger(tmp7["SearchStart"]);
+                                                var tmp8 = drLabel;
+                                                int argSearchEnd2 = Conversions.ToInteger(tmp8["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString2(ref strItem_Data, ref argSourceType1, ref argSearchStart2, ref argSearchEnd2);
+                                                tmp6["SourceType"] = argSourceType1;
+                                                tmp7["SearchStart"] = argSearchStart2;
+                                                tmp8["SearchEnd"] = argSearchEnd2;
+                                                break;
+                                            }
+
+                                        case "MOBASIS":
+                                            {
+                                                // 工單基本資料
+                                                SourceData = " RTrim( " + SourceData + ")";
+                                                strSQL = "Select " + SourceData + " As SourceValue From tblOEMOBasis Where MONo='" + MONo + "'";
+                                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                if (drTemp.Read())
+                                                {
+                                                    strItem_Data = drTemp["SourceValue"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                }
+                                                var tmp9 = drLabel;
+                                                string argSourceType2 = tmp9["SourceType"].ToString();
+                                                var tmp10 = drLabel;
+                                                int argSearchStart3 = Conversions.ToInteger(tmp10["SearchStart"]);
+                                                var tmp11 = drLabel;
+                                                int argSearchEnd3 = Conversions.ToInteger(tmp11["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString2(ref strItem_Data, ref argSourceType2, ref argSearchStart3, ref argSearchEnd3);
+                                                tmp9["SourceType"] = argSourceType2;
+                                                tmp10["SearchStart"] = argSearchStart3;
+                                                tmp11["SearchEnd"] = argSearchEnd3;
+                                                break;
+                                            }
+
+                                        case "PRDBASIS":
+                                            {
+                                                // 產品基本資料
+                                                SourceData = " RTrim( " + SourceData + ")";
+                                                strSQL = "Select " + SourceData + " As SourceValue From tblPRDProductBasis Where ProductNo='" + strProductNo + "' And ProductVersion='" + strProductVersion + "'";
+                                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                if (drTemp.Read())
+                                                {
+                                                    strItem_Data = drTemp["SourceValue"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                }
+                                                var tmp12 = drLabel;
+                                                string argSourceType3 = tmp12["SourceType"].ToString();
+                                                var tmp13 = drLabel;
+                                                int argSearchStart4 = Conversions.ToInteger(tmp13["SearchStart"]);
+                                                var tmp14 = drLabel;
+                                                int argSearchEnd4 = Conversions.ToInteger(tmp14["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString2(ref strItem_Data, ref argSourceType3, ref argSearchStart4, ref argSearchEnd4);
+                                                tmp12["SourceType"] = argSourceType3;
+                                                tmp13["SearchStart"] = argSearchStart4;
+                                                tmp14["SearchEnd"] = argSearchEnd4;
+                                                break;
+                                            }
+
+                                        case "SQL":
+                                            {
+                                                strSQL = drLabel["DataScript"].ToString();
+                                                strSQL = Strings.Replace(strSQL, "/*LOTNO*/", "'" + strLotNo + "'", Compare: CompareMethod.Text);
+                                                strSQL = "SELECT RTRIM (SourceValue) AS SourceValue FROM ( " + "SELECT NULL AS SourceValue FROM tblPRDLabelBasis Where 0=1 UNION ALL " + strSQL + " ) T1";
+                                                drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                if (drTemp.Read())
+                                                {
+                                                    strItem_Data = drTemp["SourceValue"].ToString();
+                                                }
+                                                else
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                }
+                                                var tmp15 = drLabel;
+                                                string argSourceType4 = tmp15["SourceType"].ToString();
+                                                var tmp16 = drLabel;
+                                                int argSearchStart5 = Conversions.ToInteger(tmp16["SearchStart"]);
+                                                var tmp17 = drLabel;
+                                                int argSearchEnd5 = Conversions.ToInteger(tmp17["SearchEnd"]);
+                                                strItem_Data = funExeMOLinePackLabelDataCreate_System_SubString2(ref strItem_Data, ref argSourceType4, ref argSearchStart5, ref argSearchEnd5);
+                                                tmp15["SourceType"] = argSourceType4;
+                                                tmp16["SearchStart"] = argSearchStart5;
+                                                tmp17["SearchEnd"] = argSearchEnd5;
+                                                break;
+                                            }
+
+                                        case "SC":
+                                            {
+                                                // Script Function
+                                                // SourceValue = SourceData
+                                                // 2018/05/22 OwenLiu, Mantis:0047207 Script Function同時支援標準迭代與個案客製
+                                                object objScriptFunction = null;
+
+                                                // 2018/05/22 OwenLiu, Mantis:0047207 Script Function同時支援標準迭代與個案客製
+                                                if (SourceData.ToUpper().StartsWith("FUNSCC_"))
+                                                {
+                                                    objScriptFunction = new udScriptFunction_Customer.clsScriptFunction();
+                                                }
+                                                else
+                                                {
+                                                    objScriptFunction = new udScriptFunction.clsScriptFunction();
+                                                }
+
+                                                var MyMethodInfos = objScriptFunction.GetType().GetMethods();
+                                                bool blnExit = false;
+                                                int Temp_i;
+                                                int Start_i;
+                                                int End_i;
+                                                string strTemp;
+
+                                                var loopTo1 = MyMethodInfos.Length - 1;
+                                                for (ii = 0; ii <= loopTo1; ii++)
+                                                {
+                                                    if (MyMethodInfos[i].Name.ToUpper() == SourceData.ToUpper())
+                                                    {
+                                                        SourceData = MyMethodInfos[i].Name;
+                                                        blnExit = true;
+                                                        break;
+                                                    }
+                                                }
+
+                                                if (!blnExit)
+                                                {
+                                                    throw new iMESException.MESException("0000-200003", "Function:" + SourceData + " is not exist!!");
+                                                }
+
+                                                var MyMethodInfo = objScriptFunction.GetType().GetMethod(SourceData);
+                                                System.Reflection.PropertyInfo[] myPropertyInfo;
+                                                var par = MyMethodInfo.GetParameters();
+                                                System.Reflection.ParameterInfo parItem;
+                                                object[] args;
+
+                                                myPropertyInfo = objScriptFunction.GetType().GetProperties();
+
+                                                var loopTo2 = myPropertyInfo.Length - 1;
+                                                for (ii = 0; ii <= loopTo2; ii++)
+                                                {
+                                                    if (myPropertyInfo[i].Name.ToUpper() == "LotNo".ToUpper())
+                                                    {
+                                                        myPropertyInfo[i].SetValue(objScriptFunction, strLotNo, null);
+                                                    }
+                                                }
+
+                                                if (par.GetLength(0) == 0)    // Function 不需參數
+                                                {
+                                                    try
+                                                    {
+                                                        SourceValue = MyMethodInfo.Invoke(objScriptFunction, null).ToString();
+                                                    }
+                                                    catch (Exception ex)
+                                                    {
+                                                        // ex.InnerException.Message才可取得function內傳出的exception
+                                                        throw;
+                                                    } // New Exception(ex.InnerException.Message)
+                                                }
+
+                                                else
+                                                {
+                                                    args = new object[par.Length];
+                                                    Temp_i = Strings.InStr(2, SourceData, "(");
+                                                    Start_i = Temp_i + 1;
+
+                                                    // 加入參數
+                                                    var loopTo3 = par.Length - 1;
+                                                    for (ii = 0; ii <= loopTo3; ii++)
+                                                    {
+                                                        // 從『(』 開始找，找到『,』則視為一個參數，一直找到『)』為止
+                                                        End_i = Strings.InStr(Start_i + 1, SourceData, ",");
+
+                                                        if (Start_i <= 0 | End_i <= 0)
+                                                        {
+                                                            End_i = Strings.InStr(Start_i + 1, SourceData, ")");
+                                                            // 參數不足
+                                                            if (End_i <= 0)
+                                                            {
+                                                                throw new iMESException.MESException("0000-200015", "[%parameter%]");
+                                                                // Exit For
+                                                            }
+                                                        }
+
+                                                        strTemp = SourceData.Substring(Start_i - 1, End_i - Start_i);
+
+                                                        args[i] = Convert.ChangeType(strTemp, par[i].ParameterType);
+
+                                                        Start_i = End_i + 1;
+                                                    }
+
+                                                    try
+                                                    {
+                                                        SourceValue = objScriptFunction.GetType().InvokeMember(SourceData, System.Reflection.BindingFlags.InvokeMethod, null, objScriptFunction, (object[])args).ToString();
+                                                    }
+                                                    catch (Exception ex)
+                                                    {
+                                                        // ex.InnerException.Message才可取得function內傳出的exception
+                                                        throw;
+                                                    } // New Exception(ex.InnerException.Message)
+                                                    drTemp = ExecuteSQLQuery_Reader(strSQL, cnnTemp);
+                                                    if (drTemp.Read())
+                                                    {
+                                                        strItem_Data = drTemp["SourceValue"].ToString();
+                                                    }
+                                                    else
+                                                    {
+                                                        throw new iMESException.MESException("0000-200003", "[%SourceData%]:" + SourceData + ",[%SourceData%] is not exist!");
+                                                    }
+                                                }
+                                                break;
+                                            }
+
+                                        default:
+                                            {
+                                                throw new iMESException.MESException("0000-200015", "[%ItemName%]:" +
+                                                    drLabel["ItemName"] + ",[%SourceType%] is not valid!");
+                                            }
+
+                                    }
+                                    break;
+                                }
+
+
+                            case 3: // Multi
+                                {
+                                    // Filter
+                                    dsTemp.Tables["LabelRule_M"].DefaultView.RowFilter = "ItemName='" + drLabel["ItemName"] + "'".ToString();
+
+                                    var argdvMulti = dsTemp.Tables["LabelRule_M"].DefaultView;
+                                    strItem_Data = funExeMOLinePackLabelDataCreate_Multi(ref cnnTemp, ref argdvMulti, ref strProductNo, ref strProductVersion, ref PackingNo, ref strST_PackQty, ref datEventTime, datLotMaxCreateDate);
+                                    break;
+                                }
+                        }
+
+                        // 填上各項目資料
+                        drAdd[drLabel["ItemName"].ToString()] = strItem_Data;
+                    }
+
+                    // Add
+                    dtLabel.Rows.Add(drAdd);
+
+                    lngItemNo += 1L;
+
+                    // 重覆Label
+                    var loopTo4 = intPrintCount;
+                    for (j = 2; j <= loopTo4; j++)
+                    {
+                        drCopy = dtLabel.NewRow();
+                        drCopy.ItemArray = drAdd.ItemArray;
+                        drCopy["SequenceNo"] = lngItemNo;
+                        dtLabel.Rows.Add(drCopy);
+
+                        lngItemNo += 1L;
+                    }
+                }
+
+                drLabel = null;
+
+                // Return
+                var dsResult = new DataSet();
+                dsResult.Tables.Add(dtLabel);
+                ExeMOLinePackLabelDataReprintRet = CombineXMLReturnValue("exemolinepacklabeldatareprint", "LabelData", "DataSet", FormatXMLSchema(dsResult.GetXmlSchema()), dsResult.GetXml(), "");
+
+                dsResult.Dispose();
+            }
+
+            catch (Exception e1)
+            {
+                ExeMOLinePackLabelDataReprintRet = "fail";
+                throw;
+            }
+            finally
+            {
+                CloseConnection(cnnTemp);
+
+                if (dsTemp != null)
+                    dsTemp.Dispose();
+                if (objWIP != null)
+                    objWIP = null;
+
+            }
+            return ExeMOLinePackLabelDataReprintRet;
+
+        }
+
+
+        #endregion

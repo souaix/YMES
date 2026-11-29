@@ -6,6 +6,14 @@
 
 - [x] OE 工單管理的公司端 Vue DEV／來源規格共 13 項已完成；正式 API／schema 由家用端依原 handoff 接手。使用者最新指示：WIP「在製品管理」優先於其他尚未開始的模組。公司端先做可核對來源的 WIP WinForms／DEV／規格；家用端先做待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WP803 正式 UI 接線、WIPINV_CS DEV／規格 handoff 已完成，WP804 已完成；WPI05 是目前唯一待來源的 WIP 選單功能，原始 Form／Service／Core 到位後應優先接續。WPI05 缺來源期間，記錄缺項並按既定清冊繼續可做工作；發現其他可做的 WIP 即插隊。RT501 與 RT410 正式頁已接家用端唯讀 API／lookups，runtime 驗收待資料與操作時機；RT410 legacy 主／子設備時間邊界差異已核源並記錄。RT416／RT417／RT502／RT503／RT504／RT608 均已完成。OEE summary Oracle DDL 因桌機受保護 profile 不存在尚未取得；公司端不連 PostgreSQL、不實作正式 API/schema。
 
+## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-29）
+
+- [x] 核對 inline `frmRPT_MOPackingCombineDismantle`／Designer、`wsRPT.LoadMOPackingCombineDismantle` 與 `clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo 精確、EventAction、可選含界日期查詢及 16 欄 Grid。[RT310 規格與家用端 API handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)
+- [x] 舊 Core 直接 `SELECT * FROM tblINVPackMergeLog`，字串串接、無條件／分頁／row cap；Form 再按 CreateDate 升冪排序。Designer 日期預設值為七天前至今日，但 checkbox 初始未勾，無條件時可能全表讀取。記錄事件 checkbox 預設錯誤 caption、月份註解與七日程式碼不一致。
+- [x] Table 的 MESTEST metadata／DDL／CREATE-only 沿用 WP601 references；無 PK／unique key／index。Action=0／1 的拆箱／併箱語意沿用 WP601 Core 寫入來源；PackType 其餘 labels 未臆造。本次未連 Oracle／PostgreSQL、未實作正式 API/schema、未 build／test／browser。
+- [ ] 家用端先核 live `tblINVPackMergeLog` schema、同步與 `ymes_app` 權限，再設必要查詢條件、row cap／date span、參數化 LIKE、穩定排序／paging identity 與正式 Action／PackType labels。
+- [ ] WIP 仍優先，WPI05 來源缺失時依清冊繼續其他可核對功能；公司端不連 YMES PostgreSQL、不做正式 API/schema。
+
 ## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-28）
 
 - [x] 核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料、LotNo 必填查詢、Status=1 報工歷程、選取報工列、Detail 與 Lot／Component 特性明細分頁。[RT801 規格與家用端 handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)
