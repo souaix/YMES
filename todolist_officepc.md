@@ -1,5 +1,12 @@
 # 公司端待辦
 
+## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-11-29）
+
+家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。
+
+- [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
+- [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
+
 ## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
 
 家用端已完成正式 PostgreSQL migration 0128，並已將 API-only release 部署至正式 `ymes-api`。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。正式 app-browser 已確認匿名請求回 401、登入後批定義 lookup 回空清單、不存在批號回 404。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。Release／回復資訊見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
@@ -2060,7 +2067,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 - [x] 對照 `frmEQPMaterialLoading` Form／Designer、`wsWIP_Material` 與 `clsMaterialHandler`；核實設備與 MO 查找條件、三種上料模式、階層現況、CheckMTL、Mount／Unmount、Component map 及 Seq 交換。
 - [x] 受保護 Oracle profile + PowerShell 5.1／ODP.NET 唯讀取得四張未有既有 reference 的 MESTEST 表 DDL／metadata：`TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`。四表各只有 PK unique index，無 FK／額外 index／trigger；未讀業務列、未執行 Oracle DDL/DML。
-- [x] 完成 Vue DEV `/YMES/WIP/EquipmentMaterialLoading`、三層選單與 [WP301 規格](docs/modules/WIP/設備上料.md)。Oracle source DDL／metadata／PostgreSQL CREATE-only 在 `database/reference/mestest_wip_wp301_*`；另 13 張相依表沿用已存在 references。
+- [x] 完成 Vue DEV `/YMES/WIP/EquipmentMaterialLoading`、三層選單與 [WP301 規格](docs/modules/WIP/設備上料.md)。Oracle source DDL／metadata／PostgreSQL CREATE-only 在 `database/reference/mestest_wip_wp301_*`；直接相依清冊於 2026-11-29 校正為 18 張（四張專用表、14 張共用表，含設備主檔）；唯一缺可信 Oracle DDL／metadata 的 `TBLINVWIPINVENTORY_RAWLOG` 已列於最新公司待辦。
 - [x] DEV 支援物料、物料(元件)、半成品輸入、設備／MO 查找、上下移序與下料確認，使用獨立 localStorage 假資料。家用端待核對 PostgreSQL live schema，實作庫存扣還、設備現況、元件映射及序號交易 API。
 - [x] 公司端未連 PostgreSQL，未執行 build、test 或 browser；本輪 Oracle 僅讀 metadata／DDL。
 
