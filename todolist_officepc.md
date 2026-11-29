@@ -2052,6 +2052,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 - [x] PowerShell 5.1 + Oracle.ManagedDataAccess 受保護唯讀連線查得九張 MESTEST 功能表與索引／constraints／triggers metadata；未讀業務列或執行 Oracle DDL/DML。
 - [x] 完成 Vue DEV `/YMES/WIP/WipInventory`、三層選單及 8 個可見分頁的假資料互動，並建立 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)、Oracle source DDL、PostgreSQL CREATE-only、模組索引與 API/schema handoff。
 - [x] 公司端未連 PostgreSQL，未執行 build、test 或 browser。WP629 在製品庫包裝作業 DEV 與家用端 handoff 已完成。
+- [ ] 家用端已於 2026-11-29 套用 WP603 migration 0131／0132：六張缺表已建為空來源表；既有 Component Inventory 缺漏的 MESTEST 三欄唯一索引已補回。公司端請提供 `frmInventory_WIP_THEIL_BU1` 的來源 Form／Designer 或證據說明其與共用 Form 的差異，並整理八個可見頁籤實際呼叫的 Service／Core 查詢方法、SQL/helper、JOIN、欄位 alias、預設條件／排序與錯誤處理，包含 InventoryType=6 lookup、日期與 Lot 篩選、Component／Good Bin／Scrap Error 明細及 `TBLSYSBIN.BinOrder` 動態 Bin 欄位；只交程式／metadata，不交業務資料。完成後更新 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)，讓家用端能按原生查詢行為完成唯讀 API。
 
 ### WP604 半成品庫帳務維護已交付（FunctionNo SEMI INV，2026-11-19）
 
