@@ -28,6 +28,14 @@
 - [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
 - [ ] Production UI 接線後使用 app-browser 驗證正式 UI 查詢、分頁與載入／空結果／400／401／404／409／503 顯示；增改刪只在有可安全使用的授權資料時驗證，否則保留唯讀狀態，不在正式庫造假資料。
 
+## 2026-11-29 RT310 包裝拆並箱歷程查詢公司端交接
+
+- [x] 依 `frmRPT_MOPackingCombineDismantle`／inline Designer、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle` 完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料篩選與 16 欄 Grid。
+- [x] 模擬 From／To PackNo 前綴、MONo 精確、EventAction、可選含界 Process Date、查詢結果 CreateDate 升冪與 Close；記錄空條件會使舊 Core 讀全表、SQL 字串拼接、缺分頁／row cap／穩定 tie-breaker。
+- [x] 更新 [RT310 規格與家用端 handoff](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[清冊](docs/MES_MENU_FUNCTION_INVENTORY.md)、[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md) 與[家用端待辦](todolist_homepc.md)。沿用 WP601 的 `TBLINVPACKMERGELOG` MESTEST DDL／metadata，未新查 Oracle 或猜 CREATE。
+- [ ] 家用端先核 live schema／同步來源／`ymes_app` SELECT 權限，再實作 RT310 登入授權的有界唯讀 API；由於來源表沒有 PK／索引，先確認穩定 paging identity 和可接受的篩選／日期跨度上限。
+- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端未連 PostgreSQL、未做正式 API/schema、未執行 build／test／browser。
+
 ## 2026-11-28 RT801 生產批作業站製程特性值調整記錄公司端交接
 
 - [x] 依 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` 對應 Core 完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料查詢、報工列選取、Detail 與 Lot／Component 分頁。

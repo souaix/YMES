@@ -45,6 +45,14 @@
 
 - [x] 本次先 `git fetch origin` 確認工作前本機 `main`／`origin/main` 都在 `a1e3839` 且工作樹乾淨；RT801 提交 `b1cf656` 已普通 push 至 GitHub，`main` 從 `a1e3839` 前進至 `b1cf656`。未 force push。
 
+## HOME RT310 包裝拆並箱歷程查詢 API handoff（2026-11-29）
+
+- [ ] Pull 最新 `main`，核正式 `tblinvpackmergelog` schema、同步來源與 `ymes_app` SELECT 權限。公司端沿用 WP601 MESTEST metadata／source DDL／CREATE-only references；表內 16 欄 NOT NULL，沒有 PK／UK/index。
+- [ ] 實作登入與 RPT FunctionKey RT310 授權的唯讀 API；要求一組有效條件或採明確嚴格 row cap，日期範圍設跨度上限，From／To 前綴的 SQL wildcard 做參數化並明確定義 `%`／`_` 字面語意。
+- [ ] 先決定無唯一鍵歷程表的穩定 paging identity（可用同步／導入時新增的 YMES surrogate key，須與 source data mapping 一致）；排序至少 CreateDate 升冪加穩定 tie-break。確認 Action／FromPackType／ToPackType 正式 ValueList，不能沿用 DEV labels 當正式代碼表。
+- [ ] API 與最小權限完成後，再請公司端把 `/YMES/RPT/MoPackingCombineDismantleReport` Production 模式接上；DEV fixture 不得 fallback 到正式模式。
+- [ ] 來源與差異見 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)。
+
 ## HOME RT801 生產批作業站製程特性值調整記錄 API（API 完成）
 
 - [x] 依 MESTEST/WP912、WP201 source references 核對正式五張資料表欄位與 `ymes_app` SELECT；既有表和讀取權限已足夠，這次不重建表、不新增權限、不讀寫業務資料。紀錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
