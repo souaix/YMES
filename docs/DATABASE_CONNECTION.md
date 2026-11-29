@@ -1,5 +1,13 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP301 設備上料來源 schema（0130，2026-11-29）
+
+- 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；`TBLINVWIPINVENTORY_RAWLOG` 也缺少，但 repo 沒有可信 Oracle DDL／metadata，未猜建。沒有讀既有業務列，也沒有同名跨 schema 衝突。
+- Migration `0130_wip_wp301_mount_schema.sql` 依已核來源建立四張 WP301 專用表 `TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`，以及兩張已供其他模組使用來源結構的缺表 `TBLOEMOMATERIALLIST`、`TBLOPAREA`。沒有重建已存在的 `TBLOEMOMATERIALSTATE` 或其他共享表，沒有新增猜測 FK／索引／trigger。正式套用時 SHA-256 為 `F338961AE78E321F622E3269066C0257AE572372C0DD4ACC9726A663E0A19DCF`；套用後只修正檔頭註解、可執行 SQL 未變，repo 檔案 SHA-256 為 `C134E60B6D37A168DB3D369333D5C510EB8A85238F7396D99C75159F2683F7FD`。Rollback SHA-256 `39CB59F2B361FFD62EEB804A1F7DD547D8214D93818473B54B0F6F0409DDEFF5`。
+- 套用前在正式 PostgreSQL 交易內演練 0130 forward→rollback→forward，再整體 rollback；之後套用前備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、`pg_restore --list` 2,693 entries、root:root／0600。
+- 套用後 catalog 回讀：四張 WP301 專用表為 20／13／18／19 欄，複合 PK 均依來源；MO Material List 70 欄、PK `(MONO,MATERIALNO,OPNO,SUBSTITUTEMATERIALNO)`；OP Area 4 欄、PK `(OPNO,AREANO)`。六張新表及既有 `TBLSMDSMTAREAEQPMAP` 僅授予 `ymes_app` SELECT；六張新表與該 SMD 對照表均無 INSERT／UPDATE／DELETE 權限，`ymes_app` 無 YMES schema CREATE。
+- 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
+
 ## 最新：WIP WP507 預先等待唯讀查詢（0126，2026-11-28）
 
 - 以桌面 PPK／SSH 對 PostgreSQL 14.24 的 `YMES.tblwipfuturewait` catalog 核對；表已存在，7 欄、PK `(lotno,opno,waittime)`。只查 catalog／權限，未讀業務列。
@@ -1264,7 +1272,7 @@ MES Oracle MESTEST 是原生 MES 來源；YMES PostgreSQL 是家用端建置的�
 ### 更新 2026-11-20：WIP WP301 設備上料
 
 - 公司端使用 Windows PowerShell 5.1、`STD/MES_S_DLL/Oracle.ManagedDataAccess.dll` 及本機受保護 Oracle profile 直連 MESTEST，唯讀取得四張原先未有 reference 的表 DDL 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`、`ALL_CONS_COLUMNS`、`ALL_INDEXES`、`ALL_IND_COLUMNS`、`ALL_TRIGGERS` metadata：`TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`。
-- 四表皆只有複合 PK unique index，沒有 FK、額外 index 或 trigger。欄位、Oracle source DDL 與 metadata 分別見 `database/reference/mestest_wip_wp301_source_ddl.sql`、`mestest_wip_wp301_metadata.txt`；家用端 PostgreSQL CREATE-only 見 `database/reference/mestest_wip_wp301_create.sql`。其他 13 張功能相依表沿用 WP101/WP201、OE、MTL、OP/SMD 既有 reference，不在此重複產生 CREATE。
+- 四表皆只有複合 PK unique index，沒有 FK、額外 index 或 trigger。欄位、Oracle source DDL 與 metadata 分別見 `database/reference/mestest_wip_wp301_source_ddl.sql`、`mestest_wip_wp301_metadata.txt`；家用端 PostgreSQL CREATE-only 見 `database/reference/mestest_wip_wp301_create.sql`。2026-11-29 修正直接相依清冊為 18 張（四張 WP301 專用表加 14 張共用表，包含 `TBLEQPEQUIPMENTBASIS`）；其中 `TBLINVWIPINVENTORY_RAWLOG` 在 YMES 不存在且 repo 無可信 MESTEST DDL／metadata，其餘結構沿用既有 references 或由 migration 0130 建立，詳本檔最新 WP301 段落。
 - 僅查結構 metadata／DDL，未讀 MES 業務資料列、未在 Oracle 執行 DDL/DML、未連 YMES PostgreSQL，未輸出或提交連線秘密。CREATE-only 不代表 migration；家用端須先比較 YMES PostgreSQL live schema／migration history，再只為缺表新增 forward migration。
 
 ### 更新 2026-11-20：WIP WP302 載具現況管理
