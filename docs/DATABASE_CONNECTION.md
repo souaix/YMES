@@ -8,6 +8,16 @@
 - 套用後 catalog 回讀：四張 WP301 專用表為 20／13／18／19 欄，複合 PK 均依來源；MO Material List 70 欄、PK `(MONO,MATERIALNO,OPNO,SUBSTITUTEMATERIALNO)`；OP Area 4 欄、PK `(OPNO,AREANO)`。六張新表及既有 `TBLSMDSMTAREAEQPMAP` 僅授予 `ymes_app` SELECT；六張新表與該 SMD 對照表均無 INSERT／UPDATE／DELETE 權限，`ymes_app` 無 YMES schema CREATE。
 - 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
 
+
+## 最新：WIP WP601 包裝作業來源 schema（0129，2026-11-29）
+
+- 家用端以桌面 PPK／SSH 唯讀核對 PostgreSQL 14.24 的正式 `YMES` schema 與所有其他 schema。WP601 MESTEST reference 共 19 張功能表；其中 `tblwipmolinepackrelation` 已存在，其餘 18 張都缺少。未讀取業務資料列。
+- 套用 migration `0129_wip_wp601_packaging_schema.sql` 建立缺少的 18 張空來源表，直接依 `mestest_wip_wp601_create.sql` 欄位／型別／nullable／default／PK 建立；沒有建立不存在的通用 `TBLWIPMOLINEPACKL`，沒有重建 Relation、加 FK／trigger 或新增猜測索引。Migration SHA-256 `010B5D468B03AF2C3744B8A47EDFEAE5CED7B42316858E52352E96768A99F37F`；rollback SHA-256 `77483A59D90A402DFFC682FC8D2F73FA44CCF8EE6CB4C695CE34A940669A7785`。
+- Catalog 回讀確認 19 張表共 202 欄、17 個來源 PK；`TBLWIPMOLINEPACKRELATION` 保持 5 欄、無 PK、兩個來源非唯一索引；`TBLINVPACKMERGELOG` 保持無 PK／索引。18 張新表上的 `ymes_app` SELECT／INSERT／UPDATE／DELETE 均為 false；既有 Relation 維持 SELECT only。未新增資料庫寫入權限，schema CREATE 權限維持 false。
+- 以正式站 app-browser 開啟 `/YMES/WIP/PackingMOLine`：頁面顯示 Production API 未接入，資料／寫入按鈕維持停用；按 Close 返回主選單。沒有部署 Web／API，也沒有建立業務資料列。Migration 與 rollback 在同一個 PostgreSQL 交易內演練後 rollback，確認兩份 SQL 可執行且回復保護有效。
+- Migration 當時沒有先建立專屬 0129 變更前備份。完成後立即保存目前狀態檢查點 `/opt/ymes/backups/ymes-after-wp601-0129-20261129.dump`：993,021 bytes、SHA-256 `4424eacac25482624896873eec591d7269c2da2605ea0f6644eb1179c4796cba`、`pg_restore --list` 2,678 entries、root:root／0600。較早的 WP913 前置備份不是完整的 0129 回復點；0129 rollback 會在任何新表有資料時拒絕刪表。
+- 寫入 API、最小 DML 授權、包裝併箱／拆箱外掛、標籤列印與跨表交易尚未實作；完整待補的原生方法／SQL／外掛契約列於 [WP601 規格](modules/WIP/包裝作業.md)、[家用待辦](../todolist_homepc.md) 與 [公司待辦](../todolist_officepc.md)。
+
 ## 最新：WIP WP507 預先等待唯讀查詢（0126，2026-11-28）
 
 - 以桌面 PPK／SSH 對 PostgreSQL 14.24 的 `YMES.tblwipfuturewait` catalog 核對；表已存在，7 欄、PK `(lotno,opno,waittime)`。只查 catalog／權限，未讀業務列。
