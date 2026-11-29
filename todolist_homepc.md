@@ -1,5 +1,15 @@
 # 家裡電腦接手清單
 
+## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
+
+- [x] 從 GitHub 最新 `main` `39a5d60` 接手，閱讀 WP601 模組規格、Oracle source DDL、PostgreSQL CREATE-only／metadata 與舊資料庫紀錄。
+- [x] 以桌面 PPK／SSH 唯讀盤點正式 PostgreSQL 14.24 所有 schema；MESTEST WP601 的 19 張功能表有 18 張缺少，只有 `tblwipmolinepackrelation` 已存在。既有表的五欄、nullable、型別、兩個非唯一索引、無 PK 與 `ymes_app` SELECT-only 均與來源相符。
+- [x] Migration `0129_wip_wp601_packaging_schema.sql` 依可信 PostgreSQL CREATE-only reference 建立其餘 18 張空來源表；正式 catalog 回讀 19 張／202 欄／17 個來源 PK。沒有建立通用 `TBLWIPMOLINEPACKL`、沒有重建 Relation、沒有讀取或寫入業務列，也沒有授予新表 SELECT／DML 權限。Rollback 在資料列非空時會拒絕刪表。
+- [x] 在同一個 PostgreSQL 交易內演練 rollback→forward 後整體 rollback；catalog 回讀確認正式結構保留。正式 app-browser 開啟 WP601 頁，確認 API 未接入提示、寫入按鈕停用，Close 返回主選單。
+- [x] 套用後保存目前狀態檢查點 `/opt/ymes/backups/ymes-after-wp601-0129-20261129.dump`：993,021 bytes，SHA-256 `4424eacac25482624896873eec591d7269c2da2605ea0f6644eb1179c4796cba`，2,678 entries，root:root／0600。0129 當時沒有專屬變更前備份；較早的 WP913 前置備份不是完整回復點。詳 [資料庫紀錄](docs/DATABASE_CONNECTION.md)。
+- [ ] 正式 PackConfig／Lot／Package 查詢與封箱、刪除、Combine、Unboxing API 尚未開始。先由公司端交付可提交 repo 的 `wsWIP`／`clsLot.ExePacking*` 原始方法、實際 SQL／helper、serial 產生、交易與部分失敗語意、`ObjectFileHandler` Combine／Unboxing 及正式標籤列印代理契約；未有來源前不猜寫入流程或授予 DML。詳 [公司端待辦](todolist_officepc.md)。
+- [ ] WP629 共用包裝 domain service 需等 WP601 確認交易契約，再另核 `Status=11`／InventoryNo 分流與多 Locator 歧義規則；不可直接套用 WP601 的狀態轉換。
+
 ## 家用端進度：WP913 生產批屬性調整 API／資料庫（2026-11-29）
 
 - [x] 完成登入保護 API：批摘要、批屬性、批元件、元件屬性、`TableType=0` 定義 lookup、新增／CAS 修改／CAS 刪除與 EventLog。詳 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
@@ -2454,8 +2464,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 新交接公司端 WP601 包裝作業家用端接手（2026-11-19）
 
-- [ ] Pull 最新 `main`，閱讀 [WP601 規格](docs/modules/WIP/包裝作業.md)、`database/reference/mestest_wip_wp601_source_ddl.sql`、`mestest_wip_wp601_create.sql`、metadata 與 `docs/DATABASE_CONNECTION.md` 的 WP601 查證紀錄。
-- [ ] 先核對 YMES PostgreSQL live schema、migrations、資料、PK／nullable/default；WP601 的 19 張 Oracle 功能表逐張比對。CREATE-only 只是來源結構參考，不可整批執行；只替 live schema 確認缺少的表／索引新增 forward migration。不可建立不存在的通用 `TBLWIPMOLINEPACKL`。
+- [x] Pull 最新 `main` `39a5d60`，閱讀 [WP601 規格](docs/modules/WIP/包裝作業.md)、`database/reference/mestest_wip_wp601_source_ddl.sql`、`mestest_wip_wp601_create.sql`、metadata 與 `docs/DATABASE_CONNECTION.md` 的 WP601 查證紀錄。
+- [x] 先核對 YMES PostgreSQL live schema、migrations 與 19 張 Oracle 功能表。`0129_wip_wp601_packaging_schema.sql` 只建立實際缺少的 18 張；既有 Relation 原樣保留。不可建立不存在的通用 `TBLWIPMOLINEPACKL`。
+- [x] Catalog 回讀核對欄位／型別／nullable／default／PK；新表沒有 `ymes_app` SELECT／DML，沒有新增 FK／trigger／猜測索引。Rollback 只在全部新表為空時才可刪除。
 - [ ] 共用 `TBLWIPLOTSTATE`、MO／Product／Packing Rule／Label Rule／Lot Component 與 `TBLINVWIPINVENTORY_SEMI` 等沿用既有 YMES schema/API；不要重複建表。`TBLWIPMOLINEPACKRELATION` Oracle 沒有 PK、只有兩個非唯一索引；`TBLINVPACKMERGELOG` 沒有 PK／index。保留 Oracle key/nullable/precision，不能自行猜 PK/FK。
 - [ ] 建登入者授權的設定／查詢 API：ComputerName 的 PackConfig、LabelPrinter；MO／產線／產品 packing rule、L1–L6 level、滿箱箱數及數量、配件、LabelType/printer；查詢每層未封箱箱與 detail、relation 展開的 Lot／packing 明細。參數化、排序及分頁；服務端自行取得電腦與登入者資訊，不信任前端規則。
 - [ ] POST command 實作 Pack Lot、Pack closed package、Pack Close、Delete、Combine、Unboxing；伺服器重驗 MO/PDLine/ProductVersion、LotStamp/狀態/OP/BR、重複關係、Status=11 庫存分流、Component、可用數量、上下層 CloseFlag 與各層容量。保留 `CloseFlag=1` 自動封箱／`2` 強制封箱、Lot split、L1–L6 主/明細、Relation、PackState/Log、WIP Lot State、FGD In 關聯及 merge/dismantle log side effects。

@@ -1,5 +1,15 @@
 # 公司端待辦
 
+## 公司端 WP601 原生包裝交易契約補件（2026-11-29）
+
+家用端已依 MESTEST DDL 在正式 YMES 套用 migration 0129，建立缺少的 18 張 WP601 空來源表；既有 Relation 保留原結構與 SELECT-only 權限。正式網頁仍顯示 API 尚未接入，包裝操作維持停用。API／DML 權限及部署由家用端負責；公司端只需從 MES 原生來源補齊以下程式契約並提交 GitHub，不連家用 PostgreSQL、不 SSH、不修改正式資料庫。
+
+- [ ] 提交 `wsWIP` 的 PackConfig／packing rule／level／label printer 查詢方法，以及 `clsLot`／實際呼叫 helper 的原始 `ExePacking*` 方法。保留完整 SQL、where/join 條件、參數來源、列序、序號產生與各分支，不只寫摘要或 DDL。
+- [ ] 分項說明掃 Lot、掃 package、分批／Lot split、Pack Close `CloseFlag=1|2`、Delete 的跨表寫入次序、鎖定／版本檢查、transaction 邊界、錯誤回傳、部分成功與 rollback 行為；列出各步驟實際讀寫的表／欄位及輔助方法。
+- [ ] 提交 Combine／Unboxing 的 `ObjectFileHandler("INVMOPackingCombineDismantle")` 外掛介面與呼叫參數／回傳／失敗方式；另說明 CodeSoft／BarTender COM、標籤範本、printer 設定、補印及列印成功／失敗回報契約。不可提交密碼、connection string、printer 私有路徑或業務資料列。
+- [ ] 補列 WP629 `PACKING_MOLINE_INV` 相對 WP601 共用流程的原生差異：`Status=11`、InventoryNo 取得及驗證、包裝完成／Delete／拆併箱後狀態與庫存副作用；說明同 Lot 多個 Locator 的 Legacy 選取行為，若不確定需明確標記未知。
+- [ ] 將程式碼片段與來源檔名／行號放入 `database/reference/` 或對應 WP601 模組 MD，確認沒有測試帳密或業務資料；更新 [WP601 模組規格](docs/modules/WIP/包裝作業.md) 後通知家用端接續 API 設計。
+
 ## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
 
 家用端已完成正式 PostgreSQL migration 0128，並已將 API-only release 部署至正式 `ymes-api`。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。正式 app-browser 已確認匿名請求回 401、登入後批定義 lookup 回空清單、不存在批號回 404。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。Release／回復資訊見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
