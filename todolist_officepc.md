@@ -1,5 +1,15 @@
 # 公司端待辦
 
+## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
+
+家用端已完成 API 與正式 PostgreSQL migration 0128；API source 尚未部署。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。
+
+- [ ] 從最新 GitHub 基底接上 `GET /YMES/API/api/wip/lot-property-adjust/lots/{lotNo}`、`.../lots/{lotNo}/properties`、`.../lots/{lotNo}/components`、`.../lots/{lotNo}/components/{componentNo}/properties` 與 `.../definitions?kind=lot|component&search=&page=1&pageSize=50`；提供 loading、空結果、分頁及 400／401／404／503 顯示。
+- [ ] 正式模式的新增、修改、刪除分別呼叫 `POST`／`PUT`／`DELETE /YMES/API/api/wip/lot-property-adjust/properties`。PUT／DELETE 要送目前讀到的 `expectedValue`（包含 null）及必填 `reason`；顯示 409 舊值衝突並重新載入，不重送過期值。屬性值需符合 255 UTF-8 bytes 上限。
+- [ ] 分頁使用 `X-Page`、`X-Page-Size`、`X-Has-More`。定義 lookup 僅以 server 回傳為準；Production `tblsyscomponentproperty` 目前為空，未完成來源資料同步前元件屬性不得以 DEV fixture fallback。
+- [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
+- [ ] API 部署完成後使用 app-browser 驗證正式 UI 查詢、分頁、增改刪、409 衝突與重載；若沒有可安全使用的授權資料，保留唯讀狀態，不在正式庫造假資料。
+
 ## 2026-11-28 RT801 生產批作業站製程特性值調整記錄公司端交接
 
 - [x] 依 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` 對應 Core 完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料查詢、報工列選取、Detail 與 Lot／Component 分頁。

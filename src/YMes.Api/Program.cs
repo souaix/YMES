@@ -94,6 +94,21 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Reports.ConfirmLotRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.EquipmentDailyUtilizationRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.OpStateBoardRepository>();
+    builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
+}
+else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
+{
+    var qaDatabase = new NpgsqlConnectionStringBuilder(connectionString);
+    var qaHost = qaDatabase.Host;
+    var isLoopback = string.Equals(qaHost, "localhost", StringComparison.OrdinalIgnoreCase) ||
+                     (System.Net.IPAddress.TryParse(qaHost, out var qaAddress) && System.Net.IPAddress.IsLoopback(qaAddress));
+    if (!isLoopback)
+        throw new InvalidOperationException("A local demo-auth database connection must use loopback (for example, a local SSH tunnel).");
+    if (qaDatabase.Database?.EndsWith("_qa", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
+    }
 }
 builder.Services.AddControllers();
 

@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## 家用端進度：WP913 生產批屬性調整 API／資料庫（2026-11-29）
+
+- [x] 完成登入保護 API：批摘要、批屬性、批元件、元件屬性、`TableType=0` 定義 lookup、新增／CAS 修改／CAS 刪除與 EventLog。詳 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
+- [x] `.NET 9 Release` 建置 0 warning／0 error；隔離 app-browser 36/36 通過。測試涵蓋 401／Demo、大小寫正規化、查詢／分頁、批及元件 CRUD、舊值衝突、null 值、原因／長度驗證、LotSerial null 與注入字串。QA database／role、API／SSH tunnel／測試頁已清除。
+- [x] 正式 `ymes` 套用 migration 0128，依公司 MESTEST source 建立空的 `YMES.tblsyscomponentproperty`，回讀欄位／PK／權限；不匯入定義資料或測試業務列。備份與 hash、DDL／ACL 紀錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [ ] 正式 API 尚未部署：此工作目錄位於 2026-11-24 舊分支，GitHub `main` 為 `e3ef8d2`。先從最新基底整合並保留辦公／家用兩端工作，再以隔離發行部署 API；不可直接從舊 HEAD 發行或覆蓋 `main`。
+- [ ] 需公司端確認原生定義的 `IssueState` 篩選／排序與 `tblsyscomponentproperty` 資料同步；元件定義表目前為空，不能從 DEV fixture 填正式值。
+- [ ] 公司端接線與正式 app-browser 正向驗收見 [公司端待辦](todolist_officepc.md)。
+
 ## HOME GitHub sync（2026-11-28）
 
 - [x] 本次先 `git fetch origin` 確認工作前本機 `main`／`origin/main` 都在 `a1e3839` 且工作樹乾淨；RT801 提交 `b1cf656` 已普通 push 至 GitHub，`main` 從 `a1e3839` 前進至 `b1cf656`。未 force push。
