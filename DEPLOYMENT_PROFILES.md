@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WIP WP302 載具現況唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功；NuGet 弱點 metadata feed 無法連線，產生 `NU1900` 警告，0 errors。發行 context SHA-256 `1389E705A1B75B720CF16D5756317F46DDA636EDA0451F7C97517B60889BEDB4`，共 11 個 publish files、6,287,462 bytes；`YMes.Api.dll` SHA-256 `FD747F441391C7D1333CDC687091515748D09A2744EE84E9F7ABF92308B3BBF1`。遠端來源 `/opt/ymes/releases/wp302-carrier-state-20261129-a1/`。
+- API image `ymes-api:current`／`ymes-api:wp302-carrier-state-20261129-a1` ID `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`；rollback tag `ymes-api:before-wp302-carrier-state-20261129-a1` 保留前版 WP301 image `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`。候選 API 先在 loopback 18091 健康與匿名權限驗證，正式切換後只重建 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` 未由本次部署更新。
+- 正式 API container healthy、readiness 200、匿名載具清單 401；公開 `/YMES/API/health/ready` 回 200。Demo 登入 app-browser 驗證載具清單 `[]`、page=0 回 400、虛構載具明細回 404。正式頁尚未接線，沒有讀取或建立業務列，載具操作維持關閉。
+- API Base `/YMES/API`；只包含登入保護的載具清單與指定載具明細 GET，不提供 writer 或 DML 權限。詳見 [WP302 規格](docs/modules/WIP/載具現況管理.md)及[資料庫紀錄](docs/DATABASE_CONNECTION.md)。部署時根目錄約 1.1 GiB free／99%；未清理或 prune 其他專案映像／容器。
+
 ## 家用端 WIP WP301 設備上料唯讀 API a1（2026-11-29；API-only）
 
 - `.NET 9` Release build／publish 成功，發行 context SHA-256 `1F497886ADADF9FDA79FFF35E7E8D11A11F97BDD394262AFFB1437ADB644074C`；12 個 publish files、6,414,574 bytes。遠端發行目錄 `/opt/ymes/releases/wp301-equipment-material-loading-20261129-a1/`。

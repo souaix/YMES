@@ -1,5 +1,16 @@
 # 家裡電腦接手清單
 
+## HOME WIP WP302 載具現況唯讀 API／schema（2026-11-29）
+
+- [x] 依 [WP302 規格](docs/modules/WIP/載具現況管理.md) 及可信 Oracle DDL／metadata 核對來源欄位與行為。
+- [x] 以 PPK／SSH 只讀核對正式 PostgreSQL catalog／ACL：CarrierState、Detail、DetailLog、CarrierBasis、Lot Basis/State、ComponentState 已存在；CarrierType、StockerState 在所有 schema 缺少；`ymes_app` 對 CarrierState／Detail 沒有權限，Lot/Component 來源已有 SELECT。
+- [x] 建立 0133 forward/rollback，僅建立缺少的 CarrierType 與 StockerState 空來源表；沒有業務列、沒有授予 app 權限。套用前備份、checksum、dry-run 與正式回讀詳 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [x] 實作登入保護唯讀 API：`GET /YMES/API/api/wip/carrier-state?search=&page=1&pageSize=50` 及 `GET /YMES/API/api/wip/carrier-state/{carrierNo}/details`。主清單有界分頁；Detail 無 PK／unique key，單次全載上限 10,000，依來源欄位排序，不做不可靠的跨頁切片；Read-only RepeatableRead、5 秒 timeout、400／404／422／503。
+- [x] 建立並套用 0134 最小權限 migration，只授 `ymes_app` 對 CarrierState、Detail SELECT；套用前備份，forward/rollback dry-run 後回讀 ACL。
+- [x] Release build 後只更新 `ymes-api`，以正式 app-browser Demo 登入驗證正式 Demo 空清單、page=0 400、未知載具 404；SSH 驗匿名 401／readiness 200。Web／其他專案容器未更新。
+- [ ] 公司端 Production UI 接上 GET API，處理載具分頁、明細、載入中／空結果／400／401／404／422／503；正式資料空白時維持空畫面，不回退 DEV 假資料。
+- [ ] Put In／Takes Out／Clear 與隱藏狀態切換待補精確序號產生器、DetailLog 寫入參數及來源錯誤／部分成功契約；取得前不開 writer API、不授 DML。詳 [公司待辦](todolist_officepc.md)。
+
 ## HOME WIP WP301 設備上料 schema 0130（2026-11-29）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
@@ -2473,18 +2484,13 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 一個交易內依 `CLOCKIN_AUTOCLOCKOUT` 決策，必要時結束舊 `TBLWIPOPERATORSTATE` 並新增 `TBLWIPOPERATORLOG`，新增本次 State；多人加工功能啟用時同步生成 `TBLWIPLOTLOGINSTATE`，執行 reverse/update side effects。定義鎖、冪等鍵、PK 衝突、工作日自動下工與 rollback。
 - [ ] 公司 DEV `/YMES/WIP/OperatorClockIn` 有固定假員工、密碼、班別、OP／Area／Equipment lookup 與 localStorage 假上工/下工紀錄；未呼叫 API/PG、未執行 build/test/browser。家用端整合後更新 API/schema/驗收/部署紀錄。
 
-## 新交接公司端 WP302 載具現況管理（2026-11-20）
+## WP302 載具現況 writer 待辦（更新 2026-11-29）
 
-- [ ] Pull 最新 `main`，閱讀 [WP302 規格](docs/modules/WIP/載具現況管理.md)、本段及三張 Oracle source DDL／metadata、CREATE-only reference。
-- [ ] 先核對 YMES PostgreSQL live schema／migration history。WP302 新查證表為 `tblwipcarrierstatedetail`、`tblwipcarrierstatedetaillog`、`tblinvstockerstate`；對 live schema 確實缺少的表才新增 forward migration。不要因 CREATE-only reference 對既有 schema 重跑 CREATE。
-- [ ] `tblwipcarrierstatedetail` 在 Oracle 沒有 PK，僅有 ComponentNo 非唯一 index；`tblwipcarrierstatedetaillog` 沒有 PK／索引。CREATE-only 不可自行補唯一鍵、FK 或額外欄位。`tblinvstockerstate` 的 PK 是 `(StockerNo, LocatorNo, ContentNo)`。`tblwipcarrierstate`、CarrierType、LotBasis/State、ComponentState 沿用既有 reference/schema。
-- [ ] 實作登入授權 GET `/api/wip/carrier-state` 及 `/api/wip/carrier-state/{carrierNo}/details`；回傳欄位依 WinForms：CarrierNo、CarrierCategory、CarrierType、CarrierState、Description；Detail 可見 CarrierPosition、ContentID、BCIP、ComponentNo。完整資料排序需穩定，不能假設 Detail 有主鍵。
-- [ ] 實作登入授權 POST `/api/wip/carrier-state/{carrierNo}/put-in`，body 只接 LotNo、起始 Position。Server 自查載具/type 與 `CarrierLayer*CarrierCapacity`、lot `LotState=1` 且 Status 0–5、Stocker 占用、ComponentState、全球既有 ContentID/ComponentNo、CarrierPosition 容量／重複。Components 由 server 查出；無 Component 時使用 `N/A`。UserNo/BCIP 取登入者。
-- [ ] WinForms 對多 Component 按位置逐筆 Check→Add，後一筆失敗時先前新增不回滾；若維持相容，API 回傳 `insertedCount` 與停止原因。每次單列檢查加寫入需以交易／鎖原子執行：鎖住 CarrierState 與對應 lot state，再查重複與 position，避免不同使用者同時占用相同位置或同一元件掛到多個載具。
-- [ ] 實作 POST `/api/wip/carrier-state/{carrierNo}/take-out`（指定 ContentID，依來源刪掉同 CarrierNo + ContentID 的全部元件列）及 `/clear`（清全部內容）。刪前驗證每個 Lot 都仍符合原 WinForms lot-state 條件；同交易寫 `tblwipcarrierstatedetaillog`、刪 Detail、清除 lot CarrierNo。每個 command 要有冪等性、錯誤碼及並行鎖。
-- [ ] 保留來源權限：WinForms `Carrier Change`、`Lot Change` 按鈕預設隱藏且受 `ExeGroupControlPriv` 控制。為完成同等功能，新增受獨立權限保護的 PUT `/api/wip/carrier-state/{carrierNo}/state`（`carrierState` 僅 0/1）與 PUT `/api/wip/carrier-state/{carrierNo}/details/flag`（`contentId`、`componentNo`、`flag` 僅 0/1）；後端記錄登入者稽核，不信任 browser user number。
-- [ ] 記錄來源相容性問題：Core 在刪除前查舊 Detail 數量，只有舊數量 <=1 才把 CarrierState 設為 0；Clear 多列後可能留在狀態 1。DEV 已重現。API 若修正為依刪除後內容更新狀態，列為明確行為修正並保留回歸案例。
-- [ ] Log DDL 雖有 PutInTime/TakeOutTime，`AddCarrierStateDetailLog` 此流程未寫這兩欄，metadata 沒有 trigger；未經其他來源證據不要自行填入。公司端未連 PostgreSQL、不做 migration；由家用端完成 API/schema/deployment。
+- [x] 原 2026-11-20 handoff 的來源核對、live schema、0133／0134 migration 與登入保護唯讀 GET API 已完成並部署；目前狀態以本清單最上方的 HOME WP302 進度及[模組規格](docs/modules/WIP/載具現況管理.md)為準。
+- [ ] Put In／Takes Out／Clear 與 Carrier／Lot 狀態變更仍未開放。先取得並記錄可信的序號產生、DetailLog 寫入參數／呼叫鏈、交易與部分成功契約；收到前不新增 writer API、不授予 DML。
+- [ ] 契約到位後，依來源規格實作每筆檢核與寫入原子化、同批多元件部分成功相容、併發位置／元件鎖定、取出／清除時同步寫 DetailLog／清除 Lot CarrierNo，並明確定義冪等及錯誤回應。
+- [ ] Carrier Change／Lot Change 需對應可信的細粒度授權後才能開放；不得信任瀏覽器傳入的使用者識別。Clear 後的 CarrierState 若改按刪除後內容校正，需列為明確行為修正並保留回歸案例。
+- [ ] DetailLog 的 PutInTime／TakeOutTime 雖存在於 DDL，但目前來源呼叫未寫入且無 trigger；未取得其他證據前不得自行填入。
 
 ## 新交接公司端 WP601 包裝作業家用端接手（2026-11-19）
 

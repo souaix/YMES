@@ -24,6 +24,14 @@
 - 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
 
 
+## 最新：WIP WP302 載具現況 schema／唯讀 API（0133／0134，2026-11-29）
+
+- 以 PPK／SSH 只讀核對正式 PostgreSQL 14.24 catalog／ACL。`TBLWIPCARRIERSTATE`、`TBLWIPCARRIERSTATEDETAIL`、`TBLWIPCARRIERSTATEDETAILLOG`、`TBLEQPCARRIERBASIS`、Lot Basis／State、ComponentState 已存在；CarrierType、StockerState 在所有 schema 均缺少。既有 app 權限僅 Lot／Component SELECT；CarrierState／Detail／DetailLog 皆無 SELECT 或 DML。
+- Migration 0133 只建立可信來源缺表 `TBLEQPCARRIERTYPE` 與 `TBLINVSTOCKERSTATE`，其來源欄位與 PK 對齊；兩表無業務資料、未授 `ymes_app` 權限。Forward SHA-256 `185F0D84D10EA777BB49C2A4F305902DE9D00CFA8051B3FECCB490F8E1CAED7E`；rollback SHA-256 `3F0936338804CD69A4EE0468A2C8CE044BCEA0F6DBB7464C96394F7E50902129`。0133 套用前備份 `/opt/ymes/backups/ymes-before-wp302-0133-20261129.dump`：1,021,350 bytes、SHA-256 `6d001123a6c29fc63b79211aa527ab1920c9db59cde8a21e1cae15a9d818e1d5`、2,757 entries、root:root／0600；forward／rollback 交易 dry-run 及正式 catalog／ACL 回讀通過。
+- Migration 0134 僅授 `ymes_app` 對 `TBLWIPCARRIERSTATE`、`TBLWIPCARRIERSTATEDETAIL` SELECT，不授 DetailLog、CarrierType、StockerState 或任何 INSERT／UPDATE／DELETE。Forward SHA-256 `95CFB0202E023AD812C55B07D98DC083C45102D06A8B50EBE83E89C3A66D3541`；rollback SHA-256 `C9E6A72E9BEED14803EAEC5B37AD6C02CB70A946B1FEE83827874A39E5C58CD2`。正式套用前備份 `/opt/ymes/backups/ymes-before-wp302-0134-20261129.dump`：1,024,640 bytes、SHA-256 `b42212e8036278e7eb8eedd7b728708ee3367a635031dd1421d9878f2674e977`、2,765 entries、root:root／0600。0134 forward 與 rollback 都在 PostgreSQL 交易內演練後 rollback；ACL 回讀確認 State／Detail SELECT=true、INSERT／UPDATE／DELETE=false，DetailLog 權限仍全 false。
+- 已完成登入保護的唯讀 API：有界分頁載具清單與指定載具明細；所有查詢使用參數化 SQL、RepeatableRead／READ ONLY 與 5 秒 timeout。`.NET 9` Release build／publish 成功（0 errors，只有 NuGet feed `NU1900` warning）；API-only 正式發行 `wp302-carrier-state-20261129-a1`，current image `a9e37884e906`、rollback `c3062369af29`。Container healthy／readiness 200，匿名 endpoint 401。Demo 登入 app-browser 驗證主清單 `[]`、page=0 回 400、虛構 CarrierNo 回 404；沒有建立業務資料列。完整版本資訊見 [WP302 模組規格](modules/WIP/載具現況管理.md)與[部署設定](../DEPLOYMENT_PROFILES.md)。
+- 放入／取出／清空與隱藏狀態切換尚未實作或授 DML；待公司端提供序號生成與 DetailLog 寫入呼叫鏈及失敗語意。正式 Vue UI 尚未接線唯讀 API。
+
 ## 最新：WIP WP601 包裝作業來源 schema（0129，2026-11-29）
 
 - 家用端以桌面 PPK／SSH 唯讀核對 PostgreSQL 14.24 的正式 `YMES` schema 與所有其他 schema。WP601 MESTEST reference 共 19 張功能表；其中 `tblwipmolinepackrelation` 已存在，其餘 18 張都缺少。未讀取業務資料列。

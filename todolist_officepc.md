@@ -1,5 +1,18 @@
 # 公司端待辦
 
+## 公司端 WP302 載具現況 Production UI 接線與原生寫入契約（2026-11-29）
+
+家用端已完成 migration 0133／0134、正式唯讀 API 及 API-only 發行。`/YMES/API` 下兩個登入保護 GET 為：
+
+- `GET /api/wip/carrier-state?search=&page=1&pageSize=50`：回傳 CarrierNo、CarrierCategory、CarrierType、CarrierState、Description 陣列；分頁資訊在 `X-Page`／`X-Page-Size`／`X-Has-More`，每頁最多 100。
+- `GET /api/wip/carrier-state/{carrierNo}/details`：回傳 CarrierPosition、ContentID、BCIP、ComponentNo、Flag；Detail 沒有來源 PK／unique，因此一次載入該載具明細，上限 10,000，不做跨頁分片。
+
+- [ ] 從最新 GitHub 版本接線正式 Vue `/YMES/WIP/CarrierState`：載具主清單載入、search／分頁、選列明細、載入中／空結果及 400／401／404／422／503 錯誤顯示。保留 localStorage 只給 DEV；Production 不回退假資料。頁面提示需表達「正式查詢尚未接入」，不可再稱 API 未提供。
+- [ ] 接線後 app-browser 逐項驗證正式查詢、分頁／搜尋、選列明細、關閉與重進；正式空表只驗證空結果，不在正式資料庫造假列。Put In／Takes Out／Clear／Carrier Change／Lot Change 持續停用，直到家用端另行完成 writer API。
+- [ ] 從 `wsEQP.AddCarrierStateDetailLog`、`clsCarrierBasis` 及其實際序號 helper 提交可追溯的原始方法／SQL：`LotSerial`、`LogGroupSerial` 的完整產生器、鎖與並行語意、DetailLog 欄位值來源、UserNo/BCIP、PutInTime/TakeOutTime 是否由其他呼叫鏈填入、交易範圍、錯誤碼及部分成功點。不要只提供摘要；未確認前家用端不猜序號或 log 寫入。
+- [ ] 提供 Put In／Takes Out／Clear 的來源 Service/Core 完整呼叫鏈與各查詢 SQL／參數，包括 Stocker membership、LotState Status、ComponentState 順序、位置／容量、全域重複檢查、Lot CarrierNo 更新、載具狀態更新及每一步的 commit／rollback。隱藏 Carrier Change／Lot Change 另提供 Function／control privilege 的 server-side 授權契約。
+- [x] Oracle source DDL／metadata、CREATE-only 已在 repo；Detail 無 PK／unique、DetailLog 無 PK/index，保留來源結構。0133 建立正式缺少的 CarrierType／StockerState 空表；0134 只授 CarrierState／Detail SELECT；`ymes_app` 無任何本模組 DML。詳 [WP302 規格](docs/modules/WIP/載具現況管理.md) 與 [資料庫紀錄](docs/DATABASE_CONNECTION.md)。
+
 ## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-11-29）
 
 家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。
