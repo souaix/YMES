@@ -19,7 +19,8 @@
 - [x] 在同一個 PostgreSQL 交易內演練 rollback→forward 後整體 rollback；catalog 回讀確認正式結構保留。正式 app-browser 開啟 WP601 頁，確認 API 未接入提示、寫入按鈕停用，Close 返回主選單。
 - [x] 套用後保存目前狀態檢查點 `/opt/ymes/backups/ymes-after-wp601-0129-20261129.dump`：993,021 bytes，SHA-256 `4424eacac25482624896873eec591d7269c2da2605ea0f6644eb1179c4796cba`，2,678 entries，root:root／0600。0129 當時沒有專屬變更前備份；較早的 WP913 前置備份不是完整回復點。詳 [資料庫紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] 公司端已提交 `wsWIP`／`clsLot` 查詢、Pack/Close/Delete/Combine/Unboxing、serial、label 與 WP629 Inventory mode 可用原始摘錄和行號；SQL、表欄位、狀態分支、helper 呼叫與已知的 PackLog/PackState/Relation 副作用整理於 [WP601 原生交易契約補件](docs/modules/WIP/包裝作業_WP601原生交易契約補件.md)。可先設計參數化唯讀 API/DTO。
-- [ ] 正式 PackConfig／Lot／Package 唯讀查詢與 writer API 尚未開始。寫入仍不得推測 Legacy atomicity：`ExecuteSQLNoneQuery_UPD/ChkRowCount` 真正 executor/helper 不在公司 checkout，rollback/partial commit 語意未知。家用端若自行採新 transaction，需明確以原子 command 覆蓋其全部已列 side effects，且不授權超出必要表的 DML。
+- [x] 家用端完成第一階段登入保護唯讀 API：L1–L6 精確包裝清單、明細及 Relation 查詢，參數化／有界分頁／唯讀交易；Migration `0133_wip_wp601_package_read_access.sql` 僅授 12 張主／明細來源表 SELECT。隔離 QA clone app-browser 驗證與清理紀錄見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)。0133 尚未套用 Production，API 尚未部署。
+- [ ] 後續補 PackConfig／ComputerName LabelPrinter、MO／產品 packing rule、Lot／配件查詢 API；公司端接線見 [公司待辦](todolist_officepc.md)。寫入仍不得推測 Legacy atomicity：`ExecuteSQLNoneQuery_UPD/ChkRowCount` 真正 executor/helper 不在公司 checkout，rollback/partial commit 語意未知。家用端若自行採新 transaction，需明確以原子 command 覆蓋其全部已列 side effects，且只授必要表 DML。
 - [x] 公司端已找到並提交 `INVMOPackingCombineDismantle` 完整 Form／inline Designer；DismantleType 0/1/2、Combine 的拆箱→BR/Transfer→Combine 先後及成功後非同步 `TransferLot_Multi` 已核實。正式 API 可依此映射 UI，但應以家用端原子交易涵蓋同步 side effects，不把舊 ObjectFileHandler Boolean 或 async Transfer 當交易成功。
 - [ ] 真正 `ExecuteSQLNoneQuery_UPD/ChkRowCount` executor/helper 與 `iMESLabelManager` COM wrapper 尚未取得；每個 Core helper 的 transaction/rollback 和印表機 acknowledgement/retry 仍未知。正式 API writer 需以新交易明確保證原子性；標籤 job/代理須受控，直到 wrapper/範本契約核定前不回報列印成功。
 - [x] WP629 Source delta 已記錄：Status=11、InventoryNo 取第一筆且無排序、最高層 Combine 不改成 Status 4、Unboxing 呼叫 `UpdReRun_Semi`；多 Locator 結果未定義。家用端 API 必須另行處理/拒絕歧義，不可直接套用 WP601 狀態轉換。
@@ -2501,11 +2502,12 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [x] 先核對 YMES PostgreSQL live schema、migrations 與 19 張 Oracle 功能表。`0129_wip_wp601_packaging_schema.sql` 只建立實際缺少的 18 張；既有 Relation 原樣保留。不可建立不存在的通用 `TBLWIPMOLINEPACKL`。
 - [x] Catalog 回讀核對欄位／型別／nullable／default／PK；新表沒有 `ymes_app` SELECT／DML，沒有新增 FK／trigger／猜測索引。Rollback 只在全部新表為空時才可刪除。
 - [ ] 共用 `TBLWIPLOTSTATE`、MO／Product／Packing Rule／Label Rule／Lot Component 與 `TBLINVWIPINVENTORY_SEMI` 等沿用既有 YMES schema/API；不要重複建表。`TBLWIPMOLINEPACKRELATION` Oracle 沒有 PK、只有兩個非唯一索引；`TBLINVPACKMERGELOG` 沒有 PK／index。保留 Oracle key/nullable/precision，不能自行猜 PK/FK。
-- [ ] 建登入者授權的設定／查詢 API：ComputerName 的 PackConfig、LabelPrinter；MO／產線／產品 packing rule、L1–L6 level、滿箱箱數及數量、配件、LabelType/printer；查詢每層未封箱箱與 detail、relation 展開的 Lot／packing 明細。參數化、排序及分頁；服務端自行取得電腦與登入者資訊，不信任前端規則。
+- [x] L1–L6 包裝清單、每箱 Detail 與 Relation 登入保護唯讀 API 已在本機隔離 QA clone 驗證；路徑、DTO、分頁、參數化、唯讀交易與 Migration 0133 見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)。0133 未套 Production，尚未部署 API。
+- [ ] 建登入者授權的設定／查詢 API：ComputerName 的 PackConfig、LabelPrinter；MO／產線／產品 packing rule、滿箱箱數及數量、配件、LabelType/printer；擴充 Relation 展開 Lot／packing 明細。參數化、排序及分頁；服務端自行取得電腦與登入者資訊，不信任前端規則。現有 L1–L6 清單／Detail／基本 Relation API 不重複建立。
 - [ ] POST command 實作 Pack Lot、Pack closed package、Pack Close、Delete、Combine、Unboxing；伺服器重驗 MO/PDLine/ProductVersion、LotStamp/狀態/OP/BR、重複關係、Status=11 庫存分流、Component、可用數量、上下層 CloseFlag 與各層容量。保留 `CloseFlag=1` 自動封箱／`2` 強制封箱、Lot split、L1–L6 主/明細、Relation、PackState/Log、WIP Lot State、FGD In 關聯及 merge/dismantle log side effects。
 - [ ] 所有相關表更新必須在明確交易與適當鎖定/CAS 下原子提交；定義重送 idempotency、防止重複掃碼扣量與並發超容量。不能用 CRUD 或只寫包裝明細取代 `clsLot.ExePacking*` domain 行為。失敗需明確回滾或留下可重試交易狀態。
 - [ ] `ObjectFileHandler("INVMOPackingCombineDismantle")`、CodeSoft／BarTender 本機 COM 與標籤範本是外部相依；設計授權的 server-side label job／列印代理與補印契約。不可由 browser 任選 server path/printer，也不能假設 WP602（未掛選單的補印 Form）已完成。
-- [ ] 完成後更新 WP601 API/schema/migration、交易回歸／部署證據、規格索引與 TODO。公司端只做 Vue DEV 假資料與 Oracle 唯讀；Production PostgreSQL／API／migration／部署由家用端完成。
+- [x] WP601 第一階段 API／Migration／隔離 QA 驗證與文件已更新。正式 PostgreSQL migration/API 部署與交易回歸仍待後續 release；公司端只做 Vue DEV 假資料與 Oracle 唯讀，UI 接線列於公司待辦。
 
 ## 新交接公司端 WP301 設備上料（2026-11-20）
 
