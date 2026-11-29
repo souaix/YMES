@@ -94,6 +94,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Reports.ConfirmLotRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.EquipmentDailyUtilizationRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.OpStateBoardRepository>();
+    builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
 }
 else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
@@ -107,6 +108,7 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
     if (qaDatabase.Database?.EndsWith("_qa", StringComparison.OrdinalIgnoreCase) == true)
     {
         builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+        builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
     }
 }

@@ -1661,3 +1661,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - WP913 API-only release 已部署至正式 `ymes-api`，只更新 API service；正式 Web、master Web 與其他站台服務未重建。先前 API image 保留於主機以供程式回復。本共享紀錄省略主機位址、容器／映像識別碼、檔案雜湊與回復命令等內部運維細節。
 - 正式 API health=healthy；`/YMES/API/health/ready` 回 200。未登入的定義查詢／Lot 查詢皆回 401。app-browser Demo session 查詢 `definitions?kind=lot&page=1&pageSize=1` 回空陣列；唯一虛構 sentinel LotNo `HOME-PC-NO-SUCH-WP913-LOT` 回 404「找不到指定生產批」。沒有執行新增／修改／刪除或寫入任何正式業務列；本次 API 部署沒有變更正式 schema／權限。
 - 程式 image 回復與資料庫 migration 回復是分開處理。0128 rollback 只可依 migration 所列的空表守門及 rollback SQL執行；本次 API-only release 未執行資料庫 rollback。
+
+### RT801 生產批作業站特性異動查詢 schema／ACL audit
+
+- 家用端以 PPK／SSH 唯讀查 PostgreSQL catalog，確認 `YMES.tblwipcont_attribadjustlog`、`tblwiplotlog_report`、`tblwiplotbasis`、`tblopbasis`、`tblsyselementbasis` 均已存在，欄位與 MESTEST/WP912、WP201 source references 相符；`ymes_app` 對五表均有 SELECT。異動表為來源 8 欄、無 PK／UK/FK，保留單一 `loggroupserial` 非唯一索引。無需新增 table migration 或調整權限。
+- `tblopbasis` 上既有 `ymes_app` DML 權限較本 API 需求寬；RT801 Repository 每次查詢仍明確使用 PostgreSQL READ ONLY transaction，未變更既有 ACL。報工表來源沒有 LotNo index；API 將 LotNo 設為必填等號條件、限制每頁與 statement timeout，並以正式負載監測是否需另外增加支援索引。
+- 本次 schema／ACL audit 沒有讀取、建立或修改任何 MES 業務列。API SQL／排序、欄位映射、authorization limitation 與公司端接線契約見 [RT801 模組文件](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
+- `.NET 9` Release build 成功，編譯 0 errors；NuGet vulnerability metadata 無法連線，留下 1 個 `NU1900` warning。RT801 API-only release 已部署，只更新 `ymes-api`；readiness=200、匿名 endpoint=401、容器 healthy，Web／master Web／其他服務未重建。正式 app-browser Demo session 驗證 Lot 必填／空白／長度、page/pageSize 上限、虛構 Lot 空結果與無所屬報工序號 404；沒有讀有效 Lot 業務列或寫入正式資料。無有效測試資料，409 歧義與 503 故障分支未在正式站觸發。
