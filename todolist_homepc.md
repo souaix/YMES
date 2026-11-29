@@ -1,5 +1,16 @@
 # 家裡電腦接手清單
 
+## HOME WIP WP301 設備上料 schema 0130（2026-11-29）
+
+- [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
+- [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema；11 張已存在，六張缺少但有可信來源，`TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
+- [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
+- [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作會漏 RawLog side-effect 的 writer API；詳 [公司待辦](todolist_officepc.md)。
+- [ ] API、writer commands 與部署尚待完成；不得將 DEV 假資料當正式上料，也不授權任何 DML。
+- [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
+
+
 ## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
 
 - [x] 從 GitHub 最新 `main` `39a5d60` 接手，閱讀 WP601 模組規格、Oracle source DDL、PostgreSQL CREATE-only／metadata 與舊資料庫紀錄。
@@ -2476,8 +2487,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 新交接公司端 WP301 設備上料（2026-11-20）
 
-- [ ] Pull 最新 `main`，閱讀 [WP301 規格](docs/modules/WIP/設備上料.md)、`docs/DATABASE_CONNECTION.md` WP301 段落與四張 Oracle source DDL／metadata。
-- [ ] 先核對 YMES PostgreSQL live schema／migrations。WP301 新交接四張表為 `tblwipeqpmaterialstate`、`tblwipeqpmtlstate_comp`、`tbl_binklessmapstate`、`tbl_bsubstratemapstate`；對缺表才新增 forward migration。其餘 13 張相依表沿用 WP101／WP201、OE、MTL、OP/SMD 既有 reference，不重複建表。
+- [x] Pull 最新 `main` `39a5d60`，閱讀 [WP301 規格](docs/modules/WIP/設備上料.md)、WP301 DDL／metadata 與 shared OE／Operation CREATE references。
+- [x] 核對 18 張直接相依於 YMES live schema／migrations；0130 只建立缺少的六張可信來源表，`TBLINVWIPINVENTORY_RAWLOG` 因缺可信 DDL 暫不建立。
+- [x] 回讀六張新表欄位數／來源 PK／空表狀態與 `ymes_app` ACL；僅授 SELECT，沒有 DML。
 - [ ] 建登入授權 GET 查詢：已核准且非 VIRTUAL 設備、狀態 0/1/2/3/6 工單、設備上料階層與元件明細。保持 WinForms NewType=1 語意：指定 MO 時現況 Grid 仍載入該設備全部已上料；指定 MO 影響 mount 投料點與 BOM 主物料。
 - [ ] 建 POST `mount`、`unmount`、`sequence-change` commands；不得以 GET 修改。Server 重查設備 IssueState/Class、MO state/BOM、物料／產品有效狀態、CheckLotNo、庫存可用量、投料點、MaterialLevel、半成品批號、元件／基板／晶圓映射、效期／解凍／上料順序。不可信任 client 傳入 CheckLotNo、PutInPlaceType、MaterialLevel、庫存量或 Seq 結果。
 - [ ] `mount` 交易需協調投料點扣帳、`tblwipeqpmaterialstate` 新增／累加、`tblwipeqpmtlstate_comp` 與 map states、OpenDate／ExpireDate／AcclimationDate，以及必要 Inventory Raw Log。`unmount` 需按全部物料或單一 Component 語意還原庫存、維護現況／map states、處理 ResetOpenDate 與 Raw Log。`sequence-change` 以設備現況完整鍵原子交換兩列 Seq。
