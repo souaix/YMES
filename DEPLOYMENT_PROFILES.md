@@ -1,5 +1,34 @@
 # 部署設定檔
 
+## 家用端 INV IV502 入庫草稿唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，0 errors；NuGet 弱點 metadata feed 無法連線，產生 1 個 `NU1900` warning。Publish 共 12 個檔案、6,526,530 bytes；`YMes.Api.dll` SHA-256 `91C12941565EFDD21FE67B7C9EF8FD59291C4E159B459F9421F18BEBC1C061E6`。API context tar SHA-256 `DC79C91FC56093824752A3DF601FE22EC8BD6B5FD8D81E9CE1D6CD77953503AF`，2,023,938 bytes。
+- Candidate image `ymes-api:iv502-read-api-20261129-a1`／`ymes-api:current` 為 `sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409`；回復標籤 `ymes-api:before-iv502-read-api-20261129-a1` 保留前版 WP604 image `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`。Candidate 在 loopback 18091 通過 readiness／匿名 401 後，只替換 `ymes-api`；正式 readiness 200、container healthy。`ymes-web`、`ymes-master-web`、`yakuyama-web` 容器均未改變。
+- 新增公開前綴 `/YMES/API` 下三支登入保護 GET：草稿列表、父單限定 Detail／Component、來源 Lot／Component lookup。所有查詢使用 RepeatableRead、`SET TRANSACTION READ ONLY` 與 5 秒 statement timeout；沒有新增 writer endpoint、執行 SQL migration、讀寫正式業務列或調整 ACL。
+- 正式 app-browser Demo session 驗證 FGD／SEMI sentinel 查詢均回 0 筆、未知單據／來源庫房 404、錯誤入庫類型／超過每頁 200 筆回 400；匿名請求 401。IV502 正式頁仍顯示「正式環境尚未開放此功能」，Close 返回主選單。公司端接 UI 與寫入契約仍見 `todolist_officepc.md`。部署後根目錄約 1.0 GiB 可用；未清理其他專案 images／containers。
+
+## 家用端 WIP WP604 半成品庫唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，0 errors（NuGet metadata feed unreachable produced `NU1900` warning). 發行 context 為 12 個檔案／6,525,890 bytes，SHA-256 `32008389E8E331EE49F08A404BE34688BB6F1D9BC2AD65003A14B588A8B4FAEE`；`YMes.Api.dll` SHA-256 `2EBBDFF3F2DAFFDA9CAB6B6E6B8EC0CAE5BE6DBCC6BC79DD4E7BAD543619B446`。遠端發行目錄 `/opt/ymes/releases/wp604-semi-read-20261129-a1/`。
+- `ymes-api:current`／`ymes-api:wp604-semi-read-20261129-a1` image ID `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`；rollback tag `ymes-api:before-wp604-semi-read-20261129-a1` 保留 WP302 image `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`。候選 container 先用 loopback 18091 驗 readiness／匿名拒絕；正式切換後只重建 `ymes-api`。`ymes-web`、`ymes-master-web`、`yakuyama-web` 容器 ID 均未改變。
+- 正式 API healthy、readiness 200、匿名半成品庫 lookup 401；正式 app-browser Demo session 驗證 Inventory lookup `[]`、page=0 400、未知庫別／庫存明細 404、SEMI In lookup `[]`、不存在單據 404。正式 DB 沒有可安全使用的正向 fixture，沒有建立業務資料列。未更新正式 Vue；唯讀查詢 API 尚待公司端 UI 接線，Confirm／Turn commands 未提供。
+- 本次沒有套用 SQL／調整資料庫權限。根分割區仍約 1.1 GiB 可用／99%；未清理其他專案映像或容器。完整路由、資料表與 ACL 審核記錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md) 和 [WP604 規格](docs/modules/WIP/半成品庫帳務維護.md)。
+
+## 家用端 WIP WP302 載具現況唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功；NuGet 弱點 metadata feed 無法連線，產生 `NU1900` 警告，0 errors。發行 context SHA-256 `1389E705A1B75B720CF16D5756317F46DDA636EDA0451F7C97517B60889BEDB4`，共 11 個 publish files、6,287,462 bytes；`YMes.Api.dll` SHA-256 `FD747F441391C7D1333CDC687091515748D09A2744EE84E9F7ABF92308B3BBF1`。遠端來源 `/opt/ymes/releases/wp302-carrier-state-20261129-a1/`。
+- API image `ymes-api:current`／`ymes-api:wp302-carrier-state-20261129-a1` ID `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`；rollback tag `ymes-api:before-wp302-carrier-state-20261129-a1` 保留前版 WP301 image `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`。候選 API 先在 loopback 18091 健康與匿名權限驗證，正式切換後只重建 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` 未由本次部署更新。
+- 正式 API container healthy、readiness 200、匿名載具清單 401；公開 `/YMES/API/health/ready` 回 200。Demo 登入 app-browser 驗證載具清單 `[]`、page=0 回 400、虛構載具明細回 404。正式頁尚未接線，沒有讀取或建立業務列，載具操作維持關閉。
+- API Base `/YMES/API`；只包含登入保護的載具清單與指定載具明細 GET，不提供 writer 或 DML 權限。詳見 [WP302 規格](docs/modules/WIP/載具現況管理.md)及[資料庫紀錄](docs/DATABASE_CONNECTION.md)。部署時根目錄約 1.1 GiB free／99%；未清理或 prune 其他專案映像／容器。
+
+## 家用端 WIP WP301 設備上料唯讀 API a1（2026-11-29；API-only）
+
+- `.NET 9` Release build／publish 成功，發行 context SHA-256 `1F497886ADADF9FDA79FFF35E7E8D11A11F97BDD394262AFFB1437ADB644074C`；12 個 publish files、6,414,574 bytes。遠端發行目錄 `/opt/ymes/releases/wp301-equipment-material-loading-20261129-a1/`。
+- `ymes-api:current`／`ymes-api:wp301-equipment-material-loading-20261129-a1` image ID `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`；rollback tag `ymes-api:before-wp301-equipment-material-loading-20261129-a1` 指向先前 image `sha256:5b3d99ae2ed14a9a11e54668b9ebc5690cd65de0a09a527e503b2122b85ff145`。只替換 `ymes-api`；Web、master Web 及 yakuyama Web image ID 未變。
+- 正式 API readiness 200、container healthy、匿名 WP301 endpoint 401。正式 app-browser Demo session 驗證設備 lookup sentinel 回 `[]`、未知設備回 404、元件查詢缺必要父鍵回 400；正式頁仍有 Production guard、不可寫入。沒有正式資料列可驗證正向清單或下一頁，未建立正式假資料。
+- API Base 為 `/YMES/API`；只含設備查找、設備上料現況、上料元件明細三個登入保護 GET，不含 MO lookup 或寫入命令。`TBLINVWIPINVENTORY_RAWLOG` DDL 未取得，所以未開 writer、未授 DML；公司端需接線正式 UI。完整契約與資料庫 migration／ACL 請見 [WP301 規格](docs/modules/WIP/設備上料.md)與[資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- 部署時 server 根目錄約 1.1 GiB free／99% 使用；未清理或 prune 其他專案 images／containers。
+
 ## 家用端 WP507 預先等待唯讀查詢（2026-11-28；API/Web）
 
 - `.NET 9` API Release build／publish 與 Vue type-check／production build 成功。API 發行封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/api.tar.gz` SHA-256 `CE6BC972461AE420EA9E7FFD5A882B04B0D3916839136F32D4FF8FDEF99CBE1B`；Web 封裝 `/opt/ymes/releases/wp507-future-wait-20261128-a1/web.tar.gz` SHA-256 `A2E19A1BF54C7B44E4D49D50B4955D163FA4DC3E938E52119918415CA3F6ED7E`。封裝不含 `.env`／DB 機密。

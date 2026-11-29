@@ -1,9 +1,51 @@
 # 公司端待辦
 
+## 公司端 INV IV502 正式 UI 接線（2026-11-29）
+
+家用端已部署登入保護的 IV502 唯讀 API 到正式 `/YMES/API`。正式 app-browser 確認 API 有輸入驗證、目前復刻庫沒有可用草稿／來源庫房資料；正式 `/YMES/INV/ProductIn` 仍顯示「正式環境尚未開放此功能」，所有操作保持關閉。公司端不連 PostgreSQL、不 SSH、不部署；家用端沒有新增正式業務列。
+
+- `GET /YMES/API/api/inventory/product-in?productInType=0|1&state=0&source=1&inventoryNo=&fromInventoryNo=&productInNo=&page=1&pageSize=50`：預設 FGD；回傳物件含 `items`／`totalCount`／`page`／`pageSize`，每頁最多 200。IV502 主清單限 State=0／Source=1。
+- `GET /YMES/API/api/inventory/product-in/{productInType}/{productInNo}/details`：`productInType` 為 0 FGD 或 1 SEMI，必須提供有效父單號；回傳 `basis`、Lot `details`、`components`。
+- `GET /YMES/API/api/inventory/product-in/lookups/source-lots?productInType=0|1&inventoryNo=...&editingProductInNo=...`：來源庫房及可選 Lot／Component；讀取使用 RepeatableRead／READ ONLY，單次最多 1,000 Lot／5,000 Component。
+- [ ] 從最新 GitHub 功能分支接上上述 GET，保留 DEV mock；正式模式顯示 loading／empty／400／401／404／503，不能讀 localStorage 假資料或顯示假成功。IV502 `Add`／`Edit`／`Delete`、列印預覽在 Production 繼續停用；此唯讀 API 不包含寫入路由。
+- [ ] 在正式 app-browser 逐項驗證 FGD／SEMI 切換、條件／清單、選列 Detail／Component、來源 Lot／Component lookup、分頁與錯誤／空結果、Close／重進。現有正式來源無可用資料時不建假單，記錄正向資料操作待同步來源到位。
+- [ ] 完成上述 UI 接線後再 `pull` 最新 `main` 並更新分支交接；不要用直接 push 覆蓋家用／公司提交。
+
+## 公司端 WP604 半成品庫帳務 Production UI 接線／writer 原生契約（2026-11-29）
+
+家用端已核對 PostgreSQL 14 張直接相依表都存在 YMES，沒有套 DDL／migration 或調整 ACL，並只部署登入保護唯讀 API。公司端不連 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
+
+- `GET /YMES/API/api/wip/semi-inventory/lookups/inventories?search=&page=1&pageSize=50`：只回 InventoryType=2；搜尋 InventoryNo／InventoryName。
+- `GET /YMES/API/api/wip/semi-inventory/stock?inventoryNo=...&page=1&pageSize=50`：只回 LocQty>0，依 ProductNo／LotNo／LocatorNo 排序。
+- `GET /YMES/API/api/wip/semi-inventory/stock/details?inventoryNo=...&lotNo=...&locatorNo=...`：以完整父鍵查詢；優先回 Component，沒有 Component 才依 TBLSYSBIN.BINORDER 對應 GoodBin 的 BIN1–BIN8。
+- `GET /YMES/API/api/wip/semi-inventory/semi-in/tickets?search=&page=1&pageSize=50`：只回 State=0；`GET /YMES/API/api/wip/semi-inventory/semi-in/tickets/{semiInNo}` 回單頭、Detail 與 Component 分離陣列。
+
+- [ ] Pull 最新 GitHub 功能分支後，將正式 Vue `/YMES/WIP/SemiInventory` 接上上述 GET API。清單分頁 header 為 `X-Page`、`X-Page-Size`、`X-Has-More`，預設 50、最多 100；呈現 loading／empty／400／401／404／422／503，Production 不可讀 localStorage DEV 假資料或顯示假成功。
+- [ ] 正式 UI 接線後以 app-browser 逐項驗證庫別查找、庫存查詢、選列明細、SEMI In 單據查找／明細、分頁、錯誤狀態、Close 與重進。正式資料無可安全使用的正向 fixture 時不要新增測試列，記錄未驗證的正向結果。
+- [ ] 從 SEMI In Confirm 的 Service/Core 提供完整呼叫鏈與實際 SQL／參數、TransactionID 產生器、Basis 0→1→2/3、防重與並發鎖、錯誤／部分成功、WIP／SEMI 來源扣帳、庫存與 Component、Lot／Component state、Capacity 及 Lot release-log 寫入（UserActiveId=13）。交易 Source 固定 20；Basis Source 0/1 是不同欄位。
+- [ ] 從 Turn Inv 提供各 WIP／FGD／SEMI 轉向的完整 Service/Core 呼叫鏈、SQL／參數、來源數量與狀態、目的庫／核准 Locator／容量、交易與並發邊界、Component／Lot 正反向狀態、release log（UserActiveId=15）及錯誤回滾行為。
+- [ ] 核對 `SEMI_WAFER`、`TBLWIPCOMPRULEMAP_*`、`TBLINVTemp_Component` 與外部 WIP release-log handler 的實際來源／套件／schema。需提交可追溯的程式或介面契約，不只摘要；未核實前家用端不開 Confirm／Turn writer，也不新增資料庫權限。
+
+## 公司端 WP302 載具現況 Production UI 接線與原生寫入契約（2026-11-29）
+
+家用端已完成 migration 0133／0134、正式唯讀 API 及 API-only 發行。`/YMES/API` 下兩個登入保護 GET 為：
+
+- `GET /api/wip/carrier-state?search=&page=1&pageSize=50`：回傳 CarrierNo、CarrierCategory、CarrierType、CarrierState、Description 陣列；分頁資訊在 `X-Page`／`X-Page-Size`／`X-Has-More`，每頁最多 100。
+- `GET /api/wip/carrier-state/{carrierNo}/details`：回傳 CarrierPosition、ContentID、BCIP、ComponentNo、Flag；Detail 沒有來源 PK／unique，因此一次載入該載具明細，上限 10,000，不做跨頁分片。
+
+- [ ] 從最新 GitHub 版本接線正式 Vue `/YMES/WIP/CarrierState`：載具主清單載入、search／分頁、選列明細、載入中／空結果及 400／401／404／422／503 錯誤顯示。保留 localStorage 只給 DEV；Production 不回退假資料。頁面提示需表達「正式查詢尚未接入」，不可再稱 API 未提供。
+- [ ] 接線後 app-browser 逐項驗證正式查詢、分頁／搜尋、選列明細、關閉與重進；正式空表只驗證空結果，不在正式資料庫造假列。Put In／Takes Out／Clear／Carrier Change／Lot Change 持續停用，直到家用端另行完成 writer API。
+- [ ] 從 `wsEQP.AddCarrierStateDetailLog`、`clsCarrierBasis` 及其實際序號 helper 提交可追溯的原始方法／SQL：`LotSerial`、`LogGroupSerial` 的完整產生器、鎖與並行語意、DetailLog 欄位值來源、UserNo/BCIP、PutInTime/TakeOutTime 是否由其他呼叫鏈填入、交易範圍、錯誤碼及部分成功點。不要只提供摘要；未確認前家用端不猜序號或 log 寫入。
+- [ ] 提供 Put In／Takes Out／Clear 的來源 Service/Core 完整呼叫鏈與各查詢 SQL／參數，包括 Stocker membership、LotState Status、ComponentState 順序、位置／容量、全域重複檢查、Lot CarrierNo 更新、載具狀態更新及每一步的 commit／rollback。隱藏 Carrier Change／Lot Change 另提供 Function／control privilege 的 server-side 授權契約。
+- [x] Oracle source DDL／metadata、CREATE-only 已在 repo；Detail 無 PK／unique、DetailLog 無 PK/index，保留來源結構。0133 建立正式缺少的 CarrierType／StockerState 空表；0134 只授 CarrierState／Detail SELECT；`ymes_app` 無任何本模組 DML。詳 [WP302 規格](docs/modules/WIP/載具現況管理.md) 與 [資料庫紀錄](docs/DATABASE_CONNECTION.md)。
+
 ## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-11-29）
 
 家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。
 
+- [ ] 正式 Vue 頁面接入家用端已部署的登入保護唯讀 API：`GET /YMES/API/api/wip/equipment-material-loading/lookups/equipment?search=&page=1&pageSize=50`、`GET /YMES/API/api/wip/equipment-material-loading/current?equipmentNo=...&page=1&pageSize=50`、`GET /YMES/API/api/wip/equipment-material-loading/current/components?equipmentNo=...&moNo=...&materialNo=...&inputMaterialNo=...&materialLotNo=...&page=1&pageSize=50`。API Base 為 `/YMES/API`；分頁回 `X-Page`／`X-Page-Size`／`X-Has-More`，預設 50、每頁上限 100。現況查詢遵循 NewType=1，指定 MO 不會過濾設備全部現況；元件明細需完整父鍵。MO lookup 與 writer commands 尚未提供，請保留對應操作停用。
+- [ ] 正式模式提供載入中、空結果、分頁及 400／401／404／503 顯示；不可回退到 localStorage DEV 資料或顯示假成功。正式頁目前仍顯示 API 未接入，唯讀 API 尚未由此頁呼叫。
+- [ ] 檢查正式模式輸入框是否把 `DEV-MTL-SOLDER-01` 等 DEV fixture 字串以 placeholder 顯示；若會，改為中性提示，僅 DEV 預覽可顯示 DEV 範例字串。該字串目前是 Vue input placeholder，不是送入資料庫的值。
 - [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
 - [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
 

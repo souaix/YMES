@@ -1,14 +1,43 @@
 # 家裡電腦接手清單
 
+## HOME INV IV502 入庫草稿唯讀 API 部署（2026-11-29）
+
+- [x] 先檢查尚未完成的 WIP handoff；WP301／WP302／WP604 Production UI 由公司端接線，WP601／WP603／WP605 等 writer／查詢仍等原生來源，因此先完成已具可信 schema 與權限的 IV502 唯讀 API。
+- [x] PPK／SSH 唯讀確認 11 張 API 來源表、全部使用欄位及 `ymes_app` SELECT；未查業務列、未改資料表／ACL、未套 SQL。
+- [x] 列表、父單 Detail／Component、來源 Lot／Component lookup 全部採 RepeatableRead、`SET TRANSACTION READ ONLY`、5 秒 statement timeout；移除 Basis read `FOR SHARE`。Release build／publish 0 errors、1 個 NuGet `NU1900` warning；API-only image `iv502-read-api-20261129-a1` 已部署，readiness=200／匿名 API=401，三個 Web container ID 不變。證據見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md) 與 [部署設定](DEPLOYMENT_PROFILES.md)。
+- [x] 正式 app-browser Demo 驗證 FGD／SEMI sentinel 空查詢、ProductInType/pageSize 輸入限制 400、不存在單據／來源庫房 404；IV502 Production 頁維持服務未開放 guard，Close 返回主選單。未新增正式資料。
+- [ ] 公司端接線正式 `/YMES/INV/ProductIn` 到三支 GET API，處理 loading／empty／400／401／404／503；Production 不得 fallback DEV localStorage。寫入功能保持停用，直到公司端交付 IV502 serial、包裝關係與反向歷程／release-log 原生契約。詳 [公司待辦](todolist_officepc.md) 與 [IV502 模組文件](docs/modules/INV/開立成品半成品入庫單_IV502.md)。
+
+## HOME WIP WP604 半成品庫唯讀 API（2026-11-29）
+
+- [x] 讀取 WP604 規格、來源 DDL／CREATE-only，並以桌面 PPK／SSH 唯讀核對正式 PostgreSQL catalog。14 張直接相依表均存在於 YMES；四張專用表的來源欄位與 PK 相符，因此沒有建立 migration 或改 ACL。
+- [x] 完成登入保護唯讀 API：庫別 InventoryType=2 lookup、LocQty>0 SEMI Inventory、Component 優先／Good Bin fallback 明細、State=0 SEMI In 清單及單據 Detail／Component；所有查詢有界、參數化、RepeatableRead／READ ONLY、5 秒 timeout。API 契約見 [WP604 模組規格](docs/modules/WIP/半成品庫帳務維護.md)。
+- [x] .NET 9 Release build／publish 成功，只切換 ymes-api。正式 readiness 200、匿名 401；正式 app-browser Demo session 驗證空 lookup、page=0 400、未知庫別／單據 404。沒有建立正式測試資料；正向庫存與 Good Bin 列尚無可安全使用的正式 fixture。
+- [ ] 公司端接線正式 Vue `/YMES/WIP/SemiInventory` 至唯讀 API，處理 loading／empty／paging／400／401／404／422／503，不回退 localStorage 假資料；詳 [公司待辦](todolist_officepc.md)。
+- [ ] SEMI In Confirm 與 Turn writer 暫不實作。待公司端補齊交易順序、併發／冪等、庫存及 Lot／Component State、容量、release log、SEMI_WAFER／動態 Component Rule／外部 handler 契約後再開發。
+
+## HOME WIP WP302 載具現況唯讀 API／schema（2026-11-29）
+
+- [x] 依 [WP302 規格](docs/modules/WIP/載具現況管理.md) 及可信 Oracle DDL／metadata 核對來源欄位與行為。
+- [x] 以 PPK／SSH 只讀核對正式 PostgreSQL catalog／ACL：CarrierState、Detail、DetailLog、CarrierBasis、Lot Basis/State、ComponentState 已存在；CarrierType、StockerState 在所有 schema 缺少；`ymes_app` 對 CarrierState／Detail 沒有權限，Lot/Component 來源已有 SELECT。
+- [x] 建立 0133 forward/rollback，僅建立缺少的 CarrierType 與 StockerState 空來源表；沒有業務列、沒有授予 app 權限。套用前備份、checksum、dry-run 與正式回讀詳 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [x] 實作登入保護唯讀 API：`GET /YMES/API/api/wip/carrier-state?search=&page=1&pageSize=50` 及 `GET /YMES/API/api/wip/carrier-state/{carrierNo}/details`。主清單有界分頁；Detail 無 PK／unique key，單次全載上限 10,000，依來源欄位排序，不做不可靠的跨頁切片；Read-only RepeatableRead、5 秒 timeout、400／404／422／503。
+- [x] 建立並套用 0134 最小權限 migration，只授 `ymes_app` 對 CarrierState、Detail SELECT；套用前備份，forward/rollback dry-run 後回讀 ACL。
+- [x] Release build 後只更新 `ymes-api`，以正式 app-browser Demo 登入驗證正式 Demo 空清單、page=0 400、未知載具 404；SSH 驗匿名 401／readiness 200。Web／其他專案容器未更新。
+- [ ] 公司端 Production UI 接上 GET API，處理載具分頁、明細、載入中／空結果／400／401／404／422／503；正式資料空白時維持空畫面，不回退 DEV 假資料。
+- [ ] Put In／Takes Out／Clear 與隱藏狀態切換待補精確序號產生器、DetailLog 寫入參數及來源錯誤／部分成功契約；取得前不開 writer API、不授 DML。詳 [公司待辦](todolist_officepc.md)。
+
 ## HOME WIP WP301 設備上料 schema 0130（2026-11-29）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
 - [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema；11 張已存在，六張缺少但有可信來源，`TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
 - [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
 - [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作會漏 RawLog side-effect 的 writer API；詳 [公司待辦](todolist_officepc.md)。
-- [ ] API、writer commands 與部署尚待完成；不得將 DEV 假資料當正式上料，也不授權任何 DML。
-- [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
+- [x] 家用端完成登入保護的唯讀 API：設備查找、設備現況、完整父鍵限定的元件明細三個 GET；NewType=1 現況不以指定 MO 過濾，分頁與參數化查詢已實作。API 契約與限制見 [WP301 規格](docs/modules/WIP/設備上料.md)。
+- [x] `.NET 9` Release 建置並部署 API-only `wp301-equipment-material-loading-20261129-a1`；正式容器 healthy／readiness 200、匿名 API 401，Web 與其他專案容器未重建。正式 app-browser 驗證設備 sentinel 空結果、未知設備 404、元件缺鍵 400，完成 Demo 登入後頁面仍 fail-closed，沒有假資料或啟用寫入；詳 [部署紀錄](DEPLOYMENT_PROFILES.md) 與 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+- [ ] 公司端仍需將正式頁面接到已部署的唯讀 GET API，並處理 loading／空結果／分頁／錯誤回應；MO lookup 和所有寫入命令目前未提供。詳 [公司待辦](todolist_officepc.md)。
+- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作可能漏 RawLog side-effect 的 writer API；不授予 DML。詳 [公司待辦](todolist_officepc.md)。
+- [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 保持服務未提供提示；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。唯讀 API 尚未由正式頁面呼叫，請勿把 API 上線誤記為 UI 已接線。
 
 
 ## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
@@ -964,7 +993,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端已完成 IV502 `/YMES/INV/ProductIn` DEV 草稿 CRUD、WinForms／Service／Core 規格與 handoff；詳見 [IV502 規格](docs/modules/INV/開立成品半成品入庫單_IV502.md) 及 [公司端交接檔](docs/CODEX_HANDOFF_OFFICEPC.md)。
 - [x] 已核對 FGD／SEMI Basis、Detail、Component 與來源 WIP Semi／Component 的新增、編輯、作廢及 BookingFlag；FGD 包裝須完整選取最高層所有子 Lot，SEMI 不接受有 PackingNo 的 Lot。
 - [x] FGD／SEMI 入庫表沿用 WP605／WP604，來源／Lot／Package／ReverseHistory／Locator 使用 WP201／603／101／215／601／PRD112 refs；家用端已核 live PostgreSQL 並以 0074 建立 15 張缺少的空表，備份與結構／權限回讀記錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。`TBLINVFGDINVENTORYBIN` 不存在於 MESTEST，未建立。
-- [ ] 實作登入保護的限量列表、父單號限定 Detail／Component、草稿新增／編輯／作廢 API，依 FunctionKey／權限策略檢查登入功能授權；目前資料表雖就緒，正式 API 尚未接線。
+- [x] 家用端 2026-11-29 已部署登入保護唯讀列表、父單號限定 Detail／Component、來源 Lot／Component lookup；正式頁仍維持 guard，沒有接線或寫入路由。
+- [ ] 取得公司端待辦中的 serial、包裝完整性、BookingFlag／ReverseHistory／release-log 原生來源後，再實作 Create／Edit／Void writer；不要僅因資料庫 ACL 存在就開放 DML API。
 - [ ] 建單／編輯交易內重讀來源 Lot 與 Component、檢查 Qty>0／BookingFlag=0／庫房類型／完整包裝、以 DataStamp 原子更新 Basis／明細／預約／reverse history；作廢只設 State=-1 並解除預約，保留 Basis／Detail／Component。
 - [ ] IV502 只建立草稿，不扣來源數量或增加目的庫存；實際確認由 IV501 Source=30 執行。詳細交易與表清單見 IV502 模組規格。
 - [x] 公司端未連 PostgreSQL、未新增 schema／migration、未實作正式 API、未部署、未執行 build/test/browser。公司端下一項依清冊為 IV503「成品入庫單記錄」。
@@ -2471,18 +2501,13 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 一個交易內依 `CLOCKIN_AUTOCLOCKOUT` 決策，必要時結束舊 `TBLWIPOPERATORSTATE` 並新增 `TBLWIPOPERATORLOG`，新增本次 State；多人加工功能啟用時同步生成 `TBLWIPLOTLOGINSTATE`，執行 reverse/update side effects。定義鎖、冪等鍵、PK 衝突、工作日自動下工與 rollback。
 - [ ] 公司 DEV `/YMES/WIP/OperatorClockIn` 有固定假員工、密碼、班別、OP／Area／Equipment lookup 與 localStorage 假上工/下工紀錄；未呼叫 API/PG、未執行 build/test/browser。家用端整合後更新 API/schema/驗收/部署紀錄。
 
-## 新交接公司端 WP302 載具現況管理（2026-11-20）
+## WP302 載具現況 writer 待辦（更新 2026-11-29）
 
-- [ ] Pull 最新 `main`，閱讀 [WP302 規格](docs/modules/WIP/載具現況管理.md)、本段及三張 Oracle source DDL／metadata、CREATE-only reference。
-- [ ] 先核對 YMES PostgreSQL live schema／migration history。WP302 新查證表為 `tblwipcarrierstatedetail`、`tblwipcarrierstatedetaillog`、`tblinvstockerstate`；對 live schema 確實缺少的表才新增 forward migration。不要因 CREATE-only reference 對既有 schema 重跑 CREATE。
-- [ ] `tblwipcarrierstatedetail` 在 Oracle 沒有 PK，僅有 ComponentNo 非唯一 index；`tblwipcarrierstatedetaillog` 沒有 PK／索引。CREATE-only 不可自行補唯一鍵、FK 或額外欄位。`tblinvstockerstate` 的 PK 是 `(StockerNo, LocatorNo, ContentNo)`。`tblwipcarrierstate`、CarrierType、LotBasis/State、ComponentState 沿用既有 reference/schema。
-- [ ] 實作登入授權 GET `/api/wip/carrier-state` 及 `/api/wip/carrier-state/{carrierNo}/details`；回傳欄位依 WinForms：CarrierNo、CarrierCategory、CarrierType、CarrierState、Description；Detail 可見 CarrierPosition、ContentID、BCIP、ComponentNo。完整資料排序需穩定，不能假設 Detail 有主鍵。
-- [ ] 實作登入授權 POST `/api/wip/carrier-state/{carrierNo}/put-in`，body 只接 LotNo、起始 Position。Server 自查載具/type 與 `CarrierLayer*CarrierCapacity`、lot `LotState=1` 且 Status 0–5、Stocker 占用、ComponentState、全球既有 ContentID/ComponentNo、CarrierPosition 容量／重複。Components 由 server 查出；無 Component 時使用 `N/A`。UserNo/BCIP 取登入者。
-- [ ] WinForms 對多 Component 按位置逐筆 Check→Add，後一筆失敗時先前新增不回滾；若維持相容，API 回傳 `insertedCount` 與停止原因。每次單列檢查加寫入需以交易／鎖原子執行：鎖住 CarrierState 與對應 lot state，再查重複與 position，避免不同使用者同時占用相同位置或同一元件掛到多個載具。
-- [ ] 實作 POST `/api/wip/carrier-state/{carrierNo}/take-out`（指定 ContentID，依來源刪掉同 CarrierNo + ContentID 的全部元件列）及 `/clear`（清全部內容）。刪前驗證每個 Lot 都仍符合原 WinForms lot-state 條件；同交易寫 `tblwipcarrierstatedetaillog`、刪 Detail、清除 lot CarrierNo。每個 command 要有冪等性、錯誤碼及並行鎖。
-- [ ] 保留來源權限：WinForms `Carrier Change`、`Lot Change` 按鈕預設隱藏且受 `ExeGroupControlPriv` 控制。為完成同等功能，新增受獨立權限保護的 PUT `/api/wip/carrier-state/{carrierNo}/state`（`carrierState` 僅 0/1）與 PUT `/api/wip/carrier-state/{carrierNo}/details/flag`（`contentId`、`componentNo`、`flag` 僅 0/1）；後端記錄登入者稽核，不信任 browser user number。
-- [ ] 記錄來源相容性問題：Core 在刪除前查舊 Detail 數量，只有舊數量 <=1 才把 CarrierState 設為 0；Clear 多列後可能留在狀態 1。DEV 已重現。API 若修正為依刪除後內容更新狀態，列為明確行為修正並保留回歸案例。
-- [ ] Log DDL 雖有 PutInTime/TakeOutTime，`AddCarrierStateDetailLog` 此流程未寫這兩欄，metadata 沒有 trigger；未經其他來源證據不要自行填入。公司端未連 PostgreSQL、不做 migration；由家用端完成 API/schema/deployment。
+- [x] 原 2026-11-20 handoff 的來源核對、live schema、0133／0134 migration 與登入保護唯讀 GET API 已完成並部署；目前狀態以本清單最上方的 HOME WP302 進度及[模組規格](docs/modules/WIP/載具現況管理.md)為準。
+- [ ] Put In／Takes Out／Clear 與 Carrier／Lot 狀態變更仍未開放。先取得並記錄可信的序號產生、DetailLog 寫入參數／呼叫鏈、交易與部分成功契約；收到前不新增 writer API、不授予 DML。
+- [ ] 契約到位後，依來源規格實作每筆檢核與寫入原子化、同批多元件部分成功相容、併發位置／元件鎖定、取出／清除時同步寫 DetailLog／清除 Lot CarrierNo，並明確定義冪等及錯誤回應。
+- [ ] Carrier Change／Lot Change 需對應可信的細粒度授權後才能開放；不得信任瀏覽器傳入的使用者識別。Clear 後的 CarrierState 若改按刪除後內容校正，需列為明確行為修正並保留回歸案例。
+- [ ] DetailLog 的 PutInTime／TakeOutTime 雖存在於 DDL，但目前來源呼叫未寫入且無 trigger；未取得其他證據前不得自行填入。
 
 ## 新交接公司端 WP601 包裝作業家用端接手（2026-11-19）
 
@@ -2527,14 +2552,10 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 - [x] 原始 WP603 home handoff 已由本檔上方「HOME WIP WP603 在製品庫帳務 schema 0131／0132」取代；目前唯一有效的查詢 API／commands 待辦與公司端來源交付要求集中在該段，避免重複維護舊狀態。
 
-## 新交接公司端 WP604 半成品庫帳務維護（2026-11-19）
 
-- [ ] Pull 最新 `main`，閱讀 [WP604 規格](docs/modules/WIP/半成品庫帳務維護.md)、`database/reference/mestest_wip_wp604_source_ddl.sql`、`mestest_wip_wp604_create.sql` 及 WP604 資料庫查證紀錄。
-- [ ] 逐表核對 YMES PostgreSQL live schema、migrations、欄位型別、nullable/default、PK、索引與現有資料；CREATE-only 僅供比對，缺表才新增 forward migration。Oracle 查到的功能表為 `tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblinvsemiinventorycomponent`；`tblinvsemiinventory` 和 `tblinvtransactionstate/log` 沿用 WP201／WP605，不重複建表。
-- [ ] 實作登入保護的 InventoryType=2 lookup、SEMI Inventory 查詢、Component 優先／Good Bin fallback 明細 API；保留 LocQty>0、排序及 TBLSYSBIN.BINORDER 動態欄位規則。
-- [ ] SEMI In 單據僅查 State=0，Confirm 需以服務端固定交易種類 Source=20 執行。注意 `TBLINVSEMIINBASIS.Source` 是另一欄：0=手動外購、1=From WIPInventory_SEMI；Source=1 需同交易扣來源庫存。重用 `TBLINVTRANSACTIONSTATE/LOG`，處理 Basis 0→1→2/3、防重、並發鎖、庫存/Component/Lot State、容量與 release log。
-- [ ] Turn API 需檢查來源數量與狀態、目的庫別/核准 Locator、容量及並發；WIP/FGD/SEMI 三向搬動的 Inventory、Component、Lot/Component State、reverse state 與 release log 同交易保存。檢查 `SEMI_WAFER`、`TBLWIPCOMPRULEMAP_*`、`TBLINVTemp_Component` 及外部 release-log handler 相依，缺乏來源時標示不可用，不略過副作用。
-- [ ] 公司端 Vue 頁 `/YMES/WIP/SemiInventory` 目前僅用 localStorage DEV 假資料，沒有 Production API/migration；家用端完成後更新規格與共用交易契約。公司電腦不連 YMES PostgreSQL。
+## WP604 舊家用交接歸檔（2026-11-29）
+
+- [x] 原始資料庫盤點與唯讀 API 工作已完成，唯一有效的公司端 UI 接線及 writer 原生契約待辦改列於本檔上方 WP604 區段與 `todolist_officepc.md`，避免過期狀態繼續被當成未開始。
 
 ## 新交接公司端 WP605 成品庫帳務維護（2026-11-19）
 

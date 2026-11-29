@@ -1,5 +1,22 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：INV IV502 入庫草稿唯讀 API 部署（2026-11-29）
+
+- 以桌面 PPK／SSH 唯讀核對 API 直接讀取的 11 張 YMES 表：FGD／SEMI Basis、Detail、Component、Inventory Basis、WIP Semi Inventory、WIP Component Inventory、Lot Basis、Lot State。全部表與 API 使用欄位均存在，`ymes_app` 對每張表都有 SELECT。部分草稿／來源表原有 INSERT／UPDATE／DELETE 權限為先前業務設計；本次沒有新增或撤銷 ACL，API 僅註冊 GET。
+- API 的三個讀取路徑共用 RepeatableRead、`SET TRANSACTION READ ONLY` 及 5 秒 statement timeout；移除單據 Basis 讀取的 `FOR SHARE`，避免唯讀交易採用寫鎖。
+- `.NET 9` Release build／publish 成功，0 errors；NuGet 弱點 metadata feed 無法連線有 1 個 `NU1900` warning。Publish 12 個檔案／6,526,530 bytes；`YMes.Api.dll` SHA-256 `91C12941565EFDD21FE67B7C9EF8FD59291C4E159B459F9421F18BEBC1C061E6`。API context archive 2,023,938 bytes、SHA-256 `DC79C91FC56093824752A3DF601FE22EC8BD6B5FD8D81E9CE1D6CD77953503AF`。
+- Image `ymes-api:current`／`ymes-api:iv502-read-api-20261129-a1` 為 `sha256:bd3b6a4a83c4f7c844466ac140da7332038f477144e371a1a1e022ac23448409`。Rollback tag 保留 WP604 前版 `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`。Candidate 在 18091 驗 readiness／匿名 401 後切換正式 18088；正式 readiness=200、container healthy、匿名 IV502 API=401。只有 `ymes-api` 更新；三個 Web container ID 未變。
+- 正式 app-browser Demo session：FGD／SEMI sentinel list 均 `items=[]`／`totalCount=0`；超長單號、非法 ProductInType 與 pageSize=201 回 400；不存在 ProductInNo／來源庫房回 404。IV502 menu 頁維持 Production guard，沒有 mock 資料或可用 writer 按鈕，Close 返回主選單。未建立測試資料、未套 migration、未讀取／修改正式業務資料。
+- 部署後根目錄可用約 1,009 MiB；候選容器已停止並移除，映像與正式前版回復標籤保留；沒有 prune 其他 image／container。Production UI 接線和 writer 原生證據分列 [公司待辦](../todolist_officepc.md) 及 [IV502 模組文件](modules/INV/開立成品半成品入庫單_IV502.md)。
+
+## 最新：WIP WP604 半成品庫唯讀 API（2026-11-29）
+
+- PPK／SSH 以唯讀 catalog 核對 14 張 WP604 直接相依表，全部已存在於正式 PostgreSQL `YMES` schema。`tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblinvsemiinventorycomponent` 四張專用表的欄位與來源 PK 相符；`tblinvsemiinventory`、Transaction State／Log 及共用 Bin／Lot／Component 表沿用既有 reference。沒有建立 migration、DDL 或查改業務列。
+- API 直接讀取的八表均已有 `ymes_app` SELECT：`tblinvinventorybasis`、`tblinvsemiinventory`、`tblinvsemiinventorycomponent`、`tblinvsemiinbasis`、`tblinvsemiindetail`、`tblinvsemiincomponent`、`tblsysbin`、`tblwipgoodbinstate`。catalog 顯示 Inventory Basis／SEMI Inventory／SEMI Inventory Component／SYS Bin／Good Bin 為 SELECT-only；SEMI In Basis 有既有 SELECT／INSERT／UPDATE，SEMI In Detail 有既有 SELECT／INSERT／UPDATE，SEMI In Component 已有 SELECT／INSERT／UPDATE／DELETE。此次沒有變更任何 ACL，API 僅註冊 GET。
+- 以 `.NET 9` Release build／publish，0 errors，NuGet metadata feed 回 `NU1900` warning。發行 context 12 個檔案、6,525,890 bytes，SHA-256 `32008389E8E331EE49F08A404BE34688BB6F1D9BC2AD65003A14B588A8B4FAEE`；其中 `YMes.Api.dll` SHA-256 `2EBBDFF3F2DAFFDA9CAB6B6E6B8EC0CAE5BE6DBCC6BC79DD4E7BAD543619B446`。部署 image `ymes-api:current`／`ymes-api:wp604-semi-read-20261129-a1` ID `sha256:2914e7c9bcf3617e24cc5b523b358f9f3bb69c6fb768fefad231e3ba48ef5583`；rollback tag 指向前版 WP302 image `sha256:a9e37884e90600e6f011abe815fcfdc2c6c6511b4aa328097afd7a3f42f5116c`。只重建 `ymes-api`，其他網站／專案容器維持原狀。
+- 正式 container healthy，readiness 200、匿名 API 401；正式 app-browser Demo session 驗證庫別 sentinel `[]`、`page=0` 400、未知庫別與庫存明細 404、SEMI In sentinel `[]`、不存在單據 404。沒有正向資料可安全驗收，未寫入正式列；完整 API 回應限制與尚待 UI／writer 項目見 [WP604 規格](modules/WIP/半成品庫帳務維護.md)。
+- 根分割區部署後仍約 1.1 GiB 可用／99% 使用；沒有清理或 prune 其他服務的映像與容器。
+
 ## 最新：WIP WP603 在製品庫帳務結構（0131／0132，2026-11-29）
 
 - 從 GitHub `main` `2fc56f2` 接手後，以 PPK／SSH 在 PostgreSQL 14.24 只讀核對九張 WP603 表及相關共享 WIP 表。九張來源表有三張已存在於 `YMES`，六張在所有 schema 均缺少：`tblinvwip_incoming`、`tblwipcont_error`、`tblinvscrinbasis`、`tblinvscrindetail`、`tblinvscrincomponent`、`tblinvscrinfailbin`。既有 `tblinvwip_componentscrap`／`tblinvwip_failbin` 欄位、PK 及 BaseLotNo 索引符合來源；`tblinvwipinventory_component` 的 13 欄與四欄 PK 符合來源，但 migration 0074 漏了 Oracle 的三欄獨立唯一索引 `PK_TBLWIPINV_COMPONENT`。
@@ -8,14 +25,29 @@
 - 正式套用並回讀：WP603 九張表全在 `YMES`，來源欄位／PK／索引均符合；六張新增表仍為 0 列。`ymes_app` 對六張新表只有 SELECT，沒有 INSERT／UPDATE／DELETE；既有三張表的 ACL 未由本次變更調整，其中 Component Inventory 原有 UPDATE 權限保留。八張已核對的共享 WIP／Bin 表存在且 `ymes_app` 有 SELECT。
 - app-browser 正式站 `/YMES/WIP/WipInventory` 已確認八個可見分頁與現有停用保護仍在；查詢、選列／編輯／新增／刪除及轉庫按鈕皆 disabled，無示範資料，console 無錯誤。這次只變更資料庫結構，未部署或修改 API／Web。庫存查詢 API 與跨表交易仍待補齊；公司端需交付 THEIL 分支 Form 差異及八分頁實際查詢／排序來源，詳 [WP603 規格](modules/WIP/在製品庫帳務維護.md)、[家用待辦](../todolist_homepc.md) 與 [公司待辦](../todolist_officepc.md)。
 
-## 最新：WIP WP301 設備上料來源 schema（0130，2026-11-29）
+## 最新：WIP WP301 設備上料唯讀 API a1（2026-11-29）
+
+- 新增登入保護的唯讀 routes：設備 lookup、設備上料現況、完整父鍵元件明細；完整 API path／query／回應限制見 [WP301 規格](modules/WIP/設備上料.md)。Web 尚未接線，正式 Vue 頁保持 fail-closed。
+- `.NET 9` Release build／publish 成功；發行 context SHA-256 `1F497886ADADF9FDA79FFF35E7E8D11A11F97BDD394262AFFB1437ADB644074C`，共有 12 個 publish files、6,414,574 bytes。發行目錄 `/opt/ymes/releases/wp301-equipment-material-loading-20261129-a1/`。
+- API image `ymes-api:current`／`ymes-api:wp301-equipment-material-loading-20261129-a1` ID `sha256:c3062369af29af4394646856a8d11ce8f407891ffaa08db2bc1844eb6f1cedd9`；rollback tag `ymes-api:before-wp301-equipment-material-loading-20261129-a1` 保留既有 image `sha256:5b3d99ae2ed14a9a11e54668b9ebc5690cd65de0a09a527e503b2122b85ff145`。只重建 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` image 未變，沒有清理其他專案映像或容器。
+- Candidate 先在可用的 18091 port 驗證；原 18090 被既有 dotnet 程序使用，保持原狀未碰。正式切換後 API container healthy、readiness 200、匿名 endpoint 401；正式 app-browser Demo session 驗證設備 sentinel `[]`、未知設備 404、元件缺必要父鍵 400。沒有正式資料列可做正向結果驗收，未新增業務資料；正式 Vue 頁仍停用操作並顯示服務未提供。
+
+## WIP WP301 設備上料來源 schema（0130，2026-11-29）
 
 - 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；`TBLINVWIPINVENTORY_RAWLOG` 也缺少，但 repo 沒有可信 Oracle DDL／metadata，未猜建。沒有讀既有業務列，也沒有同名跨 schema 衝突。
 - Migration `0130_wip_wp301_mount_schema.sql` 依已核來源建立四張 WP301 專用表 `TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`，以及兩張已供其他模組使用來源結構的缺表 `TBLOEMOMATERIALLIST`、`TBLOPAREA`。沒有重建已存在的 `TBLOEMOMATERIALSTATE` 或其他共享表，沒有新增猜測 FK／索引／trigger。正式套用時 SHA-256 為 `F338961AE78E321F622E3269066C0257AE572372C0DD4ACC9726A663E0A19DCF`；套用後只修正檔頭註解、可執行 SQL 未變，repo 檔案 SHA-256 為 `C134E60B6D37A168DB3D369333D5C510EB8A85238F7396D99C75159F2683F7FD`。Rollback SHA-256 `39CB59F2B361FFD62EEB804A1F7DD547D8214D93818473B54B0F6F0409DDEFF5`。
 - 套用前在正式 PostgreSQL 交易內演練 0130 forward→rollback→forward，再整體 rollback；之後套用前備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、`pg_restore --list` 2,693 entries、root:root／0600。
 - 套用後 catalog 回讀：四張 WP301 專用表為 20／13／18／19 欄，複合 PK 均依來源；MO Material List 70 欄、PK `(MONO,MATERIALNO,OPNO,SUBSTITUTEMATERIALNO)`；OP Area 4 欄、PK `(OPNO,AREANO)`。六張新表及既有 `TBLSMDSMTAREAEQPMAP` 僅授予 `ymes_app` SELECT；六張新表與該 SMD 對照表均無 INSERT／UPDATE／DELETE 權限，`ymes_app` 無 YMES schema CREATE。
-- 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
+- 六張新表的空列檢查全為空。本段記錄的是 0130 schema migration；WP301 登入保護唯讀 API 與 API-only 部署已於本文件前段記錄完成，正式 Vue 頁尚未接線，writer commands 也尚未完成。app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單；本 migration 本身不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata；未收到前不實作可能漏 RawLog side-effect 的 writer API，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
 
+
+## 最新：WIP WP302 載具現況 schema／唯讀 API（0133／0134，2026-11-29）
+
+- 以 PPK／SSH 只讀核對正式 PostgreSQL 14.24 catalog／ACL。`TBLWIPCARRIERSTATE`、`TBLWIPCARRIERSTATEDETAIL`、`TBLWIPCARRIERSTATEDETAILLOG`、`TBLEQPCARRIERBASIS`、Lot Basis／State、ComponentState 已存在；CarrierType、StockerState 在所有 schema 均缺少。既有 app 權限僅 Lot／Component SELECT；CarrierState／Detail／DetailLog 皆無 SELECT 或 DML。
+- Migration 0133 只建立可信來源缺表 `TBLEQPCARRIERTYPE` 與 `TBLINVSTOCKERSTATE`，其來源欄位與 PK 對齊；兩表無業務資料、未授 `ymes_app` 權限。Forward SHA-256 `185F0D84D10EA777BB49C2A4F305902DE9D00CFA8051B3FECCB490F8E1CAED7E`；rollback SHA-256 `3F0936338804CD69A4EE0468A2C8CE044BCEA0F6DBB7464C96394F7E50902129`。0133 套用前備份 `/opt/ymes/backups/ymes-before-wp302-0133-20261129.dump`：1,021,350 bytes、SHA-256 `6d001123a6c29fc63b79211aa527ab1920c9db59cde8a21e1cae15a9d818e1d5`、2,757 entries、root:root／0600；forward／rollback 交易 dry-run 及正式 catalog／ACL 回讀通過。
+- Migration 0134 僅授 `ymes_app` 對 `TBLWIPCARRIERSTATE`、`TBLWIPCARRIERSTATEDETAIL` SELECT，不授 DetailLog、CarrierType、StockerState 或任何 INSERT／UPDATE／DELETE。Forward SHA-256 `95CFB0202E023AD812C55B07D98DC083C45102D06A8B50EBE83E89C3A66D3541`；rollback SHA-256 `C9E6A72E9BEED14803EAEC5B37AD6C02CB70A946B1FEE83827874A39E5C58CD2`。正式套用前備份 `/opt/ymes/backups/ymes-before-wp302-0134-20261129.dump`：1,024,640 bytes、SHA-256 `b42212e8036278e7eb8eedd7b728708ee3367a635031dd1421d9878f2674e977`、2,765 entries、root:root／0600。0134 forward 與 rollback 都在 PostgreSQL 交易內演練後 rollback；ACL 回讀確認 State／Detail SELECT=true、INSERT／UPDATE／DELETE=false，DetailLog 權限仍全 false。
+- 已完成登入保護的唯讀 API：有界分頁載具清單與指定載具明細；所有查詢使用參數化 SQL、RepeatableRead／READ ONLY 與 5 秒 timeout。`.NET 9` Release build／publish 成功（0 errors，只有 NuGet feed `NU1900` warning）；API-only 正式發行 `wp302-carrier-state-20261129-a1`，current image `a9e37884e906`、rollback `c3062369af29`。Container healthy／readiness 200，匿名 endpoint 401。Demo 登入 app-browser 驗證主清單 `[]`、page=0 回 400、虛構 CarrierNo 回 404；沒有建立業務資料列。完整版本資訊見 [WP302 模組規格](modules/WIP/載具現況管理.md)與[部署設定](../DEPLOYMENT_PROFILES.md)。
+- 放入／取出／清空與隱藏狀態切換尚未實作或授 DML；待公司端提供序號生成與 DetailLog 寫入呼叫鏈及失敗語意。正式 Vue UI 尚未接線唯讀 API。
 
 ## 最新：WIP WP601 包裝作業來源 schema（0129，2026-11-29）
 
