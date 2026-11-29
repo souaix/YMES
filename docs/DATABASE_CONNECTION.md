@@ -1646,3 +1646,12 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - 登入保護 endpoints：`GET /YMES/API/api/wip/wait-basis/waits`、`GET /YMES/API/api/wip/wait-basis/lookups/{opNo|customerNo}`、`GET /YMES/API/api/wip/wait-basis/waits/{waitNo}/dispositions`。SQL 參數化、RepeatableRead／READ ONLY、timeout 2s lock／10s statement；至少一個有效主查詢條件，WaitSource 固定 0；日期採台灣本地 wall-clock 含界；lookup 和主／明細回應有界分頁。系統沒有 WP510 Function claim，API 只有登入保護；不授予寫入。
 - Release image：API a1 `sha256:2fddd982909de247ea2203a2bcf7a081d1e5785020a778e3e91a1eb3763e4a65`，rollback 為 WP914 a3 `sha256:e3d978837553ad3ddb6342fd79e19507a6e2d703ebb8d1545e92a60a1ae8a289`；Web a2 `sha256:74aa89c1d172f6716e2b5f2571cc299c2f8bca0d0495889173709736c2e1fb47`，rollback a1 `sha256:8fc788684dd11e3433bef500bba7994b38313d66ef8e29143d2f66cc71391e4d`。API readiness 200／匿名 401、正式 Web 與靜態資產 HTTP 檢查均通過；正式 app-browser Demo session 驗空條件提示、文字／lookup／日期 sentinel 0 筆和 Close。無正式資料列，未驗正向結果或 Wait Info 明細，未建立正式資料。
 - 回復順序：先切回 Web/API 各自的 rollback image；DB 若需回復，先執行 0123 rollback 撤權，再在 0122 的空表守門通過時執行 0122 rollback。程式回復不會還原資料庫。完整操作與 UI 限制見 [WP510 模組文件](modules/WIP/等待單資料.md)。
+
+### 更新 2026-11-29：WP913 生產批屬性 migration 0128
+
+- 使用家用電腦 PPK／SSH 連線至正式 `ymes` PostgreSQL 14.24，只查 catalog、欄位／PK 與 ACL，沒有讀取既有業務列。`YMES` schema、批主檔、批／元件屬性表、元件狀態、批屬性定義及 EventLog 均存在；`YMES.tblsyscomponentproperty` 在所有 schema 均缺少。`ymes_app` 原本只有 `tblwiplotbasis` SELECT 與 `tblsyseventlog` INSERT，批／元件屬性操作及所需 lookup 權限尚未授予。
+- 套用前以 PostgreSQL 14 `pg_dump -Fc` 製作完整備份 `/opt/ymes/backups/ymes-before-wp913-0128-20261129.dump`，檔案 959,747 bytes，SHA-256 `ac9c228de82c36ece0a94d4e24f74ad20c777fbbf487e61dbb9df90b98273268`；`pg_restore --list` 成功列出 2,613 項。檔案為 `root:root`、權限 `0600`，未下載或複製出主機。
+- Migration [0128](../database/migrations/0128_wp913_lot_property_adjust.sql) 由 PostgreSQL 14 superuser 於單一交易套用。只建立 15 欄、`propertyno` 主鍵、source comment 正確的空 `YMES.tblsyscomponentproperty`。套用後獨立 catalog 回讀確認欄位／default／PK 及 0 列；`ymes_app` 對批屬性、元件屬性有 CRUD，對元件狀態、批／元件定義有 SELECT，沒有 schema CREATE 或新定義表 DML；EventLog 保留 INSERT。沒有更動 Oracle 或既有業務列。
+- Forward／rollback SQL SHA-256 分別為 `BE838188A9F8DABE6DF0F85F9AFD9B94BF5536B6B736D3D4112E5BE419D8224C`／`B87477EF55387C825A7E7530E1707ED8CB6AE8BE9218517EF0A993D3B86CE9AE`。
+- 隔離 `ymes_wp913_d5f26e_qa` 僅使用合成 fixture。Forward migration、寫入流程與 rollback 均在隔離庫驗證；app-browser 完成 36/36 項（401／Demo、查詢、分頁、CRUD、舊值 CAS、null、邊界值、SQL injection 與 LotSerial null）。事件紀錄 17 筆皆以 `ymes` 操作者、含調整原因，`ComputerName` 保持 NULL；測後 rollback、刪除隔離 database／role，並停止 API／tunnel、清除測試頁與臨時檔。
+- `.NET 9 Release` 建置 0 warnings／0 errors。正式 API 程式碼尚未部署，正式 UI 尚未接線；整合最新 GitHub 基底及公司端 UI 後再做正式端到端驗證。
