@@ -7,6 +7,16 @@
 - [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
 - [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
 
+## 公司端 WP301 唯讀 API 畫面接線（2026-11-30）
+
+家用端已部署 WP301 登入保護唯讀 API a1。Web 頁面仍 fail-closed；以下 UI 工作可先使用 GET API，不需要 RawLog。上料／下料／移序按鈕必須維持停用，直到公司端補上可信 RawLog DDL／metadata 且家用端交付正式 writer API。
+
+- [ ] 將設備查找接到 `GET /YMES/API/api/wip/equipment-material-loading/lookups/equipment?keyword=&page=&pageSize=`；只顯示 IssueState=2 且 EquipmentClass 非 VIRTUAL 的候選，處理 400／503。
+- [ ] 將工單查找接到 `GET /YMES/API/api/wip/equipment-material-loading/lookups/work-orders?keyword=&page=&pageSize=`；只顯示 MOState 0／1／2／3／6，處理 400／503。
+- [ ] 選設備後接到 `GET /YMES/API/api/wip/equipment-material-loading/equipment/{equipmentNo}/current-state?page=&pageSize=`；顯示父層上料現況及其 Components，不要按所選 MO 過濾現況（維持 NewType=1 語意），並支援 hasMore 分頁。
+- [ ] 將空資料／查無合格設備 404／輸入錯誤 400／元件上限 409／來源服務不可用 503 呈現為可辨識狀態；不得用 DEV 假資料填補正式查詢失敗。
+- [ ] Production 只讀接線完成後，查詢、設備／工單選取可啟用；Mount、Unmount、序號交換、Enter 寫入及相關交易仍維持 disabled。完成後更新 [WP301 規格](docs/modules/WIP/設備上料.md)並回報家用端。
+
 
 ## 公司端 WP601 原生包裝交易契約補件（2026-11-29）
 

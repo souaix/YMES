@@ -63,6 +63,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Wip.Wp109ReadRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingReadRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingRuleReadRepository>();
+    builder.Services.AddSingleton<YMes.Api.Wip.Wp301EquipmentMaterialLoadingRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp803CloseRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp802ReadOnlyDetailRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp804QueryRepository>();
@@ -114,6 +115,7 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingReadRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingRuleReadRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp301EquipmentMaterialLoadingRepository>();
     }
 }
 builder.Services.AddControllers();

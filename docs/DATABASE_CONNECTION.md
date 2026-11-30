@@ -1,5 +1,13 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP301 設備上料唯讀 API（2026-11-30；無 schema／ACL 變更）
+
+- 以家用電腦桌面 PPK／SSH 唯讀核對正式 PostgreSQL。設備 basis、MO basis、WP301 equipment state 及 component state 四張來源表皆已存在於 `YMES`，`ymes_app` 均有 SELECT。設備主檔既有額外權限未更動；本版 API 只執行 SELECT，不需要 DML。未查詢或變更正式業務資料列。
+- 完成並部署登入保護 API：equipment lookup、MO state lookup、指定設備 current state 與 component children。沒有新增 migration、DDL、schema grant 或 table grant。實作使用參數化 SQL、Repeatable Read／READ ONLY transaction、5 秒 statement timeout；資料查不到／分頁錯誤都 fail closed。
+- 正式 app-browser Demo 使用唯一 sentinel 查設備及工單，皆為 200 空集合；虛構設備狀態為 404、超限 pageSize=101 為 400。匿名 endpoint 為 401、readiness 200、API container healthy。Production UI 的 WP301 查詢控制與所有 writer 操作維持停用，等待公司端 GET 接線。
+- 正向設備／工單／父子元件資料只在隔離 schema-only `ymes_wp301_read_qa` clone 內建立；app-browser 驗設備與工單資格、NewType=1 現況、父列分頁及巢狀元件。完成後 clone、synthetic rows、schema-only dump 與 candidate container 已移除。正式 API image、rollback tag 與 Web container 不變紀錄見 [部署設定檔](../DEPLOYMENT_PROFILES.md)。
+- `TBLINVWIPINVENTORY_RAWLOG` 仍缺可信同版 Oracle DDL／metadata；本次 API 是唯讀功能，不消除此 writer 前置條件。公司端 DDL 交接見 [公司待辦](../todolist_officepc.md)，端點與 UI handoff 見 [WP301 模組文件](modules/WIP/設備上料.md)。
+
 ## 最新：WIP WP601 LotState／配件唯讀 API（0136，2026-11-30）
 
 - 以家用電腦桌面 PPK／SSH 唯讀盤點正式 PostgreSQL 14.24。MESTEST PD102 `TBLPRDPACKINGACCESSORY` 與 PD112 `TBLPRDPACKINGRULEACCESSORY` 在正式 YMES 所有 schema 均不存在，沒有跨 schema 同名衝突；`YMES.tblwiplotstate` 已存在且 `ymes_app` 具 SELECT。`ymes_app` 對 YMES 有 USAGE、沒有 CREATE。

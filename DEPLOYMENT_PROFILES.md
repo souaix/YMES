@@ -1,5 +1,13 @@
 # 部署設定檔
 
+## 家用端 WP301 設備上料唯讀 API（2026-11-30；API-only release a1）
+
+- .NET 9 Release build／publish 成功，0 errors；有 NU1900，原因是建置電腦無法連 NuGet vulnerability feed。發行 context SHA-256 `5A8C22BE34CD2515523769C3550869DFB009A1EB3FFB296568BA7741BB4D8592`；`YMes.Api.dll` SHA-256 `7E43452EEE94B5142CFBE750B4324361CDE9F2C90A11E5231B9CE3FDDE15903F`。Root-only release 路徑 `/opt/ymes/releases/wp301-equipment-material-loading-read-api-20261130-a1/`，不含連線密碼或其他環境機密。
+- 正式 image `ymes-api:current`／`ymes-api:wp301-equipment-material-loading-read-api-20261130-a1` ID `sha256:1f11bc09290a55a21b668d76d7a172802467c0fca870553723b9af4b79551ebb`；container `48a2da6ac9405b5caaffdbd6497f81ea7ee2626f429df1706fefb76925040b01`，healthy。前版 image `sha256:ca053696c7a0f1c058c0419499295bdd1e5f5cf2a2f743ba0bbe3be7a589145e` 保留於 `ymes-api:before-wp301-equipment-material-loading-read-api-20261130-a1`，可重新 tag 為 current 後以 `docker compose -p ymes up -d --no-build --no-deps ymes-api` 回復。舊 API container 已由 Compose 替換，未保留 container。
+- 候選版本先以 loopback port 18094 啟動，readiness=200、匿名 WP301 API=401；驗證後才以正確 Compose project `ymes` 切換。正式 API readiness=200、匿名 endpoint=401、healthy。Web、master Web、Yakuyama container ID 切換前後一致；本版沒有重建 Web、反向代理或其他專案。
+- API 只查詢既有設備、MO、設備上料父列及元件表；正式 schema 和 `ymes_app` SELECT 權限已存在，本版未新增 migration／DDL／ACL，也未寫入正式業務資料。隔離 `ymes_wp301_read_qa` clone 使用合成資料完成 positive lookup、NewType=1 與 parent pagination／nested component tests，測試完成後已刪除 clone、schema dump 與候選 container。
+- 正式 app-browser 自行按 Demo 登入：設備／工單唯一 sentinel 回 200 空集合；不存在設備回 404；pageSize=101 回 400；WP301 頁仍 fail-closed、讀寫控制停用，Close 返回主選單，console 無錯誤。Writer commands 與 UI GET 接線分別維持公司 RawLog DDL handoff 及 [公司端待辦](todolist_officepc.md)。資料庫檢查見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
+
 ## 家用端 WP601 LotState／配件唯讀 API（2026-11-30；API-only release a1）
 
 - .NET 9 Release build／publish 成功，0 errors；有一個 `NU1900`（建置環境無法連 NuGet vulnerability feed）。`YMes.Api.dll` SHA-256 `A307A45C2EF36C846D33320504DD947C8FCE7D6445E1A199B1E20B094F8CF000`；build context archive SHA-256 `F2DD1BE498F03D7E4D58AA0B7562D9C81225296B569AC7924010E715C4628621`，版本化 root-only 路徑 `/opt/ymes/releases/wp601-lot-accessories-read-api-20261130-a1/`。
