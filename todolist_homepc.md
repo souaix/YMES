@@ -4578,10 +4578,10 @@ API 工作：
 - [x] Pull 最新 `main`，閱讀 [WP208 規格](docs/modules/WIP/分批處理_元件.md)、[WP207 共用拆批規格](docs/modules/WIP/分批處理.md) 與資料庫交接。公司端 `web/src/components/WipLotSplitComponent.vue` 僅 DEV 假資料。
 - [x] 檢查公司端提供的 `TBLSYSPARAMETER` MESTEST DDL、metadata 與 CREATE-only。正式 YMES 已有 25 欄、`PARAMETERNO` PK、來源 default 對齊；`ymes_app` 僅 SELECT，不重建共用參數表。
 - [x] 以正式 PostgreSQL catalog 核對 WP208 handoff 列出的 26 張直接依賴表；9 張原先在所有 schema 均缺少，完成 0110 空表 migration 與備份／live 回讀。未讀／匯入業務資料，九表無 FK／trigger，未授予 `ymes_app` 新表權限。詳細結果見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 原文稱 27 張、但列表只有 26 個名稱；`TBLWIPCONT_COMPONENT` 在正式 YMES 缺少且有來源 reference，請公司端核對它是否為 Core 漏列的直接依賴，未確認前家用端不建表。
+- [x] 公司端按原始 `BR_Manual_LotSplit_Component` Core literal 確認 27 個直接表名與讀寫用途；另查 `SHR_Split_Inherit` 及標準 `udWIP` helper。`TBLWIPCONT_COMPONENT` 不在標準 WP208 Core 或這兩個 helper 中，來源不支持把它加入直接依賴清單；外部 `objLotLog`／`objReverse` 間接 SQL 仍由家用端完整移植時核實，不能以 direct-list 關閉這項查核。逐表來源行號見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。
 - [ ] 建登入保護的指定 Lot 與 Component 查詢，限制 Status、HaveComponent、LotState、非 Partial／Stocker、載具／庫存範圍與使用者權限；產品和路由 lookup 依真實 `AllowLotProductChange`、ECN／流程設定回傳。WIP Inventory／BR 宿主模式只由可信 server 上下文設定。
 - [ ] 實作拆批 POST command：在交易內重讀／鎖定 LotStamp、ComponentState、Inventory 和序號，驗證每列數量、元件完整／唯一分配、未被其他子批／庫房占用、Action／ReturnType／NodeID、產品／路由；產生並保留批號，執行 `BR_Manual_LotSplit_Component` 對應的 Lot、Component、Temp、報工、庫存、派工及歷程副作用。不要信任 DEV 預覽號、localStorage 或瀏覽器提交的 SplitType=1。
-- [ ] 逐層追查 Core helper 對其他表的讀寫，並處理 BR 模式成功後 TransferLot、SEMI_Wafer `S_BatchID`／`LC_CI` 的後續轉站。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
+- [ ] 公司端已在 [WP208 規格](docs/modules/WIP/分批處理_元件.md)補 `SHR_Split_Inherit` 的讀寫表與 standard `udWIP` helper 的參數讀取。家用端實作時仍須核對這些 helper 在正式環境的分支、`objReverse`／`objLotLog`／`objUnit` 副作用與可復用 references，並處理 BR 模式成功後 TransferLot、SEMI_Wafer `S_BatchID`／`LC_CI` 的後續轉站。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
 
 ## WIP WP209 分批處理_等級家用端 handoff（2026-11-20）
 
