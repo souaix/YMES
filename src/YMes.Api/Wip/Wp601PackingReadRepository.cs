@@ -10,6 +10,7 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
     private const int MaxPage = 10_000;
     private const int MaxPageSize = 100;
     private const int MaxHierarchyNodes = 2_000;
+    private const int MaxLabelPrinters = 100;
     private const string Schema = "\"YMES\".";
 
     private static readonly LevelSource[] Levels =
@@ -319,6 +320,86 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
         return new Wp601PackageRelationPage(page, pageSize, hasMore, items);
     }
 
+    public async Task<Wp601PackingConfiguration?> GetConfigurationAsync(
+        Wp601PackingConfigurationQuery query, CancellationToken cancellationToken)
+    {
+        var filter = Normalize(query);
+        var conditions = new List<string> { "computername=@computerName" };
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+        AddText(command, "computerName", filter.ComputerName);
+        if (filter.PdLineNo is not null)
+        {
+            conditions.Add("pdlineno=@pdLineNo");
+            AddText(command, "pdLineNo", filter.PdLineNo);
+        }
+        if (filter.MoNo is not null)
+        {
+            conditions.Add("mono=@moNo");
+            AddText(command, "moNo", filter.MoNo);
+        }
+        command.CommandText = $"""
+            SELECT computername,pdlineno,mono,
+                   l1_packflag::integer,l2_packflag::integer,l3_packflag::integer,
+                   l4_packflag::integer,l5_packflag::integer,l6_packflag::integer,
+                   creator,createdate
+            FROM {Schema}tblwipmolinepackconfig
+            WHERE {string.Join(" AND ", conditions)};
+            """;
+
+        Wp601PackingConfiguration? result = null;
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (await reader.ReadAsync(cancellationToken))
+                result = new Wp601PackingConfiguration(
+                    reader.GetString(0), reader.GetString(1), reader.GetString(2),
+                    reader.GetInt32(3), reader.GetInt32(4), reader.GetInt32(5),
+                    reader.GetInt32(6), reader.GetInt32(7), reader.GetInt32(8),
+                    reader.GetString(9), DateTime.SpecifyKind(reader.GetDateTime(10), DateTimeKind.Unspecified));
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
+    public async Task<Wp601LabelPrinterList> ListLabelPrintersAsync(
+        Wp601LabelPrinterQuery query, CancellationToken cancellationToken)
+    {
+        var filter = Normalize(query);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+        AddText(command, "computerName", filter.ComputerName);
+        var where = "computername=@computerName";
+        if (filter.LabelType is not null)
+        {
+            where += " AND labeltype=@labelType";
+            AddText(command, "labelType", filter.LabelType);
+        }
+        command.Parameters.Add("take", NpgsqlDbType.Integer).Value = MaxLabelPrinters + 1;
+        command.CommandText = $"""
+            SELECT packinglevel::integer,labeltype,printername
+            FROM {Schema}tblwipmolinepacklabelprinter
+            WHERE {where}
+            ORDER BY labeltype COLLATE "C"
+            LIMIT @take;
+            """;
+
+        var items = new List<Wp601LabelPrinterRow>(MaxLabelPrinters + 1);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+                items.Add(new Wp601LabelPrinterRow(reader.GetInt32(0), reader.GetString(1), reader.GetString(2)));
+        }
+        if (items.Count > MaxLabelPrinters)
+            throw new Wp601PackingRuleException(409,
+                $"同一電腦標籤印表機設定超過 {MaxLabelPrinters} 筆，請先確認來源資料。");
+
+        await transaction.CommitAsync(cancellationToken);
+        return new Wp601LabelPrinterList(filter.ComputerName, items);
+    }
+
     private static async Task<NpgsqlTransaction> BeginReadOnlyAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
         var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
@@ -350,6 +431,15 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
         var (page, pageSize) = NormalizePage(query.Page, query.PageSize);
         return new(query.Level.Value, packingNo, moNo, pdLineNo, query.CloseFlag, page, pageSize);
     }
+
+    private static (string ComputerName, string? PdLineNo, string? MoNo) Normalize(Wp601PackingConfigurationQuery query)
+    {
+        var computerName = RequiredText(query.ComputerName ?? string.Empty, "ComputerName", 50);
+        return (computerName, OptionalText(query.PdLineNo, "PDLineNo", 50), OptionalText(query.MoNo, "MONo", 50));
+    }
+
+    private static (string ComputerName, string? LabelType) Normalize(Wp601LabelPrinterQuery query) =>
+        (RequiredText(query.ComputerName ?? string.Empty, "ComputerName", 50), OptionalText(query.LabelType, "LabelType", 5));
 
     private static (int Page, int PageSize) NormalizePage(int? pageValue, int? pageSizeValue)
     {

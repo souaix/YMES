@@ -24,6 +24,8 @@
 
 家用端已在正式 ymes-api 部署登入保護的包裝清單／明細／Relation 與產品／工單規則唯讀 API；反向代理前綴為 `/YMES/API`。Vue Production 畫面尚未接線，仍要保留 fail-closed／停用寫入操作的防護，勿把 DEV localStorage 假資料當正式資料。
 
+- [ ] Pull/merge 家用端 WP601 migration 0135 與 API release 後，將 Pack Config 對話框接至 `GET /YMES/API/api/wip/packing-moline/config?computerName={ComputerName}&pdLineNo={optional}&moNo={optional}`；`ComputerName` 必須使用產品已建立的可信裝置／登入環境值，不要以瀏覽器指紋或 DEV fixture 假造。處理 loading、設定缺少 404、輸入 400、未登入 401、服務錯誤 503。
+- [ ] Pack Config 的標籤機 Grid 接 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName={ComputerName}&labelType={optional}`；保留正式空集合、依 LabelType 篩選及設定缺少提示。新增／修改設定仍沒有正式 writer API，必須維持 disabled，不要呼叫 DEV localStorage。
 - [ ] Pull/merge 家用端 WP601 API 版本後，將 `web/src/components/PackingMOLine.vue` 的 Production 清單接到 `GET /YMES/API/api/wip/packing-moline/packages?level={1..6}&mono={...}&page=1&pageSize=50`；依選取包裝讀 `/packages/{level}/{packingNo}/contents?page=1&pageSize=50`，需要顯示完整巢狀樹時讀 `/packages/{level}/{packingNo}/hierarchy`（L1–L6→LOT）；以 `/relations?fromPackingNo=...` 或 `toPackingNo=...` 顯示直接 Relation。
 - [ ] 工單設定取得 MO 後呼叫 `GET /YMES/API/api/wip/packing-moline/orders/{moNo}/packing-rule`；以產品／版次獨立查詢時呼叫 `GET /YMES/API/api/wip/packing-moline/products/{productNo}/{productVersion}/packing-rule`。讀取 server 回傳的規則欄位；不要從 DEV fixture 或前端傳入規則覆蓋正式結果。
 - [ ] 接線遵守登入 session、精確查詢條件與分頁；呈現 loading、空資料、400／401／404／503，不回退 DEV localStorage、不假造「查詢成功」。Relation 的無 PK 原始來源不可用未排序結果推定穩定游標。

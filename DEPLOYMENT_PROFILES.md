@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WP601 PackConfig／標籤機唯讀 API（2026-11-30；API-only release a1）
+
+- .NET 9 Release publish 成功，0 errors；NU1900 表示建置環境無法連 NuGet vulnerability feed。`YMes.Api.dll` SHA-256 `DCE5B3F812D365EAA2DC5A413D9E7C2A38BA833EDC4AE6111369CB00E8853E5A`；發行 build context SHA-256 `B8CCABCEA004E477CC40A6FFFB3B236A1B26F590A44AD53A35C4A7E89AC97E1D`，root-only 來源 `/opt/ymes/releases/wp601-packing-config-read-api-20261130-a1/`。
+- 新正式 image `ymes-api:current`／`ymes-api:wp601-packing-config-read-api-20261130-a1`：`sha256:9f7a36c2e4a2b1cd0cb14715fa765f8f6fc00449df9811c139db8faff2282fce`。正式容器 `dbca771ec39ac3af7e94697739da5eee5341c5e26d9ff2e4af30468186da43b2`，UID 1654、healthy；readiness=200、匿名 WP601 config API=401。舊 image `sha256:24da1c1112479f8ec06e817111f6a095ed2d466d99363997e52e41f967bc574f` 保留於 `ymes-api:before-wp601-packing-config-read-api-20261130-a1`，舊停止容器 `ymes-api-before-wp601-packing-config-read-api-20261130-a1` 可作 rollback。
+- 只更新 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web`、nginx／反向代理設定與其他專案均未修改。新端點已登入查無設定 404、印表機清單空集合及 LabelType 篩選、缺少 ComputerName 400、參數化輸入與 SQL injection 防護；正式頁面仍標示 Production API 尚未接入，Pack Config 與所有寫入操作維持 disabled。
+- 只在隔離 `ymes_wp601_config_qa` 用合成列驗證成功設定及兩台印表機／BOX 篩選，QA migration rollback→forward 與唯讀／DML ACL 全部回讀；正式資料未種入測試設定。正式 PostgreSQL 備份、0135 forward／rollback hash 與權限回讀見 `docs/DATABASE_CONNECTION.md`。
+
 ## 家用端 WP601 包裝階層樹讀取 API（2026-11-30；API-only release a1）
 
 - .NET 9 Release publish 成功；0 errors，只有 NuGet vulnerability feed 無法連線造成的 NU1900。API 發行封裝 SHA-256 `FA919FD856284F281635014A12ACA15A04371A8ED1FFCD862EA6D2B9D594EE3E`，保存在 `/opt/ymes/releases/wp601-packing-hierarchy-api-20261130-a1/` root-only 發行目錄。

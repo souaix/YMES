@@ -1,5 +1,12 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP601 PackConfig／標籤機唯讀權限（0135，2026-11-30）
+
+- 以家用電腦桌面 PPK／SSH 只讀核對正式 PostgreSQL 14.24：`YMES.tblwipmolinepackconfig` 為 11 欄／PK `computername`，`YMES.tblwipmolinepacklabelprinter` 為 4 欄／PK `(computername,labeltype)`，來源註記與 migration 0129 reference 相符。變更前 `ymes_app` 對兩表 SELECT／DML 均為 false，YMES schema USAGE=true、CREATE=false。
+- Migration `0135_wip_wp601_config_read_access.sql` 僅授兩表 SELECT，沒有 DML／TRUNCATE。正式變更前完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp601-0135-20261130.dump`：1,037,389 bytes，SHA-256 `6025be3438c754c5eb5a86a4fa86f8bf4cfba3efa05837eefb315cd7b0c48116`，`pg_restore --list` 2,790 entries，root:root／0600。正式 transaction rehearsal 以同一交易執行 forward→rollback→整體 ROLLBACK，catalog 確認權限未變；再正式套用 migration。Forward SHA-256 `4BF9D74D181894180D5D1C79C2B747648D89F375ABFBDB978BA969971215834D`；rollback SHA-256 `9AA01EB1DD6F2A079573C38F45DD592F1CD304A08DA9C886C2631CD5E2600115`。
+- 套用後正式 ACL 回讀：兩表 SELECT=true，INSERT／UPDATE／DELETE=false；沒有建立／修改業務列。隔離 `ymes_wp601_config_qa` 使用合成設定與印表機列演練 migration rollback→forward，並經 app-browser 驗證端點及篩選；該 QA DB 與合成列隨後清除確認。
+- 登入保護唯讀 API：`GET /YMES/API/api/wip/packing-moline/config?computerName=...&pdLineNo=...&moNo=...` 與 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName=...&labelType=...`。正式 Demo session 驗證查無設定 404、無印表機 200 空集合、LabelType 篩選空集合、缺少 ComputerName 400、SQL injection 形式輸入 404；匿名 API=401、readiness=200、container healthy。正式 WP601 頁尚未由公司端 Vue 接入，寫入仍停用。API image／回復 image 與容器資訊見 [部署設定檔](../DEPLOYMENT_PROFILES.md)。
+
 ## 最新：WIP WP601 包裝階層樹 API 發行（2026-11-30；API-only）
 
 - 已部署登入保護的 `GET /YMES/API/api/wip/packing-moline/packages/{level}/{packingNo}/hierarchy`。正式 `ymes-api` image 為 `sha256:24da1c1112479f8ec06e817111f6a095ed2d466d99363997e52e41f967bc574f`，container ID `d58ebe057505bd8d17d63a66b5c4854b0744ab12d1bca75663030141299e5f9b`，Docker health healthy；readiness=200、匿名 endpoint=401。發行封裝 SHA-256 `FA919FD856284F281635014A12ACA15A04371A8ED1FFCD862EA6D2B9D594EE3E`，root-only 來源目錄 `/opt/ymes/releases/wp601-packing-hierarchy-api-20261130-a1/`。

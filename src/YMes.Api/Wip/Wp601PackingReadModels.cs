@@ -17,6 +17,19 @@ public sealed class Wp601PackageContentsQuery
     public int? PageSize { get; set; }
 }
 
+public sealed class Wp601PackingConfigurationQuery
+{
+    public string? ComputerName { get; set; }
+    public string? PdLineNo { get; set; }
+    public string? MoNo { get; set; }
+}
+
+public sealed class Wp601LabelPrinterQuery
+{
+    public string? ComputerName { get; set; }
+    public string? LabelType { get; set; }
+}
+
 public sealed class Wp601RelationQuery
 {
     public string? FromPackingNo { get; set; }
@@ -56,6 +69,28 @@ public sealed record Wp601PackageContentsPage(
     int PageSize,
     bool HasMore,
     IReadOnlyList<Wp601PackageContentRow> Items);
+
+public sealed record Wp601PackingConfiguration(
+    string ComputerName,
+    string PdLineNo,
+    string MoNo,
+    int L1PackFlag,
+    int L2PackFlag,
+    int L3PackFlag,
+    int L4PackFlag,
+    int L5PackFlag,
+    int L6PackFlag,
+    string Creator,
+    DateTime CreateDate);
+
+public sealed record Wp601LabelPrinterRow(
+    int PackingLevel,
+    string LabelType,
+    string PrinterName);
+
+public sealed record Wp601LabelPrinterList(
+    string ComputerName,
+    IReadOnlyList<Wp601LabelPrinterRow> Items);
 
 public sealed record Wp601PackingHierarchyNode(
     int Level,

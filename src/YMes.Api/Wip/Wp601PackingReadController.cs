@@ -36,6 +36,18 @@ public sealed class Wp601PackingReadController(
     public Task<IActionResult> Relations([FromQuery] Wp601RelationQuery query, CancellationToken cancellationToken) =>
         Execute(async () => Ok(await repository.ListRelationsAsync(query, cancellationToken)));
 
+    [HttpGet("config")]
+    public Task<IActionResult> Configuration([FromQuery] Wp601PackingConfigurationQuery query, CancellationToken cancellationToken) =>
+        Execute(async () =>
+        {
+            var result = await repository.GetConfigurationAsync(query, cancellationToken);
+            return result is null ? ProblemDetailsFor(404, "找不到指定電腦的包裝設定。") : Ok(result);
+        });
+
+    [HttpGet("label-printers")]
+    public Task<IActionResult> LabelPrinters([FromQuery] Wp601LabelPrinterQuery query, CancellationToken cancellationToken) =>
+        Execute(async () => Ok(await repository.ListLabelPrintersAsync(query, cancellationToken)));
+
     private async Task<IActionResult> Execute(Func<Task<IActionResult>> action)
     {
         Response.Headers["Cache-Control"] = "no-store";
