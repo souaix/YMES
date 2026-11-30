@@ -3765,3 +3765,9 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - 家用端已唯讀檢查 PostgreSQL 全部 schema：RT904 五張表與 RT905 的 tblEKBKPILog 均不存在；catalog 稽核結果記於兩份模組文件。未查業務列、未建表或改權限。
 - 公司端仍需依各模組交接提供可信 Oracle source DDL／metadata；取得後家用端再按來源建立復刻空表，不以 DEV fixture 推測欄位。
+
+### WP208 指定 Lot／Component 查詢來源補件（家用端 2026-12-01）
+
+- [ ] 請提供 `wsWIP.LoadLotBasisJoinState` 至 `kcWIP.clsLot.LoadLotBasisJoinState` 的完整 Service／Core 程式、動態 SQL、helper 及 WP208 `funLoadLotState` 實際參數。請指出 `ShowPartialLot=False`／`StockerLot=False` 的完整 WHERE／JOIN、PartialMode／PartialType 的版本關聯與 NULL 規則、LotBasis 與 LotState JOIN 鍵、同一 Lot 多 OP／Status 的選取與排序，區分查詢 Status 4 與 Form 後續拒絕。
+- [ ] 提供 `funLoadComponentState`／`LoadComponentState` 與 Inventory 宿主分支完整 SQL，列出 InventoryNo、Lot、Component、Locator 的關聯與篩選；提供載具檢查所呼叫 Service／SQL、CarrierState／Detail 的過濾條件與發生時點。
+- [ ] 說明 WP208 功能授權、可讀 Lot／Area／Factory／Inventory 範圍的來源及空權限行為，以及 Inventory／BR 宿主可信呼叫契約。若原生讀取沒有行範圍限制，請明確說明。提供可重現的唯讀 SQL 或程式摘錄及版本，不要提供憑證或業務資料。

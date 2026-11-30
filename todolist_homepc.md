@@ -4890,3 +4890,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [x] SSH 唯讀 PostgreSQL catalog 稽核所有 schema：RT904 的 tblEKBBasis、tblEKBDetail、tblEKBKPIDetail、tblEKBLimiteDetail、tblEKBReportMarketIndex，以及 RT905 的 tblEKBKPILog 均不存在（每張 0）。只讀 catalog metadata，未讀業務列，未建表、未變更權限或資料。
 - [ ] RT904／RT905 維持待辦，直到公司端交付可信 Oracle source DDL／metadata；不要以 DEV fixture 推測 schema。收到後再建立復刻空表及最小權限。詳見各自模組文件。
 - [ ] RT413 有效資料正向 API 驗證待在可丟棄的隔離 PostgreSQL fixture 完成；正式資料不可造列。正式故障狀態唯一性及歷程同步仍需公司端提供可信來源。
+
+## HOME 2026-12-01 WP208 指定批唯讀核對
+
+- [x] 全 repo 搜尋原生查詢／既有 API，並以 PPK／SSH 只讀查核正式 YMES catalog、欄位、PK 與 `ymes_app` SELECT；未讀業務列、改資料庫或擴權。證據及未完成原因見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
+- [ ] 收到 [公司端待辦](todolist_officepc.md) 的 `LoadLotBasisJoinState`、元件／載具查詢與權限／宿主來源後，先逐欄比對 live schema、補必要最小 SELECT，再實作登入保護的指定 Lot／Component 查詢並於隔離資料庫驗證。核對 Status、多 OP／Status、部分過帳、貨架、載具、Inventory 範圍及權限；未收到前不猜查詢或開放不完整 provider。
