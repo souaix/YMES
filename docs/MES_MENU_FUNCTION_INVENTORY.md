@@ -15,15 +15,19 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 ## Vue 復刻追蹤
 
+最新補記（2026-11-30）：WP303 Production UI 已接登入保護的設備耗品現況清單、設備與耗品定義唯讀 GET；API page headers 支援清單／lookup 翻頁，DEV CRUD／Reset 保留。Production 新增、修改、刪除及 Reset 均停用，不讀假資料、不呼叫 writer；正式清單與設備 lookup 目前為空，正向查詢待資料同步與登入時機。詳 [WP303 規格](docs/modules/WIP/設備耗品現況.md)與[公司待辦](../todolist_officepc.md)。
+
 最新補記（2026-11-30）：家用端核 RT310 正式 `YMES.tblinvpackmergelog`、migration 0137 的 SELECT-only ACL，唯讀 API 已正式 API-only 部署並通過隔離 13 項及正式 app-browser Demo sentinel／readiness 驗收。公司端 Production UI 已接入唯讀查詢、16 欄、loading／空結果／錯誤狀態；Production app-browser 往返驗收仍待操作時機。API 不分頁，單次上限 500 列，Action／PackType label 仍待正式 ValueList 核實，UI 目前顯示原始代碼。詳 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[家用待辦](../todolist_homepc.md)與[公司待辦](../todolist_officepc.md)。
 
 最新補記（2026-11-30）：RT801 Production UI 已接登入保護的報工歷程與批／元件異動唯讀 API，使用 API page headers 翻頁；瀏覽器往返驗收待後續有登入操作時機。API 無個別 FunctionKey claim，Production UI 不提供寫入操作。詳 [RT801 規格](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)與[公司待辦](../todolist_officepc.md)。
 
-最新補記（2026-11-30）：WP913 Production 頁已接登入保護的批／元件唯讀 GET 與 page-header 分頁；正式頁不呼叫 definitions 或 writer endpoints，DEV CRUD 保留，瀏覽器往返驗收待後續登入操作。詳 [WP913 規格](docs/modules/WIP/生產批屬性調整.md)與[公司待辦](../todolist_officepc.md)。
+最新補記（2026-11-30）：WP913 Production 頁已接登入保護的批／元件唯讀 GET 與 page-header 分頁；正式頁不呼叫 definitions 或 writer endpoints，DEV CRUD 保留。公司端已核定義 lookup 的 `IssueState=2`、`TableType=0`、無排序與本機子字串搜尋語意；正式定義表仍空且同步來源待補，Production lookup／writer 不臆造或使用 fixture。瀏覽器往返驗收待後續登入操作。詳 [WP913 規格](docs/modules/WIP/生產批屬性調整.md)與[公司待辦](../todolist_officepc.md)。
 
 最新補記（2026-11-30）：RT413 Production 頁已接登入保護的設備 MTTR 月報唯讀 GET，支援主設備／Chamber、月份及設備條件、月度指標表與趨勢圖；DEV 預覽保留且 Production 不回退假資料。有效月份目前因正式復刻 DB 缺唯一 EQP Break Down／BreakDown 故障狀態設定而回 503；待狀態資料到位及登入操作時機再驗收瀏覽器。詳 [RT413 規格](docs/modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)與[公司待辦](../todolist_officepc.md)。
 
 最新補記（2026-11-30）：WP306 Production 頁已接登入保護的點檢 Header／Detail 唯讀 GET、設備／日期條件、100 筆分頁與 D01–D10 明細；DEV mock 保留，正式頁不使用 localStorage／假資料 fallback。WP305 writer 尚未就緒，正式 Edit 停用；正式資料目前為空，browser 往返待登入操作與資料同步。詳 [WP306 規格](docs/modules/WIP/設備點檢歷程.md)與[公司待辦](../todolist_officepc.md)。
+
+最新補記（2026-11-30）：WP305 Production UI 已接登入保護 equipment-type／equipment lookup、Wait／Re QC 候選與 QC List 四支唯讀 GET；設備查找依 API page headers 翻頁。DEV 假資料點檢操作保留；Production Confirm／POST disabled，不使用正式假資料。Check-in／NG 設備下機與多人簽退仍待可信原生 transaction source；正式正向查詢待資料同步及登入操作時機。詳 [WP305 規格](docs/modules/WIP/設備線上點檢.md)與[公司待辦](../todolist_officepc.md)。
 
 最新補記（2026-11-30）：WP307 Production UI 已接 Base Area／SMD layout 與 State／History 登入保護唯讀 GET、篩選 lookup 和 `X-Page`／`X-Has-More` 分頁；DEV preview 保留。SMD layout API 未回 AddFlow 幾何資料，正式頁明示以 relation table 簡化；Login／Logout 停用，API 尚無 Function ACL／enterprise claim。History UI 對結束時間加一秒，對齊 WinForms Core 的含界條件與 API 的不含界條件。正式正向查詢待資料同步與 browser 操作。詳 [WP307 規格](docs/modules/WIP/設備狀態監控_區域.md)與[公司待辦](../todolist_officepc.md)。
 

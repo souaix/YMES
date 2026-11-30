@@ -62,8 +62,10 @@ import WipEquipmentMaterialLoading from './components/WipEquipmentMaterialLoadin
 import WipCarrierState from './components/WipCarrierState.vue'
 import WipCarrierManagement from './components/WipCarrierManagement.vue'
 import WipEquipmentConsumeStatus from './components/WipEquipmentConsumeStatus.vue'
+import WipEquipmentConsumeStatusReadOnly from './components/WipEquipmentConsumeStatusReadOnly.vue'
 import WipEquipmentConsumeStatusLog from './components/WipEquipmentConsumeStatusLog.vue'
 import WipEquipmentOnlineQc from './components/WipEquipmentOnlineQc.vue'
+import WipEquipmentOnlineQcReadOnly from './components/WipEquipmentOnlineQcReadOnly.vue'
 import WipEquipmentQcListLog from './components/WipEquipmentQcListLog.vue'
 import WipRunCard from './components/WipRunCard.vue'
 import WipLotSheetPrint from './components/WipLotSheetPrint.vue'
@@ -4548,8 +4550,10 @@ async function signOut(): Promise<void> {
         <Wip8DQuery v-else-if="isWip8DQueryPage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @open8d-query="open8dQueryFromQuery" @close="navigateHome" />
         <WipEquipmentLotState v-else-if="isWipEquipmentLotStatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipEquipmentMaterialLoading v-else-if="isWipEquipmentMaterialLoadingPage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipEquipmentConsumeStatusReadOnly v-else-if="isWipEquipmentConsumeStatusPage && !isDevelopmentPreview" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
         <WipEquipmentConsumeStatus v-else-if="isWipEquipmentConsumeStatusPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipEquipmentConsumeStatusLog v-else-if="isWipEquipmentConsumeStatusLogPage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipEquipmentOnlineQcReadOnly v-else-if="isWipEquipmentOnlineQcPage && !isDevelopmentPreview" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
         <WipEquipmentOnlineQc v-else-if="isWipEquipmentOnlineQcPage" class="framework-content office-wip-module" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipEquipmentQcListLog v-else-if="isWipEquipmentQcListLogPage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipAreaShow v-else-if="isWipAreaShowPage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :enterprise-no="currentUser?.enterpriseNo || ''" :development-preview="isDevelopmentPreview" :work-area-mode="true" @close="navigateHome" />

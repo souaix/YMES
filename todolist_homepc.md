@@ -49,7 +49,8 @@
 - [x] `.NET 9 Release` 建置 0 warning／0 error；隔離 app-browser 36/36 通過。測試涵蓋 401／Demo、大小寫正規化、查詢／分頁、批及元件 CRUD、舊值衝突、null 值、原因／長度驗證、LotSerial null 與注入字串。QA database／role、API／SSH tunnel／測試頁已清除。
 - [x] 正式 `ymes` 套用 migration 0128，依公司 MESTEST source 建立空的 `YMES.tblsyscomponentproperty`，回讀欄位／PK／權限；不匯入定義資料或測試業務列。備份與 hash、DDL／ACL 紀錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] WP913 API-only release 已更新正式 `ymes-api`；健康狀態 healthy、`/YMES/API/health/ready`=200，匿名 WP913 endpoint=401。正式 app-browser Demo session 的批屬性定義 lookup 回 `[]`，不存在的 LotNo 回預期 404；未寫入正式業務列。只更新 API，其他 Web／master Web／yakuyama 服務未變。部署與驗證摘要見 [部署紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 需公司端確認原生定義的 `IssueState` 篩選／排序與 `tblsyscomponentproperty` 資料同步；元件定義表目前為空，不能從 DEV fixture 填正式值。
+- [x] 公司端已核原生 lookup：Form 送 `TableType=0`；Service 預設 `IssueState=2`；Core 條件為 `PropertyNo IS NOT NULL AND IssueState=2 AND TableType=0`，沒有 ORDER BY。Legacy 選擇器以本機不分大小寫子字串比對 PropertyNo／PropertyName；程式來源行號見 [WP913 規格](docs/modules/WIP/生產批屬性調整.md)。
+- [ ] `tblsyscomponentproperty` 定義表仍空；正式定義資料的來源與核准同步流程待補。不可由 DEV fixture 填值；definition lookup／writer UI 仍由後續整合工作處理。
 - [ ] 公司端完成 Production UI 接線與正式 app-browser 操作驗收；沒有可安全使用的授權資料前保留唯讀狀態，不在正式庫造假資料。詳 [公司端待辦](todolist_officepc.md)。
 
 ## HOME GitHub sync（2026-11-29）
@@ -118,7 +119,8 @@
 - [x] 0104 已在正式庫套用；套用前備份 checksum、migration hash 及 ACL 回讀詳見 `docs/DATABASE_CONNECTION.md`。正式表維持 0 列。
 - [x] API-only release `wp303-wp304-api-20261128-a1` 已部署，只更新 `ymes-api`；readiness=200、未登入 401、Demo session app-browser 現況與設備 lookup 均回空陣列。其他 Web／master Web／yakuyama 容器未動；正式 writer 操作不造測試列。
 - [x] 主機根磁碟曾 100%：僅輪替／縮減舊 archived journal 釋放 1.1 GiB，並設 journald `SystemMaxUse=1G`／`SystemKeepFree=2G`；部署後約 1.6 GiB 可用，沒有刪其他專案 images／容器或 rollback releases。
-- [ ] 公司端依 [WP303 handoff](todolist_officepc.md) 將 Production UI 接上 writer API，同時保留 DEV mock；核對 DTO／409 衝突／載入與錯誤顯示。Production 頁仍 disabled，設備 lookup 無 IssueState=2 候選，正式 CRUD 尚不能以實際 UI／設備資料正向驗收。
+- [x] 公司端依 [WP303 handoff](todolist_officepc.md) 已接 Production 現況清單、設備與耗品定義唯讀 GET；DEV mock 保留，Production writer controls disabled、不載入假資料或呼叫 POST／PUT／DELETE。設備 lookup 無 IssueState=2 候選，尚不能做正向耗品 lookup／writer 驗收。
+- [ ] Production CRUD／ConsumReset writer UI 由家用端依本 API contract 接續；需保留 DEV mock 並顯示 DTO／409 CAS 衝突／載入與錯誤狀態。未建立正式測試列，不宣稱 writer 已由 Production UI 驗收。
 
 ## HOME WIP WP304 設備耗品歷程 API／schema（2026-11-28）
 
@@ -4517,7 +4519,9 @@ API 工作：
 - [x] Check-in POST 與 NG+UnValidAction 在任何寫入前明確拒絕；亦拒絕仍連結目前在製設備批次的任務。未完整取得 `clsLot.SHR_COEquipment` source／交易邊界，不猜測設備狀態、下機及人員簽退交易。
 - [x] 0107 套用前完整備份並驗證後，建立 YMES-only 候檢／補驗部分索引；`TBLWIPEQPQCTASK` 當時估計 0 rows、16 KiB，catalog 回讀索引定義正確。
 - [x] API a2 已發佈正式站並以 app-browser 驗證登入狀態、lookups、候檢／補驗錯誤邊界、無效模式／分頁、Check-in 缺少必要上下文及點檢頁 Close；正式資料不足以完成正向獨立點檢新增，未建立正式假資料列。
-- [ ] 公司端補足 `clsLot.SHR_COEquipment` 完整 source 與設備狀態變更呼叫鏈／交易範圍後，再評估 Check-in、NG 下機及多人簽退；公司 Vue 頁接 Production API，詳 `todolist_officepc.md` WP305 handoff。
+- [x] 公司端於 2026-11-30 接上 Production 登入保護唯讀 GET：EquipmentType／Equipment lookup、Wait／Re QC candidates、QC List；正式頁不讀 DEV fixture／localStorage，Confirm／POST disabled。詳 [WP305 規格](docs/modules/WIP/設備線上點檢.md)及[公司端待辦](todolist_officepc.md)。
+- [ ] Production 獨立點檢 POST／部分存檔 UI 尚未接，需由負責 Production writer 整合的一端接手；公司端本次未呼叫正式 POST 或驗收 API。
+- [ ] 補足 `clsLot.SHR_COEquipment` 完整 source 與設備狀態變更呼叫鏈／交易範圍後，再評估 Check-in、NG 下機及多人簽退；API 目前在這些情境 fail closed。
 - [ ] 完成本次 GitHub 同步後檢查公司端新提交與下一筆家用待辦；遇新家用事項接續處理。
 
 ## WIP WP306 設備點檢歷程家用端 handoff（2026-11-20，進度於 2026-11-27 更新）

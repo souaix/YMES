@@ -50,7 +50,8 @@
 - [x] Production 僅提供唯讀查詢；不呼叫定義 lookup、POST／PUT／DELETE writer API。DEV preview 繼續提供假資料 CRUD，Production 不建立或修改資料。
 - [ ] 正式模式的新增、修改、刪除分別呼叫 `POST`／`PUT`／`DELETE /YMES/API/api/wip/lot-property-adjust/properties`。PUT／DELETE 要送目前讀到的 `expectedValue`（包含 null）及必填 `reason`；顯示 409 舊值衝突並重新載入，不重送過期值。屬性值需符合 255 UTF-8 bytes 上限。
 - [ ] 正式 writer UI 尚未接線；`tblsyscomponentproperty` 目前為空，未完成原生 `IssueState`／排序核對與正式定義資料同步前，不可用 DEV fixture fallback。
-- [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
+- [x] 依原生 `frmLotPropertyAdjustValue`、`wsSYS.LoadLotProperty`／`LoadComponentProperty`、`clsSYSEng` 與 `frmCOMSearch` 核實定義 lookup：Form 送 `TableType=0`；Service 未收到時預設 `IssueState=2`；Core 條件為 `PropertyNo IS NOT NULL AND IssueState=2 AND TableType=0`，無 ORDER BY；畫面搜尋是不分大小寫地在 PropertyNo／PropertyName 可見欄位做本機子字串搜尋。來源位置與行號已記入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。未讀取定義／業務資料。
+- [ ] `tblsyscomponentproperty` 正式表仍空；如何將核准的 MESTEST 定義同步至正式環境，尚無可信來源或交付流程。不可用 DEV fixtures 補值；Production definition lookup／writer UI 保持未接。
 - [x] `git diff --check` 靜態檢閱通過；未執行 build／test／app-browser。Production UI/API 往返驗收仍待登入操作時機，不在正式庫造假資料。
 
 ## 2026-11-30 RT310 包裝拆並箱歷程查詢公司端交接
@@ -112,12 +113,23 @@
 - [x] 公司端 Production UI 已接 API 並保留 DEV mock；[WP304 規格](docs/modules/WIP/設備耗品歷程.md) 已記錄接線內容。
 - [ ] 正式來源資料同步到位且登入操作時機可用後，再用 app-browser 做歷程與 lookup 正向查詢。本次未 build／test／browser，未連 PostgreSQL。
 
+## 公司端 WP305 設備線上點檢 Production 唯讀 UI 接線（2026-11-30）
+
+家用端 WP305 a2 已部署登入保護 GET／獨立點檢 POST。公司端只接唯讀 GET，沒有實作或驗收家用端 API；不連 YMES PostgreSQL。API 的 Check-in 與 NG+`UnValidAction` 目前明確拒絕寫入，原因是 `clsLot.SHR_COEquipment` 完整來源與交易邊界仍缺。
+
+- [x] Production 使用獨立 `WipEquipmentOnlineQcReadOnly.vue`，接 EquipmentType／Equipment lookup、Wait／Re QC candidates、QC List GET；設備 lookup 支援 page/pageSize 與 response headers。
+- [x] DEV 完整點檢假資料頁 `WipEquipmentOnlineQc.vue` 保留；Production 不讀 localStorage／fixture，Confirm 與 POST 維持 disabled，不新增點檢 Log 或更新 Task。
+- [x] 顯示 loading、空結果、查詢條件、400／401／404／409／413／503 及 Close；更新 [WP305 規格](docs/modules/WIP/設備線上點檢.md)、索引、清冊及家用端 TODO。
+- [ ] 正式設備／候檢資料目前為空，待同步與登入操作時機可用後再 app-browser 正向查詢。本次只做靜態檢閱／`git diff --check`，未 build／test／browser、未呼叫 API。
+- [ ] Production 獨立點檢 POST／部分存檔 UI 未接；由家用端 API handoff 繼續決定何時由哪一端整合，不在公司端呼叫正式寫入 API。
+
 ## HOME WP303 設備耗品現況 API handoff（2026-11-28）
 
 - [x] 家用端已完成 0101／0102 空表與 0104 正式最小權限授權；Status／Log／Basis 仍各 0 列。參見 [WP303 模組 MD](docs/modules/WIP/設備耗品現況.md)。
 - [x] 家用端已完成登入保護列表／lookup／Add／Edit／atomic bulk-delete／Reset API；隔離 PostgreSQL + app-browser HTTP 流程驗收 12 組通過。正式 API 已部署，Production app-browser 清單與設備 lookup 均回 `[]`；沒有寫入測試列。
-- [ ] 公司端以 API route `/api/wip/equipment-consume-status` 接正式 UI；清單帶 `X-Page`／`X-Page-Size`／`X-Has-More`／`X-Total-Count`，lookup 是 `/lookups/equipment`、`/lookups/consumables?equipmentNo=...`；POST 新增、PUT `/item` 編輯、POST `/delete` 原子多選刪除、POST `/reset` 重置。編輯／刪除／重置皆需帶原始序號與數量做 CAS；Reset 不得送 AccQty／AccPeriod，API 從資料庫現況重算。詳細 DTO、狀態碼與交易行為見 WP303 模組 MD。
-- [ ] 公司端保留 DEV localStorage fixture 與既有操作流程；Production UI 目前仍維持 disabled guard，請接上已部署 API 並核對 DTO／409 衝突／載入與錯誤狀態。正式 API 沒有功能細粒度 claim；不得臆造 FunctionKey 權限。
+- [x] 公司端已接 Production 唯讀 UI：`GET /api/wip/equipment-consume-status` 清單、`/lookups/equipment` 設備及 `/lookups/consumables?equipmentNo=...` 耗品定義；清單帶 `X-Page`／`X-Page-Size`／`X-Has-More`／`X-Total-Count`，lookup 支援 page headers。
+- [x] DEV localStorage fixture 與既有操作流程保留。Production 使用獨立 `WipEquipmentConsumeStatusReadOnly.vue`，只呼叫 GET、不讀假資料；新增、編輯、複製、刪除及 ConsumReset disabled。正式 API 沒有功能細粒度 claim；不得臆造 FunctionKey 權限。
+- [ ] Production CRUD／ConsumReset writer UI 尚未接。POST 新增、PUT `/item`、POST `/delete`、POST `/reset` 由家用端負責 Production writer 整合；編輯／刪除／重置須符合 CAS，Reset 不送 AccQty／AccPeriod。公司端不呼叫正式寫入 API。
 
 ## HOME WP306 設備點檢歷程唯讀 API handoff（2026-11-27）
 

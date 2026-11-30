@@ -2,12 +2,25 @@
 
 更新：2026-11-30。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
 
+## WP303 Production 唯讀 UI 接線（2026-11-30）
+
+- [x] Production 頁使用獨立 `WipEquipmentConsumeStatusReadOnly.vue`，接登入保護的現況清單、設備 lookup、耗品定義 GET；清單／lookup 依 response headers 翻頁，支援載入、空結果、錯誤和 Close。
+- [x] DEV preview 繼續使用原 `WipEquipmentConsumeStatus.vue` 全部假資料互動。Production 不讀 localStorage／fixtures，ADD／EDIT／Copy／DEL／ConsumReset 全部 disabled；本次只有 GET，不送寫入請求。
+- [ ] 正式現況／設備 lookup 目前回空集合，待核准來源資料同步及登入操作時機可用，再用 app-browser 驗證正向查詢。僅靜態檢閱／`git diff --check`，未 build／test／browser、未呼叫 API、未連 PostgreSQL。
+
 ## WP304 Production 唯讀 UI 接線（2026-11-30）
 
 - [x] `/YMES/WIP/EquipmentConsumeStatusLog` Production 已接登入保護的歷程、設備、耗品 GET API；App 注入環境 API Base URL。DEV 假資料／localStorage 互動保留，Production 不讀 fixtures、不寫資料。
 - [x] 歷程查詢採台北 `+08:00` 含界日期、設備／耗品精確條件及完整日期區間安全條件；每頁 50 筆、最多 100，讀取 page headers 並提供翻頁。設備 lookup 由 API 篩選 IssueState=2／非 Chamber；耗品 lookup 跨所有 Equipment Type。
 - [x] 規格索引、模組文件及兩端 TODO 已更新。詳 [WP304 模組規格](modules/WIP/設備耗品歷程.md) 與 [公司端待辦](../todolist_officepc.md)。
 - [ ] 正式來源資料目前沒有可供正向查詢的業務列；待同步資料與登入操作時機可用後，再以 app-browser 驗證查詢、lookup 與分頁。本輪僅靜態檢閱／`git diff --check`，未 build／test／browser；公司端未連 PostgreSQL、未改 API/schema。
+
+## WP305 Production 唯讀 UI 接線（2026-11-30）
+
+- [x] Production 頁以登入 Cookie／no-store GET 接 equipment-type、equipment、Wait／Re QC candidates、QC List；設備查找支援 API page headers，並顯示載入、空結果與 API 錯誤。
+- [x] DEV 模式仍使用原 `WipEquipmentOnlineQc.vue` 全部假資料互動；Production 使用獨立 `WipEquipmentOnlineQcReadOnly.vue`，不讀 fixtures／localStorage。Confirm／POST disabled，不寫正式點檢或 Task 資料。
+- [x] 已更新 WP305 模組規格、索引、選單清冊及兩端 TODO。Check-in／NG 下機與多人簽退仍依賴尚缺的 `clsLot.SHR_COEquipment` 呼叫來源／交易契約；不猜測或模擬。
+- [ ] 正式 lookup／Task 資料目前為空；待資料同步與登入操作時機可用後再做 app-browser 正向查詢。本輪僅靜態檢閱／`git diff --check`，未 build／test／browser、未呼叫 API、未連 PostgreSQL。
 
 ## 全案優先順序更新（2026-11-28）
 
