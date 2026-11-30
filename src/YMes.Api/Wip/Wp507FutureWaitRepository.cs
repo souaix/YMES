@@ -36,9 +36,11 @@ public sealed class Wp507FutureWaitRepository(NpgsqlDataSource dataSource)
         await using (var readOnly = new NpgsqlCommand("SET TRANSACTION READ ONLY; SET LOCAL lock_timeout='2s'; SET LOCAL statement_timeout='10s';", connection, transaction))
             await readOnly.ExecuteNonQueryAsync(cancellationToken);
 
+        var releaseReady = await Wp507ProviderGuard.IsReadyAsync(connection, transaction, cancellationToken);
+
         var rows = new List<Wp507FutureWaitRow>(pageSize + 1);
         await using (var command = new NpgsqlCommand($"""
-            SELECT f.lotno,f.opno,f.waittime::integer,f.description,f.creator,f.createdate
+            SELECT f.lotno,f.opno,f.waittime::integer,f.description,f.creator,f.createdate,f.xmin::text
             FROM "YMES".tblwipfuturewait AS f
             WHERE {string.Join(" AND ", predicates)}
             ORDER BY f.lotno COLLATE "C",f.opno COLLATE "C",f.waittime
@@ -57,7 +59,8 @@ public sealed class Wp507FutureWaitRepository(NpgsqlDataSource dataSource)
                 rows.Add(new(
                     reader.GetString(0), reader.GetString(1), reader.GetInt32(2),
                     NullableString(reader, 3), NullableString(reader, 4),
-                    reader.IsDBNull(5) ? null : DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Unspecified)));
+                    reader.IsDBNull(5) ? null : DateTime.SpecifyKind(reader.GetDateTime(5), DateTimeKind.Unspecified),
+                    releaseReady ? reader.GetString(6) : null));
             }
         }
 

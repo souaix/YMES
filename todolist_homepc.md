@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP507 預先等待解除候選（2026-12-01）
+
+- [x] 完成三鍵／短效版本／UUID 重送、受限函式與 YMES 事件、隔離 migration／23 項 HTTP／角色 ACL 檢查；完整 API Release build 通過。PostgreSQL 共用角色及事件的信任邊界、rollback 需停 provider 的限制、精確範圍與公司端來源缺口見 [WP507 模組文件](docs/modules/WIP/預先等待解除.md)。沒有正式資料或授權變更。
+- [x] source／production build 的 app-browser 驗證成功與回應中斷重送；確認每筆各一事件與 receipt；13 項 provider drift 測試通過，專屬 QA DB／role／services／key 已清除並回查。
+- [ ] 取得公司原生事件／WP505 併發來源，核對後完成後續部署與驗收。0141、API／UI 尚未正式部署，既有自動審查限制不可繞過。
+
 ## HOME WP308 載具管理_元件唯讀（2026-12-01）
 
 - [x] 補載具類型精確／編號字面前綴清單、已套用條件回顯及指定載具真實明細與原始容量 GET；正式唯讀 UI 停用異動、不虛構空位置。隔離 10,010 載具／21 項 HTTP 及 0140 SELECT migration forward／rollback guard 已通過。詳 [WP308 模組文件](docs/modules/WIP/載具管理_元件.md)。

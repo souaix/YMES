@@ -22,7 +22,18 @@ public sealed record Wp507FutureWaitRow(
     int WaitTime,
     string? Description,
     string? Creator,
-    DateTime? CreateDate);
+    DateTime? CreateDate,
+    string? Version);
+
+public sealed class Wp507ReleaseRequest
+{
+    public string? LotNo { get; init; }
+    public string? OpNo { get; init; }
+    public int? WaitTime { get; init; }
+    public string? Version { get; init; }
+}
+
+public sealed record Wp507ReleaseResult(bool Released, bool Replayed);
 
 public sealed record Wp507FutureWaitPage(
     int Page,

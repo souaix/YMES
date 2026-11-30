@@ -28,6 +28,8 @@ if (localDemoAuth &&
 var connectionString = builder.Configuration.GetConnectionString("YMes") ??
                        builder.Configuration["YMES_DATABASE_URL"];
 var localDemoQaDatabase = false;
+builder.Services.AddDataProtection();
+builder.Services.AddSingleton<YMes.Api.Wip.Wp507VersionTokens>();
 if (!localDemoAuth && string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
@@ -77,6 +79,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Wip.Wp914HotLotPriorityRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp510WaitBasisRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp507FutureWaitRepository>();
+    builder.Services.AddSingleton<YMes.Api.Wip.Wp507FutureWaitReleaseRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp306EquipmentQcListRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp304EquipmentConsumeLogRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp304EquipmentConsumeLookupRepository>();
@@ -130,6 +133,8 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
         builder.Services.AddSingleton<YMes.Api.Wip.Wp301EquipmentMaterialLoadingRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp302CarrierStateRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp308CarrierManagementRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp507FutureWaitRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp507FutureWaitReleaseRepository>();
     }
 }
 builder.Services.AddControllers();
