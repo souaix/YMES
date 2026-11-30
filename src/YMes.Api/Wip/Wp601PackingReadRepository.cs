@@ -11,6 +11,7 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
     private const int MaxPageSize = 100;
     private const int MaxHierarchyNodes = 2_000;
     private const int MaxLabelPrinters = 100;
+    private const int MaxPackingAccessories = 200;
     private const string Schema = "\"YMES\".";
 
     private static readonly LevelSource[] Levels =
@@ -400,6 +401,104 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
         return new Wp601LabelPrinterList(filter.ComputerName, items);
     }
 
+    public async Task<Wp601ProductPackingAccessoryList> ListProductAccessoriesAsync(
+        string productNoValue, string productVersionValue, CancellationToken cancellationToken)
+    {
+        var filter = NormalizeProduct(productNoValue, productVersionValue);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+        AddText(command, "productNo", filter.ProductNo);
+        AddText(command, "productVersion", filter.ProductVersion);
+        command.Parameters.Add("take", NpgsqlDbType.Integer).Value = MaxPackingAccessories + 1;
+        command.CommandText = $"""
+            SELECT accessorybarcode,description
+            FROM {Schema}tblprdpackingaccessory
+            WHERE productno=@productNo AND productversion=@productVersion
+            ORDER BY accessorybarcode COLLATE "C"
+            LIMIT @take;
+            """;
+
+        var items = new List<Wp601PackingAccessoryRow>(MaxPackingAccessories + 1);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+                items.Add(new Wp601PackingAccessoryRow(reader.GetString(0), OptionalText(reader, 1)));
+        }
+        if (items.Count > MaxPackingAccessories)
+            throw new Wp601PackingRuleException(409,
+                $"產品包裝配件超過 {MaxPackingAccessories} 筆，請先確認來源資料。");
+
+        await transaction.CommitAsync(cancellationToken);
+        return new Wp601ProductPackingAccessoryList(filter.ProductNo, filter.ProductVersion, items);
+    }
+
+    public async Task<Wp601RulePackingAccessoryList> ListPackingRuleAccessoriesAsync(
+        string packingRuleNoValue, string packingRuleVersionValue, CancellationToken cancellationToken)
+    {
+        var filter = NormalizePackingRule(packingRuleNoValue, packingRuleVersionValue);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+        AddText(command, "packingRuleNo", filter.PackingRuleNo);
+        AddText(command, "packingRuleVersion", filter.PackingRuleVersion);
+        command.Parameters.Add("take", NpgsqlDbType.Integer).Value = MaxPackingAccessories + 1;
+        command.CommandText = $"""
+            SELECT accessorybarcode,description
+            FROM {Schema}tblprdpackingruleaccessory
+            WHERE packingruleno=@packingRuleNo AND packingruleversion=@packingRuleVersion
+            ORDER BY accessorybarcode COLLATE "C"
+            LIMIT @take;
+            """;
+
+        var items = new List<Wp601PackingAccessoryRow>(MaxPackingAccessories + 1);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+                items.Add(new Wp601PackingAccessoryRow(reader.GetString(0), OptionalText(reader, 1)));
+        }
+        if (items.Count > MaxPackingAccessories)
+            throw new Wp601PackingRuleException(409,
+                $"包裝規則配件超過 {MaxPackingAccessories} 筆，請先確認來源資料。");
+
+        await transaction.CommitAsync(cancellationToken);
+        return new Wp601RulePackingAccessoryList(filter.PackingRuleNo, filter.PackingRuleVersion, items);
+    }
+
+    public async Task<Wp601LotPackingState?> GetLotPackingStateAsync(
+        string lotNoValue, CancellationToken cancellationToken)
+    {
+        var lotNo = RequiredText(lotNoValue, "LotNo", 50);
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+        AddText(command, "lotNo", lotNo);
+        command.CommandText = $"""
+            SELECT lotno,baselotno,loggroupserial,lotserial,opno,curqty,curunitno,
+                   sysqty,sysunitno,status::integer,brno,lotstamp
+            FROM {Schema}tblwiplotstate
+            WHERE lotno=@lotNo
+            ORDER BY opno COLLATE "C",status
+            LIMIT 2;
+            """;
+
+        var items = new List<Wp601LotPackingState>(2);
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+                items.Add(new Wp601LotPackingState(
+                    reader.GetString(0), reader.GetString(1), OptionalText(reader, 2), reader.GetString(3),
+                    reader.GetString(4), reader.GetDecimal(5), reader.GetString(6), reader.GetDecimal(7),
+                    reader.GetString(8), reader.GetInt32(9), reader.GetString(10), reader.GetDecimal(11)));
+        }
+        if (items.Count > 1)
+            throw new Wp601PackingRuleException(409,
+                "指定 LotNo 對應多筆 LotState；來源 WP601 查詢條件不足，已拒絕任選一筆。");
+
+        await transaction.CommitAsync(cancellationToken);
+        return items.Count == 0 ? null : items[0];
+    }
+
     private static async Task<NpgsqlTransaction> BeginReadOnlyAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
     {
         var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
@@ -440,6 +539,12 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
 
     private static (string ComputerName, string? LabelType) Normalize(Wp601LabelPrinterQuery query) =>
         (RequiredText(query.ComputerName ?? string.Empty, "ComputerName", 50), OptionalText(query.LabelType, "LabelType", 5));
+
+    private static (string ProductNo, string ProductVersion) NormalizeProduct(string productNo, string productVersion) =>
+        (RequiredText(productNo, "ProductNo", 50), RequiredText(productVersion, "ProductVersion", 5));
+
+    private static (string PackingRuleNo, string PackingRuleVersion) NormalizePackingRule(string ruleNo, string ruleVersion) =>
+        (RequiredText(ruleNo, "PackingRuleNo", 50), RequiredText(ruleVersion, "PackingRuleVersion", 5));
 
     private static (int Page, int PageSize) NormalizePage(int? pageValue, int? pageSizeValue)
     {

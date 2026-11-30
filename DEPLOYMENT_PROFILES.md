@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WP601 LotState／配件唯讀 API（2026-11-30；API-only release a1）
+
+- .NET 9 Release build／publish 成功，0 errors；有一個 `NU1900`（建置環境無法連 NuGet vulnerability feed）。`YMes.Api.dll` SHA-256 `A307A45C2EF36C846D33320504DD947C8FCE7D6445E1A199B1E20B094F8CF000`；build context archive SHA-256 `F2DD1BE498F03D7E4D58AA0B7562D9C81225296B569AC7924010E715C4628621`，版本化 root-only 路徑 `/opt/ymes/releases/wp601-lot-accessories-read-api-20261130-a1/`。
+- 正式 `ymes-api:current`／`ymes-api:wp601-lot-accessories-read-api-20261130-a1` image ID `sha256:ca053696c7a0f1c058c0419499295bdd1e5f5cf2a2f743ba0bbe3be7a589145e`（101,025,147 bytes）。切換前 image `sha256:9f7a36c2e4a2b1cd0cb14715fa765f8f6fc00449df9811c139db8faff2282fce` 保留於 `ymes-api:before-wp601-lot-accessories-read-api-20261130-a1`；原 API container 以 `ymes-api-before-wp601-lot-accessories-read-api-20261130-a1` 停止保留，可供回復。
+- 新增登入保護端點：產品版次配件、包裝規則版次配件、LotState。正式 app-browser Demo 登入後驗證產品／規則無資料皆回 200 空集合，Lot sentinel 回 404，51 字元 ProductNo 回 400；readiness=200、匿名 API=401、正式容器 healthy。正式配件來源表為空，未寫入測試業務資料。隔離 QA clone 已驗證合成資料正向查詢及同 Lot 多筆回 409。
+- 只更新 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` 及正式反向代理設定未修改。Demo 登入後可由三層選單進入 WP601；頁面仍明示 Production API 尚未接入，掃碼與包裝／刪除／封箱／拆併箱操作維持 disabled。本版完成唯讀 API，未宣稱 Vue Production UI 已接線。資料庫 migration、備份及 ACL 回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)，API 契約與公司端接線事項見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)及 [公司待辦](todolist_officepc.md)。
+
 ## 家用端 WP601 PackConfig／標籤機唯讀 API（2026-11-30；API-only release a1）
 
 - .NET 9 Release publish 成功，0 errors；NU1900 表示建置環境無法連 NuGet vulnerability feed。`YMes.Api.dll` SHA-256 `DCE5B3F812D365EAA2DC5A413D9E7C2A38BA833EDC4AE6111369CB00E8853E5A`；發行 build context SHA-256 `B8CCABCEA004E477CC40A6FFFB3B236A1B26F590A44AD53A35C4A7E89AC97E1D`，root-only 來源 `/opt/ymes/releases/wp601-packing-config-read-api-20261130-a1/`。

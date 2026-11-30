@@ -30,6 +30,32 @@ public sealed class Wp601LabelPrinterQuery
     public string? LabelType { get; set; }
 }
 
+public sealed record Wp601PackingAccessoryRow(string AccessoryBarcode, string? Description);
+
+public sealed record Wp601ProductPackingAccessoryList(
+    string ProductNo,
+    string ProductVersion,
+    IReadOnlyList<Wp601PackingAccessoryRow> Items);
+
+public sealed record Wp601RulePackingAccessoryList(
+    string PackingRuleNo,
+    string PackingRuleVersion,
+    IReadOnlyList<Wp601PackingAccessoryRow> Items);
+
+public sealed record Wp601LotPackingState(
+    string LotNo,
+    string BaseLotNo,
+    string? LogGroupSerial,
+    string LotSerial,
+    string OpNo,
+    decimal CurQty,
+    string CurUnitNo,
+    decimal SysQty,
+    string SysUnitNo,
+    int Status,
+    string BrNo,
+    decimal LotStamp);
+
 public sealed class Wp601RelationQuery
 {
     public string? FromPackingNo { get; set; }

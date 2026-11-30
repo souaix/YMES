@@ -48,6 +48,22 @@ public sealed class Wp601PackingReadController(
     public Task<IActionResult> LabelPrinters([FromQuery] Wp601LabelPrinterQuery query, CancellationToken cancellationToken) =>
         Execute(async () => Ok(await repository.ListLabelPrintersAsync(query, cancellationToken)));
 
+    [HttpGet("products/{productNo}/{productVersion}/accessories")]
+    public Task<IActionResult> ProductAccessories(string productNo, string productVersion, CancellationToken cancellationToken) =>
+        Execute(async () => Ok(await repository.ListProductAccessoriesAsync(productNo, productVersion, cancellationToken)));
+
+    [HttpGet("packing-rules/{packingRuleNo}/{packingRuleVersion}/accessories")]
+    public Task<IActionResult> PackingRuleAccessories(string packingRuleNo, string packingRuleVersion, CancellationToken cancellationToken) =>
+        Execute(async () => Ok(await repository.ListPackingRuleAccessoriesAsync(packingRuleNo, packingRuleVersion, cancellationToken)));
+
+    [HttpGet("lots/{lotNo}/state")]
+    public Task<IActionResult> LotState(string lotNo, CancellationToken cancellationToken) =>
+        Execute(async () =>
+        {
+            var result = await repository.GetLotPackingStateAsync(lotNo, cancellationToken);
+            return result is null ? ProblemDetailsFor(404, "找不到指定生產批的包裝狀態。") : Ok(result);
+        });
+
     private async Task<IActionResult> Execute(Func<Task<IActionResult>> action)
     {
         Response.Headers["Cache-Control"] = "no-store";

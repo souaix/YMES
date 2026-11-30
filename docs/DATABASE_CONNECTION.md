@@ -1,5 +1,13 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP601 LotState／配件唯讀 API（0136，2026-11-30）
+
+- 以家用電腦桌面 PPK／SSH 唯讀盤點正式 PostgreSQL 14.24。MESTEST PD102 `TBLPRDPACKINGACCESSORY` 與 PD112 `TBLPRDPACKINGRULEACCESSORY` 在正式 YMES 所有 schema 均不存在，沒有跨 schema 同名衝突；`YMES.tblwiplotstate` 已存在且 `ymes_app` 具 SELECT。`ymes_app` 對 YMES 有 USAGE、沒有 CREATE。
+- Migration `0136_wip_wp601_packing_accessory_read_sources.sql` 依同版 PostgreSQL CREATE-only source 建立兩張空表：各 9 欄；PK 分別為 `(productno,productversion,accessorybarcode)` 與 `(packingruleno,packingruleversion,accessorybarcode)`；source comment 對應 MESTEST PD102／PD112。未建立外來鍵或未核准索引，沒有搬移 Oracle 業務資料。
+- 正式變更前完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp601-0136-20261130.dump`：1,037,825 bytes、SHA-256 `a8d18a4c8927fee42dbcf4c3d5ce96c705054bf643c16da9d8b0f7b4af86e83a`、`pg_restore --list` 2,792 entries、root:root／0600。正式庫在單一交易內 forward→rollback→整體 ROLLBACK 演練通過；之後才套用 migration。Forward SHA-256 `0E8FAC98978537D8B89A68411AD5B75838955B447D9CA34AAF30972E3F37564E`；rollback SHA-256 `79D711065135F294F3776FC264BB5E02B270621294765780AEB3629A4DA665DA`。
+- 套用後 catalog 回讀兩表各 9 欄、來源 PK／comment 正確、列數皆為 0。`ymes_app` 對兩表 SELECT=true，INSERT／UPDATE／DELETE／TRUNCATE=false；未更動既有 `tblwiplotstate` ACL。隔離 QA clone 的 migration rollback→forward rehearsal、正向樣本查詢與歧義案例均通過，QA fixture 已清除。
+- 正式 app-browser 以 Demo session 驗證 `/YMES/API/health/ready`=200、產品與規則配件端點回空集合、未知 Lot 回 404、51 字元 ProductNo 回 400；匿名 API 回 401。API 發版與 rollback image 見 [部署設定檔](../DEPLOYMENT_PROFILES.md)，Production UI 接線狀態見 [WP601 模組文件](modules/WIP/包裝作業.md)。
+
 ## 最新：WIP WP601 PackConfig／標籤機唯讀權限（0135，2026-11-30）
 
 - 以家用電腦桌面 PPK／SSH 只讀核對正式 PostgreSQL 14.24：`YMES.tblwipmolinepackconfig` 為 11 欄／PK `computername`，`YMES.tblwipmolinepacklabelprinter` 為 4 欄／PK `(computername,labeltype)`，來源註記與 migration 0129 reference 相符。變更前 `ymes_app` 對兩表 SELECT／DML 均為 false，YMES schema USAGE=true、CREATE=false。
