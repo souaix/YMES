@@ -2,6 +2,13 @@
 
 更新：2026-11-30。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
 
+## WP304 Production 唯讀 UI 接線（2026-11-30）
+
+- [x] `/YMES/WIP/EquipmentConsumeStatusLog` Production 已接登入保護的歷程、設備、耗品 GET API；App 注入環境 API Base URL。DEV 假資料／localStorage 互動保留，Production 不讀 fixtures、不寫資料。
+- [x] 歷程查詢採台北 `+08:00` 含界日期、設備／耗品精確條件及完整日期區間安全條件；每頁 50 筆、最多 100，讀取 page headers 並提供翻頁。設備 lookup 由 API 篩選 IssueState=2／非 Chamber；耗品 lookup 跨所有 Equipment Type。
+- [x] 規格索引、模組文件及兩端 TODO 已更新。詳 [WP304 模組規格](modules/WIP/設備耗品歷程.md) 與 [公司端待辦](../todolist_officepc.md)。
+- [ ] 正式來源資料目前沒有可供正向查詢的業務列；待同步資料與登入操作時機可用後，再以 app-browser 驗證查詢、lookup 與分頁。本輪僅靜態檢閱／`git diff --check`，未 build／test／browser；公司端未連 PostgreSQL、未改 API/schema。
+
 ## 全案優先順序更新（2026-11-28）
 
 - [x] OE 工單管理的公司端 Vue DEV／來源規格共 13 項已完成；正式 API／schema 由家用端依原 handoff 接手。使用者最新指示：WIP「在製品管理」優先於其他尚未開始的模組。公司端先做可核對來源的 WIP WinForms／DEV／規格；家用端先做待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WP803 正式 UI 接線、WIPINV_CS DEV／規格 handoff 已完成，WP804 已完成；WPI05 是目前唯一待來源的 WIP 選單功能，原始 Form／Service／Core 到位後應優先接續。WPI05 缺來源期間，記錄缺項並按既定清冊繼續可做工作；發現其他可做的 WIP 即插隊。RT501 與 RT410 正式頁已接家用端唯讀 API／lookups，runtime 驗收待資料與操作時機；RT410 legacy 主／子設備時間邊界差異已核源並記錄。RT416／RT417／RT502／RT503／RT504／RT608 均已完成。OEE summary Oracle DDL 因桌機受保護 profile 不存在尚未取得；公司端不連 PostgreSQL、不實作正式 API/schema。

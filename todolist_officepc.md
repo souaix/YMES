@@ -106,10 +106,11 @@
 
 - [x] 家用端依可信 MESTEST source 建立 0101／0102 空表及 0103 YMES-only 設備查找索引；三表均 0 列，沒有匯入業務資料。0104 已正式授予 Status CRUD 及 Log SELECT／INSERT；Log UPDATE／DELETE 與 Basis DML 未授予。
 - [x] 家用端提供登入保護唯讀 API：`GET /api/wip/equipment-consume-status-logs`、`/lookups/equipment`、`/lookups/consumables`。歷程至少要 EquipmentNo、ConsumeNo 其一或完整 StartTime+EndTime；Start／End 含界、固定排序，預設每頁 50、上限 100。回 JSON array 與 `X-Page`／`X-Page-Size`／`X-Has-More`。Lookup 分頁每頁最多 100。詳細欄位、錯誤與日期規格見 [WP304 模組 MD](docs/modules/WIP/設備耗品歷程.md)。
-- [ ] Pull 最新 `main`，將 `/YMES/WIP/EquipmentConsumeStatusLog` Production mode 接上歷程與兩支 lookup API；保留 DEV localStorage mock，不可把 localStorage／fixture fallback 到正式模式。設備 lookup 限 IssueState=2 且排除 Chamber；耗品 lookup 列出所有 Equipment Type，不隨已選設備縮小。
-- [ ] 支援 page/pageSize 與 response headers 翻頁；呈現載入中、空結果、條件驗證、401／503 與 Close。Query 的安全條件需與 API 一致；API 尚未部署前不得拿 DEV 假列假裝正式結果。
+- [x] 2026-11-30 `/YMES/WIP/EquipmentConsumeStatusLog` Production mode 已接歷程及兩支 lookup GET；保留 DEV localStorage mock，正式模式不讀 localStorage／fixture。設備 lookup 由 API 限 IssueState=2 且排除 Chamber；耗品 lookup 列出全部 Equipment Type，不隨已選設備縮小。
+- [x] 支援 page/pageSize 與 `X-Page`／`X-Page-Size`／`X-Has-More` headers 翻頁；呈現 loading、空結果、條件驗證、400／401／503 與 Close。API Base URL 由 App 注入；正式請求採登入 Cookie、GET 與 no-store。
 - [x] 家用端已部署 WP304 API；Production app-browser 日期範圍查詢回 `[]`。正式 Log／Consume Basis 無資料，沒有造正式測試列。
-- [ ] 公司端接上 Production API 後，保留 DEV mock；正式來源資料同步到位後再用 app-browser 做正向查詢。
+- [x] 公司端 Production UI 已接 API 並保留 DEV mock；[WP304 規格](docs/modules/WIP/設備耗品歷程.md) 已記錄接線內容。
+- [ ] 正式來源資料同步到位且登入操作時機可用後，再用 app-browser 做歷程與 lookup 正向查詢。本次未 build／test／browser，未連 PostgreSQL。
 
 ## HOME WP303 設備耗品現況 API handoff（2026-11-28）
 

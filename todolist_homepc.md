@@ -4505,7 +4505,8 @@ API 工作：
 - [x] 完成 Equipment IssueState=2／非 Chamber 與全 Equipment Type Consume Basis lookup；支援 keyword 與有上限分頁；Log DTO 含 EquipmentNo、ConsumeNo、ConsumeSeq、AccQty、AccPeriod、Creator、CreateDate。
 - [x] DEV 仍使用 WP303 共用假 log localStorage；Production 不讀 fixture。家用端 app-browser 僅以本機 DEV fixture 驗收，未連正式資料或寫入正式資料。
 - [x] WP304 API 已部署；正式 app-browser 以完整台北日期區間查詢回 `[]`，Log／Consume Basis 沒有正式資料，未建立測試列。
-- [ ] 公司端依 [WP304 handoff](todolist_officepc.md) 接 Production API 與分頁／錯誤狀態；待正式同步資料可用後再做正向查詢。
+- [x] 公司端於 2026-11-30 已將 `/YMES/WIP/EquipmentConsumeStatusLog` Production UI 接上登入保護的唯讀歷程與 lookup API，支援條件、台北時區日期、50 筆分頁／response headers、載入／空結果／錯誤狀態；DEV mock 保留。詳 [公司端待辦](todolist_officepc.md) 與 [WP304 規格](docs/modules/WIP/設備耗品歷程.md)。
+- [ ] 正式來源資料同步到位且登入操作時機可用後，再做歷程與 lookup 正向查詢；公司端本輪未連 PostgreSQL、未改 API/schema、未 build／test／browser。
 
 ## WIP WP305 設備線上點檢家用端（2026-11-27）
 
