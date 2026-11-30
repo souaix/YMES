@@ -93,7 +93,8 @@ function objectTypeLabel(value: number): string {
   return ({ 0: '區域', 1: '庫房', 2: '設備', 3: '設備類別', 4: '設備群組' } as Record<number, string>)[value] ?? `類別 ${value}`
 }
 function cellValue(row: StateRow | HistoryRow, column: string): string {
-  const value = (row as unknown as Record<string, unknown>)[column]
+  const key = column.charAt(0).toLowerCase() + column.slice(1)
+  const value = (row as unknown as Record<string, unknown>)[key]
   if (value === null || value === undefined) return ''
   return ['LoginTime', 'LogoutTime'].includes(column) ? formatDate(String(value)) : String(value)
 }

@@ -235,10 +235,10 @@ async function selectHeader(row: Header): Promise<void> {
       <legend>Query</legend>
       <div class="query-grid">
         <label for="wp306-api-equipment">Equipment No</label>
-        <div class="lookup-row"><input id="wp306-api-equipment" v-model="equipmentNo" class="mes-input" maxlength="50" autocomplete="off" :disabled="loading" @input="equipmentNo = equipmentNo.toUpperCase()" @keydown.enter.prevent="query"></div>
+        <div class="lookup-row"><input id="wp306-api-equipment" v-model="equipmentNo" class="mes-input" maxlength="50" autocomplete="off" :disabled="loading" @input="equipmentNo = equipmentNo.toUpperCase()" @keydown.enter.prevent="query(1)"></div>
         <label class="date-label"><span>Start Date</span><span class="date-control"><input v-model="startEnabled" type="checkbox" :disabled="loading"><input v-model="startDate" type="datetime-local" step="1" class="date-input" :disabled="loading || !startEnabled"></span></label>
         <label class="date-label"><span>End Date</span><span class="date-control"><input v-model="endEnabled" type="checkbox" :disabled="loading"><input v-model="endDate" type="datetime-local" step="1" class="date-input" :disabled="loading || !endEnabled"></span></label>
-        <button type="button" class="mes-button query-button" :disabled="loading" @click="query">{{ loading ? '查詢中…' : 'Query' }}</button>
+        <button type="button" class="mes-button query-button" :disabled="loading" @click="query(1)">{{ loading ? '查詢中…' : 'Query' }}</button>
       </div>
       <p class="scope-hint">可輸入精確設備編號；若未輸入設備編號，必須同時勾選開始與結束日期。日期時間使用台北時區，含起迄端點。</p>
     </fieldset>

@@ -306,10 +306,10 @@ function formatDate(value: string | null): string { return value?.replace('T', '
       <legend>Query</legend>
       <div class="filter-row">
         <label class="check-filter"><input v-model="query.equipmentChecked" type="checkbox" @change="toggleEquipment">Equipment No</label>
-        <input v-model="query.equipmentNo" class="query-input equipment-input" aria-label="Equipment No" @blur="normalizeEquipment" @keydown.enter.prevent="runQuery">
+        <input v-model="query.equipmentNo" class="query-input equipment-input" aria-label="Equipment No" @blur="normalizeEquipment" @keydown.enter.prevent="runQuery(1)">
         <button class="lookup-button" type="button" aria-label="選擇設備" :disabled="loading" @click="openPicker('equipment')">...</button>
         <label class="check-filter consume-check"><input v-model="query.consumeChecked" type="checkbox" @change="toggleConsume">Consume No</label>
-        <input v-model="query.consumeNo" class="query-input consume-input" aria-label="Consume No" @keydown.enter.prevent="runQuery">
+        <input v-model="query.consumeNo" class="query-input consume-input" aria-label="Consume No" @keydown.enter.prevent="runQuery(1)">
         <button class="lookup-button" type="button" aria-label="選擇耗品" :disabled="loading" @click="openPicker('consume')">...</button>
       </div>
       <div class="filter-row date-row">
@@ -317,7 +317,7 @@ function formatDate(value: string | null): string { return value?.replace('T', '
         <input v-model="query.from" type="datetime-local" step="1" class="query-input date-input" aria-label="From Date">
         <label class="check-filter end-filter"><input v-model="query.toChecked" type="checkbox">End Date</label>
         <input v-model="query.to" type="datetime-local" step="1" class="query-input date-input" aria-label="End Date">
-        <button class="query-button primary-button" type="button" :disabled="loading" @click="runQuery">Query</button>
+        <button class="query-button primary-button" type="button" :disabled="loading" @click="runQuery(1)">Query</button>
       </div>
     </fieldset>
     <p v-if="queryError" class="query-error" role="alert">{{ queryError }}</p>

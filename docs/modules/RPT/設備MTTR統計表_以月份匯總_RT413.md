@@ -56,3 +56,7 @@
 - `/YMES/RPT/EqpMttrSummaryByMonth` Production 模式已接登入保護的月報唯讀 GET；DEV 預覽仍使用原本合成資料，正式模式不 fallback 到 DEV fixtures。
 - 已提供月份、主設備／Chamber 範圍、Area／Type／Equipment／Main Equipment 篩選、月度表格、指標切換趨勢圖、載入／空結果／錯誤狀態；Availability ratio 以百分比顯示。Production 頁僅呼叫 GET，不送 AdditionalXml 或寫入請求。
 - 靜態檢閱完成；本次未執行 build／test／browser。有效月份目前由 API 回 503，因正式復刻 DB 尚缺唯一 EQP Break Down／BreakDown 故障狀態設定；錯誤由 UI 明確顯示，不以假資料掩蓋。待登入操作時機再做 app-browser 往返驗收。
+
+## 2026-11-30 Production UI 本機驗收
+
+- 本機 Vite 連已部署正式唯讀 API，app-browser Demo 查詢顯示 API 的故障狀態尚未唯一設定提示，月份反向防呆、清除條件與 Close 正常；未更改正式資料。正向月報資料與正式網站部署後回歸仍待驗。

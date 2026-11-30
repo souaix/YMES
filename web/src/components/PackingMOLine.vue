@@ -128,6 +128,12 @@ const apiReadLoading = reactive<Record<ApiReadKey, boolean>>({ packages: false, 
 const apiReadErrors = reactive<Record<ApiReadKey, string>>({ packages: '', contents: '', hierarchy: '', relations: '', rule: '', productAccessories: '', ruleAccessories: '', lot: '' })
 const apiReadEpoch = reactive<Record<ApiReadKey, number>>({ packages: 0, contents: 0, hierarchy: 0, relations: 0, rule: 0, productAccessories: 0, ruleAccessories: 0, lot: 0 })
 const apiPackageFilter = reactive({ level: 1, moNo: '', packingNo: '', page: 1 })
+const apiAppliedPackageFilter = ref<{ level: number; moNo: string; packingNo: string } | null>(null)
+const apiPackageFilterChanged = computed(() => {
+  const applied = apiAppliedPackageFilter.value
+  return !applied || applied.level !== apiPackageFilter.level ||
+    applied.moNo !== apiPackageFilter.moNo.trim() || applied.packingNo !== apiPackageFilter.packingNo.trim()
+})
 const apiPackages = ref<ApiPackagePage | null>(null)
 const apiSelectedPackage = ref<ApiPackage | null>(null)
 const apiSelectedLevel = ref<number | null>(null)
@@ -144,11 +150,13 @@ const apiLotState = ref<ApiLotState | null>(null)
 watch([() => props.apiBaseUrl, isWp601Production], () => {
   invalidateApiReads(['packages', 'contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories', 'lot'])
   apiPackages.value = null
+  apiAppliedPackageFilter.value = null
   apiSelectedPackage.value = null
   apiSelectedLevel.value = null
   apiContents.value = null
   apiHierarchy.value = null
   apiRelations.value = []
+  apiRelationsHaveMore.value = false
   apiRule.value = null
   apiProductAccessories.value = []
   apiRuleAccessories.value = []
@@ -606,24 +614,30 @@ function invalidateApiReads(keys: ApiReadKey[]): void {
 }
 async function loadApiPackages(resetPage = false): Promise<void> {
   if (!apiAvailable.value) return
+  let filter = apiAppliedPackageFilter.value
   if (resetPage) {
     apiPackageFilter.page = 1
-    invalidateApiReads(['packages', 'contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories'])
-    apiSelectedPackage.value = null
-    apiSelectedLevel.value = null
-    apiContents.value = null
-    apiHierarchy.value = null
-    apiRelations.value = []
-    apiRule.value = null
+    filter = { level: apiPackageFilter.level, moNo: apiPackageFilter.moNo.trim(), packingNo: apiPackageFilter.packingNo.trim() }
+    apiAppliedPackageFilter.value = filter
   }
-  if (!apiPackageFilter.moNo.trim() && !apiPackageFilter.packingNo.trim()) {
-    apiPackages.value = null
+  invalidateApiReads(['packages', 'contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories'])
+  apiPackages.value = null
+  apiSelectedPackage.value = null
+  apiSelectedLevel.value = null
+  apiContents.value = null
+  apiHierarchy.value = null
+  apiRelations.value = []
+  apiRelationsHaveMore.value = false
+  apiRule.value = null
+  apiProductAccessories.value = []
+  apiRuleAccessories.value = []
+  if (!filter || (!filter.moNo && !filter.packingNo)) {
     apiReadErrors.packages = '請輸入工單 MONo 或 PackingNo，避免無條件查詢包裝資料。'
     return
   }
-  const query = new URLSearchParams({ level: String(apiPackageFilter.level), page: String(apiPackageFilter.page), pageSize: '50' })
-  if (apiPackageFilter.moNo.trim()) query.set('moNo', apiPackageFilter.moNo.trim())
-  if (apiPackageFilter.packingNo.trim()) query.set('packingNo', apiPackageFilter.packingNo.trim())
+  const query = new URLSearchParams({ level: String(filter.level), page: String(apiPackageFilter.page), pageSize: '50' })
+  if (filter.moNo) query.set('moNo', filter.moNo)
+  if (filter.packingNo) query.set('packingNo', filter.packingNo)
   await withApiRead('packages', () => readApi<ApiPackagePage>('packages?' + query.toString()), result => { apiPackages.value = result })
 }
 async function loadApiContents(page = 1): Promise<void> {
@@ -648,9 +662,26 @@ async function loadApiRelations(): Promise<void> {
       readApi<ApiPage<ApiRelation>>('relations?' + outgoing.toString()),
       readApi<ApiPage<ApiRelation>>('relations?' + incoming.toString()),
     ])
-    return { items: [...from.items, ...to.items], hasMore: from.hasMore || to.hasMore }
+    // A self relation appears in both requests. Match its full value and count
+    // so duplicate source rows remain visible even without a relation key.
+    const key = (item: ApiRelation) => JSON.stringify([item.fromPackingNo, item.fromPackingLevel, item.toPackingNo, item.toPackingLevel, item.moNo])
+    const seenSelf = new Map<string, number>()
+    for (const item of from.items) {
+      if (item.toPackingNo === selected.packingNo) {
+        const k = key(item)
+        seenSelf.set(k, (seenSelf.get(k) ?? 0) + 1)
+      }
+    }
+    const incomingOnly = to.items.filter(item => {
+      if (item.fromPackingNo !== selected.packingNo) return true
+      const k = key(item), count = seenSelf.get(k) ?? 0
+      if (!count) return true
+      seenSelf.set(k, count - 1)
+      return false
+    })
+    return { items: [...from.items, ...incomingOnly], hasMore: from.hasMore || to.hasMore }
   }, result => {
-    apiRelations.value = [...new Map(result.items.map(item => [item.fromPackingNo + '>' + item.toPackingNo, item])).values()]
+    apiRelations.value = result.items
     apiRelationsHaveMore.value = result.hasMore
   })
 }
@@ -682,12 +713,12 @@ async function selectApiPackage(row: ApiPackage): Promise<void> {
   apiContents.value = null
   apiHierarchy.value = null
   apiRelations.value = []
+  apiRelationsHaveMore.value = false
   apiRule.value = null
   apiLotState.value = null
   await Promise.all([loadApiContents(), loadApiHierarchy(), loadApiRelations(), loadApiRule(row.moNo)])
 }
 function flattenApiHierarchy(node: ApiHierarchyNode, depth = 0, rows: Array<{ node: ApiHierarchyNode; depth: number }> = []): Array<{ node: ApiHierarchyNode; depth: number }> {
-  if (rows.length >= 500) return rows
   rows.push({ node, depth })
   for (const child of node.children ?? []) flattenApiHierarchy(child, depth + 1, rows)
   return rows
@@ -707,7 +738,7 @@ function formatApiDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 function changeApiPackagePage(page: number): void {
-  if (page < 1 || (page > apiPackageFilter.page && !apiPackages.value?.hasMore)) return
+  if (apiPackageFilterChanged.value || page < 1 || (page > apiPackageFilter.page && !apiPackages.value?.hasMore)) return
   apiPackageFilter.page = page
   void loadApiPackages()
 }
@@ -759,7 +790,8 @@ function changeApiPackagePage(page: number): void {
           <tr v-if="apiPackages && !apiPackages.items.length"><td colspan="8" class="empty-row">查無符合包裝資料</td></tr>
           <tr v-if="!apiPackages && !apiReadLoading.packages"><td colspan="8" class="empty-row">請輸入工單 MONo 或 PackingNo 後查詢</td></tr>
         </tbody></table></div>
-        <div v-if="apiPackages" class="readonly-pager"><span>第 {{ apiPackages.page }} 頁，每頁 {{ apiPackages.pageSize }} 筆{{ apiPackages.hasMore ? '以上' : '' }}</span><button type="button" :disabled="apiReadLoading.packages || apiPackages.page <= 1" @click="changeApiPackagePage(apiPackages.page - 1)">上一頁</button><button type="button" :disabled="apiReadLoading.packages || !apiPackages.hasMore" @click="changeApiPackagePage(apiPackages.page + 1)">下一頁</button></div>
+        <p v-if="apiPackages && apiPackageFilterChanged" class="readonly-message">查詢條件已變更，請重新查詢後翻頁。</p>
+        <div v-if="apiPackages" class="readonly-pager"><span>第 {{ apiPackages.page }} 頁，每頁 {{ apiPackages.pageSize }} 筆{{ apiPackages.hasMore ? '以上' : '' }}</span><button type="button" :disabled="apiReadLoading.packages || apiPackageFilterChanged || apiPackages.page <= 1" @click="changeApiPackagePage(apiPackages.page - 1)">上一頁</button><button type="button" :disabled="apiReadLoading.packages || apiPackageFilterChanged || !apiPackages.hasMore" @click="changeApiPackagePage(apiPackages.page + 1)">下一頁</button></div>
       </section>
 
       <div class="readonly-columns">
@@ -787,10 +819,10 @@ function changeApiPackagePage(page: number): void {
           <p v-if="apiReadErrors.relations" class="readonly-message error" role="alert">{{ apiReadErrors.relations }}</p>
           <p v-else-if="apiReadLoading.relations" class="readonly-message">正在讀取進／出直接關係…</p>
           <div class="table-wrap"><table class="packing-grid"><thead><tr><th>From</th><th>階層</th><th>To</th><th>階層</th><th>MONo</th></tr></thead><tbody>
-            <tr v-for="item in apiRelations" :key="item.fromPackingNo + '-' + item.toPackingNo"><td>{{ item.fromPackingNo }}</td><td>L{{ item.fromPackingLevel }}</td><td>{{ item.toPackingNo }}</td><td>L{{ item.toPackingLevel }}</td><td>{{ item.moNo || '—' }}</td></tr>
+            <tr v-for="(item, index) in apiRelations" :key="index"><td>{{ item.fromPackingNo }}</td><td>L{{ item.fromPackingLevel }}</td><td>{{ item.toPackingNo }}</td><td>L{{ item.toPackingLevel }}</td><td>{{ item.moNo || '—' }}</td></tr>
             <tr v-if="apiSelectedPackage && !apiReadLoading.relations && !apiReadErrors.relations && !apiRelations.length"><td colspan="5" class="empty-row">沒有直接包裝關係</td></tr>
           </tbody></table></div>
-          <p v-if="apiRelationsHaveMore" class="readonly-message">關係超過首 50 筆；此清單目前只顯示前 50 筆。</p>
+          <p v-if="apiRelationsHaveMore" class="readonly-message">進向或出向關係超過 50 筆；目前各顯示第一頁。</p>
         </section>
       </div>
 

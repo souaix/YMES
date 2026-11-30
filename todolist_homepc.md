@@ -1,10 +1,17 @@
 # 家裡電腦接手清單
 
+## HOME 2026-11-30 公司端 UI 整合驗收中
+
+- [x] 正常合併 GitHub main `4ab768f` 至家用分支；包含 WP304／WP306／WP307／WP601 修正的前端 `vue-tsc` 與 Vite production build 通過（1,326 modules，現有大 bundle 提示）。WP304 Query／Enter 事件頁碼修正，本機 app-browser 連正式唯讀 API 驗證查詢空結果、兩種查找、條件防呆與 Close。
+- [ ] WP306 Query／Enter 事件頁碼已修正，本機 app-browser 連正式唯讀 API 驗按鈕、Enter、條件防呆與 Close；WP307 人員現況／歷程表格 camelCase 欄位已修正，前端完整建置通過；隔離 app-browser 已驗現況與歷程有資料欄位，專用 QA DB／角色／服務均清除並核回。
+- [ ] WP601 已修正 hierarchy 只顯示前 500 節點、Relation 過度去重及使用未套用條件翻頁；前端完整建置通過；本機 app-browser 已驗空條件、空結果、修改條件提示及 Close，隔離 app-browser 已驗 550 Lot、5 筆關係含重複與分頁，專用 QA DB／角色已清理。
+- [ ] 九項新接線 UI 尚需逐一 build／app-browser 驗收及正式部署；RT310 已於本機連正式唯讀 API 驗空條件、查無資料、清除及 Close；RT801 已驗必填、查無資料、停用明細與 Close；WP301 已驗設備必填、查無設備、設備／工單查找及寫入停用，RT413 已驗故障狀態未設定、反向月份、清除與 Close；WP913 已驗批號必填、不存在提示及 Close；有資料列待驗。驗收完成再同步 GitHub，勿 force push。
+
 ## HOME WP109 隔離寫入驗收現況（2026-11-30）
 
 - [x] 在隔離 PostgreSQL `ymes_wp109_qa` 與本機 API／Web，以 app-browser Demo 驗證客戶、作業站、設備查找及新增、修改、複製、核准、作廢；兩筆測試 SWR 主檔已確認清除。詳細環境、修正及狀態變化見 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
 - [x] 調整隔離 QA 的 repository 註冊與 OP 查詢路由，修正重複路由；檢查連線帳號實際寫入與父資料行鎖權限。API Release build 0 warning／0 error。
-- [ ] 隔離 app-browser 已驗證附件上傳與移除，測試單 `SWR261130003` 作廢後畫面顯示 1/1 成功；下載時瀏覽器工具逾時，尚待核對下載檔案內容。確認測試單與 Customer／OP fixture 清理後再驗收下載。先前 API 附件驗收不能代替瀏覽器驗收。
+- [ ] 隔離 app-browser 已驗證附件上傳與移除，測試單 `SWR261130003` 作廢後畫面顯示 1/1 成功；下載另開分頁，等待原頁事件與 downloadMedia 均未返回，尚待核對下載檔案內容；`SWR261130004` 已作廢，隔離資料庫四張測試單與 Customer／OP fixture 均清除並回查為 0。隔離 DB 已獨立回查三張測試單與 Customer／OP fixture 均清除；需另建立測試資料再驗收下載。先前 API 附件驗收不能代替瀏覽器驗收。
 - [ ] 完成驗收後更新文件，安全同步 GitHub 並檢查最新家用交接。此段為目前進度；下方較早時點的 QA 連線及 writer 待辦屬歷史紀錄。
 
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
@@ -135,7 +142,7 @@
 - [x] 完成登入保護唯讀 API：`GET /api/wip/equipment-consume-status-logs`、`/lookups/equipment`、`/lookups/consumables`。條件防護、台北日期含界、RepeatableRead／READ ONLY、固定排序、每頁上限與 header 規格記於 [WP304 模組 MD](docs/modules/WIP/設備耗品歷程.md)。
 - [x] `.NET 9` API build 0 error（NU1900 為 NuGet 弱點資料源無法連線）。本機 DEV app-browser 驗設備／耗品查找、精確條件、日期範圍、無條件／反向日期提示、空結果及 Close；使用 localStorage 假資料，未呼叫新 API／正式資料庫。
 - [x] WP304 API 已隨 `wp303-wp304-api-20261128-a1` 部署於 `ymes-api`；readiness 200。正式頁仍 disabled、Log／Consume Basis 空白，沒有製作正式假列。
-- [ ] 公司端依 [WP304 handoff](todolist_officepc.md) 接三支 GET、分頁 headers 與載入／空結果／400／401／503 狀態，保留 DEV mock。等待正式同步資料再做真實設備／歷程正向查詢；不以假列驗證正式服務。
+- [x] 公司端已接三支 GET 與 Production UI（2026-11-30，GitHub 4ab768f）；家用端合併後修正 Query／Enter 把事件當成頁碼的問題。本機 app-browser 連正式唯讀 API 已驗 Query、兩個 Enter、空條件／反向日期、兩種查找及 Close；完整建置與正式部署後回歸仍待完成。正式資料同步前不以假列驗證正式服務。
 
 ## HOME WIP WP307 區域作業人員唯讀 API 與 schema（2026-11-27）
 
