@@ -137,10 +137,12 @@
 - [x] 0099 新增兩個 YMES 專用非唯一讀取索引，分別支援 Current area/login-time 與 History area/logout-time 查詢；明確不宣稱是 Oracle source index、不新增唯一鍵。0099 前備份 `/opt/ymes/backups/ymes-before-wp307-0099-20261127.dump`，860,609 bytes、SHA-256 `89fb3d04677b24c8c6b0225fe69ff90a137997acbe1f1c9f334a5a991b76691a`，`pg_restore --list` 2,374 entries。
 - [x] 完成登入保護、參數化唯讀 `GET /api/wip/areas/{areaNo}/operators/eligible`、`filter-options`、`current`、`history`。使用 RepeatableRead／READ ONLY；跨午夜班別以台北時間比對；current 延續來源嚴格 `>`／`<`，history API 使用起始含界、結束不含界；current/history 最多每頁 100 筆，回傳原始陣列並帶 `X-Page`、`X-Page-Size`、`X-Has-More`。完整 contract 見 [WP307 模組紀錄](docs/modules/WIP/設備狀態監控_區域.md)。
 - [x] `.NET 9` API build 0 error；唯一 warning 為 NuGet vulnerability feed 離線 `NU1900`。以 `ymes_app` READ ONLY 執行必要 SQL `PREPARE`／`EXPLAIN`；兩張新增 WIP 表仍 0 列，未執行 `ANALYZE`、未讀既有業務資料、未新增或修改人員紀錄。
-- [x] WP307 的 filter-options API 已隨 API-only image 部署；Demo session 對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，證明 route 可達且未讀取人員資料。正式 UI 尚待公司端接線。
-- [x] 遠端根磁碟空間已處理：只縮減 archived journal，並設定 journald 上限；沒有刪除其他專案容器、images 或回滾檔案。正式 WP307 畫面仍維持 disabled guard。
+- [x] WP307 的 filter-options API 已隨 API-only image 部署；Demo session 對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，證明 route 可達且未讀取人員資料。
+- [x] 2026-11-30 公司端已接 Production 唯讀 UI：Base Area／layout、filter-options、Current／History、lookup、錯誤／空資料與 page headers；DEV preview 保留。因 SMD layout GET 未回 AddFlow 座標／色彩，正式頁以 relation table 顯示；Login／Logout 保持停用。詳 [公司端 WP307 handoff](todolist_officepc.md) 與 [WP307 規格](docs/modules/WIP/設備狀態監控_區域.md)。
+- [x] 公司端核對 `clsWIP.LoadAreaOperatorLog` Login／Logout 時間起始 `>=`、結束 `<=`；目前 API 仍結束不含界，Production UI 已對 History 結束條件加一秒（Oracle DATE 秒精度）以相容。家用端若變更 API contract，需同步調整 UI 及本規格。
+- [x] 遠端根磁碟空間已處理：只縮減 archived journal，並設定 journald 上限；沒有刪除其他專案容器、images 或回滾檔案。
 - [ ] Auth 沒有可供此功能使用的 IMESTECH enterprise claim／WP307 Function ACL，新增的查詢 API 僅有登入保護；POST Login/Logout 尚未實作或授予 DML 權限。先完成可信功能／企業別 gate 與寫入交易驗證，再開放或部署 WP307 操作。
-- [ ] 公司端 pull 後按 [公司端 WP307 handoff](todolist_officepc.md) 接唯讀頁面、分頁 header 與錯誤回應；正式同步有效 Area／Shift／User 資料後再用 app-browser 驗證正向查詢。不要在正式復刻庫建立人員或登入測試列。
+- [ ] 正式同步有效 Area／Shift／User 資料後，由公司端以 app-browser 驗證正向查詢；不要在正式復刻庫建立人員或登入測試列。
 
 ## HOME WIP WP306 設備點檢歷程唯讀 API 與 schema（2026-11-27）
 

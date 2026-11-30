@@ -133,12 +133,13 @@
 
 - [x] 家用端已在 migration 0098 建立 `TBLSMDAREASHIFT`、`TBLSMDAREAOPERATOR`、`TBLWIPAREAOPERATORSTATE`、`TBLWIPAREAOPERATORLOG` 四張來源空表；`TBLUSRSHIFTBASIS` 補 SELECT。0099 新增兩個明確標為 YMES-only 的非唯一查詢索引，不增來源 PK／unique。四表皆 0 列、`ymes_app` 無 DML 權限。詳 [WP307 模組紀錄](docs/modules/WIP/設備狀態監控_區域.md) 與 `docs/DATABASE_CONNECTION.md`。
 - [x] 家用端 API 已提供登入保護唯讀 `eligible`、`filter-options`、`current`、`history`。Current/History 回傳原始陣列，分頁透過 `page`／`pageSize`（預設 1／100、上限 100）及 `X-Page`／`X-Page-Size`／`X-Has-More` response headers。查詢範圍固定 route Area/Department，勿從 browser 提供任意 area ownership。
-- [x] WP307 filter-options API 已隨 API-only image 部署；對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，未讀取人員資料。正式 UI 尚待公司端接線。
-- [ ] Pull 最新 `main` 後，把現有 `AreaShowMaster.vue` 正式模式接到上述四個唯讀 API；保持 DEV localStorage preview。處理 filter options 的 `shifts[{value,label,shiftNo,shiftName,fromTime,toTime}]`／`users[{userNo,userName}]`，Current/History JSON 陣列與錯誤狀態。
-- [ ] 為 Current/History 加上一頁／下一頁並帶 `page`、`pageSize`，依 `X-Has-More` 停用下一頁；保留 query 條件、空結果與 loading/error 顯示。History API 的 YMES 日期區間為起始含界、結束不含界；若來源 Core 可核對出不同比較子句，先提交原始片段並與家用端對齊。
-- [ ] 家用端目前沒有 WP307 Function ACL／IMESTECH enterprise server claim，也未開 Login/Logout POST；不要啟用正式區域操作或把 DEV 狀態寫到 API。待家用端交付 command／gate 後再接新增操作。
+- [x] WP307 filter-options API 已隨 API-only image 部署；對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，未讀取人員資料。
+- [x] `AreaShowMaster.vue` Production 分流至獨立唯讀 view；Base Area／layout 使用登入 Cookie GET，DEV localStorage 預覽保留。State／History 讀 `filter-options` 與 Current／History；eligible 未呼叫（僅供停用中的登入流程），並依 IMESTECH 顯示條件限制入口。
+- [x] State／History Query、Shift／User 選項、空結果／錯誤／載入、API `page`／`pageSize` 與 `X-Page`／`X-Has-More` 前後頁已接線。WinForms Core History 結束條件為含界；UI 以秒精度加一秒轉成 API 的結束不含界篩選。詳 [WP307 規格](docs/modules/WIP/設備狀態監控_區域.md)。
+- [x] SMD layout API 沒有 AddFlow 座標／尺寸／顏色欄位，Production 以唯讀 relation table 顯示包含關係；畫布空間布局是明確簡化，未推算位置。只做靜態檢閱與 `git diff --check`，未 build／test／app-browser。
+- [ ] 待有效正式 Area／Shift／User 資料同步及登入時機，以 app-browser 驗證 Base Area、layout、空結果、State／History 篩選、分頁和錯誤。不可造正式測試資料。
+- [ ] 家用端目前沒有 WP307 Function ACL／IMESTECH enterprise server claim，也未開 Login/Logout POST；維持正式 Login／Logout disabled，不寫 DEV 狀態到 API。待家用端提供可信 gate／command 後才接新增操作。
 - [x] WP307 唯讀 API 已隨 `wp303-wp304-api-20261128-a1` image 部署；Demo session 對合成不存在 AreaNo 的 filter-options 回 404「找不到已核准的區域」，未查詢人員資料。
-- [ ] 正式 UI 仍需接 filter-options／eligible／current／history、分頁與錯誤狀態；Function ACL 與 Login／Logout command 尚未具備，勿啟用正式操作。來源資料同步後再驗證正向查詢，不要造人員／登入測試資料。
 
 ## 2026-11-30 RT413 設備 MTTR 月報 Production UI 接線
 

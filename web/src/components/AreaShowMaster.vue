@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import WipAreaShowReadOnly from './WipAreaShowReadOnly.vue'
 
 interface AreaRow { areaNo: string; areaName: string; departmentNo: string | null; issueState?: number; dataStamp?: number | null }
 interface LayoutNode {
@@ -26,6 +27,7 @@ const props = withDefaults(defineProps<{ apiBaseUrl: string; currentUserNo?: str
 const emit = defineEmits<{ close: [] }>()
 const appBase = import.meta.env.BASE_URL.replace(/\/+$/, '')
 const mockMode = computed(() => import.meta.env.DEV && props.developmentPreview)
+const productionReadOnly = computed(() => props.workAreaMode && !mockMode.value)
 const workAreaUnavailable = computed(() => props.workAreaMode && !mockMode.value)
 const unavailableMessage = '正式環境尚未開放此功能。'
 const workAreaActionsVisible = computed(() => !props.workAreaMode || mockMode.value || props.enterpriseNo.trim().toUpperCase() === 'IMESTECH')
@@ -714,7 +716,8 @@ watch(workAreaUnavailable, unavailable => {
 </script>
 
 <template>
-  <section class="area-show-page" @click="contextMenu = null">
+  <WipAreaShowReadOnly v-if="productionReadOnly" :api-base-url="props.apiBaseUrl" :enterprise-no="props.enterpriseNo" @close="emit('close')" />
+  <section v-else class="area-show-page" @click="contextMenu = null">
     <header class="page-title"><h1>設備狀態監控_區域</h1></header>
     <div class="toolbar">
       <label class="base-select"><span>Base Area</span><input :value="activeArea ? activeArea.areaNo + '　' + activeArea.areaName : ''" readonly class="kd-input"><button class="win-btn picker" :disabled="loading || workAreaUnavailable" @click="loadBaseAreas">...</button></label>
