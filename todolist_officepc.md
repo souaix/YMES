@@ -6,16 +6,18 @@
 
 - [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
 - [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
+- [x] 2026-11-30 重開機後重查受保護 Oracle attachment：筆電指定 attachment 與桌機對應路徑均不存在；未從聊天或其他文件重建連線密碼。此工作階段確認 Windows PowerShell 5.1（5.1.26100.8875）可用；profile 尚未設定，因此未連 Oracle、未查業務資料，RawLog DDL 任務保持待辦。
 
-## 公司端 WP301 唯讀 API 畫面接線（2026-11-30）
+## 公司端 WP301 唯讀 API 畫面接線（2026-11-30，已完成）
 
 家用端已部署 WP301 登入保護唯讀 API a1。Web 頁面仍 fail-closed；以下 UI 工作可先使用 GET API，不需要 RawLog。上料／下料／移序按鈕必須維持停用，直到公司端補上可信 RawLog DDL／metadata 且家用端交付正式 writer API。
 
-- [ ] 將設備查找接到 `GET /YMES/API/api/wip/equipment-material-loading/lookups/equipment?keyword=&page=&pageSize=`；只顯示 IssueState=2 且 EquipmentClass 非 VIRTUAL 的候選，處理 400／503。
-- [ ] 將工單查找接到 `GET /YMES/API/api/wip/equipment-material-loading/lookups/work-orders?keyword=&page=&pageSize=`；只顯示 MOState 0／1／2／3／6，處理 400／503。
-- [ ] 選設備後接到 `GET /YMES/API/api/wip/equipment-material-loading/equipment/{equipmentNo}/current-state?page=&pageSize=`；顯示父層上料現況及其 Components，不要按所選 MO 過濾現況（維持 NewType=1 語意），並支援 hasMore 分頁。
-- [ ] 將空資料／查無合格設備 404／輸入錯誤 400／元件上限 409／來源服務不可用 503 呈現為可辨識狀態；不得用 DEV 假資料填補正式查詢失敗。
-- [ ] Production 只讀接線完成後，查詢、設備／工單選取可啟用；Mount、Unmount、序號交換、Enter 寫入及相關交易仍維持 disabled。完成後更新 [WP301 規格](docs/modules/WIP/設備上料.md)並回報家用端。
+- [x] 設備查找接到登入保護 GET，顯示 API 已篩選的 IssueState=2 且非 VIRTUAL 設備；支援輸入、查找、分頁及錯誤狀態。
+- [x] 工單查找接到登入保護 GET，顯示 API 已篩選的 MOState 0／1／2／3／6 工單；支援輸入、查找、分頁及錯誤狀態。
+- [x] 選設備後接設備現況及巢狀 Components GET；依 `hasMore` 翻頁，不按所選 MO 過濾現況以維持 NewType=1 語意。
+- [x] 空集合與 API 400／401／404／409／503 留在正式畫面明確呈現；Production 不回退 DEV 假資料或 localStorage。
+- [x] Production 可查詢並選設備／工單；Mount、Unmount、序號交換及批量輸入維持 disabled。更新 [WP301 規格](docs/modules/WIP/設備上料.md)與家用端待辦。
+- [x] 靜態檢閱 `git diff --check` 通過；未執行 build／test／browser，也未直接連 PostgreSQL或驗收家用端 API。
 
 
 ## 公司端 WP601 原生包裝交易契約補件（2026-11-29）
@@ -32,39 +34,38 @@
 
 ## 公司端 WP601 唯讀 API 畫面接線（2026-11-30）
 
-家用端已在正式 ymes-api 部署登入保護的包裝清單／明細／Relation 與產品／工單規則唯讀 API；反向代理前綴為 `/YMES/API`。Vue Production 畫面尚未接線，仍要保留 fail-closed／停用寫入操作的防護，勿把 DEV localStorage 假資料當正式資料。
+家用端已在正式 ymes-api 部署登入保護的 WP601 唯讀 GET API；反向代理前綴為 `/YMES/API`。公司桌機已接上可由可信條件查詢的 Production 唯讀 UI；不載入 DEV localStorage、不呼叫任何寫入或列印端點。Pack Config／Label Printer 因 App 尚無可信 ComputerName 欄位而保持未接線。
 
-- [ ] Pull/merge 家用端 WP601 migration 0135 與 API release 後，將 Pack Config 對話框接至 `GET /YMES/API/api/wip/packing-moline/config?computerName={ComputerName}&pdLineNo={optional}&moNo={optional}`；`ComputerName` 必須使用產品已建立的可信裝置／登入環境值，不要以瀏覽器指紋或 DEV fixture 假造。處理 loading、設定缺少 404、輸入 400、未登入 401、服務錯誤 503。
-- [ ] Pack Config 的標籤機 Grid 接 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName={ComputerName}&labelType={optional}`；保留正式空集合、依 LabelType 篩選及設定缺少提示。新增／修改設定仍沒有正式 writer API，必須維持 disabled，不要呼叫 DEV localStorage。
-- [ ] Pull/merge 家用端 WP601 API 版本後，將 `web/src/components/PackingMOLine.vue` 的 Production 清單接到 `GET /YMES/API/api/wip/packing-moline/packages?level={1..6}&mono={...}&page=1&pageSize=50`；依選取包裝讀 `/packages/{level}/{packingNo}/contents?page=1&pageSize=50`，需要顯示完整巢狀樹時讀 `/packages/{level}/{packingNo}/hierarchy`（L1–L6→LOT）；以 `/relations?fromPackingNo=...` 或 `toPackingNo=...` 顯示直接 Relation。
-- [ ] 工單設定取得 MO 後呼叫 `GET /YMES/API/api/wip/packing-moline/orders/{moNo}/packing-rule`；以產品／版次獨立查詢時呼叫 `GET /YMES/API/api/wip/packing-moline/products/{productNo}/{productVersion}/packing-rule`。讀取 server 回傳的規則欄位；不要從 DEV fixture 或前端傳入規則覆蓋正式結果。
-- [ ] Pull/merge 家用端 WP601 migration 0136 與 API release 後，產品輸入／產品版次變更時讀 `GET /YMES/API/api/wip/packing-moline/products/{productNo}/{productVersion}/accessories`；包裝規則選定後讀 `GET /YMES/API/api/wip/packing-moline/packing-rules/{packingRuleNo}/{packingRuleVersion}/accessories`。兩端點回 `items[]`（`accessoryBarcode`／`description`），空集合照實顯示；處理 loading、400／401／409／503。
-- [ ] 掃描 Lot 時讀 `GET /YMES/API/api/wip/packing-moline/lots/{lotNo}/state`，用伺服器回傳的 OP／數量／單位／Status／BRNo／LotStamp 更新畫面；404 表示無批狀態，409 表示來源條件有多筆而拒絕任選。不得用 DEV localStorage fallback；LotState 仍不得觸發扣帳或寫入。
-- [ ] 接線遵守登入 session、精確查詢條件與分頁；呈現 loading、空資料、400／401／404／503，不回退 DEV localStorage、不假造「查詢成功」。Relation 的無 PK 原始來源不可用未排序結果推定穩定游標。
-- [ ] UI 僅接唯讀端點；PackConfig、掃 Lot、Print Label、Pack Close、Combine、Unboxing、Delete 等尚未有 Production 寫入 API 時維持 disabled。完成接線後在本機/正式測試環境用 app-browser 驗清單、層級 Detail、Relation、分頁與錯誤狀態；正式環境不得建立假包裝業務列。
+- [x] Production 包裝清單已接 `GET /YMES/API/api/wip/packing-moline/packages`，以 `level` 加精確 MONo 或 PackingNo 查詢，每頁 50 筆；選列後讀 Detail、完整 L1–L6→LOT hierarchy 與分別以 `fromPackingNo`／`toPackingNo` 查得的雙向直接 Relation。後端要求至少一個精確 MONo／PackingNo，因此空條件時前端提示並不送請求。
+- [x] 選取包裝後依伺服器回傳 MONo 讀工單 packing-rule，並讀產品及規則 accessories；選 Lot 查詢 `GET /YMES/API/api/wip/packing-moline/lots/{lotNo}/state`，顯示 OP、數量／單位、Status、BRNo、LotStamp。所有請求為登入 Cookie `GET`，使用 `no-store`，支援 loading、空結果與 400／401／404／409／503，不回退 DEV 資料。
+- [ ] Pack Config／Label Printer endpoints 已部署，但尚未呼叫：`GET /YMES/API/api/wip/packing-moline/config?computerName={ComputerName}&pdLineNo={optional}&moNo={optional}` 及 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName={ComputerName}&labelType={optional}` 都要求 `computerName`。App 目前沒有可信 ComputerName 登入／裝置欄位；須先由產品環境提供可信值，再接端點。不可用瀏覽器指紋、localStorage 或 DEV fixture 假造。
+- [x] Production 隱藏 DEV 包裝工作區，只提供上述唯讀查詢；設定 Confirm、Pack／Close、Combine、Unboxing、Delete、列印及其他寫入流程均未開放，沒有呼叫 writer API 或 localStorage。
+- [ ] 本次只做靜態檢閱與 `git diff --check`；未跑 build／test、未用 app-browser 驗證 Production UI／API 往返。接手者可在獲准的登入環境驗證正向／空結果和錯誤狀態；正式環境不可建立假包裝列。
 
-## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
+## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-30）
 
 家用端已完成正式 PostgreSQL migration 0128，並已將 API-only release 部署至正式 `ymes-api`。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。正式 app-browser 已確認匿名請求回 401、登入後批定義 lookup 回空清單、不存在批號回 404。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。Release／回復資訊見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 
-- [ ] 從最新 GitHub 基底接上 `GET /YMES/API/api/wip/lot-property-adjust/lots/{lotNo}`、`.../lots/{lotNo}/properties`、`.../lots/{lotNo}/components`、`.../lots/{lotNo}/components/{componentNo}/properties` 與 `.../definitions?kind=lot|component&search=&page=1&pageSize=50`；提供 loading、空結果、分頁及 400／401／404／503 顯示。
+- [x] Production 模式接上批資料、批屬性、元件清單及元件屬性的登入保護 GET；使用 `X-Page`、`X-Page-Size`、`X-Has-More` 翻頁，呈現 loading、空結果及 400／401／404／409／503。Production 不載入 DEV fixtures。
+- [x] Production 僅提供唯讀查詢；不呼叫定義 lookup、POST／PUT／DELETE writer API。DEV preview 繼續提供假資料 CRUD，Production 不建立或修改資料。
 - [ ] 正式模式的新增、修改、刪除分別呼叫 `POST`／`PUT`／`DELETE /YMES/API/api/wip/lot-property-adjust/properties`。PUT／DELETE 要送目前讀到的 `expectedValue`（包含 null）及必填 `reason`；顯示 409 舊值衝突並重新載入，不重送過期值。屬性值需符合 255 UTF-8 bytes 上限。
-- [ ] 分頁使用 `X-Page`、`X-Page-Size`、`X-Has-More`。定義 lookup 僅以 server 回傳為準；Production `tblsyscomponentproperty` 目前為空，未完成來源資料同步前元件屬性不得以 DEV fixture fallback。
+- [ ] 正式 writer UI 尚未接線；`tblsyscomponentproperty` 目前為空，未完成原生 `IssueState`／排序核對與正式定義資料同步前，不可用 DEV fixture fallback。
 - [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
-- [ ] Production UI 接線後使用 app-browser 驗證正式 UI 查詢、分頁與載入／空結果／400／401／404／409／503 顯示；增改刪只在有可安全使用的授權資料時驗證，否則保留唯讀狀態，不在正式庫造假資料。
+- [x] `git diff --check` 靜態檢閱通過；未執行 build／test／app-browser。Production UI/API 往返驗收仍待登入操作時機，不在正式庫造假資料。
 
-## 2026-11-29 RT310 包裝拆並箱歷程查詢公司端交接
+## 2026-11-30 RT310 包裝拆並箱歷程查詢公司端交接
 
 - [x] 依 `frmRPT_MOPackingCombineDismantle`／inline Designer、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle` 完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料篩選與 16 欄 Grid。
 - [x] 模擬 From／To PackNo 前綴、MONo 精確、EventAction、可選含界 Process Date、查詢結果 CreateDate 升冪與 Close；記錄空條件會使舊 Core 讀全表、SQL 字串拼接、缺分頁／row cap／穩定 tie-breaker。
 - [x] 更新 [RT310 規格與家用端 handoff](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[清冊](docs/MES_MENU_FUNCTION_INVENTORY.md)、[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md) 與[家用端待辦](todolist_homepc.md)。沿用 WP601 的 `TBLINVPACKMERGELOG` MESTEST DDL／metadata，未新查 Oracle 或猜 CREATE。
 - [x] 家用端已核正式 `YMES.tblinvpackmergelog` 欄位／型別／ACL，並以 migration 0137 只授 `ymes_app` SELECT；無 PK／UK／index，所以 API 不做分頁，單次最多 500 列，超限回 409。
 - [x] 家用端已完成並部署登入保護 `GET /YMES/API/api/reports/packing-combine-dismantle-logs?fromPackNo=&toPackNo=&moNo=&eventAction=&startDate=&endDate=`；使用字面前綴、MONo／Action 精確比對、雙端含界且最多 31 日日期範圍，無條件回 400。正式 readiness=200、匿名 endpoint=401、Demo session sentinel 回空集合；13 項隔離 QA 通過。原始 API contract、部署 image／回復點和驗收見 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)及 [部署設定檔](DEPLOYMENT_PROFILES.md)。
-- [ ] 正式模式把 `/YMES/RPT/MoPackingCombineDismantleReport` 接上 RT310 GET；From／To PackNo 用字面前綴、MONo 精確比對，日期兩端包含，保留 16 欄與 CreateDate 升冪。呈現 loading、空結果及 400／401／409／503；409 提示加強條件後重查；DEV fixture 不得 fallback 到正式模式。
-- [ ] API 無 paging。結果超過 500 筆會 409 且不回傳部分資料；UI 必須顯示此錯誤，不呈現「查詢成功」或沿用 DEV 的全表查詢。
-- [ ] EventAction、FromPackType、ToPackType 由 API 傳來源原始數值；請從正式 ValueList／語系資源核實顯示文字後再改 label，不要沿用 DEV fixture 自創代碼。
+- [x] Production 模式把 `/YMES/RPT/MoPackingCombineDismantleReport` 接到 `GET /YMES/API/api/reports/packing-combine-dismantle-logs`；From／To PackNo 使用字面前綴、MONo 精確比對、Action 代碼精確值、日期兩端含界，保留 16 欄結果與 ProcessDate 升冪。DEV fixture 僅在明確 DEV preview 顯示，正式頁不 fallback。
+- [x] UI 提供 loading、空結果、400／401／409／503 狀態；409 提示縮小條件。API 無 paging 且最多回傳 500 筆，不展示部分結果。Action／PackType 顯示原始代碼，未自創 ValueList label。
+- [x] 靜態檢閱 `git diff --check` 通過；未執行 build／test／app-browser，Production 往返驗收仍待後續在登入環境操作。
+- [ ] 從正式 ValueList／語系資源核實 EventAction、FromPackType、ToPackType 的顯示文字後再加 label。
 - [ ] 家用端 API 目前使用一般登入 cookie；本專案尚無 RT310 FunctionKey claim，Production 頁勿宣稱已完成個別 FunctionKey 授權。
-- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端不連家用 PostgreSQL、不做 SSH／部署，RT310 UI 完成後以 app-browser 驗收正式互動。
+- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端不連家用 PostgreSQL、不做 SSH／部署。RT310 Production app-browser 驗收待有登入操作時機時完成，不建立正式測試資料。
 
 ## 2026-11-28 RT801 生產批作業站製程特性值調整記錄公司端交接
 
@@ -72,7 +73,8 @@
 - [x] 更新 [RT801 規格與家用端 handoff](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[選單追蹤](docs/MES_MENU_FUNCTION_INVENTORY.md) 與[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md)。異動歷程表 metadata／CREATE-only 已沿用 WP912 的 MESTEST reference；本次未連 Oracle、未重複產 DDL。
 - [x] 記錄 LotNo 必填且等號查詢，報工歷程固定 `Status=1`／`StartTime` 升冪；明細以 LogGroupSerial 查詢、按 ComponentNo 分組並各自排序。DEV 僅操作 fixture，未呼叫 Service／資料庫／正式 API。
 - [x] 家用端已核正式五張來源表與 `ymes_app` SELECT，完成登入保護的 RT801 唯讀 API 並正式 API-only 部署；readiness 200、匿名 401，app-browser 完成輸入防呆與 sentinel empty／404 查詢。LotNo 精確查詢、Status=1、LogGroupSerial 所屬檢查、批／元件明細、空 ComponentNo 正規化、分頁及錯誤狀態均由 API 控制。API contract 見 [RT801 模組文件](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
-- [ ] 從最新 GitHub `main` 將 DEV 頁 `/YMES/RPT/ContAttribAdjustLogQuery` 接到 `GET /YMES/API/api/reports/cont-attrib-adjust-logs?lotNo=...&page=1&pageSize=50`；選定報工列後呼叫 `.../details?lotNo=...&logGroupSerial=...&kind=lot|component&page=1&pageSize=50`，kind 切換顯示批層／元件異動。使用 `X-Page`、`X-Page-Size`、`X-Has-More`，處理 loading、空結果及 400／401／404／409／503；Production 不可回退到 DEV fixture。
+- [x] Production 頁接上登入 Cookie／GET 報工與批／元件明細 API；LotNo trim／大寫，使用 `X-Page`、`X-Page-Size`、`X-Has-More` 翻頁；選取報工列後才載入明細，kind 切換重新查詢。顯示 loading、空結果及 400／401／404／409／503；Production 不回退 DEV fixture，也沒有寫入操作。
+- [x] 靜態檢閱 `git diff --check` 通過；未執行 build／test／app-browser。Production 往返 UI 驗收仍待可用登入操作時機。
 - [ ] Production UI 接線後用 app-browser 驗證列表、Detail、分頁與錯誤狀態。正式資料沒有可安全用於正向查詢的授權 Lot 時，只驗空查詢、401、sentinel 404，不建立測試業務列。
 - API 目前依專案既定方向只要求登入；尚無 per-user FunctionKey claim／授權層，不能宣稱個人 RT801 ACL 已完成。WIP 仍最高優先；WPI05 來源缺失且沒有其他可核對 WIP 功能時，繼續清冊下一項。
 
@@ -104,10 +106,11 @@
 
 - [x] 家用端依可信 MESTEST source 建立 0101／0102 空表及 0103 YMES-only 設備查找索引；三表均 0 列，沒有匯入業務資料。0104 已正式授予 Status CRUD 及 Log SELECT／INSERT；Log UPDATE／DELETE 與 Basis DML 未授予。
 - [x] 家用端提供登入保護唯讀 API：`GET /api/wip/equipment-consume-status-logs`、`/lookups/equipment`、`/lookups/consumables`。歷程至少要 EquipmentNo、ConsumeNo 其一或完整 StartTime+EndTime；Start／End 含界、固定排序，預設每頁 50、上限 100。回 JSON array 與 `X-Page`／`X-Page-Size`／`X-Has-More`。Lookup 分頁每頁最多 100。詳細欄位、錯誤與日期規格見 [WP304 模組 MD](docs/modules/WIP/設備耗品歷程.md)。
-- [ ] Pull 最新 `main`，將 `/YMES/WIP/EquipmentConsumeStatusLog` Production mode 接上歷程與兩支 lookup API；保留 DEV localStorage mock，不可把 localStorage／fixture fallback 到正式模式。設備 lookup 限 IssueState=2 且排除 Chamber；耗品 lookup 列出所有 Equipment Type，不隨已選設備縮小。
-- [ ] 支援 page/pageSize 與 response headers 翻頁；呈現載入中、空結果、條件驗證、401／503 與 Close。Query 的安全條件需與 API 一致；API 尚未部署前不得拿 DEV 假列假裝正式結果。
+- [x] 2026-11-30 `/YMES/WIP/EquipmentConsumeStatusLog` Production mode 已接歷程及兩支 lookup GET；保留 DEV localStorage mock，正式模式不讀 localStorage／fixture。設備 lookup 由 API 限 IssueState=2 且排除 Chamber；耗品 lookup 列出全部 Equipment Type，不隨已選設備縮小。
+- [x] 支援 page/pageSize 與 `X-Page`／`X-Page-Size`／`X-Has-More` headers 翻頁；呈現 loading、空結果、條件驗證、400／401／503 與 Close。API Base URL 由 App 注入；正式請求採登入 Cookie、GET 與 no-store。
 - [x] 家用端已部署 WP304 API；Production app-browser 日期範圍查詢回 `[]`。正式 Log／Consume Basis 無資料，沒有造正式測試列。
-- [ ] 公司端接上 Production API 後，保留 DEV mock；正式來源資料同步到位後再用 app-browser 做正向查詢。
+- [x] 公司端 Production UI 已接 API 並保留 DEV mock；[WP304 規格](docs/modules/WIP/設備耗品歷程.md) 已記錄接線內容。
+- [ ] 正式來源資料同步到位且登入操作時機可用後，再用 app-browser 做歷程與 lookup 正向查詢。本次未 build／test／browser，未連 PostgreSQL。
 
 ## HOME WP303 設備耗品現況 API handoff（2026-11-28）
 
@@ -121,28 +124,30 @@
 - [x] 家用端已套用 migration 0100，建立 WP305/MESTEST source 的空表 `TBLWIPEQPQCLISTLOG`／`TBLWIPEQPQCLISTDETAIL`；`ymes_app` 只有 SELECT，兩表 0 列。兩個 YMES-only 查詢索引不是 Oracle source index。無需公司端建立 DDL／連 PostgreSQL。
 - [x] 家用端 API：登入保護 `GET /api/wip/equipment-qc-list-logs` 支援精確 `equipmentNo` 或完整 `startDate`+`endDate`；日期 Start／End 含界。每頁預設／上限 100，Header 依 `QCListSerial` 升冪，回傳 JSON array 及 `X-Page`／`X-Page-Size`／`X-Has-More`。Detail 為 `GET /api/wip/equipment-qc-list-logs/{qcListSerial}/details`，先確認 Header 再回該單全部 Detail，依 `QCOrder`／`QCItem` 排序。欄位與錯誤 contract 見 [WP306 模組規格](docs/modules/WIP/設備點檢歷程.md)。
 - [x] WP306 API 已隨 `wp303-wp304-api-20261128-a1` image 部署；Demo session 完整日期範圍查詢回 `[]`，正式表無資料，未建立假點檢列。
-- [ ] Pull 最新 `main`，把 `/YMES/WIP/EquipmentQcListLog` Production mode 接 Header／Detail API；保留 DEV mock，正式模式不得 fallback 到範例或 localStorage 資料。支援 EquipmentNo 與 Start／End 各自勾選，但無 EquipmentNo 時 API 要求兩個日期都提供；保留日期含界行為。
-- [ ] 接上一頁／下一頁與 `X-Has-More`，保留查詢條件；Header 欄位照 WinForms 顯示，選 Header 後載入該 Serial 的完整 Detail，D01–D10 依最大 InputDataCount 顯示。處理空結果、載入、400／404／503 和 Close。
-- [ ] WP305 正式寫入 API 尚未就緒；Production `Edit` 保持停用，不呼叫 DEV provider 或 WP305 假資料。等家用端部署與有效點檢資料同步後，用 app-browser 驗收篩選、翻頁、單頭／明細、錯誤、空結果與 Close；禁止建立正式假點檢列。
+- [x] Production `/YMES/WIP/EquipmentQcListLog` 已接登入保護 Header／Detail GET；DEV localStorage mock 保留，正式頁不 fallback 到範例或 localStorage 資料。精確 EquipmentNo 與 Start／End 可各自勾選；未輸入設備時要求完整起迄日期，時間以台北時區含界傳送。
+- [x] 已接 100 筆分頁及 `X-Page`／`X-Has-More`、保留輸入條件；Header 欄位依 WinForms 顯示，選 Header 後讀該 Serial 全部 Detail，D01–D10 依最大 InputDataCount 顯示。空結果、載入、400／401／404／503 和 Close 已接線。
+- [x] WP305 正式寫入 API／細粒度授權尚未就緒；Production `Edit` 保持停用，未呼叫 DEV provider 或假資料。正式表無正向資料，不建立測試列。
+- [ ] 靜態檢閱與 `git diff --check` 通過；未執行 build／test／app-browser。待獲准登入操作及資料同步後，再驗收 Production 篩選、翻頁、單頭／明細、錯誤、空結果與 Close。
 - [ ] FunctionKey／廠區細粒度權限尚未有可信 server claim；目前家用 API 只有一般登入保護。不要把登入保護描述為已完成細粒度授權。
 
 ## HOME WP307 區域作業人員唯讀 API handoff（2026-11-27）
 
 - [x] 家用端已在 migration 0098 建立 `TBLSMDAREASHIFT`、`TBLSMDAREAOPERATOR`、`TBLWIPAREAOPERATORSTATE`、`TBLWIPAREAOPERATORLOG` 四張來源空表；`TBLUSRSHIFTBASIS` 補 SELECT。0099 新增兩個明確標為 YMES-only 的非唯一查詢索引，不增來源 PK／unique。四表皆 0 列、`ymes_app` 無 DML 權限。詳 [WP307 模組紀錄](docs/modules/WIP/設備狀態監控_區域.md) 與 `docs/DATABASE_CONNECTION.md`。
 - [x] 家用端 API 已提供登入保護唯讀 `eligible`、`filter-options`、`current`、`history`。Current/History 回傳原始陣列，分頁透過 `page`／`pageSize`（預設 1／100、上限 100）及 `X-Page`／`X-Page-Size`／`X-Has-More` response headers。查詢範圍固定 route Area/Department，勿從 browser 提供任意 area ownership。
-- [x] WP307 filter-options API 已隨 API-only image 部署；對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，未讀取人員資料。正式 UI 尚待公司端接線。
-- [ ] Pull 最新 `main` 後，把現有 `AreaShowMaster.vue` 正式模式接到上述四個唯讀 API；保持 DEV localStorage preview。處理 filter options 的 `shifts[{value,label,shiftNo,shiftName,fromTime,toTime}]`／`users[{userNo,userName}]`，Current/History JSON 陣列與錯誤狀態。
-- [ ] 為 Current/History 加上一頁／下一頁並帶 `page`、`pageSize`，依 `X-Has-More` 停用下一頁；保留 query 條件、空結果與 loading/error 顯示。History API 的 YMES 日期區間為起始含界、結束不含界；若來源 Core 可核對出不同比較子句，先提交原始片段並與家用端對齊。
-- [ ] 家用端目前沒有 WP307 Function ACL／IMESTECH enterprise server claim，也未開 Login/Logout POST；不要啟用正式區域操作或把 DEV 狀態寫到 API。待家用端交付 command／gate 後再接新增操作。
+- [x] WP307 filter-options API 已隨 API-only image 部署；對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，未讀取人員資料。
+- [x] `AreaShowMaster.vue` Production 分流至獨立唯讀 view；Base Area／layout 使用登入 Cookie GET，DEV localStorage 預覽保留。State／History 讀 `filter-options` 與 Current／History；eligible 未呼叫（僅供停用中的登入流程），並依 IMESTECH 顯示條件限制入口。
+- [x] State／History Query、Shift／User 選項、空結果／錯誤／載入、API `page`／`pageSize` 與 `X-Page`／`X-Has-More` 前後頁已接線。WinForms Core History 結束條件為含界；UI 以秒精度加一秒轉成 API 的結束不含界篩選。詳 [WP307 規格](docs/modules/WIP/設備狀態監控_區域.md)。
+- [x] SMD layout API 沒有 AddFlow 座標／尺寸／顏色欄位，Production 以唯讀 relation table 顯示包含關係；畫布空間布局是明確簡化，未推算位置。只做靜態檢閱與 `git diff --check`，未 build／test／app-browser。
+- [ ] 待有效正式 Area／Shift／User 資料同步及登入時機，以 app-browser 驗證 Base Area、layout、空結果、State／History 篩選、分頁和錯誤。不可造正式測試資料。
+- [ ] 家用端目前沒有 WP307 Function ACL／IMESTECH enterprise server claim，也未開 Login/Logout POST；維持正式 Login／Logout disabled，不寫 DEV 狀態到 API。待家用端提供可信 gate／command 後才接新增操作。
 - [x] WP307 唯讀 API 已隨 `wp303-wp304-api-20261128-a1` image 部署；Demo session 對合成不存在 AreaNo 的 filter-options 回 404「找不到已核准的區域」，未查詢人員資料。
-- [ ] 正式 UI 仍需接 filter-options／eligible／current／history、分頁與錯誤狀態；Function ACL 與 Login／Logout command 尚未具備，勿啟用正式操作。來源資料同步後再驗證正向查詢，不要造人員／登入測試資料。
 
-## 2026-11-28 RT413 設備 MTTR 月報 UI 接線
+## 2026-11-30 RT413 設備 MTTR 月報 Production UI 接線
 
-- [ ] Pull 最新 `main` 後，在正式模式的 `/YMES/RPT/EqpMttrSummaryByMonth` 接 `GET /api/reports/equipment-mttr-summary/monthly`；DEV 假資料預覽保留，正式模式不得 fallback 到合成資料。
-- [ ] `startMonth`／`endMonth` 使用 `yyyy-MM`；主設備送 `scope=main` 與 Area／Equipment Type／Equipment No 篩選，Chamber 送 `scope=chamber`、父設備／Chamber 設備條件。顯示 API 的 `months[]` 中 MTTR／MTBF／Availability 三列；Availability ratio 乘 100 顯示百分比，空值顯示空白／破折號並讓趨勢圖斷線。
-- [ ] 顯示載入、空結果、400 範圍驗證、413 設備上限及 503 唯一故障狀態未設定錯誤；勿向正式 API 送 `AdditionalXml`。
-- [ ] 等家用端完成 API 部署後，用 app-browser Demo 驗收主設備／Chamber 範圍切換、月份與篩選條件、防呆、Grid、Trend Chart 和 Close；目前正式故障狀態／歷程資料不足，不能建立或修改正式資料。
+- [x] 正式模式的 `/YMES/RPT/EqpMttrSummaryByMonth` 已接登入保護的 `GET /api/reports/equipment-mttr-summary/monthly`；DEV 假資料預覽保留，正式模式不 fallback 到合成資料。
+- [x] `startMonth`／`endMonth` 使用 `yyyy-MM`；主設備送 `scope=main` 與 Area／Equipment Type／Equipment No 篩選，Chamber 送 `scope=chamber`、父設備／Chamber 設備條件。表格呈現 `months[]` 的故障次數、MTTR／MTBF／Availability；Availability ratio 乘 100 顯示百分比，空值以破折號呈現並讓趨勢線中斷。
+- [x] 已加入載入、空結果、400／401／404／409／413／503 錯誤狀態，不傳 `AdditionalXml`。正式有效月份查詢目前回 503：復刻 DB 缺唯一 EQP Break Down／BreakDown 設定；不可用猜測狀態碼或測試資料繞過。
+- [ ] Production app-browser 往返驗收待有登入操作時機；本次未執行 build／test／browser。正式故障狀態／歷程資料不足，不建立或修改正式資料。
 
 ## 2026-11-27 RT601／RT602 家用端 API handoff
 
@@ -291,6 +296,12 @@
 - [x] 其餘缺表 `TBLPMEQPMAINTENANCEPLAN`、`TBLPMEQPMAINTENANCEPLANLOG`、`TBLPMWOBASIS_HIS`、`TBLPMWODETAIL`、`TBLPMWODETAIL_HIS` 已列在 PM502／PM506 DDL 交付項目，共用表不需重複匯出；請一併提供其與 `TBLPMWOBASIS`／`TBLPMWODETAIL` 的正式關聯鍵及歷史搬移要求。
 
 家用端查核與各流程依賴詳見 [PM301](docs/modules/PM/開立保養工單_PM301.md)、[PM302](docs/modules/PM/保養工單下線_PM302.md)、[PM303](docs/modules/PM/保養工單完成與回報_PM303.md)。
+
+## 公司端 PM099 PM_ACC 保養工單原始碼缺口（2026-11-30）
+
+- [ ] 清冊有兩項共用 FunctionKey `PM099` 的 THEIL 功能：`XX_PMACC_WOBASISRELEASE`（Form `frmPMWORelease`，ExecutionFile `PM_WORelease_THEIL.dll`）與 `XX_PMACC_WOBASIS`（Form `frmPMACCWoBasis_THEIL`，ExecutionFile `PM_ACCWOBasis_THEIL.dll`）。
+- [x] 已搜尋 `D:\iMES\CSiMES\STD\MESWin\PM`、`Customer\Production\MESWin\PM`、`STD\MESws_STD` 與 `STD\MESkc`。只找到標準 `PM_WORelease\frmPMWoRelease.vb`；THEIL 專案／客製來源未找到，不能假定標準畫面等同客製下線功能。`frmPMACCWoBasis_THEIL` 及其可對應的 Form／Service／Core 來源亦未找到。
+- [ ] 來源到位後先依 Form／Designer、Service、Core 完成客製開立及下線邏輯；缺來源期間依選單清冊繼續其他可核對功能。
 
 ## WIP 在製品管理優先接續：WP803 正式 API UI 對接（2026-11-27）
 

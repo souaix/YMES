@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; apiBaseUrl?: string }>(), { developmentPreview: false, apiBaseUrl: '' })
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
 const Preview = import.meta.env.DEV ? defineAsyncComponent(() => import('./ContAttribAdjustLogQueryDevPreview.vue')) : null
+const ApiView = defineAsyncComponent(() => import('./ContAttribAdjustLogQueryApi.vue'))
 </script>
 
 <template>
   <component :is="Preview" v-if="dev && Preview" @close="emit('close')" />
+  <component :is="ApiView" v-else-if="props.apiBaseUrl.trim()" :api-base-url="props.apiBaseUrl" @close="emit('close')" />
   <section v-else class="pending" aria-label="生產批作業站製程特性值調整記錄">
-    <p role="status">正式 RT801 唯讀查詢 API 尚未交接；此功能目前僅提供 DEV 假資料預覽。</p>
+    <p role="status">目前環境尚未設定 RT801 API 位址；Production 不會回退為 DEV 假資料。</p>
     <button type="button" @click="emit('close')">Close (X)</button>
   </section>
 </template>

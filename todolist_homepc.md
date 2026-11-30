@@ -19,6 +19,7 @@
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
 - [x] app-browser Demo 驗收正式設備／工單 sentinel 空集合、未知設備 404、pageSize 超限 400；WP301 頁仍 fail-closed、寫入操作 disabled、Close 返回主選單、console 無錯誤。隔離 QA clone 正向資料及分頁／元件巢狀查詢通過並已刪除。
 - [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
+- [x] 2026-11-30 公司端已將 WP301 Production UI 接到已部署的設備／工單查找與設備現況 GET；設備現況保留 NewType=1、不因指定 MO 縮小，元件及查詢分頁依 API 回應顯示。正式 UI 不回退 DEV 資料；writer controls 仍停用。公司端僅靜態檢閱，沒有連 PostgreSQL、驗收 API 或執行 build／test／browser。
 
 
 ## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
@@ -33,6 +34,7 @@
 - [x] 家用端新增並正式部署登入保護 `GET /api/wip/packing-moline/packages/{level}/{packingNo}/hierarchy`，由 L1–L6 Detail 遞迴回傳包裝箱與 LOT／PackQty，單次上限 2,000 節點；Repeatable Read／READ ONLY，過量或不一致回 409。隔離 QA app-browser Demo 登入驗證 L3→L2→L1→LOT 共 5 節點／2 LOT、查無箱號 404；匿名 HTTP 回 401。修正查無根箱時先釋放 reader 再 Commit，避免 `NpgsqlOperationInProgressException`。正式 API image `sha256:24da1c1112479f8ec06e817111f6a095ed2d466d99363997e52e41f967bc574f`，ready=200、匿名 endpoint=401、container healthy。正式 app-browser Demo 驗證主選單三層入口與 WP601 頁載入；頁面明示 Production API 尚未接線，列公司端待辦。隔離 QA 資料庫已刪除，正式資料未更動；發行資訊見 `DEPLOYMENT_PROFILES.md`。
 - [x] 家用端完成登入保護 PackConfig／ComputerName LabelPrinter 唯讀 API：Migration 0135 對兩來源表只授 `ymes_app` SELECT；隔離 QA rollback→forward、欄位／ACL 回讀、app-browser Demo 正向與錯誤篩選驗證均完成。API-only release 已部署；正式資料未加入測試列。備份、hash、端點及 image 回復點見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)、[資料庫紀錄](docs/DATABASE_CONNECTION.md)及[部署設定](DEPLOYMENT_PROFILES.md)。
 - [x] 完成 LotState、產品配件與包裝規則配件登入保護唯讀 API；migration 0136 依 PD102／PD112 建立兩張 9 欄空來源表並只授 SELECT。QA 合成資料驗證正向／空集合、未知 Lot 404、超長輸入 400、LotState 多筆歧義 409；正式 app-browser Demo 驗證 readiness 200、配件空集合、Lot 404、輸入 400，正式業務資料未新增。API-only release、備份／hash／ACL 與回復點見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)、[資料庫紀錄](docs/DATABASE_CONNECTION.md)、[部署設定](DEPLOYMENT_PROFILES.md)。公司端 UI 接線見 [公司待辦](todolist_officepc.md)。寫入仍不得推測 Legacy atomicity：`ExecuteSQLNoneQuery_UPD/ChkRowCount` 真正 executor/helper 不在公司 checkout，rollback/partial commit 語意未知；新 transaction command 必須明確覆蓋同步 side effects，並只授必要表 DML。
+- [x] 2026-11-30 公司桌機已將 Production WP601 UI 接上登入保護的包裝清單／Detail／Hierarchy／雙向 Relation、工單規則、產品／規則配件及 LotState GET；精確 MONo 或 PackingNo 條件、分頁、錯誤狀態與無 DEV fallback 均已處理。桌機只做靜態檢閱，未 build／test／browser 或直接連 PostgreSQL。Pack Config／Label Printer 仍待前端取得可信 ComputerName；Production writer／列印仍不開放，詳 [公司端待辦](todolist_officepc.md)。
 - [x] 公司端已找到並提交 `INVMOPackingCombineDismantle` 完整 Form／inline Designer；DismantleType 0/1/2、Combine 的拆箱→BR/Transfer→Combine 先後及成功後非同步 `TransferLot_Multi` 已核實。正式 API 可依此映射 UI，但應以家用端原子交易涵蓋同步 side effects，不把舊 ObjectFileHandler Boolean 或 async Transfer 當交易成功。
 - [ ] 真正 `ExecuteSQLNoneQuery_UPD/ChkRowCount` executor/helper 與 `iMESLabelManager` COM wrapper 尚未取得；每個 Core helper 的 transaction/rollback 和印表機 acknowledgement/retry 仍未知。正式 API writer 需以新交易明確保證原子性；標籤 job/代理須受控，直到 wrapper/範本契約核定前不回報列印成功。
 - [x] WP629 Source delta 已記錄：Status=11、InventoryNo 取第一筆且無排序、最高層 Combine 不改成 Status 4、Unboxing 呼叫 `UpdReRun_Semi`；多 Locator 結果未定義。家用端 API 必須另行處理/拒絕歧義，不可直接套用 WP601 狀態轉換。
@@ -142,10 +144,12 @@
 - [x] 0099 新增兩個 YMES 專用非唯一讀取索引，分別支援 Current area/login-time 與 History area/logout-time 查詢；明確不宣稱是 Oracle source index、不新增唯一鍵。0099 前備份 `/opt/ymes/backups/ymes-before-wp307-0099-20261127.dump`，860,609 bytes、SHA-256 `89fb3d04677b24c8c6b0225fe69ff90a137997acbe1f1c9f334a5a991b76691a`，`pg_restore --list` 2,374 entries。
 - [x] 完成登入保護、參數化唯讀 `GET /api/wip/areas/{areaNo}/operators/eligible`、`filter-options`、`current`、`history`。使用 RepeatableRead／READ ONLY；跨午夜班別以台北時間比對；current 延續來源嚴格 `>`／`<`，history API 使用起始含界、結束不含界；current/history 最多每頁 100 筆，回傳原始陣列並帶 `X-Page`、`X-Page-Size`、`X-Has-More`。完整 contract 見 [WP307 模組紀錄](docs/modules/WIP/設備狀態監控_區域.md)。
 - [x] `.NET 9` API build 0 error；唯一 warning 為 NuGet vulnerability feed 離線 `NU1900`。以 `ymes_app` READ ONLY 執行必要 SQL `PREPARE`／`EXPLAIN`；兩張新增 WIP 表仍 0 列，未執行 `ANALYZE`、未讀既有業務資料、未新增或修改人員紀錄。
-- [x] WP307 的 filter-options API 已隨 API-only image 部署；Demo session 對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，證明 route 可達且未讀取人員資料。正式 UI 尚待公司端接線。
-- [x] 遠端根磁碟空間已處理：只縮減 archived journal，並設定 journald 上限；沒有刪除其他專案容器、images 或回滾檔案。正式 WP307 畫面仍維持 disabled guard。
+- [x] WP307 的 filter-options API 已隨 API-only image 部署；Demo session 對合成不存在 AreaNo 的唯讀查詢回 404「找不到已核准的區域」，證明 route 可達且未讀取人員資料。
+- [x] 2026-11-30 公司端已接 Production 唯讀 UI：Base Area／layout、filter-options、Current／History、lookup、錯誤／空資料與 page headers；DEV preview 保留。因 SMD layout GET 未回 AddFlow 座標／色彩，正式頁以 relation table 顯示；Login／Logout 保持停用。詳 [公司端 WP307 handoff](todolist_officepc.md) 與 [WP307 規格](docs/modules/WIP/設備狀態監控_區域.md)。
+- [x] 公司端核對 `clsWIP.LoadAreaOperatorLog` Login／Logout 時間起始 `>=`、結束 `<=`；目前 API 仍結束不含界，Production UI 已對 History 結束條件加一秒（Oracle DATE 秒精度）以相容。家用端若變更 API contract，需同步調整 UI 及本規格。
+- [x] 遠端根磁碟空間已處理：只縮減 archived journal，並設定 journald 上限；沒有刪除其他專案容器、images 或回滾檔案。
 - [ ] Auth 沒有可供此功能使用的 IMESTECH enterprise claim／WP307 Function ACL，新增的查詢 API 僅有登入保護；POST Login/Logout 尚未實作或授予 DML 權限。先完成可信功能／企業別 gate 與寫入交易驗證，再開放或部署 WP307 操作。
-- [ ] 公司端 pull 後按 [公司端 WP307 handoff](todolist_officepc.md) 接唯讀頁面、分頁 header 與錯誤回應；正式同步有效 Area／Shift／User 資料後再用 app-browser 驗證正向查詢。不要在正式復刻庫建立人員或登入測試列。
+- [ ] 正式同步有效 Area／Shift／User 資料後，由公司端以 app-browser 驗證正向查詢；不要在正式復刻庫建立人員或登入測試列。
 
 ## HOME WIP WP306 設備點檢歷程唯讀 API 與 schema（2026-11-27）
 
@@ -4508,7 +4512,8 @@ API 工作：
 - [x] 完成 Equipment IssueState=2／非 Chamber 與全 Equipment Type Consume Basis lookup；支援 keyword 與有上限分頁；Log DTO 含 EquipmentNo、ConsumeNo、ConsumeSeq、AccQty、AccPeriod、Creator、CreateDate。
 - [x] DEV 仍使用 WP303 共用假 log localStorage；Production 不讀 fixture。家用端 app-browser 僅以本機 DEV fixture 驗收，未連正式資料或寫入正式資料。
 - [x] WP304 API 已部署；正式 app-browser 以完整台北日期區間查詢回 `[]`，Log／Consume Basis 沒有正式資料，未建立測試列。
-- [ ] 公司端依 [WP304 handoff](todolist_officepc.md) 接 Production API 與分頁／錯誤狀態；待正式同步資料可用後再做正向查詢。
+- [x] 公司端於 2026-11-30 已將 `/YMES/WIP/EquipmentConsumeStatusLog` Production UI 接上登入保護的唯讀歷程與 lookup API，支援條件、台北時區日期、50 筆分頁／response headers、載入／空結果／錯誤狀態；DEV mock 保留。詳 [公司端待辦](todolist_officepc.md) 與 [WP304 規格](docs/modules/WIP/設備耗品歷程.md)。
+- [ ] 正式來源資料同步到位且登入操作時機可用後，再做歷程與 lookup 正向查詢；公司端本輪未連 PostgreSQL、未改 API/schema、未 build／test／browser。
 
 ## WIP WP305 設備線上點檢家用端（2026-11-27）
 

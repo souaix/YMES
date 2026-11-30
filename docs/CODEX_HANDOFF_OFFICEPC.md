@@ -1,26 +1,70 @@
 # Codex handoff：公司端接續資料
 
-更新：2026-11-28。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
+更新：2026-11-30。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
+
+## WP304 Production 唯讀 UI 接線（2026-11-30）
+
+- [x] `/YMES/WIP/EquipmentConsumeStatusLog` Production 已接登入保護的歷程、設備、耗品 GET API；App 注入環境 API Base URL。DEV 假資料／localStorage 互動保留，Production 不讀 fixtures、不寫資料。
+- [x] 歷程查詢採台北 `+08:00` 含界日期、設備／耗品精確條件及完整日期區間安全條件；每頁 50 筆、最多 100，讀取 page headers 並提供翻頁。設備 lookup 由 API 篩選 IssueState=2／非 Chamber；耗品 lookup 跨所有 Equipment Type。
+- [x] 規格索引、模組文件及兩端 TODO 已更新。詳 [WP304 模組規格](modules/WIP/設備耗品歷程.md) 與 [公司端待辦](../todolist_officepc.md)。
+- [ ] 正式來源資料目前沒有可供正向查詢的業務列；待同步資料與登入操作時機可用後，再以 app-browser 驗證查詢、lookup 與分頁。本輪僅靜態檢閱／`git diff --check`，未 build／test／browser；公司端未連 PostgreSQL、未改 API/schema。
 
 ## 全案優先順序更新（2026-11-28）
 
 - [x] OE 工單管理的公司端 Vue DEV／來源規格共 13 項已完成；正式 API／schema 由家用端依原 handoff 接手。使用者最新指示：WIP「在製品管理」優先於其他尚未開始的模組。公司端先做可核對來源的 WIP WinForms／DEV／規格；家用端先做待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WP803 正式 UI 接線、WIPINV_CS DEV／規格 handoff 已完成，WP804 已完成；WPI05 是目前唯一待來源的 WIP 選單功能，原始 Form／Service／Core 到位後應優先接續。WPI05 缺來源期間，記錄缺項並按既定清冊繼續可做工作；發現其他可做的 WIP 即插隊。RT501 與 RT410 正式頁已接家用端唯讀 API／lookups，runtime 驗收待資料與操作時機；RT410 legacy 主／子設備時間邊界差異已核源並記錄。RT416／RT417／RT502／RT503／RT504／RT608 均已完成。OEE summary Oracle DDL 因桌機受保護 profile 不存在尚未取得；公司端不連 PostgreSQL、不實作正式 API/schema。
 
-## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-29）
+## WP307 Production 唯讀 UI 交接（2026-11-30）
+
+- [x] `AreaShowMaster.vue` Production 分流至 `WipAreaShowReadOnly.vue`；DEV preview 與 SD108 原互動不變。Production 使用登入 Cookie GET 載入已核准 Base Area、layout relation、State／History filter options 及按 Query 的 Current／History；100 筆翻頁讀 API headers，含 loading／空結果／錯誤狀態。
+- [x] Production 只讀；Login／Logout 停用。WP307 操作入口沿用 WinForms `EnterpriseNo=IMESTECH` 顯示條件；家用端尚無可信 enterprise claim／FunctionKey ACL，因此不可視為 server-side 授權完成。
+- [x] layout API 未提供 AddFlow 座標、尺寸、顏色，Production 以 relation table 呈現包含關係，並在頁面標示這項簡化。History Core 使用 `LoginTime/LogoutTime >= start`、`<= end`；API end exclusive，UI 對結束值加一秒以相容 Oracle DATE 秒精度。
+- [ ] WP307 正式表尚無資料；待授權登入操作時機與既有來源資料同步後，用 app-browser 驗證 Production 正向查詢。公司端未連 PostgreSQL、未改 API/schema、未做部署；本次未 build／test／browser。
+
+## 公司端目前交接：WP601 包裝作業 Production 唯讀 UI（2026-11-30）
+
+- [x] `App.vue` 已注入環境 API Base URL。`PackingMOLine.vue` Production 模式以登入 Cookie／GET 接上精確 MONo 或 PackingNo 的清單與分頁、包裝 Detail、完整階層、雙向直接 Relation、工單 packing rule、產品／規則 accessory 與 LotState；顯示 loading、空結果、400／401／404／409／503，不載入 DEV localStorage。
+- [x] Production 模式只顯示唯讀查詢。PackConfig Confirm、Pack／Close、Combine、Unboxing、Delete 與 Label Print 均未接 writer，控制沒有開放；公司端未連 PostgreSQL。
+- [ ] App 尚無可信 ComputerName 登入／裝置欄位，因此 Pack Config／Label Printer 兩支需 ComputerName 的唯讀 GET 尚未呼叫；取得產品環境提供的可信欄位後再接，不能用 browser fingerprint 或 DEV fixture 代替。
+- [ ] 本次只做靜態檢閱與 `git diff --check`，未執行 build／test／app-browser、未直連資料庫。正式端尚無可正向查詢的 WP601 業務資料，API/UI 往返待授權測試資料環境驗證。Writer atomicity／rollback 與標籤 COM wrapper 仍由家用端依規格處理。
+
+## 公司端目前交接：WP301 設備上料唯讀 API UI 接線（2026-11-30）
+
+- [x] `WipEquipmentMaterialLoading.vue` 已由 App 注入環境 API base，Production 設備／工單查找與設備上料現況／巢狀元件讀取登入保護 GET；API 分頁、空資料、401／400／404／409／503 顯示均已接線。
+- [x] Production 現況只按 EquipmentNo 查詢，指定 MO 不縮小現況 Grid（NewType=1）；正式模式不讀 DEV localStorage。DEV 假資料互動保留。
+- [x] Mount、Unmount、序號交換及 Enter 寫入仍停用；本次只靜態檢閱，沒有 build／test／browser、直接連 PostgreSQL、驗收 API 或部署。
+- [ ] WP301 尚缺 `TBLINVWIPINVENTORY_RAWLOG` 同版 Oracle DDL／metadata。公司受保護 MESTEST profile 若可用，依 [公司端待辦](../todolist_officepc.md) 唯讀補件；writer API 及操作流程交家用端。
+- [x] 重開機後重查：指定筆電 Oracle attachment 與桌機對應路徑都不存在；PowerShell 5.1 可用，桌機 Oracle profile 未設定。未重建或輸出密碼，RawLog metadata 工作保持待辦。
+- [ ] PM099 的 PM_ACC 開立／下線 THEIL 專案來源缺失；目前只找到標準 `PM_WORelease` Form，不能替代客製版本。詳細 Form／Service／Core 搜尋結果見[公司端待辦](../todolist_officepc.md)。
+
+## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-30）
 
 - [x] 核對 inline `frmRPT_MOPackingCombineDismantle`／Designer、`wsRPT.LoadMOPackingCombineDismantle` 與 `clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo 精確、EventAction、可選含界日期查詢及 16 欄 Grid。[RT310 規格與家用端 API handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)
 - [x] 舊 Core 直接 `SELECT * FROM tblINVPackMergeLog`，字串串接、無條件／分頁／row cap；Form 再按 CreateDate 升冪排序。Designer 日期預設值為七天前至今日，但 checkbox 初始未勾，無條件時可能全表讀取。記錄事件 checkbox 預設錯誤 caption、月份註解與七日程式碼不一致。
 - [x] Table 的 MESTEST metadata／DDL／CREATE-only 沿用 WP601 references；無 PK／unique key／index。Action=0／1 的拆箱／併箱語意沿用 WP601 Core 寫入來源；PackType 其餘 labels 未臆造。本次未連 Oracle／PostgreSQL、未實作正式 API/schema、未 build／test／browser。
-- [ ] 家用端先核 live `tblINVPackMergeLog` schema、同步與 `ymes_app` 權限，再設必要查詢條件、row cap／date span、參數化 LIKE、穩定排序／paging identity 與正式 Action／PackType labels。
+- [x] Production UI 已用 `selectedEnvironmentConfig.apiBaseUrl` 接登入 Cookie／GET，保留 DEV preview，正式查詢要求至少一項條件，處理 loading、空結果及 400／401／404／409／503；Action／PackType 顯示來源代碼。API 不分頁、上限 500 筆。
+- [ ] 僅做靜態檢閱，未 build／test／app-browser；登入環境的 Production UI/API 往返驗收待後續操作。Action／PackType 正式 ValueList label 仍待核實。
 - [ ] WIP 仍優先，WPI05 來源缺失時依清冊繼續其他可核對功能；公司端不連 YMES PostgreSQL、不做正式 API/schema。
 
-## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-28）
+## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-30）
 
 - [x] 核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料、LotNo 必填查詢、Status=1 報工歷程、選取報工列、Detail 與 Lot／Component 特性明細分頁。[RT801 規格與家用端 handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)
 - [x] 舊 Form 對報工列按 StartTime 升冪排序；Detail 以 LogGroupSerial 查詢，ElementBasis 補 AttribName，Description 改名 AdjustReason。批與元件明細分別按 AttribNo／ComponentNo、ReviseDate 排序。
 - [x] 異動歷程 MESTEST metadata／CREATE-only 已由 WP912 放入 repo，沿用其 references；未新連 Oracle 或猜 DDL。DEV 沒呼叫 Service／資料庫，未連 PostgreSQL、未實作正式 API／schema、未 build／test／browser。
-- [ ] 家用端先核 live schema／權限，再做 RT801 登入授權、有界 paging 的唯讀報工與異動查詢；以目前 lot 驗證 LogGroupSerial，避免 Service 可選地漏條件而讀全表。PostgreSQL 處理 `ComponentNo=''` 與 NULL 時須符合 Oracle 語意。
+- [x] Production UI 已接登入 Cookie／GET 報工與明細 API，使用 `X-Page`、`X-Page-Size`、`X-Has-More` 分頁；只讀，無修改操作，Production 不載入 DEV fixture。
+- [ ] 靜態檢閱已完成；尚未 build／test／app-browser。正式 UI 往返驗收待後續有登入操作時機；API 目前無個別 FunctionKey claim。
 - [ ] WIP 仍是全案最高優先；WPI05 原始 Form／Service／Core 未找到，沒有其他可核對 WIP 功能時按清冊接續其他模組，有新 WIP 來源即插隊。
+
+## 公司端目前交接：WP913 生產批屬性調整（2026-11-30）
+
+- [x] Production 使用登入 Cookie／GET 讀批摘要、批屬性、元件清單及所選元件屬性；分頁依 API page headers，Production 不載入 DEV fixtures。
+- [x] Production 僅提供唯讀查詢；DEV preview 保留假資料 CRUD。正式頁未呼叫 definitions 或 writer endpoints；未 build／test／app-browser。
+- [ ] `tblsyscomponentproperty` 正式定義表仍空，`IssueState`／排序及資料同步待核對；正式 writer UI 保持未開放，Production API 往返驗收待登入操作時機。
+
+## 公司端目前交接：WP306 設備點檢歷程 Production 唯讀 UI（2026-11-30）
+
+- [x] `/YMES/WIP/EquipmentQcListLog` Production 模式已接登入保護 Header／Detail GET；DEV localStorage／合成範例保留在 DEV 預覽，Production 不會回退假資料。
+- [x] Header 查詢支援精確 EquipmentNo 或日期條件；日期可各自勾選，若未填 EquipmentNo 則要求起迄日期都提供，送台北時區明確 offset。每頁 100 筆並讀取 `X-Page`／`X-Has-More`，選列載入該點檢單全部 Detail，依最大 InputDataCount 顯示 D01–D10。
+- [x] Edit 維持停用；WP305 writer／可信細粒度授權未就緒。靜態檢閱與 `git diff --check` 通過；未跑 build／test／browser。正式表目前無列，正式登入往返待有操作時機與資料同步後驗收。
 
 ## 公司端目前交接：RPT RT906 指標樹歷史資料查詢（2026-11-28）
 
@@ -128,11 +172,12 @@
 - [ ] `TBLWIPRELEASELOG` 及 Component／BIN、Split／Merge 表的 Oracle DDL／metadata 不在 repo；桌機找不到受保護 Oracle profile，未查 Oracle／猜 CREATE-only。收到安全 profile 後再唯讀查結構。
 - [ ] 家用端先核對 live PostgreSQL schema 與正式同步來源，再決定登入保護、RT417 ACL、參數化／分頁 API；公司端不連 PostgreSQL、不做正式 API/schema、不部署。
 
-## 公司端最新交付：RPT RT413 設備 MTTR 統計表_以月份匯總（2026-11-27）
+## 公司端最新交付：RPT RT413 設備 MTTR 統計表_以月份匯總（2026-11-30 UI 接線）
 
 - [x] 核對主／Chamber `frmEQP_MTTRSummary_byMonth`／Designer、`wsRPT.LoadEQPMTTRSummary_ByMonth`、`clsReport.LoadEQPMTTRSummary_byMonth` 與趨勢圖 Form；完成 `/YMES/RPT/EqpMttrSummaryByMonth` DEV 月報表、Chamber 子報表、多條件查詢及 MTTR／MTBF／Availability 趨勢圖。[RT413 規格](modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)
-- [x] 記錄 Core 逐月重算 RT412 單月統計、每台設備輸出三個指標列、動態 `yyyy/MM` 欄位；來源無月份上限。DDL refs 沿用 RT412；未新查 Oracle、未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
-- [ ] 家用端核 live schema／索引與月份跨度，設計受授權、參數化、有跨度／設備筆數上限的月度唯讀 API。
+- [x] 記錄 Core 逐月重算 RT412 單月統計、每台設備輸出三個指標列、動態 `yyyy/MM` 欄位；來源無月份上限。DDL refs 沿用 RT412；未新查 Oracle、未連 PostgreSQL、未做正式 API/schema。
+- [x] 家用端已核 live schema／索引與月份跨度，月度唯讀 API 已部署；正式有效月份仍因故障狀態設定缺失回 503，狀態資料同步方式待確認。
+- [x] 家用端 API 已部署後，公司端已接 Production 登入保護唯讀 GET、月份／範圍與設備篩選、月表及趨勢圖；DEV 預覽保留且不做正式模式假資料 fallback。正式有效月份目前回 503（復刻 DB 缺唯一 EQP Break Down／BreakDown 設定）；未執行 build／test／browser，正式 app-browser 往返待操作時機。
 - [x] OE 工單管理優先覆核與跨畫面總覽完成：OE101–OE209、OEB01、OEP01 共 13 項皆有原始 Form、獨立規格、Vue route／page mode；共用 Service／Core 引用對得上可讀來源，未發現公司端缺頁。見 [OE 工單管理總覽](modules/OE/工單管理模組總覽.md)。正式 API／schema 仍由家用端負責。接續依清冊回到 RT414。
 
 ## 公司端最新交付：RPT RT414 設備狀態期間統計（2026-11-27）
@@ -713,7 +758,7 @@
 - 直接唯讀 Oracle MESTEST 字典取得 6 表 DDL、indexes、欄位/constraint/trigger metadata：點檢 Log/Detail/Task、設備狀態 Log、設備上機歷程與 Lot 人員登入狀態。Source DDL/Index DDL/metadata/CREATE-only 在 `database/reference/mestest_wip_wp305_*`。`TBLWIPCONT_EQUIPMENT` 原始無 PK；不可自行補 key。
 - Vue DEV 使用 localStorage `ymes.dev.wp305-equipment-online-qc.v1`，測項涵蓋 QCType 0–3、多筆 D01-D10、Wait QC、Re QC、未完成確認及結果存檔。NG + UnValidAction 的設備狀態/生產下機副作用尚未在 DEV 寫假 DB 狀態，已明列於規格。
 - 正式 API 需保留 Header/Detail/Task 原子交易、server-side QC 結果計算、check-in 不允許部分存檔，以及失敗設備狀態變更時共用 WP201/WP204 下機 command；家用端先比對 live schema/migrations，只補缺少物件。
-- 下一功能為 WP306「設備點檢歷程」。繼續讀該 Form/Designer/Service/Core，沿用 WP305 Log/Detail references；若查到未收錄表才以公司 PowerShell 5.1 + Oracle profile 唯讀查 DDL。公司端不連 YMES PostgreSQL、不改 API/migration、不部署/執行 build/test/browser。
+- WP306「設備點檢歷程」與 WP307 Production 唯讀 UI 均已完成公司端 API GET 接線；WP307 layout relation table 因 API 不含 AddFlow 幾何欄位屬明示簡化，Login／Logout 仍停用。下一項依 WIP 優先順序與清冊待辦繼續，WPI05 原始來源缺失時記錄缺項並接續其他可核對工作。公司端不連 YMES PostgreSQL、不改 API/migration、不部署。
 
 - **2026-11-20 WP510 接續**：已依 `STD/MESWin/WIP/WP_WaitBasis` 與 `WP_WaitInformation`、wsWIP/clsLot 完成 `/YMES/WIP/WaitBasis` Vue DEV 六組勾選查詢、15 欄 Grid、七欄唯讀 Wait Info，並合併 WP502 已建立的本機 Wait。Oracle MESTEST 只讀查得 `TBLWIPWAITLOTDISPOSITION` 13 欄、無 PK/trigger、WAITNO 非唯一 index 的 DDL/metadata，PG CREATE-only 在 `database/reference/mestest_wip_wp510_disposition_*`；主表沿 WP201、NodeBasis 沿 PRS104。家用端接授權分頁 API；公司端下一項 WP509 或 WP511。未連 PG、未執行 build/test/browser。
 - **2026-11-20 WP511 接續**：已核 THEIL BU1 等待處置主 Form、七個 Split/Merge 子窗入口、`wsWIP.LoadWaitBasisJoinLotState`、`THEIL.wsWIP_Wait.Exe_Wait_LotRelease`、`tcWIP.clsLot_Wait` 及群組權限 `LoadDispPriv`。Vue DEV `/YMES/WIP/WaitDisposition` 有六欄查詢、17 欄 Grid、10 個可見選項、批次/Partial/路由守門與簡化分併批對話框；WP510 會顯示其假解除結果。Oracle MESTEST 唯讀查得新表 `XX_TBLWAITPRIV` 14 欄／GROUPNO PK source DDL、metadata，PG CREATE-only 在 `database/reference/mestest_wip_wp511_priv_*`；其餘 Wait/USR/PRS 表沿現有 references。規格 `docs/modules/WIP/等待處置.md` 明列 DEV 簡化及真交易差異；家用端核 PG live schema、權限、分併批七種交易並做 API。公司端下一項 WP509；未連 PG、未執行 build/test/browser。
