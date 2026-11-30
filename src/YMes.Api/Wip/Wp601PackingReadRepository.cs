@@ -9,6 +9,7 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
 {
     private const int MaxPage = 10_000;
     private const int MaxPageSize = 100;
+    private const int MaxHierarchyNodes = 2_000;
     private const string Schema = "\"YMES\".";
 
     private static readonly LevelSource[] Levels =
@@ -127,6 +128,140 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
         if (hasMore) items.RemoveAt(items.Count - 1);
         await transaction.CommitAsync(cancellationToken);
         return new Wp601PackageContentsPage(levelNumber, normalizedPackingNo, page, pageSize, hasMore, items);
+    }
+
+    public async Task<Wp601PackingHierarchy?> GetHierarchyAsync(
+        int levelNumber, string packingNo, CancellationToken cancellationToken)
+    {
+        var source = Source(levelNumber);
+        var normalizedPackingNo = RequiredText(packingNo, "PackingNo", 50);
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await BeginReadOnlyAsync(connection, cancellationToken);
+        MutableHierarchyNode? root = null;
+        await using (var command = new NpgsqlCommand($"""
+            SELECT {source.PackingNoColumn}, {source.PackingNameColumn}, pdlineno, mono, closeflag::integer
+            FROM {Schema}{source.MasterTable}
+            WHERE {source.PackingNoColumn}=@packingNo;
+            """, connection, transaction))
+        {
+            AddText(command, "packingNo", normalizedPackingNo);
+            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+            {
+                if (await reader.ReadAsync(cancellationToken))
+                {
+                    root = new MutableHierarchyNode(
+                        levelNumber,
+                        reader.GetString(0),
+                        reader.GetString(1),
+                        reader.GetString(2),
+                        reader.GetString(3),
+                        reader.GetInt32(4));
+                }
+            }
+        }
+
+        if (root is null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return null;
+        }
+
+        var nodeCount = 1;
+        var lotCount = 0;
+        var currentParents = new List<MutableHierarchyNode> { root };
+        var seenPackages = new HashSet<(int Level, string PackingNo)> { (levelNumber, normalizedPackingNo) };
+
+        for (var currentLevel = levelNumber; currentLevel >= 1 && currentParents.Count > 0; currentLevel--)
+        {
+            var currentSource = Source(currentLevel);
+            var parentsByNo = currentParents.ToDictionary(node => node.PackingNo!, StringComparer.Ordinal);
+            var parentPackingNos = parentsByNo.Keys.ToArray();
+            var remainingCapacity = MaxHierarchyNodes - nodeCount;
+
+            await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
+            command.Parameters.Add("parentPackingNos", NpgsqlDbType.Array | NpgsqlDbType.Varchar).Value = parentPackingNos;
+            command.Parameters.Add("take", NpgsqlDbType.Integer).Value = remainingCapacity + 1;
+
+            if (currentLevel == 1)
+            {
+                command.CommandText = $"""
+                    SELECT l1_packingno, lotno, packqty
+                    FROM {Schema}{currentSource.DetailTable}
+                    WHERE l1_packingno=ANY(@parentPackingNos)
+                    ORDER BY l1_packingno COLLATE "C", lotno COLLATE "C"
+                    LIMIT @take;
+                    """;
+
+                var leafRows = new List<(string Parent, string LotNo, decimal PackQty)>();
+                await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+                {
+                    while (await reader.ReadAsync(cancellationToken))
+                        leafRows.Add((reader.GetString(0), reader.GetString(1), reader.GetDecimal(2)));
+                }
+
+                if (leafRows.Count > remainingCapacity)
+                    throw TooLargeHierarchy();
+
+                foreach (var row in leafRows)
+                {
+                    if (!parentsByNo.TryGetValue(row.Parent, out var parent))
+                        throw InconsistentHierarchy("包裝明細的父箱不在目前查詢階層內。");
+                    parent.Children.Add(new MutableHierarchyNode(row.LotNo, row.PackQty));
+                    nodeCount++;
+                    lotCount++;
+                }
+                currentParents = [];
+                continue;
+            }
+
+            var childSource = Source(currentLevel - 1);
+            command.CommandText = $"""
+                SELECT d.{currentSource.PackingNoColumn}, d.from_packingno,
+                       child.{childSource.PackingNoColumn}, child.{childSource.PackingNameColumn},
+                       child.pdlineno, child.mono, child.closeflag::integer
+                FROM {Schema}{currentSource.DetailTable} AS d
+                LEFT JOIN {Schema}{childSource.MasterTable} AS child
+                  ON child.{childSource.PackingNoColumn}=d.from_packingno
+                WHERE d.{currentSource.PackingNoColumn}=ANY(@parentPackingNos)
+                ORDER BY d.{currentSource.PackingNoColumn} COLLATE "C", d.from_packingno COLLATE "C"
+                LIMIT @take;
+                """;
+
+            var childRows = new List<(string Parent, string PackingNo, string PackingName, string PdLineNo, string MoNo, int CloseFlag)>();
+            await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+            {
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    if (reader.IsDBNull(2))
+                        throw InconsistentHierarchy("包裝明細指向不存在的下一層包裝主檔。");
+                    childRows.Add((reader.GetString(0), reader.GetString(2), reader.GetString(3),
+                        reader.GetString(4), reader.GetString(5), reader.GetInt32(6)));
+                }
+            }
+
+            if (childRows.Count > remainingCapacity)
+                throw TooLargeHierarchy();
+
+            var nextParents = new List<MutableHierarchyNode>(childRows.Count);
+            foreach (var row in childRows)
+            {
+                if (!parentsByNo.TryGetValue(row.Parent, out var parent))
+                    throw InconsistentHierarchy("包裝明細的父箱不在目前查詢階層內。");
+                if (!seenPackages.Add((currentLevel - 1, row.PackingNo)))
+                    throw InconsistentHierarchy("同一包裝箱出現在多個父箱中，無法建立唯一階層。");
+
+                var child = new MutableHierarchyNode(
+                    currentLevel - 1, row.PackingNo, row.PackingName, row.PdLineNo, row.MoNo, row.CloseFlag);
+                parent.Children.Add(child);
+                nextParents.Add(child);
+                nodeCount++;
+            }
+            currentParents = nextParents;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return new Wp601PackingHierarchy(levelNumber, normalizedPackingNo, nodeCount, lotCount, root.ToContract());
     }
 
     public async Task<Wp601PackageRelationPage> ListRelationsAsync(Wp601RelationQuery query, CancellationToken cancellationToken)
@@ -252,6 +387,11 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
 
     private static Wp601PackingRuleException Bad(string message) => new(400, message);
 
+    private static Wp601PackingRuleException TooLargeHierarchy() =>
+        new(409, $"包裝階層超過每次回應 {MaxHierarchyNodes:N0} 個節點；請改用分層明細 API 查詢。");
+
+    private static Wp601PackingRuleException InconsistentHierarchy(string message) => new(409, message);
+
     private sealed record LevelSource(
         int Level,
         string MasterTable,
@@ -271,4 +411,38 @@ public sealed class Wp601PackingReadRepository(NpgsqlDataSource dataSource)
         int? CloseFlag,
         int Page,
         int PageSize);
+
+    private sealed class MutableHierarchyNode
+    {
+        public MutableHierarchyNode(int level, string packingNo, string packingName, string pdLineNo, string moNo, int closeFlag)
+        {
+            Level = level;
+            PackingNo = packingNo;
+            PackingName = packingName;
+            PdLineNo = pdLineNo;
+            MoNo = moNo;
+            CloseFlag = closeFlag;
+        }
+
+        public MutableHierarchyNode(string lotNo, decimal packQty)
+        {
+            Level = 0;
+            LotNo = lotNo;
+            PackQty = packQty;
+        }
+
+        public int Level { get; }
+        public string? PackingNo { get; }
+        public string? PackingName { get; }
+        public string? PdLineNo { get; }
+        public string? MoNo { get; }
+        public int? CloseFlag { get; }
+        public string? LotNo { get; }
+        public decimal? PackQty { get; }
+        public List<MutableHierarchyNode> Children { get; } = [];
+
+        public Wp601PackingHierarchyNode ToContract() => new(
+            Level, PackingNo, PackingName, MoNo, PdLineNo, CloseFlag, LotNo, PackQty,
+            Children.Select(child => child.ToContract()).ToArray());
+    }
 }

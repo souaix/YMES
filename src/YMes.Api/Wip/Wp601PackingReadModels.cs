@@ -57,6 +57,24 @@ public sealed record Wp601PackageContentsPage(
     bool HasMore,
     IReadOnlyList<Wp601PackageContentRow> Items);
 
+public sealed record Wp601PackingHierarchyNode(
+    int Level,
+    string? PackingNo,
+    string? PackingName,
+    string? MoNo,
+    string? PdLineNo,
+    int? CloseFlag,
+    string? LotNo,
+    decimal? PackQty,
+    IReadOnlyList<Wp601PackingHierarchyNode> Children);
+
+public sealed record Wp601PackingHierarchy(
+    int Level,
+    string PackingNo,
+    int NodeCount,
+    int LotCount,
+    Wp601PackingHierarchyNode Root);
+
 public sealed record Wp601PackageRelationRow(
     string FromPackingNo,
     int FromPackingLevel,

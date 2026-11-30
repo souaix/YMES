@@ -1,5 +1,11 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：WIP WP601 包裝階層樹 API 發行（2026-11-30；API-only）
+
+- 已部署登入保護的 `GET /YMES/API/api/wip/packing-moline/packages/{level}/{packingNo}/hierarchy`。正式 `ymes-api` image 為 `sha256:24da1c1112479f8ec06e817111f6a095ed2d466d99363997e52e41f967bc574f`，container ID `d58ebe057505bd8d17d63a66b5c4854b0744ab12d1bca75663030141299e5f9b`，Docker health healthy；readiness=200、匿名 endpoint=401。發行封裝 SHA-256 `FA919FD856284F281635014A12ACA15A04371A8ED1FFCD862EA6D2B9D594EE3E`，root-only 來源目錄 `/opt/ymes/releases/wp601-packing-hierarchy-api-20261130-a1/`。
+- 保留回復 image `sha256:80ad6d0904786de00371c44b3d06c04acd68056902987d15169fca3dacea79e3` 與停止的舊 API container；本次沒有切換 Web／其他專案容器，沒有新增 migration、DDL、ACL 或正式資料列。正式 app-browser 已 Demo 登入並打開 WP601 包裝頁；頁面仍標示 Production API 尚未接入，等待公司端 Vue 接線。
+- 合成樹狀資料只存在獨立 `ymes_wp601_hier_qa` 測試資料庫（L3→L2→L1→2 LOT）；測試庫已刪除並回讀確認不存在。唯讀查詢、節點上限與錯誤語意見 [WP601 模組文件](modules/WIP/包裝作業.md)。
+
 ## 最新：WIP WP601 包裝查詢權限與規則 API（0133／0134，2026-11-30）
 
 - 以家用電腦 PPK／SSH 只讀核對正式 PostgreSQL 14.24 catalog；既有包裝表欄位數、來源 PK／標記符合 reference。MESTEST 來源的產品包裝規則對應表及工單主檔在正式 YMES 全 schema 均不存在，0133 所需 12 張 L1–L6 主檔／明細表尚無 app SELECT；沒有讀既有業務列。

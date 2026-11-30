@@ -24,6 +24,14 @@ public sealed class Wp601PackingReadController(
             return result is null ? ProblemDetailsFor(404, "找不到指定包裝箱。") : Ok(result);
         });
 
+    [HttpGet("packages/{level:int}/{packingNo}/hierarchy")]
+    public Task<IActionResult> Hierarchy(int level, string packingNo, CancellationToken cancellationToken) =>
+        Execute(async () =>
+        {
+            var result = await repository.GetHierarchyAsync(level, packingNo, cancellationToken);
+            return result is null ? ProblemDetailsFor(404, "找不到指定包裝箱。") : Ok(result);
+        });
+
     [HttpGet("relations")]
     public Task<IActionResult> Relations([FromQuery] Wp601RelationQuery query, CancellationToken cancellationToken) =>
         Execute(async () => Ok(await repository.ListRelationsAsync(query, cancellationToken)));

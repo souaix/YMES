@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 WP601 包裝階層樹讀取 API（2026-11-30；API-only release a1）
+
+- .NET 9 Release publish 成功；0 errors，只有 NuGet vulnerability feed 無法連線造成的 NU1900。API 發行封裝 SHA-256 `FA919FD856284F281635014A12ACA15A04371A8ED1FFCD862EA6D2B9D594EE3E`，保存在 `/opt/ymes/releases/wp601-packing-hierarchy-api-20261130-a1/` root-only 發行目錄。
+- 正式 `ymes-api:current`／`ymes-api:wp601-packing-hierarchy-api-20261130-a1` image ID `sha256:24da1c1112479f8ec06e817111f6a095ed2d466d99363997e52e41f967bc574f`；API container ID `d58ebe057505bd8d17d63a66b5c4854b0744ab12d1bca75663030141299e5f9b`，Docker health 為 healthy。前版 API image `sha256:80ad6d0904786de00371c44b3d06c04acd68056902987d15169fca3dacea79e3` 保留於停止的 `ymes-api-before-wp601-packing-hierarchy-api-20261130-a1`，rollback tag 為 `ymes-api:before-wp601-packing-hierarchy-api-20261130-a1`。
+- 正式 `/YMES/API/health/ready` 回 200，匿名階層 API 回 401。app-browser 已使用 Demo 登入正式站，確認主選單與第三層「在製品管理／包裝與庫房／包裝作業」可展開並載入；目前 WP601 Production 頁仍顯示「Production API 尚未接入」，因此本版沒有宣稱 UI 正向查詢已完成，也未觸發任何包裝寫入。
+- 本次只更新 `ymes-api`；`ymes-web`、`ymes-master-web`、`yakuyama-web` 與正式資料庫 schema／業務資料均未更動。QA 使用獨立 `ymes_wp601_hier_qa` 合成資料庫，已刪除並確認不存在。功能契約與公司端 UI 接線待辦見 [WP601 模組規格](docs/modules/WIP/包裝作業.md)及 [公司端待辦](todolist_officepc.md)。
+
 ## 家用端 WP601 包裝查詢／規則 API（2026-11-30；API-only）
 
 - .NET 9 Release publish 成功，0 errors，1 個 NU1900（NuGet vulnerability feed 無法連線）。API artifact SHA-256 D2FBB0D89C8284FCE48278429486AD6CA0BCEDDC187AB0A89412BC6583DEF3FD；YMes.Api.dll SHA-256 0677641B8954879F27F5BD28F537DD29626C9313901CD54D674621C0486A52CE；來源封裝存於 /opt/ymes/releases/wp601-packing-rule-api-20261130-a1/，目錄與檔案為 root-only。
