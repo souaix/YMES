@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME WP109 隔離寫入驗收現況（2026-11-30）
+
+- [x] 在隔離 PostgreSQL `ymes_wp109_qa` 與本機 API／Web，以 app-browser Demo 驗證客戶、作業站、設備查找及新增、修改、複製、核准、作廢；兩筆測試 SWR 主檔已確認清除。詳細環境、修正及狀態變化見 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
+- [x] 調整隔離 QA 的 repository 註冊與 OP 查詢路由，修正重複路由；檢查連線帳號實際寫入與父資料行鎖權限。API Release build 0 warning／0 error。
+- [ ] 隔離 app-browser 已驗證附件上傳與移除，測試單 `SWR261130003` 作廢後畫面顯示 1/1 成功；下載時瀏覽器工具逾時，尚待核對下載檔案內容。確認測試單與 Customer／OP fixture 清理後再驗收下載。先前 API 附件驗收不能代替瀏覽器驗收。
+- [ ] 完成驗收後更新文件，安全同步 GitHub 並檢查最新家用交接。此段為目前進度；下方較早時點的 QA 連線及 writer 待辦屬歷史紀錄。
+
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
@@ -154,8 +161,8 @@
 - [x] 修正 `WipSwrBasisDevPreview.vue`：新增／修改／核准／作廢備份改為明確複製 Vue reactive 資料，避免 `structuredClone` Proxy 例外讓確認流程無聲停止。只改 DEV localStorage 假資料流程，正式 API／資料庫未變。
 - [x] 本機 fake-auth／fake-provider API 與 Vite 獨立 origin 完成 app-browser 驗收：三層 WIP 入口、預設查詢、CustomerNo filter／lookup、必填與 Lot 客戶歸屬防呆、新增／修改／複製／核准／作廢原因／ACTIVE→UNUSED→刪除／UNFROZEN 刪除均通過。兩筆驗收資料已清除，正式 PostgreSQL／Oracle／正式站沒有寫入。
 - [x] 2026-11-28 正式站 app-browser 重新核對後，WP109 writer 已由目前 Web／API 提供：`writer-options` 回 10 MiB、`promptForAbortReason=false`、`Asia/Taipei`；新增視窗取得預覽號 `SWR261128001`，空白 Confirm 被必填驗證攔下；正式 Query 回 0 列。這次沒有送出 writer POST，正式 SWR 表仍保持空白。舊「API／UI 尚未部署」記錄不再代表目前狀態。
-- [ ] 完整 Web build 未完成：`npm run build` 的 `vue-tsc` 在 2GB／3GB Node heap OOM；獨立 Vite production build 在 1GB heap OOM。當時可用實體記憶體約 1,084MB；待記憶體空間足夠時重跑完整建置。DEV server 的 HMR 編譯與 app-browser 操作已通過。
-- [ ] 完整 writer HTTP／UI 正向流程尚未在正式頁驗收；只能在隔離且可丟棄的 QA PostgreSQL fixture 驗證新增、附件、編輯、複製、核准、作廢與清理。正式資料不可為驗收造列；在隔離環境恢復前先檢查 QA clone／API，沿用模組紀錄的 migration 與 ACL verifier。
+- [x] 2026-11-30 完整 Web `npm run build` 以 4 GiB Node heap 成功：`vue-tsc` 通過、Vite 轉換 1,310 modules、27.97 秒完成；既有 main bundle 約 5.12 MB 的 chunk-size 提醒留待後續優化。`.NET 9` API Release build 0 warning／0 error。完整結果與瀏覽器／QA 環境紀錄見 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
+- [ ] 完整 writer HTTP／UI 正向流程仍待在隔離且可丟棄的 QA PostgreSQL fixture 驗證新增、附件、編輯、複製、核准、作廢與清理；正式資料不可造列。本輪再次核對 QA run／system／port／data-directory，確認 writer ACL 正確且 SWR／流水號／EventLog 起始為 0；QA Customer／OP 暫存 fixture 已精確清除。家用 main `.env` 的 `ymes_app` 憑證無法登入 QA clone，本機 API readiness 為 503。自動審查拒絕新建 cluster-wide login role 並授予 `ymes_app`（role/membership 可能擴及 QA database 以外）；沒有改權限。需取得只限 QA 的可用連線方式後，再跑 DB-backed app-browser 全流程。先前 API186 隔離 HTTP 26 項及 DEV fake UI 流程已分別通過，不能取代此項。
 
 ## HOME RT413 設備 MTTR 月報唯讀 API（2026-11-28）
 

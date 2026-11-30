@@ -27,6 +27,7 @@ if (localDemoAuth &&
 }
 var connectionString = builder.Configuration.GetConnectionString("YMes") ??
                        builder.Configuration["YMES_DATABASE_URL"];
+var localDemoQaDatabase = false;
 if (!localDemoAuth && string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
@@ -111,7 +112,14 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
         throw new InvalidOperationException("A local demo-auth database connection must use loopback (for example, a local SSH tunnel).");
     if (qaDatabase.Database?.EndsWith("_qa", StringComparison.OrdinalIgnoreCase) == true)
     {
+        localDemoQaDatabase = true;
         builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp109ReadRepository>();
+        builder.Services.AddSingleton(new YMes.Api.Wip.Wp109WritePolicy("Asia/Taipei"));
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp109WriteRepository>();
+        builder.Services.AddSingleton<YMes.Api.Wip.Wp109DeviceLookup>();
+        builder.Services.AddSingleton<YMes.Api.Enterprise.Et101Repository>();
+        builder.Services.AddSingleton<IOperationRepository, PostgresOperationRepository>();
         builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
         builder.Services.AddSingleton<YMes.Api.Reports.Rt310PackingMergeLogRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
@@ -151,6 +159,14 @@ else if (masterDataProvider == "postgres")
     builder.Services.AddSingleton<PostgresSmdFactoryBasisRepository>();
 builder.Services.AddSingleton<PostgresSmdLocatorBasisRepository>();
     builder.Services.AddSingleton<IOperationRepository, PostgresOperationRepository>();
+    builder.Services.AddSingleton<PostgresMasterDataRepository>();
+    builder.Services.AddSingleton<IMasterDataRepository>(serviceProvider =>
+        serviceProvider.GetRequiredService<PostgresMasterDataRepository>());
+}
+if (localDemoQaDatabase)
+{
+    // The WIP QA surface uses the isolated Postgres fixture even when the
+    // hosting environment defaults the general master-data provider to fake.
     builder.Services.AddSingleton<PostgresMasterDataRepository>();
     builder.Services.AddSingleton<IMasterDataRepository>(serviceProvider =>
         serviceProvider.GetRequiredService<PostgresMasterDataRepository>());
@@ -293,11 +309,7 @@ else
     app.MapNavigationEndpoints();
 }
 
-if (useFakeMasterData)
-{
-    app.MapControllers().RequireAuthorization();
-}
-else if (masterDataProvider == "postgres")
+if (useFakeMasterData || masterDataProvider == "postgres" || localDemoQaDatabase)
 {
     app.MapControllers().RequireAuthorization();
 }

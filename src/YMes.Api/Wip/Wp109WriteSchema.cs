@@ -98,6 +98,7 @@ internal static class Wp109WriteSchema
         // indexes and legitimate RI/audit triggers are outside this projection.
         EnsureParent(c, t, "tblentcustomerbasis", "customerno", "character varying(50)");
         EnsureParent(c, t, "tblopbasis", "opno", "character varying(20)");
+        ParentLockPrivileges(c, t);
     });
 
     internal static NpgsqlCommand PrepareEventInsert(NpgsqlConnection c, NpgsqlTransaction t)
@@ -369,10 +370,21 @@ internal static class Wp109WriteSchema
     {
         using var command = new NpgsqlCommand("""
             SELECT NOT EXISTS(SELECT 1 FROM unnest(@privileges) AS wanted(privilege)
-                WHERE NOT has_table_privilege('ymes_app',@table,wanted.privilege));
+                WHERE NOT has_table_privilege(current_user,@table,wanted.privilege));
             """, c, t);
         Text(command, "table", Table(name));
         command.Parameters.Add("privileges", NpgsqlDbType.Array | NpgsqlDbType.Text).Value = privileges;
+        if (command.ExecuteScalar() is not true) throw Unavailable();
+    }
+
+    private static void ParentLockPrivileges(NpgsqlConnection c, NpgsqlTransaction t)
+    {
+        using var command = new NpgsqlCommand("""
+            SELECT has_column_privilege(current_user,@customer_table,'customerno','UPDATE')
+               AND has_column_privilege(current_user,@operation_table,'opno','UPDATE');
+            """, c, t);
+        Text(command, "customer_table", Table("tblentcustomerbasis"));
+        Text(command, "operation_table", Table("tblopbasis"));
         if (command.ExecuteScalar() is not true) throw Unavailable();
     }
 
