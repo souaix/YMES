@@ -20,12 +20,13 @@
 - [x] Mount、Unmount、序號交換及 Enter 寫入仍停用；本次只靜態檢閱，沒有 build／test／browser、直接連 PostgreSQL、驗收 API 或部署。
 - [ ] WP301 尚缺 `TBLINVWIPINVENTORY_RAWLOG` 同版 Oracle DDL／metadata。公司受保護 MESTEST profile 若可用，依 [公司端待辦](../todolist_officepc.md) 唯讀補件；writer API 及操作流程交家用端。
 
-## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-29）
+## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-30）
 
 - [x] 核對 inline `frmRPT_MOPackingCombineDismantle`／Designer、`wsRPT.LoadMOPackingCombineDismantle` 與 `clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo 精確、EventAction、可選含界日期查詢及 16 欄 Grid。[RT310 規格與家用端 API handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)
 - [x] 舊 Core 直接 `SELECT * FROM tblINVPackMergeLog`，字串串接、無條件／分頁／row cap；Form 再按 CreateDate 升冪排序。Designer 日期預設值為七天前至今日，但 checkbox 初始未勾，無條件時可能全表讀取。記錄事件 checkbox 預設錯誤 caption、月份註解與七日程式碼不一致。
 - [x] Table 的 MESTEST metadata／DDL／CREATE-only 沿用 WP601 references；無 PK／unique key／index。Action=0／1 的拆箱／併箱語意沿用 WP601 Core 寫入來源；PackType 其餘 labels 未臆造。本次未連 Oracle／PostgreSQL、未實作正式 API/schema、未 build／test／browser。
-- [ ] 家用端先核 live `tblINVPackMergeLog` schema、同步與 `ymes_app` 權限，再設必要查詢條件、row cap／date span、參數化 LIKE、穩定排序／paging identity 與正式 Action／PackType labels。
+- [x] Production UI 已用 `selectedEnvironmentConfig.apiBaseUrl` 接登入 Cookie／GET，保留 DEV preview，正式查詢要求至少一項條件，處理 loading、空結果及 400／401／404／409／503；Action／PackType 顯示來源代碼。API 不分頁、上限 500 筆。
+- [ ] 僅做靜態檢閱，未 build／test／app-browser；登入環境的 Production UI/API 往返驗收待後續操作。Action／PackType 正式 ValueList label 仍待核實。
 - [ ] WIP 仍優先，WPI05 來源缺失時依清冊繼續其他可核對功能；公司端不連 YMES PostgreSQL、不做正式 API/schema。
 
 ## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-28）

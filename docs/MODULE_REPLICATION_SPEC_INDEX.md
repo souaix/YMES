@@ -8,7 +8,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-- RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 接線依公司待辦追蹤。
+- RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 已接線，瀏覽器往返驗收待後續登入操作。
 
 - RT801「生產批作業站製程特性值調整記錄」：[功能規格與家用端 API handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。核對 `frmCont_Attrib_AdjustLogQuery`、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog` 及 `clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假 LotNo 查詢、Status=1 報工歷程、選列 Detail 與批／元件特性分頁。異動歷程 MESTEST metadata／CREATE-only 沿用 WP912 refs；未連資料庫、未實作正式 API/schema、未 build／test／browser。記錄 LogGroupSerial optional 導致 API 可全表讀取、舊 SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串／PostgreSQL NULL 差異。
 

@@ -4171,6 +4171,7 @@ async function signOut(): Promise<void> {
         <MoPackingCombineDismantleReport
           v-else-if="isRt310MoPackingCombineDismantleReportPage"
           class="framework-content"
+          :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />

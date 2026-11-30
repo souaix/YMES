@@ -15,7 +15,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 ## Vue 復刻追蹤
 
-最新補記（2026-11-30）：家用端核 RT310 正式 `YMES.tblinvpackmergelog`、migration 0137 的 SELECT-only ACL，唯讀 API 已正式 API-only 部署並通過隔離 13 項及正式 app-browser Demo sentinel／readiness 驗收。公司端 Production UI 接線仍待辦，狀態見 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[家用待辦](../todolist_homepc.md)與[公司待辦](../todolist_officepc.md)。API 不分頁，單次上限 500 列，Action／PackType label 仍待正式 ValueList 核實。
+最新補記（2026-11-30）：家用端核 RT310 正式 `YMES.tblinvpackmergelog`、migration 0137 的 SELECT-only ACL，唯讀 API 已正式 API-only 部署並通過隔離 13 項及正式 app-browser Demo sentinel／readiness 驗收。公司端 Production UI 已接入唯讀查詢、16 欄、loading／空結果／錯誤狀態；Production app-browser 往返驗收仍待操作時機。API 不分頁，單次上限 500 列，Action／PackType label 仍待正式 ValueList 核實，UI 目前顯示原始代碼。詳 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[家用待辦](../todolist_homepc.md)與[公司待辦](../todolist_officepc.md)。
 
 最新補記（2026-11-29）：RT310「包裝拆並箱歷程查詢」已核對 inline `frmRPT_MOPackingCombineDismantle`、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo、Action、可選含界日期查詢與 16 欄 Grid。`TBLINVPACKMERGELOG` DDL／metadata 沿用 WP601 references，無 PK／index；舊 Core 可無條件全表查詢且無分頁／row cap。未連資料庫、未新查 Oracle、未做正式 API/schema／build／test／browser。記錄日期「一個月前」註解與實際七天程式碼不符，Action／PackType ValueList 只局部核實。
 

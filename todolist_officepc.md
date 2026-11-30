@@ -51,18 +51,19 @@
 - [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
 - [ ] Production UI 接線後使用 app-browser 驗證正式 UI 查詢、分頁與載入／空結果／400／401／404／409／503 顯示；增改刪只在有可安全使用的授權資料時驗證，否則保留唯讀狀態，不在正式庫造假資料。
 
-## 2026-11-29 RT310 包裝拆並箱歷程查詢公司端交接
+## 2026-11-30 RT310 包裝拆並箱歷程查詢公司端交接
 
 - [x] 依 `frmRPT_MOPackingCombineDismantle`／inline Designer、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle` 完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料篩選與 16 欄 Grid。
 - [x] 模擬 From／To PackNo 前綴、MONo 精確、EventAction、可選含界 Process Date、查詢結果 CreateDate 升冪與 Close；記錄空條件會使舊 Core 讀全表、SQL 字串拼接、缺分頁／row cap／穩定 tie-breaker。
 - [x] 更新 [RT310 規格與家用端 handoff](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)、[索引](docs/MODULE_REPLICATION_SPEC_INDEX.md)、[清冊](docs/MES_MENU_FUNCTION_INVENTORY.md)、[桌電交接](docs/CODEX_HANDOFF_OFFICEPC.md) 與[家用端待辦](todolist_homepc.md)。沿用 WP601 的 `TBLINVPACKMERGELOG` MESTEST DDL／metadata，未新查 Oracle 或猜 CREATE。
 - [x] 家用端已核正式 `YMES.tblinvpackmergelog` 欄位／型別／ACL，並以 migration 0137 只授 `ymes_app` SELECT；無 PK／UK／index，所以 API 不做分頁，單次最多 500 列，超限回 409。
 - [x] 家用端已完成並部署登入保護 `GET /YMES/API/api/reports/packing-combine-dismantle-logs?fromPackNo=&toPackNo=&moNo=&eventAction=&startDate=&endDate=`；使用字面前綴、MONo／Action 精確比對、雙端含界且最多 31 日日期範圍，無條件回 400。正式 readiness=200、匿名 endpoint=401、Demo session sentinel 回空集合；13 項隔離 QA 通過。原始 API contract、部署 image／回復點和驗收見 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)及 [部署設定檔](DEPLOYMENT_PROFILES.md)。
-- [ ] 正式模式把 `/YMES/RPT/MoPackingCombineDismantleReport` 接上 RT310 GET；From／To PackNo 用字面前綴、MONo 精確比對，日期兩端包含，保留 16 欄與 CreateDate 升冪。呈現 loading、空結果及 400／401／409／503；409 提示加強條件後重查；DEV fixture 不得 fallback 到正式模式。
-- [ ] API 無 paging。結果超過 500 筆會 409 且不回傳部分資料；UI 必須顯示此錯誤，不呈現「查詢成功」或沿用 DEV 的全表查詢。
-- [ ] EventAction、FromPackType、ToPackType 由 API 傳來源原始數值；請從正式 ValueList／語系資源核實顯示文字後再改 label，不要沿用 DEV fixture 自創代碼。
+- [x] Production 模式把 `/YMES/RPT/MoPackingCombineDismantleReport` 接到 `GET /YMES/API/api/reports/packing-combine-dismantle-logs`；From／To PackNo 使用字面前綴、MONo 精確比對、Action 代碼精確值、日期兩端含界，保留 16 欄結果與 ProcessDate 升冪。DEV fixture 僅在明確 DEV preview 顯示，正式頁不 fallback。
+- [x] UI 提供 loading、空結果、400／401／409／503 狀態；409 提示縮小條件。API 無 paging 且最多回傳 500 筆，不展示部分結果。Action／PackType 顯示原始代碼，未自創 ValueList label。
+- [x] 靜態檢閱 `git diff --check` 通過；未執行 build／test／app-browser，Production 往返驗收仍待後續在登入環境操作。
+- [ ] 從正式 ValueList／語系資源核實 EventAction、FromPackType、ToPackType 的顯示文字後再加 label。
 - [ ] 家用端 API 目前使用一般登入 cookie；本專案尚無 RT310 FunctionKey claim，Production 頁勿宣稱已完成個別 FunctionKey 授權。
-- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端不連家用 PostgreSQL、不做 SSH／部署，RT310 UI 完成後以 app-browser 驗收正式互動。
+- [ ] WIP 仍最高優先；目前 WPI05 缺 Form／Service／Core，沒有其他可核對 WIP 功能時，接續清冊下一個缺頁；公司端不連家用 PostgreSQL、不做 SSH／部署。RT310 Production app-browser 驗收待有登入操作時機時完成，不建立正式測試資料。
 
 ## 2026-11-28 RT801 生產批作業站製程特性值調整記錄公司端交接
 
