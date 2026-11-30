@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP302 載具現況唯讀 API（2026-12-01）
+
+- [x] 核對正式復刻庫的 CarrierState／Detail schema 與現有 SELECT 權限，完成登入保護的有界清單與指定載具明細 GET、唯讀 UI 和隔離 HTTP 測試；保留完全重複明細、Unicode／空白／slash 載具號，超量回 413。沒有新增表、權限、正式資料或寫入功能；詳 [WP302 模組文件](docs/modules/WIP/載具現況管理.md)。
+- [x] app-browser 已驗隔離 source 與修正後 production build 的查詢、重複列、翻頁、超量錯誤／筆數提示、寫入停用與 Close；專屬 QA DB／角色及服務均已清除並回查。
+- [ ] 向公司端取得原查詢 SQL／ValueList／可見範圍並核對。API／Web 尚未正式部署，需先處理已記錄的 API 發行自動審查限制。
+
 ## HOME WP801 流水號預設值（2026-12-01）
 
 - [x] 已比對公司 MESTEST DDL 與正式 `YMES` 既有兩張 SerialRule 表，補上來源五個 default；隔離環境已驗 default、明確 NULL、既有列及 rollback 防護，並清除 QA DB。正式套用前備份、migration 雜湊與回讀見 [WP801 模組文件](docs/modules/WIP/廠內8D矯正單.md)；未新增業務列或權限。
