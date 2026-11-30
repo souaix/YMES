@@ -4595,7 +4595,7 @@ async function signOut(): Promise<void> {
         <WipEcnWizard v-else-if="isWipEcnWizardPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipCloseLotForcibly v-else-if="isWp916Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipChangeLotProduct v-else-if="isWp915Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <WipLotPropertyAdjust v-else-if="isWp913Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipLotPropertyAdjust v-else-if="isWp913Page" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotProcessAttributeAdjust v-else-if="isWp912Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotMaterialAdjust v-else-if="isWp911Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipTransferFactory v-else-if="isWp909Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

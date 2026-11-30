@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; apiBaseUrl?: string }>(), { developmentPreview: false, apiBaseUrl: '' })
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
 // A formal render cannot import or instantiate the Office prototype.
 const Preview = import.meta.env.DEV ? defineAsyncComponent(() => import('./WipLotPropertyAdjustDevPreview.vue')) : null
+const ApiView = defineAsyncComponent(() => import('./WipLotPropertyAdjustApi.vue'))
 function closePage(): void { emit('close') }
 </script>
 
 <template>
   <component :is="Preview" v-if="dev && Preview" :development-preview="true" @close="emit('close')" />
+  <component :is="ApiView" v-else-if="props.apiBaseUrl.trim()" :api-base-url="props.apiBaseUrl" @close="emit('close')" />
   <section v-else class="office-pending-page" aria-label="生產批屬性調整">
-    <p role="status">正式環境尚未開放此功能。</p>
+    <p role="status">目前環境尚未設定 WP913 API 位址；Production 不會回退為 DEV 假資料。</p>
     <button type="button" class="button" @click="closePage">Close (X)</button>
   </section>
 </template>

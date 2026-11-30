@@ -42,15 +42,16 @@
 - [x] Production 隱藏 DEV 包裝工作區，只提供上述唯讀查詢；設定 Confirm、Pack／Close、Combine、Unboxing、Delete、列印及其他寫入流程均未開放，沒有呼叫 writer API 或 localStorage。
 - [ ] 本次只做靜態檢閱與 `git diff --check`；未跑 build／test、未用 app-browser 驗證 Production UI／API 往返。接手者可在獲准的登入環境驗證正向／空結果和錯誤狀態；正式環境不可建立假包裝列。
 
-## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
+## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-30）
 
 家用端已完成正式 PostgreSQL migration 0128，並已將 API-only release 部署至正式 `ymes-api`。正式反向代理前綴為 `/YMES/API`，API 與 Web 分開運作於同一 server。正式 app-browser 已確認匿名請求回 401、登入後批定義 lookup 回空清單、不存在批號回 404。保留原本 `/YMES/WIP/LotPropertyAdjust` DEV prototype 與 localStorage fixture，正式模式不得顯示假資料或假成功。Release／回復資訊見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 
-- [ ] 從最新 GitHub 基底接上 `GET /YMES/API/api/wip/lot-property-adjust/lots/{lotNo}`、`.../lots/{lotNo}/properties`、`.../lots/{lotNo}/components`、`.../lots/{lotNo}/components/{componentNo}/properties` 與 `.../definitions?kind=lot|component&search=&page=1&pageSize=50`；提供 loading、空結果、分頁及 400／401／404／503 顯示。
+- [x] Production 模式接上批資料、批屬性、元件清單及元件屬性的登入保護 GET；使用 `X-Page`、`X-Page-Size`、`X-Has-More` 翻頁，呈現 loading、空結果及 400／401／404／409／503。Production 不載入 DEV fixtures。
+- [x] Production 僅提供唯讀查詢；不呼叫定義 lookup、POST／PUT／DELETE writer API。DEV preview 繼續提供假資料 CRUD，Production 不建立或修改資料。
 - [ ] 正式模式的新增、修改、刪除分別呼叫 `POST`／`PUT`／`DELETE /YMES/API/api/wip/lot-property-adjust/properties`。PUT／DELETE 要送目前讀到的 `expectedValue`（包含 null）及必填 `reason`；顯示 409 舊值衝突並重新載入，不重送過期值。屬性值需符合 255 UTF-8 bytes 上限。
-- [ ] 分頁使用 `X-Page`、`X-Page-Size`、`X-Has-More`。定義 lookup 僅以 server 回傳為準；Production `tblsyscomponentproperty` 目前為空，未完成來源資料同步前元件屬性不得以 DEV fixture fallback。
+- [ ] 正式 writer UI 尚未接線；`tblsyscomponentproperty` 目前為空，未完成原生 `IssueState`／排序核對與正式定義資料同步前，不可用 DEV fixture fallback。
 - [ ] 依原生 `wsSYS.LoadLotProperty`／`LoadComponentProperty` 核對 `TableType=0` 的 `IssueState`、排序與搜尋語意；只交來源程式／metadata，不提供業務列或手工建立定義。補入 [WP913 模組文件](docs/modules/WIP/生產批屬性調整.md)。
-- [ ] Production UI 接線後使用 app-browser 驗證正式 UI 查詢、分頁與載入／空結果／400／401／404／409／503 顯示；增改刪只在有可安全使用的授權資料時驗證，否則保留唯讀狀態，不在正式庫造假資料。
+- [x] `git diff --check` 靜態檢閱通過；未執行 build／test／app-browser。Production UI/API 往返驗收仍待登入操作時機，不在正式庫造假資料。
 
 ## 2026-11-30 RT310 包裝拆並箱歷程查詢公司端交接
 

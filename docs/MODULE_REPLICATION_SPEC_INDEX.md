@@ -540,7 +540,7 @@ PD102 的 [產品 Bin 定義](modules/PRD/產品Bin定義.md) 已完成 DEV 主�
 - ES409「設備狀態期間統計查詢」見 [功能規格](modules/EMS/設備狀態期間統計查詢.md)。依標準 Form、wsRPT 與 clsReport 完成日期／設備／狀態篩選、區間分鐘統計及 Chamber 投影 DEV；所需 Oracle DDL/metadata 重用既有狀態歷程、狀態基礎、設備、Chamber 與區域參照。家用端接續登入保護的參數化唯讀 API。
 - ES106「設備狀態變更原因資料」見 [功能規格](modules/EMS/設備狀態變更原因資料.md)。依 Form/Def、wsQC 與 clsQCBasis 完成 EQP 原因主檔 CRUD、狀態篩選、複製、核准／停用 DEV；重用已核實原因及子類別 Oracle DDL/metadata。家用端需比對 live schema、修復 Service/Core DataStamp 來源差異並以交易實作簽核／狀態 API。
 - WP915「生產批產品變更作業」見 [功能規格](modules/WIP/生產批產品變更作業.md)。DEV 已交付聯產品查找及逐批換料號，正式 ERP／ECN／流程重掛待家用端。
-- WP913「生產批屬性調整」見 [功能規格](modules/WIP/生產批屬性調整.md)。DEV 已交付批與元件屬性 CRUD，沿用既有直接表。
+- WP913「生產批屬性調整」見 [功能規格](modules/WIP/生產批屬性調整.md)。DEV 已交付批與元件屬性 CRUD；Production UI 已接批資料、批／元件屬性和元件清單登入保護唯讀 API 與分頁，正式寫入仍未開放，瀏覽器往返驗收待完成。
 - WP912「生產批作業站製程特性值調整」見 [功能規格](modules/WIP/生產批作業站製程特性值調整.md)。DEV 已交付批及元件特性調整；Oracle 稽核表 metadata／CREATE-only 已交接。
 - WP911「生產批作業站用料記錄調整」見 [功能規格](modules/WIP/生產批作業站用料記錄調整.md)。DEV 已交付報工用料主明細及加改刪，正式用料聚合及並發規則已交接。
 - WP909「換廠作業」見 [功能規格](modules/WIP/換廠作業.md)。DEV 已交付群組守門與換廠，沿用現有來源表。

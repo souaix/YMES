@@ -31,7 +31,7 @@
 - [ ] 僅做靜態檢閱，未 build／test／app-browser；登入環境的 Production UI/API 往返驗收待後續操作。Action／PackType 正式 ValueList label 仍待核實。
 - [ ] WIP 仍優先，WPI05 來源缺失時依清冊繼續其他可核對功能；公司端不連 YMES PostgreSQL、不做正式 API/schema。
 
-## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-28）
+## 公司端目前交接：RPT RT801 生產批作業站製程特性值調整記錄（2026-11-30）
 
 - [x] 核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料、LotNo 必填查詢、Status=1 報工歷程、選取報工列、Detail 與 Lot／Component 特性明細分頁。[RT801 規格與家用端 handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)
 - [x] 舊 Form 對報工列按 StartTime 升冪排序；Detail 以 LogGroupSerial 查詢，ElementBasis 補 AttribName，Description 改名 AdjustReason。批與元件明細分別按 AttribNo／ComponentNo、ReviseDate 排序。
@@ -39,6 +39,12 @@
 - [x] Production UI 已接登入 Cookie／GET 報工與明細 API，使用 `X-Page`、`X-Page-Size`、`X-Has-More` 分頁；只讀，無修改操作，Production 不載入 DEV fixture。
 - [ ] 靜態檢閱已完成；尚未 build／test／app-browser。正式 UI 往返驗收待後續有登入操作時機；API 目前無個別 FunctionKey claim。
 - [ ] WIP 仍是全案最高優先；WPI05 原始 Form／Service／Core 未找到，沒有其他可核對 WIP 功能時按清冊接續其他模組，有新 WIP 來源即插隊。
+
+## 公司端目前交接：WP913 生產批屬性調整（2026-11-30）
+
+- [x] Production 使用登入 Cookie／GET 讀批摘要、批屬性、元件清單及所選元件屬性；分頁依 API page headers，Production 不載入 DEV fixtures。
+- [x] Production 僅提供唯讀查詢；DEV preview 保留假資料 CRUD。正式頁未呼叫 definitions 或 writer endpoints；未 build／test／app-browser。
+- [ ] `tblsyscomponentproperty` 正式定義表仍空，`IssueState`／排序及資料同步待核對；正式 writer UI 保持未開放，Production API 往返驗收待登入操作時機。
 
 ## 公司端目前交接：RPT RT906 指標樹歷史資料查詢（2026-11-28）
 

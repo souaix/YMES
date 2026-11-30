@@ -19,6 +19,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 最新補記（2026-11-30）：RT801 Production UI 已接登入保護的報工歷程與批／元件異動唯讀 API，使用 API page headers 翻頁；瀏覽器往返驗收待後續有登入操作時機。API 無個別 FunctionKey claim，Production UI 不提供寫入操作。詳 [RT801 規格](docs/modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)與[公司待辦](../todolist_officepc.md)。
 
+最新補記（2026-11-30）：WP913 Production 頁已接登入保護的批／元件唯讀 GET 與 page-header 分頁；正式頁不呼叫 definitions 或 writer endpoints，DEV CRUD 保留，瀏覽器往返驗收待後續登入操作。詳 [WP913 規格](docs/modules/WIP/生產批屬性調整.md)與[公司待辦](../todolist_officepc.md)。
+
 最新補記（2026-11-29）：RT310「包裝拆並箱歷程查詢」已核對 inline `frmRPT_MOPackingCombineDismantle`、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo、Action、可選含界日期查詢與 16 欄 Grid。`TBLINVPACKMERGELOG` DDL／metadata 沿用 WP601 references，無 PK／index；舊 Core 可無條件全表查詢且無分頁／row cap。未連資料庫、未新查 Oracle、未做正式 API/schema／build／test／browser。記錄日期「一個月前」註解與實際七天程式碼不符，Action／PackType ValueList 只局部核實。
 
 最新補記（2026-11-28）：RT801「生產批作業站製程特性值調整記錄」已核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假 LotNo 查詢、Status=1 報工歷程、StartTime 排序、選列 Detail 與 Lot／Component 特性分頁。異動歷程 DDL／metadata 沿用 WP912 的 MESTEST references；未連資料庫、未新查 Oracle、未猜 CREATE、未做 API/schema／build／test／browser。記錄 Core 無 LogGroupSerial 時會全表讀取、SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串語意。
