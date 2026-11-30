@@ -1,5 +1,20 @@
 # 部署設定檔
 
+## 家用端整合 API 候選（2026-12-01；尚未部署）
+
+- `.NET 9` Release publish 候選 `YMes.Api.dll` SHA-256 `86dbcf6273cc135c430dab1aa70a6f44ff99f8f9f681b5c68f9a71419b6bd4ce`；303 份 API 來源的封裝後雜湊清單在準備發行時重核均一致。因沒有建置前 hash，不宣稱建置前後雙向綁定。八份必要發布檔 context `/opt/ymes/releases/integrated-api-20261201-a2/api-context.tar.gz` SHA-256 `286e04e0617e98ed01ce4861f321290bd25ed1397b7c425a2bb8ec149eae78bc`；映像 `ymes-api:integrated-20261201-a2` ID `sha256:f25b84c29927a96d28a76252c9787ecbf0fdfcb6b949b01d75093c0eedc81238`，以已保留之 RT310 API image 為執行基底並置換 `/app` 發布檔。
+- 實際候選容器僅使用獨立 QA PostgreSQL 合成資料：UID 1654、8 份發布檔 hash 一致、readiness 200、匿名 WP109 401、WP913 有效定義、RT310 測試歷程及 WP109 writer-options 查詢通過。本機 publish 同版候選另驗 WP109 新增／修改／PDF 上傳與逐 byte 下載／清附件／刪單、WP913 兩種 lookup、RT310 合成資料及輸入防呆；WP109 測試主明細皆 0。主工作 app-browser 驗證 WP913 批／元件 lookup。專用測試 DB、兩角色、容器與本機服務已清理；沒有修改正式 DB。
+- **正式 API 未切換**：自動審查拒絕候選繼承正式 API 連線環境，理由是候選會取得可寫正式資料庫的憑證；審查明確禁止繞過。現行 `ymes-api:current` image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9`、healthy；未建立本批 rollback tag 或進行切換。需先以獲審查允許的方式解決限制，重新核對磁碟餘量、回復 image／標籤與服務狀態後，才可執行正式 API 發行及後續 app-browser 驗證。
+
+
+## 家用端整合 Web（2026-12-01；Web-only release a2）
+
+- Vue type-check／Vite production build 成功（1,332 modules）；公開發行 context `/opt/ymes/releases/integrated-web-20261201-a2/web-context.tar.gz` SHA-256 `ae022945117aa50597a74c2ec64289d9c027ceebc8fa16df17105857100966dc`。封包只含公開 dist、nginx 設定與 runtime Dockerfile；不含憑證、`.env` 或 node_modules。634 份 Web 來源在封裝後以 SHA-256 清單記錄，發行前重核無差異；沒有建置前 hash，不能宣稱建置前後 hash 雙向綁定。
+- `ymes-web:current`／`ymes-web:integrated-20261201-a2` image `sha256:657a7e179c5f078314344e8be14f00a06940e16eb00e5948c2699d225a08f5d6`，container `ca47373a8e1a8167a26878c754b9cdb9f3b84d518b75661cb0e516a640f8326e`，UID 101、healthy、綁定 `127.0.0.1:18089`。前版 `sha256:be1e4469078dddf23ffde2616320c53cec6099799cdf4c5e97d356f22182301e` 保留於 `ymes-web:before-integrated-20261201-a2`；回復時 retag 前版後，只對 `ymes-web` 執行 `docker compose -p ymes up -d --no-build --no-deps ymes-web`。
+- 候選經 loopback、nonroot、資產檢查後，只切換 Web；正式 HTTPS JS `index-CkI8DQtX.js` 5,207,017 bytes、SHA-256 `b32863f5964b1ff19521f9a856bf2e5801e5cddf146a4c8516a3caf4810a1982`、MIME `application/javascript`；CSS `index-BY4cZDOf.css` 1,406,442 bytes、SHA-256 `556f728f81025352635357f331929e33bd66e2f2934c45837808b7698d6364e9`、MIME `text/css`，與封包一致。正式 API readiness 正常；API、master-web、yakuyama-web 容器 ID 未變。首次候選測試誤將公開 `/YMES/` 前綴直接送往容器，修正為外層代理去除前綴後的路徑通過；兩次切換因防護腳本手抄容器 ID 錯誤而自動回復，改為切換前動態取得完整 ID 後成功。未清理其他服務或變更資料庫及代理。
+- 正式 app-browser 重整後由主工作驗證登入狀態、三層選單、WP303 查找設備空結果、WP304／WP306 防呆及 Enter 空查詢、WP305 防呆及不存在設備回應、WP307 區域頁、WP601 空查詢；沒有正式業務寫入。此紀錄限於上述項目，不代表所有模組已完整驗收。
+
+
 ## 家用端 RT310 包裝拆並箱歷程查詢（2026-11-30；API-only release a1）
 
 - .NET 9 Release build／publish 成功，0 errors；NU1900 是建置環境無法連 NuGet vulnerability feed。API artifact SHA-256 `df93a75d6e5cf775577e81cb944ddf2fb4b22995994d5e9303893fabdb9f02cb`，`YMes.Api.dll` SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80`；root-only 發行路徑 `/opt/ymes/releases/rt310-pack-merge-log-api-20261130-a1/`。

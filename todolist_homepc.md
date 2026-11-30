@@ -1,5 +1,22 @@
 # 家裡電腦接手清單
 
+## HOME WP213 等級併批資料表（2026-12-01）
+
+- [x] 核對公司端 Oracle 來源與正式復刻庫，完成 `0138` 建表／回復腳本及隔離 PostgreSQL 測試；備份後在正式 YMES 建立空的 `tblwipmergecontent_bin`，確認 22 欄、主鍵、0 筆資料，未授予應用程式權限。詳細驗證與備份紀錄見 [WP213 模組文件](docs/modules/WIP/併批處理_等級.md)。
+- [ ] 待公司端確認 Oracle 字串長度 BYTE／CHAR 語意與相關交易來源，再繼續 WP213 API、授權及畫面作業；目前未開放寫入。
+
+## HOME 整合 Web 與 API 候選（2026-12-01）
+
+- [x] 整合 Web-only 已部署並由正式 app-browser 驗證本批選單與 WP303／WP304／WP305／WP306／WP307／WP601 指定操作；詳細映像、資產、回復與驗證範圍見 [部署設定檔](DEPLOYMENT_PROFILES.md)。下方較早記錄中「正式 Web 發行待完成」是當時狀態，不代表本批仍未部署。
+- [x] API publish 候選的 303 份來源雜湊已記錄並在發行準備時重核無差異；獨立 QA 測 WP913 批／元件有效屬性查找、分頁與類型防呆；WP109 新增／修改、PDF 上傳與下載逐 byte 核對、清除附件及刪單；RT310 合成正向資料及條件防呆。主工作亦以 app-browser 驗證 WP913 兩種 lookup。候選容器只接隔離 QA DB，UID 1654、8 份發布檔雜湊、readiness 與匿名 401 均核對；專用 QA 容器、DB、兩角色與本機服務已清除。此驗收不宣稱本次完成 WP913 寫入回歸或所有 API 模組全測。
+- [ ] **正式 API 尚未部署**：自動審查拒絕讓候選繼承正式 API 的連線環境與憑證，理由為候選將取得可寫正式資料庫的連線；明確要求不得繞過。需先解決此審查限制後再處理正式切換，不要以其他方式讓候選取得正式憑證。保留現行 API 及回復能力、先重核可用空間與實際 image，依授權且獲審查允許的方式執行健康驗證、只切 `ymes-api`、完成正式 app-browser 後再同步 GitHub。候選 artifact 與目前正式狀態見 [部署設定檔](DEPLOYMENT_PROFILES.md)。
+
+
+## HOME RT413 隔離正向驗證（2026-12-01）
+
+- [x] 使用獨立 QA PostgreSQL fixture 及由現行 RT413 Controller／Repository 原始碼編譯的 loopback host，完成 13 項 HTTP 驗證：跨月故障計算、Chamber 父設備區域、篩選、空月份及輸入驗證；公式數值與隔離範圍見 [RT413 模組文件](docs/modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)。未修改正式資料。
+- [x] 隔離 app-browser Demo 驗證主設備／Chamber 正向報表數字、空月份、Availability 趨勢、清除及 Close；已停止專用 Web／API／tunnel，核對隔離 cluster 後清除專用 DB／角色並回查均為 0。正式狀態設定及歷程來源仍待公司端。
+
 ## HOME WP208 Core／helper schema 複核（2026-11-30）
 
 - [x] PPK／SSH 以唯讀交易及 DB／port／data directory／system ID 守衛複核：27 張 Core 直接表均在 `YMES`；文件所列其他七張 helper 表中四張缺少。指定 Lot／Component 初步查詢所需的 Lot、元件、載具、Inventory_Component、SystemParameter 均有 `ymes_app` SELECT；未讀業務列或變更資料庫。明細見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
@@ -4889,7 +4906,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [x] app-browser 驗證 RT413：錯誤月份格式回 400；有效月份查詢安全回 503，原因是正式復刻庫尚無唯一 EQP Break Down / BreakDown 狀態設定。沒有新增或修改正式業務資料。正式 UI 仍顯示尚未開放，交公司端接 Production API，保留 DEV 預覽。詳細紀錄見 RT413 模組 MD 與公司端待辦。
 - [x] SSH 唯讀 PostgreSQL catalog 稽核所有 schema：RT904 的 tblEKBBasis、tblEKBDetail、tblEKBKPIDetail、tblEKBLimiteDetail、tblEKBReportMarketIndex，以及 RT905 的 tblEKBKPILog 均不存在（每張 0）。只讀 catalog metadata，未讀業務列，未建表、未變更權限或資料。
 - [ ] RT904／RT905 維持待辦，直到公司端交付可信 Oracle source DDL／metadata；不要以 DEV fixture 推測 schema。收到後再建立復刻空表及最小權限。詳見各自模組文件。
-- [ ] RT413 有效資料正向 API 驗證待在可丟棄的隔離 PostgreSQL fixture 完成；正式資料不可造列。正式故障狀態唯一性及歷程同步仍需公司端提供可信來源。
+- [x] RT413 有效資料正向 API 與 app-browser 驗證已在可丟棄的隔離 PostgreSQL fixture 完成，並清除專用資料庫／角色／服務；正式故障狀態唯一性及歷程同步仍需公司端提供可信來源，見本文件頂端 2026-12-01 紀錄。
 
 ## HOME 2026-12-01 WP208 指定批唯讀核對
 

@@ -60,3 +60,12 @@
 ## 2026-11-30 Production UI 本機驗收
 
 - 本機 Vite 連已部署正式唯讀 API，app-browser Demo 查詢顯示 API 的故障狀態尚未唯一設定提示，月份反向防呆、清除條件與 Close 正常；未更改正式資料。正向月報資料與正式網站部署後回歸仍待驗。
+
+## 2026-12-01 隔離資料正向 API 驗收
+
+- 使用 PG14 專屬 `ymes_rt413_qa` 資料庫與唯讀 QA 角色；cluster 經 port `15439`、data directory 與 system identifier `7710455448214837014` 三重確認為隔離環境。Fixture 僅含報表查詢所需欄位，不代表正式完整 schema 相容性驗證；不連接或修改正式業務資料。
+- 獨立 loopback 測試 host 直接編譯目前 RT413 的 Controller、Repository、Models 原始碼及 Npgsql；登入以 QA 專用本機 host 模擬。Release build 0 warning／0 error；Repository SHA-256 `372fa87def74449de246c6ee31cd7a3f891e7e7bd1f46991085ddc89605ec468`。測試 host 不等同完整正式 API 發行包。
+- 13 項 HTTP 檢查通過：匿名 401；主設備排除停用及沒有狀態歷程的設備；故障跨月左閉右開裁切、空月份 null；Chamber 繼承父設備 Area；多條件與大小寫篩選及無資料；月份倒置、格式不符、主設備帶父設備篩選、超過 60 個月皆 400。
+- 合成資料 `QA-M1` 的 2024/01 故障 1 小時、非故障 10 小時，MTTR 1、MTBF 10、Availability 10/11；2024/02 分別為 1、6、6/7；3 月指標為 null。`QA-C1` 的 1 月 MTTR 2、MTBF 6、Availability 0.75，2–3 月為 null。以上為測試 fixture，不是正式資料。
+- app-browser 以隔離 Web 的 Demo 登入，從三層選單進入 RT413，核對主設備 `QA-M1` 的 2024/01–03 數值及空月份，再切換 Chamber 以 `QA-M1` 篩出 `QA-C1`，核對 1 月數值與後兩個空月份；切換 Availability 趨勢、清除條件及 Close 均正常。此為隔離資料正向操作，不代表正式庫已有狀態資料。
+- 測試後停止此次專用 Web、API、SSH tunnel；在核對隔離 cluster 身分後刪除 `ymes_rt413_qa` 與 `ymes_rt413_qa_app`，回查兩者均為 0、三個測試程序均不存在。正式故障狀態來源／歷程同步仍待取得，不據合成測試改正式設定。
