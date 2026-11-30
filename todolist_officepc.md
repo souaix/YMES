@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
+
+- [ ] 請提供目前部署版本 `wsWIP.Load8DBasisFactory` 至 Core 實際查詢的完整來源及呼叫路徑，尤其 QRSNo 條件如何組合、精確或包含搜尋、大小寫與空值語意、排序及其他隱含條件。現有 DEV 的不分大小寫包含搜尋只能視為候選，不能當成已核對的原生 SQL。
+- [ ] 請提供 WP801（`8D BASIS_FACTORY`）查詢與按鈕 `ExeGroupControlPriv` 的實際權限判斷來源、功能代碼／群組對應、後端適用的廠別或其他資料範圍規則及其判斷路徑；若沒有資料範圍限制也請提供可核對的來源依據。僅提供程式／結構或去識別化範例，不提交帳密、連線字串或業務資料列；公司端維持原生 Oracle 唯讀，不連家用 PostgreSQL 或 SSH。
+
 ## 公司端 WP208 共用拆批 helper 原生 DDL 補件（2026-11-30）
 
 家用端以 PPK／SSH 唯讀確認復刻 PostgreSQL 中，WP208 的 27 張 Core 直接表均存在；`SHR_Split_Inherit` 本輪清單的 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG` 尚缺。此前 RT605／RT606 交接已列 SplitContent 主表及 Sum_MaterialState；本項追加 Component 子表並彙整 WP208 需要的證據。
