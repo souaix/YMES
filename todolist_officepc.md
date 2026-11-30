@@ -1,5 +1,13 @@
 # 公司端待辦
 
+## 公司端 WP208 共用拆批 helper 原生 DDL 補件（2026-11-30）
+
+家用端以 PPK／SSH 唯讀確認復刻 PostgreSQL 中，WP208 的 27 張 Core 直接表均存在；`SHR_Split_Inherit` 本輪清單的 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG` 尚缺。此前 RT605／RT606 交接已列 SplitContent 主表及 Sum_MaterialState；本項追加 Component 子表並彙整 WP208 需要的證據。
+
+- [ ] 在公司 MES 原生 MESTEST 唯讀取得 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 的 `DBMS_METADATA.GET_DDL`，以及 `ALL_TAB_COLUMNS`（含型別、長度、precision／scale、nullable、default、BYTE／CHAR 語意）、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；保存結果至 `database/reference` 並提供對應 PostgreSQL CREATE-only。若來源不存在或需不同 schema，記錄查詢範圍及結果，不要推測結構。
+- [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`，請補原始 Oracle DDL，以及 defaults、trigger 與 BYTE／CHAR 語意供家用端核對；不要重複提交另一個未經核對的表結構。
+- [ ] 請補 `SHR_Split_Inherit` 相關 Scrap／ComponentScrap／FailBin、`objReverse`、`objLotLog`、`objUnit`、`BRTransferLot` 的完整間接讀寫表、欄位、分支與交易邊界及 source 位置，供家用端評估完整拆批及後續重試。只讀來源結構／程式，不提供業務資料列、帳密或連線字串；公司端不連家用 PostgreSQL 或 SSH。
+
 ## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-11-29）
 
 家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。

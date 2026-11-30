@@ -130,9 +130,9 @@ public sealed class Wp913LotPropertyAdjustRepository(NpgsqlDataSource dataSource
         await using (var command = new NpgsqlCommand($"""
             SELECT propertyno,propertyname,datatype::integer,transfertype::integer,description
             FROM {table}
-            WHERE tabletype=0
-              AND (@search IS NULL OR left(propertyno,char_length(@search))=upper(@search)
-                   OR left(coalesce(propertyname,''),char_length(@search))=@search)
+            WHERE propertyno IS NOT NULL AND issuestate=2 AND tabletype=0
+              AND (@search IS NULL OR strpos(lower(propertyno),lower(@search))>0
+                   OR strpos(lower(coalesce(propertyname,'')),lower(@search))>0)
             ORDER BY propertyno COLLATE "C"
             LIMIT @take OFFSET @skip;
             """, connection, transaction) { CommandTimeout = TimeoutSeconds })

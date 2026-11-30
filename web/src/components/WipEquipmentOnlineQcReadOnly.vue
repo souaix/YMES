@@ -45,9 +45,12 @@ const pageSize = 50
 const equipmentType = ref('')
 const equipmentNo = ref('')
 const equipmentName = ref('')
+const selectedEquipmentNo = ref('')
 const pickerMode = ref<PickerMode>(null)
 const candidateMode = ref<CandidateMode>('wait')
 const pickerSearch = ref('')
+const pickerAppliedSearch = ref('')
+const pickerSearchChanged = computed(() => pickerSearch.value.trim() !== pickerAppliedSearch.value)
 const equipmentTypes = ref<EquipmentType[]>([])
 const equipmentRows = ref<Equipment[]>([])
 const candidates = ref<Candidate[]>([])
@@ -82,6 +85,10 @@ watch(() => props.apiBaseUrl, () => {
   equipmentTypes.value = []
   equipmentRows.value = []
   candidates.value = []
+  equipmentType.value = ''
+  equipmentNo.value = ''
+  equipmentName.value = ''
+  selectedEquipmentNo.value = ''
   clearInspection()
   pickerError.value = ''
   errorText.value = 'API 環境已變更，請重新載入設備與點檢資料。'
@@ -138,6 +145,7 @@ function clearInspection(): void {
 function openPicker(mode: Exclude<PickerMode, null>): void {
   pickerMode.value = mode
   pickerSearch.value = ''
+  pickerAppliedSearch.value = ''
   pickerError.value = ''
   if (mode === 'equipmentType') void loadEquipmentTypes()
   if (mode === 'equipment') void loadEquipment(1)
@@ -167,11 +175,12 @@ async function loadEquipment(targetPage = 1): Promise<void> {
   pickerLoading.value = true
   pickerError.value = ''
   pickerPage.value = targetPage
+  pickerHasMore.value = false
   equipmentRows.value = []
   try {
     const params: Record<string, string | number> = { page: targetPage, pageSize }
     if (equipmentType.value.trim()) params.equipmentType = equipmentType.value.trim()
-    if (pickerSearch.value.trim()) params.keyword = pickerSearch.value.trim()
+    if (pickerAppliedSearch.value) params.keyword = pickerAppliedSearch.value
     const { value, response } = await getJson<Equipment[]>(apiUrl('/lookups/equipment', params))
     if (epoch !== pickerEpoch.value) return
     if (!Array.isArray(value)) throw new Error('設備查找回傳格式不符。')
@@ -188,13 +197,17 @@ async function loadEquipment(targetPage = 1): Promise<void> {
 
 function searchPicker(): void {
   if (pickerMode.value === 'equipmentType') void loadEquipmentTypes()
-  if (pickerMode.value === 'equipment') void loadEquipment(1)
+  if (pickerMode.value === 'equipment') {
+    pickerAppliedSearch.value = pickerSearch.value.trim()
+    void loadEquipment(1)
+  }
 }
 
 function chooseType(item: EquipmentType): void {
   equipmentType.value = item.equipmentType
   equipmentNo.value = ''
   equipmentName.value = ''
+  selectedEquipmentNo.value = ''
   clearInspection()
   errorText.value = ''
   pickerMode.value = null
@@ -204,6 +217,7 @@ function chooseEquipment(item: Equipment): void {
   equipmentType.value = item.equipmentType
   equipmentNo.value = item.equipmentNo
   equipmentName.value = item.equipmentName ?? ''
+  selectedEquipmentNo.value = item.equipmentNo
   clearInspection()
   errorText.value = ''
   pickerMode.value = null
@@ -211,18 +225,20 @@ function chooseEquipment(item: Equipment): void {
 
 function onEquipmentChanged(): void {
   equipmentNo.value = equipmentNo.value.trim().toUpperCase()
-  equipmentName.value = ''
+  if (equipmentNo.value !== selectedEquipmentNo.value) {
+    equipmentType.value = ''
+    equipmentName.value = ''
+    selectedEquipmentNo.value = ''
+  }
   clearInspection()
   errorText.value = ''
 }
 
 async function loadCandidates(mode: CandidateMode): Promise<void> {
-  errorText.value = ''
-  clearInspection()
-  const normalizedEquipment = equipmentNo.value.trim().toUpperCase()
-  equipmentNo.value = normalizedEquipment
-  if (!equipmentType.value.trim() || !normalizedEquipment) {
-    errorText.value = '請先指定 Equipment Type 與 EquipmentNo。'
+  onEquipmentChanged()
+  const normalizedEquipment = equipmentNo.value
+  if (!normalizedEquipment) {
+    errorText.value = '請先指定 EquipmentNo。'
     return
   }
   const epoch = ++queryEpoch.value
@@ -382,7 +398,7 @@ function formatDate(value: string | null): string {
             </tbody>
           </table>
         </div>
-        <div v-if="pickerMode === 'equipment'" class="dialog-pager"><span>第 {{ pickerPage }} 頁</span><button type="button" class="mes-button" :disabled="pickerLoading || pickerPage <= 1" @click="loadEquipment(pickerPage - 1)">上一頁</button><button type="button" class="mes-button" :disabled="pickerLoading || !pickerHasMore" @click="loadEquipment(pickerPage + 1)">下一頁</button></div>
+        <div v-if="pickerMode === 'equipment'" class="dialog-pager"><span>第 {{ pickerPage }} 頁<template v-if="pickerSearchChanged">；查詢條件已變更，請重新查詢後翻頁。</template></span><button type="button" class="mes-button" :disabled="pickerLoading || pickerSearchChanged || pickerPage <= 1" @click="loadEquipment(pickerPage - 1)">上一頁</button><button type="button" class="mes-button" :disabled="pickerLoading || pickerSearchChanged || !pickerHasMore" @click="loadEquipment(pickerPage + 1)">下一頁</button></div>
         <div class="dialog-actions"><button type="button" class="mes-button" @click="closePicker">Close</button></div>
       </section>
     </div>

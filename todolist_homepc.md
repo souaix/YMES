@@ -1,5 +1,18 @@
 # 家裡電腦接手清單
 
+## HOME WP208 Core／helper schema 複核（2026-11-30）
+
+- [x] PPK／SSH 以唯讀交易及 DB／port／data directory／system ID 守衛複核：27 張 Core 直接表均在 `YMES`；文件所列其他七張 helper 表中四張缺少。指定 Lot／Component 初步查詢所需的 Lot、元件、載具、Inventory_Component、SystemParameter 均有 `ymes_app` SELECT；未讀業務列或變更資料庫。明細見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
+- [ ] 公司端補 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 的可信原生 DDL／完整 metadata；`TBLWIPSMSTATELOG` 現有 WP916 dictionary 與 CREATE-only，尚需核對原始 DDL、default、trigger、BYTE 語意。收到後只為實際缺表準備 forward migration，參照 [公司端待辦](todolist_officepc.md)。
+- [ ] 續核指定 Lot／Component 查詢的實際欄位、範圍與授權，以及 `objReverse`／`objLotLog`／`objUnit`／`BRTransferLot` 等 helper 間接讀寫與交易邊界；不可由表存在推定拆批交易完成。
+
+## HOME 最新整合進度（2026-11-30）
+
+- [x] 正常合併公司端 `32ccd04`，保留 WP913 原生規則及本機驗收紀錄。合併後前端 `vue-tsc`／Vite build 通過，1,332 modules。
+- [x] WP913 definitions 依來源只取 IssueState=2、TableType=0，搜尋採不分大小寫的字面子字串；.NET Release build 0 warning／error，隔離 HTTP 與 app-browser 驗批／元件、狀態、分頁、%／_，QA DB／角色／服務已清除。尚未部署。
+- [ ] WP303／WP305 已修正查找條件與分頁、WP305 手動切換設備時清除舊類別；隔離 app-browser 驗 65 筆查找、翻頁、不同設備類別及 Wait QC，專用 QA DB／角色／服務已清理並核回。正式 Web 發行及部署後回歸待完成。
+- [ ] WP109 瀏覽器附件下載工具未返回，內容核對留待處理；四張隔離測試單及客戶／作業站 fixture 均已清除。
+
 ## HOME 2026-11-30 公司端 UI 整合驗收中
 
 - [x] 正常合併 GitHub main `4ab768f` 至家用分支；包含 WP304／WP306／WP307／WP601 修正的前端 `vue-tsc` 與 Vite production build 通過（1,326 modules，現有大 bundle 提示）。WP304 Query／Enter 事件頁碼修正，本機 app-browser 連正式唯讀 API 驗證查詢空結果、兩種查找、條件防呆與 Close。
@@ -11,7 +24,7 @@
 
 - [x] 在隔離 PostgreSQL `ymes_wp109_qa` 與本機 API／Web，以 app-browser Demo 驗證客戶、作業站、設備查找及新增、修改、複製、核准、作廢；兩筆測試 SWR 主檔已確認清除。詳細環境、修正及狀態變化見 [WP109 模組文件](docs/modules/WIP/特殊生產需求維護.md)。
 - [x] 調整隔離 QA 的 repository 註冊與 OP 查詢路由，修正重複路由；檢查連線帳號實際寫入與父資料行鎖權限。API Release build 0 warning／0 error。
-- [ ] 隔離 app-browser 已驗證附件上傳與移除，測試單 `SWR261130003` 作廢後畫面顯示 1/1 成功；下載另開分頁，等待原頁事件與 downloadMedia 均未返回，尚待核對下載檔案內容；`SWR261130004` 已作廢，隔離資料庫四張測試單與 Customer／OP fixture 均清除並回查為 0。隔離 DB 已獨立回查三張測試單與 Customer／OP fixture 均清除；需另建立測試資料再驗收下載。先前 API 附件驗收不能代替瀏覽器驗收。
+- [ ] 隔離 app-browser 已驗證附件上傳與移除，測試單 `SWR261130003` 作廢後畫面顯示 1/1 成功；下載另開分頁，等待原頁事件與 downloadMedia 均未返回，尚待核對下載檔案內容；`SWR261130004` 已作廢，隔離資料庫四張測試單與 Customer／OP fixture 均清除並回查為 0。需另建立測試資料再驗收下載。先前 API 附件驗收不能代替瀏覽器驗收。
 - [ ] 完成驗收後更新文件，安全同步 GitHub 並檢查最新家用交接。此段為目前進度；下方較早時點的 QA 連線及 writer 待辦屬歷史紀錄。
 
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）

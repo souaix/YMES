@@ -37,6 +37,8 @@ const selectedKey = ref('')
 const selectedEquipment = ref<Equipment | null>(null)
 const pickerMode = ref<PickerMode>(null)
 const pickerKeyword = ref('')
+const pickerAppliedKeyword = ref('')
+const pickerKeywordChanged = computed(() => pickerKeyword.value.trim() !== pickerAppliedKeyword.value)
 const pickerPage = ref(1)
 const pickerHasMore = ref(false)
 const pickerLoading = ref(false)
@@ -140,6 +142,7 @@ async function loadPage(targetPage = 1): Promise<void> {
 function openEquipmentPicker(): void {
   pickerMode.value = 'equipment'
   pickerKeyword.value = ''
+  pickerAppliedKeyword.value = ''
   pickerError.value = ''
   void loadEquipment(1)
 }
@@ -148,6 +151,7 @@ function openConsumableLookup(): void {
   if (!selectedEquipment.value) return
   pickerMode.value = 'consumables'
   pickerKeyword.value = ''
+  pickerAppliedKeyword.value = ''
   pickerError.value = ''
   void loadConsumables(1)
 }
@@ -161,7 +165,7 @@ async function loadEquipment(targetPage = 1): Promise<void> {
   equipmentRows.value = []
   try {
     const params: Record<string, string | number> = { page: targetPage, pageSize }
-    if (pickerKeyword.value.trim()) params.keyword = pickerKeyword.value.trim()
+    if (pickerAppliedKeyword.value) params.keyword = pickerAppliedKeyword.value
     const { value, response } = await getJson<Equipment[]>(apiUrl('/lookups/equipment', params))
     if (epoch !== pickerEpoch.value) return
     if (!Array.isArray(value)) throw new Error('設備查找回傳格式不符。')
@@ -187,7 +191,7 @@ async function loadConsumables(targetPage = 1): Promise<void> {
   consumables.value = []
   try {
     const params: Record<string, string | number> = { equipmentNo: selected.equipmentNo, page: targetPage, pageSize }
-    if (pickerKeyword.value.trim()) params.keyword = pickerKeyword.value.trim()
+    if (pickerAppliedKeyword.value) params.keyword = pickerAppliedKeyword.value
     const { value, response } = await getJson<Consumable[]>(apiUrl('/lookups/consumables', params))
     if (epoch !== pickerEpoch.value) return
     if (!Array.isArray(value)) throw new Error('耗品定義回傳格式不符。')
@@ -203,6 +207,7 @@ async function loadConsumables(targetPage = 1): Promise<void> {
 }
 
 function searchPicker(): void {
+  pickerAppliedKeyword.value = pickerKeyword.value.trim()
   if (pickerMode.value === 'equipment') void loadEquipment(1)
   if (pickerMode.value === 'consumables') void loadConsumables(1)
 }
@@ -320,9 +325,9 @@ function formatNumber(value: number): string {
           </table>
         </div>
         <div class="dialog-footer">
-          <span>第 {{ pickerPage }} 頁</span>
-          <button type="button" class="button" :disabled="pickerLoading || pickerPage <= 1" @click="pickerMode === 'equipment' ? loadEquipment(pickerPage - 1) : loadConsumables(pickerPage - 1)">上一頁</button>
-          <button type="button" class="button" :disabled="pickerLoading || !pickerHasMore" @click="pickerMode === 'equipment' ? loadEquipment(pickerPage + 1) : loadConsumables(pickerPage + 1)">下一頁</button>
+          <span>第 {{ pickerPage }} 頁<template v-if="pickerKeywordChanged">；查詢條件已變更，請重新查詢後翻頁。</template></span>
+          <button type="button" class="button" :disabled="pickerLoading || pickerKeywordChanged || pickerPage <= 1" @click="pickerMode === 'equipment' ? loadEquipment(pickerPage - 1) : loadConsumables(pickerPage - 1)">上一頁</button>
+          <button type="button" class="button" :disabled="pickerLoading || pickerKeywordChanged || !pickerHasMore" @click="pickerMode === 'equipment' ? loadEquipment(pickerPage + 1) : loadConsumables(pickerPage + 1)">下一頁</button>
           <button type="button" class="button" @click="closePicker">Close</button>
         </div>
       </section>
