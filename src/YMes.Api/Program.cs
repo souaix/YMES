@@ -30,6 +30,7 @@ var connectionString = builder.Configuration.GetConnectionString("YMes") ??
 var localDemoQaDatabase = false;
 builder.Services.AddDataProtection();
 builder.Services.AddSingleton<YMes.Api.Wip.Wp507VersionTokens>();
+builder.Services.AddSingleton<YMes.Api.Wip.Wp303VersionTokens>();
 if (!localDemoAuth && string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(

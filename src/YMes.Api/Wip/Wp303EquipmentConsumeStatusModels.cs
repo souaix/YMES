@@ -15,7 +15,8 @@ public sealed record Wp303EquipmentConsumeStatusItem(
     string? Creator,
     DateTime? CreateDate,
     string? Revisor,
-    DateTime? ReviseDate);
+    DateTime? ReviseDate,
+    string? Version = null);
 
 public sealed record Wp303EquipmentConsumeStatusPage<T>(
     int Page,
@@ -55,6 +56,7 @@ public class Wp303EquipmentConsumeStatusAddRequest
 
 public sealed class Wp303EquipmentConsumeStatusEditRequest : Wp303EquipmentConsumeStatusAddRequest
 {
+    public string? Version { get; set; }
     public string? OriginalConsumeSeq { get; set; }
     public decimal? OriginalCurQty { get; set; }
     public decimal? OriginalCurPeriod { get; set; }
@@ -67,6 +69,7 @@ public sealed class Wp303EquipmentConsumeStatusDeleteRequest
 
 public class Wp303EquipmentConsumeStatusExpectedItem
 {
+    public string? Version { get; set; }
     public string? EquipmentNo { get; set; }
     public string? ConsumeNo { get; set; }
     public string? ConsumeSeq { get; set; }

@@ -5,7 +5,7 @@ using NpgsqlTypes;
 
 namespace YMes.Api.Wip;
 
-public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataSource)
+public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataSource, Wp303VersionTokens versionTokens)
 {
     private const int MaxPage = 10_000;
     private const int MaxPageSize = 100;
@@ -26,7 +26,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         var rows = new List<Wp303EquipmentConsumeStatusItem>(page.PageSize + 1);
         await using (var command = new NpgsqlCommand("""
             SELECT equipmentno, consumeno, consumeseq, curqty, curperiod,
-                   creator, createdate, revisor, revisedate
+                   creator, createdate, revisor, revisedate, xmin::text
             FROM "YMES".tblwipeqpconsumestatus
             ORDER BY equipmentno COLLATE "C", consumeno COLLATE "C"
             LIMIT @take OFFSET @offset;
@@ -35,7 +35,11 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
             command.Parameters.Add("take", NpgsqlDbType.Integer).Value = page.PageSize + 1;
             command.Parameters.Add("offset", NpgsqlDbType.Integer).Value = page.Offset;
             await using var reader = await command.ExecuteReaderAsync(token);
-            while (await reader.ReadAsync(token)) rows.Add(MapStatus(reader));
+            while (await reader.ReadAsync(token))
+            {
+                var item = MapStatus(reader);
+                rows.Add(item with { Version = versionTokens.Issue(item.EquipmentNo, item.ConsumeNo, item.Version!) });
+            }
         }
 
         var result = FinishPage(page, rows) with { TotalCount = totalCount };
@@ -80,7 +84,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
     public async Task<Wp303EquipmentConsumeStatusPage<Wp303EquipmentConsumeBasisItem>> ConsumableLookupAsync(
         Wp303EquipmentConsumeBasisLookupQuery query, CancellationToken token)
     {
-        var equipmentNo = RequiredText(query.EquipmentNo, 50, "EquipmentNo");
+        var equipmentNo = RequiredText(query.EquipmentNo, 50, "EquipmentNo", preserveExact: true);
         var keyword = OptionalText(query.Keyword, 100, "Keyword");
         var page = NormalizePage(query.Page, query.PageSize);
         await using var connection = await dataSource.OpenConnectionAsync(token);
@@ -92,7 +96,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         await using (var command = new NpgsqlCommand("""
             SELECT equipmenttype, consumeno, quantity, toleranceqty, period, toleranceperiod
             FROM "YMES".tbleqpconsumebasis
-            WHERE equipmenttype = @equipmentType
+            WHERE equipmenttype COLLATE "C" = @equipmentType COLLATE "C"
               AND (@keyword IS NULL OR strpos(upper(consumeno), upper(@keyword)) > 0)
             ORDER BY consumeno COLLATE "C"
             LIMIT @take OFFSET @offset;
@@ -117,7 +121,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         Wp303EquipmentConsumeStatusAddRequest request, string actor, CancellationToken token)
     {
         var input = ValidateInput(request.EquipmentNo, request.ConsumeNo, request.ConsumeSeq,
-            request.CurQty, request.CurPeriod);
+            request.CurQty, request.CurPeriod, preserveExact: true);
         actor = RequiredText(actor, 10, "登入者");
         await using var connection = await dataSource.OpenConnectionAsync(token);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, token);
@@ -150,9 +154,9 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         Wp303EquipmentConsumeStatusEditRequest request, string actor, CancellationToken token)
     {
         var input = ValidateInput(request.EquipmentNo, request.ConsumeNo, request.ConsumeSeq,
-            request.CurQty, request.CurPeriod);
+            request.CurQty, request.CurPeriod, preserveExact: true);
         var original = ValidateExpected(request.EquipmentNo, request.ConsumeNo, request.OriginalConsumeSeq,
-            request.OriginalCurQty, request.OriginalCurPeriod);
+            request.OriginalCurQty, request.OriginalCurPeriod, request.Version);
         if (!StringComparer.Ordinal.Equals(input.EquipmentNo, original.EquipmentNo)
             || !StringComparer.Ordinal.Equals(input.ConsumeNo, original.ConsumeNo))
             throw Bad("編輯不可變更 EquipmentNo 或 ConsumeNo。");
@@ -170,13 +174,14 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         await using (var command = new NpgsqlCommand("""
             UPDATE "YMES".tblwipeqpconsumestatus
             SET consumeseq = @consumeSeq, curqty = @curQty, curperiod = @curPeriod
-            WHERE equipmentno = @equipmentNo AND consumeno = @consumeNo
-              AND consumeseq = @originalConsumeSeq
-              AND curqty = @originalCurQty AND curperiod = @originalCurPeriod;
+            WHERE equipmentno COLLATE "C" = @equipmentNo COLLATE "C" AND consumeno COLLATE "C" = @consumeNo COLLATE "C"
+              AND consumeseq COLLATE "C" = @originalConsumeSeq COLLATE "C"
+              AND curqty = @originalCurQty AND curperiod = @originalCurPeriod AND xmin::text = @originalXmin;
             """, connection, transaction))
         {
             BindInput(command, input);
             BindExpectedValues(command, original, "original");
+            Text(command, "originalXmin", original.Xmin);
             if (await command.ExecuteNonQueryAsync(token) != 1) throw Conflict("現況資料已變更，請重新查詢後再編輯。");
         }
 
@@ -184,7 +189,8 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         {
             ConsumeSeq = input.ConsumeSeq,
             CurQty = input.CurQty,
-            CurPeriod = input.CurPeriod
+            CurPeriod = input.CurPeriod,
+            Version = null
         };
         await transaction.CommitAsync(token);
         return result;
@@ -198,7 +204,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
             throw Bad($"刪除項目須介於 1 到 {MaxDeleteCount} 筆。");
 
         var expected = items.Select(item => ValidateExpected(item.EquipmentNo, item.ConsumeNo,
-                item.ConsumeSeq, item.CurQty, item.CurPeriod))
+                item.ConsumeSeq, item.CurQty, item.CurPeriod, item.Version))
             .ToArray();
         if (expected.Select(item => (item.EquipmentNo, item.ConsumeNo)).Distinct().Count() != expected.Length)
             throw Bad("刪除清單不可重複指定相同設備與耗品。");
@@ -222,10 +228,11 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         {
             await using var command = new NpgsqlCommand("""
                 DELETE FROM "YMES".tblwipeqpconsumestatus
-                WHERE equipmentno = @equipmentNo AND consumeno = @consumeNo
-                  AND consumeseq = @consumeSeq AND curqty = @curQty AND curperiod = @curPeriod;
+                WHERE equipmentno COLLATE "C" = @equipmentNo COLLATE "C" AND consumeno COLLATE "C" = @consumeNo COLLATE "C"
+                  AND consumeseq COLLATE "C" = @consumeSeq COLLATE "C" AND curqty = @curQty AND curperiod = @curPeriod AND xmin::text = @xmin;
                 """, connection, transaction);
             BindExpected(command, item);
+            Text(command, "xmin", item.Xmin);
             if (await command.ExecuteNonQueryAsync(token) != 1) throw Conflict("現況資料已變更，整批刪除已取消。");
         }
 
@@ -237,7 +244,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         Wp303EquipmentConsumeStatusResetRequest request, string actor, CancellationToken token)
     {
         var expected = ValidateExpected(request.EquipmentNo, request.ConsumeNo, request.ConsumeSeq,
-            request.CurQty, request.CurPeriod);
+            request.CurQty, request.CurPeriod, request.Version);
         var newSequence = RequiredText(request.NewConsumeSeq, 30, "新 ConsumeSeq");
         if (string.Equals(newSequence, expected.ConsumeSeq, StringComparison.OrdinalIgnoreCase))
             throw Bad("新 ConsumeSeq 必須與目前序號不同。");
@@ -281,14 +288,15 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
             UPDATE "YMES".tblwipeqpconsumestatus
             SET consumeseq = @newConsumeSeq, curqty = 0, curperiod = 0,
                 revisor = @actor, revisedate = @now
-            WHERE equipmentno = @equipmentNo AND consumeno = @consumeNo
-              AND consumeseq = @oldConsumeSeq
-              AND curqty = @oldCurQty AND curperiod = @oldCurPeriod;
+            WHERE equipmentno COLLATE "C" = @equipmentNo COLLATE "C" AND consumeno COLLATE "C" = @consumeNo COLLATE "C"
+              AND consumeseq COLLATE "C" = @oldConsumeSeq COLLATE "C"
+              AND curqty = @oldCurQty AND curperiod = @oldCurPeriod AND xmin::text = @oldXmin;
             """, connection, transaction))
         {
             Text(status, "equipmentNo", expected.EquipmentNo);
             Text(status, "consumeNo", expected.ConsumeNo);
             BindExpectedValues(status, expected, "old");
+            Text(status, "oldXmin", expected.Xmin);
             Text(status, "newConsumeSeq", newSequence);
             Text(status, "actor", actor);
             Time(status, "now", now);
@@ -301,7 +309,8 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
             CurQty = 0,
             CurPeriod = 0,
             Revisor = actor,
-            ReviseDate = now
+            ReviseDate = now,
+            Version = null
         };
         await transaction.CommitAsync(token);
         return result;
@@ -313,7 +322,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         await using var command = new NpgsqlCommand("""
             SELECT equipmenttype
             FROM "YMES".tbleqpequipmentbasis
-            WHERE equipmentno = @equipmentNo AND issuestate = 2;
+            WHERE equipmentno COLLATE "C" = @equipmentNo COLLATE "C" AND issuestate = 2;
             """, connection, transaction);
         Text(command, "equipmentNo", equipmentNo);
         var result = await command.ExecuteScalarAsync(token);
@@ -329,7 +338,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         await using var command = new NpgsqlCommand("""
             SELECT equipmenttype, consumeno, quantity, toleranceqty, period, toleranceperiod
             FROM "YMES".tbleqpconsumebasis
-            WHERE equipmenttype = @equipmentType AND consumeno = @consumeNo;
+            WHERE equipmenttype COLLATE "C" = @equipmentType COLLATE "C" AND consumeno COLLATE "C" = @consumeNo COLLATE "C";
             """, connection, transaction);
         Text(command, "equipmentType", equipmentType);
         Text(command, "consumeNo", consumeNo);
@@ -355,7 +364,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         await using var command = new NpgsqlCommand("""
             SELECT EXISTS (
                 SELECT 1 FROM "YMES".tblwipeqpconsumelog
-                WHERE consumeno = @consumeNo AND upper(consumeseq) = upper(@consumeSeq));
+                WHERE consumeno COLLATE "C" = @consumeNo COLLATE "C" AND upper(consumeseq) = upper(@consumeSeq));
             """, connection, transaction);
         Text(command, "consumeNo", consumeNo);
         Text(command, "consumeSeq", consumeSeq);
@@ -368,9 +377,9 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
     {
         await using var command = new NpgsqlCommand("""
             SELECT equipmentno, consumeno, consumeseq, curqty, curperiod,
-                   creator, createdate, revisor, revisedate
+                   creator, createdate, revisor, revisedate, xmin::text
             FROM "YMES".tblwipeqpconsumestatus
-            WHERE equipmentno = @equipmentNo AND consumeno = @consumeNo
+            WHERE equipmentno COLLATE "C" = @equipmentNo COLLATE "C" AND consumeno COLLATE "C" = @consumeNo COLLATE "C"
             """ + (updateLock ? " FOR UPDATE;" : ";"), connection, transaction);
         Text(command, "equipmentNo", equipmentNo);
         Text(command, "consumeNo", consumeNo);
@@ -383,16 +392,17 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         if (!StringComparer.Ordinal.Equals(current.EquipmentNo, expected.EquipmentNo)
             || !StringComparer.Ordinal.Equals(current.ConsumeNo, expected.ConsumeNo)
             || !StringComparer.Ordinal.Equals(current.ConsumeSeq, expected.ConsumeSeq)
-            || current.CurQty != expected.CurQty || current.CurPeriod != expected.CurPeriod)
+            || current.CurQty != expected.CurQty || current.CurPeriod != expected.CurPeriod
+            || !StringComparer.Ordinal.Equals(current.Version, expected.Xmin))
             throw Conflict("現況資料已變更，請重新查詢後再操作。");
     }
 
     private static StatusInput ValidateInput(string? equipmentNo, string? consumeNo,
-        string? consumeSeq, decimal? curQty, decimal? curPeriod)
+        string? consumeSeq, decimal? curQty, decimal? curPeriod, bool preserveExact = false)
     {
-        var normalizedEquipmentNo = RequiredText(equipmentNo, 50, "EquipmentNo");
-        var normalizedConsumeNo = RequiredText(consumeNo, 25, "ConsumeNo");
-        var normalizedConsumeSeq = RequiredText(consumeSeq, 30, "ConsumeSeq");
+        var normalizedEquipmentNo = RequiredText(equipmentNo, 50, "EquipmentNo", preserveExact);
+        var normalizedConsumeNo = RequiredText(consumeNo, 25, "ConsumeNo", preserveExact);
+        var normalizedConsumeSeq = RequiredText(consumeSeq, 30, "ConsumeSeq", preserveExact);
         if (curQty is null || curQty < 0 || decimal.Truncate(curQty.Value) != curQty.Value || curQty > 99_999_999)
             throw Bad("CurQty 必須是 0 到 99,999,999 的整數。");
         if (curPeriod is null || curPeriod < -99_999.99m || curPeriod > 99_999.99m
@@ -401,18 +411,18 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
         return new(normalizedEquipmentNo, normalizedConsumeNo, normalizedConsumeSeq, curQty.Value, curPeriod.Value);
     }
 
-    private static ExpectedInput ValidateExpected(string? equipmentNo, string? consumeNo,
-        string? consumeSeq, decimal? curQty, decimal? curPeriod)
+    private ExpectedInput ValidateExpected(string? equipmentNo, string? consumeNo,
+        string? consumeSeq, decimal? curQty, decimal? curPeriod, string? version)
     {
-        var normalized = ValidateInput(equipmentNo, consumeNo, consumeSeq, curQty, curPeriod);
+        var normalized = ValidateInput(equipmentNo, consumeNo, consumeSeq, curQty, curPeriod, preserveExact: true);
         return new(normalized.EquipmentNo, normalized.ConsumeNo, normalized.ConsumeSeq,
-            normalized.CurQty, normalized.CurPeriod);
+            normalized.CurQty, normalized.CurPeriod, versionTokens.Read(version, normalized.EquipmentNo, normalized.ConsumeNo));
     }
 
-    private static string RequiredText(string? value, int maxLength, string field)
+    private static string RequiredText(string? value, int maxLength, string field, bool preserveExact = false)
     {
         if (string.IsNullOrWhiteSpace(value)) throw Bad($"{field} 不可空白。");
-        var normalized = value.Trim();
+        var normalized = preserveExact ? value : value.Trim();
         try { _ = new UTF8Encoding(false, true).GetByteCount(normalized); }
         catch (EncoderFallbackException) { throw Bad($"{field} 含無效 Unicode。"); }
         if (normalized.Contains('\0') || normalized.Any(char.IsControl)
@@ -474,7 +484,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
 
     private static Wp303EquipmentConsumeStatusItem MapStatus(NpgsqlDataReader reader) => new(
         reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetDecimal(3), reader.GetDecimal(4),
-        NullableString(reader, 5), NullableDateTime(reader, 6), NullableString(reader, 7), NullableDateTime(reader, 8));
+        NullableString(reader, 5), NullableDateTime(reader, 6), NullableString(reader, 7), NullableDateTime(reader, 8), reader.GetString(9));
 
     private static string? NullableString(NpgsqlDataReader reader, int ordinal) =>
         reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
@@ -505,7 +515,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
 
     private sealed record NormalizedPage(int Page, int PageSize, int Offset);
     private sealed record StatusInput(string EquipmentNo, string ConsumeNo, string ConsumeSeq, decimal CurQty, decimal CurPeriod);
-    private sealed record ExpectedInput(string EquipmentNo, string ConsumeNo, string ConsumeSeq, decimal CurQty, decimal CurPeriod);
+    private sealed record ExpectedInput(string EquipmentNo, string ConsumeNo, string ConsumeSeq, decimal CurQty, decimal CurPeriod, string Xmin);
 }
 
 public sealed class Wp303EquipmentConsumeStatusRuleException(int statusCode, string message) : Exception(message)

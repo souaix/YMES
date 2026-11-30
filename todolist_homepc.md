@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP303 正式 API 暫時保護（2026-12-01）
+
+- [x] 正式 API 發行 DLL 已確認含 expected identity 的 `Trim()` 問題，外部暫以 Nginx 阻擋 WP303 非 GET／HEAD 請求；隔離方法測試、正式 GET／HEAD／OPTIONS、app-browser 空查詢與停用防護、其他站與容器回歸、原設定備份及 exit 1 情況見 [部署設定](DEPLOYMENT_PROFILES.md)。未送正式寫入。
+- [x] 已完成精確身分及短效版本的 API／UI 候選；隔離驗證空白鍵、同值重建 ABA、批刪與並發、舊 API 防護，以及 app-browser 操作、衝突、清單失敗與提交後中斷。專用 QA DB／角色／服務均清理並回查；範圍見 [WP303 模組](docs/modules/WIP/設備耗品現況.md)。
+- [ ] 安全部署並確認正式 API 確為修正版後，才撤除 gateway 限制；受既有正式 API 發行自動審查限制，不得繞過。直接接觸伺服器本機 API 的呼叫者不受 gateway 限制；正式舊版問題不可稱已修復。候選 token 為每行程 purpose，重啟／跨實例須重查，多實例尚需可靠部署設計。
+
 ## HOME WP507 預先等待解除候選（2026-12-01）
 
 - [x] 完成三鍵／短效版本／UUID 重送、受限函式與 YMES 事件、隔離 migration／23 項 HTTP／角色 ACL 檢查；完整 API Release build 通過。PostgreSQL 共用角色及事件的信任邊界、rollback 需停 provider 的限制、精確範圍與公司端來源缺口見 [WP507 模組文件](docs/modules/WIP/預先等待解除.md)。沒有正式資料或授權變更。

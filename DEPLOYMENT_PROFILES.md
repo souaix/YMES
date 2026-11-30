@@ -1,5 +1,15 @@
 # 部署設定檔
 
+## WP303 正式寫入暫時保護（2026-12-01）
+
+- 正式 API `ymes-api:current` image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9` 的 `YMes.Api.dll` SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80`，與本機 RT310 發行 DLL 相同。對該 DLL 唯讀檢查 IL，確認 WP303 `ValidateExpected → ValidateInput → RequiredText → String.Trim`：合法資料若有前後空白且另一筆無空白資料的快照相同，直接呼叫 EDIT／DELETE／RESET 可能命中另一筆。此處記錄的是已部署版本的問題，與待發行修正分開；修正 API 尚未正式上線。
+- 已在既有 `/etc/nginx/snippets/ymes.locations.conf` 的 `/YMES/API/` 下，為 `/YMES/API/api/wip/equipment-consume-status` 及其子路徑加入不分大小寫的暫時限制：GET／HEAD 仍代理至既有 API，其他方法由 Nginx 拒絕。這是外部 gateway 保護，不代表已修復 API 本身；API 仍僅綁 `127.0.0.1:18088`，能直接從伺服器本機或內部網路接觸 API 的呼叫者不受此 gateway 限制。
+- 套用前原設定 SHA-256 `8fc7b02973fc240de68e394f19bf7a7ad429ca4d856b975aa79274650a8556fb`，原檔備份 `/etc/nginx/snippets/ymes.locations.wp303-guard-20261201.bak` 非空且 SHA 相同；現行設定 SHA-256 `f95fb2e6df733b0f972163307d284eb881ecb2d8bd3e6fc4c4f55cf40345204c`。隔離 Nginx／虛擬後端的 102 項方法及大小寫、斜線、編碼路徑測試無失敗，並核對原 proxy 標頭繼承；實際正式站只送 GET／HEAD／OPTIONS，沒有送寫入請求。
+- `nginx -t` 及獨立複核均成功；外部 WP303 root／item／delete／reset 及大小寫變體的 OPTIONS 均 403，匿名現況 GET 401、HEAD 保持原本 405，`/YMES/` 與 API readiness GET 200，其他網站 `/` 維持原本 301。API、Web、master Web、yakuyama Web 容器 ID 未變。OPTIONS 結果是正式站保護的無寫入檢查；POST／PUT／PATCH／DELETE 的阻擋由隔離 Nginx 方法測試佐證。
+- 正式 app-browser 以已登入狀態從三層選單進入 WP303：現況清單與設備查找 GET 均正常回空結果，寫入按鈕停用，Close 正常。此為空資料與停用防護回歸，沒有在正式站驗新增、編輯、刪除或重置。
+- 執行保護腳本時，所有回歸完成且設定為保留後，PowerShell 管線額外附加的 CR 導致 bash 最後一空行出現 `command not found`，程序回傳 exit 1；這不是乾淨的腳本成功紀錄。之後以獨立 SSH 重新核對 live include、備份、`nginx -t`、四個容器與外部 HTTP 狀態，上述保護確實生效。未修改 API 容器或其憑證。
+- 撤除條件：先將修正後的 API 及精確識別碼／並發測試安全部署並完成驗證，確認正式 API 確實是修正版，再安排解除保護；不可因本機修正或 capability 存在就提前撤除。還原前核 live 與備份 SHA；若 live 已變更，先人工整合而非覆蓋。確認無其他變動時可還原備份、`nginx -t` 成功後 reload，再驗證路由與其他服務，保留變更及回復紀錄。
+
 ## 家用端整合 API 候選（2026-12-01；尚未部署）
 
 - `.NET 9` Release publish 候選 `YMes.Api.dll` SHA-256 `86dbcf6273cc135c430dab1aa70a6f44ff99f8f9f681b5c68f9a71419b6bd4ce`；303 份 API 來源的封裝後雜湊清單在準備發行時重核均一致。因沒有建置前 hash，不宣稱建置前後雙向綁定。八份必要發布檔 context `/opt/ymes/releases/integrated-api-20261201-a2/api-context.tar.gz` SHA-256 `286e04e0617e98ed01ce4861f321290bd25ed1397b7c425a2bb8ec149eae78bc`；映像 `ymes-api:integrated-20261201-a2` ID `sha256:f25b84c29927a96d28a76252c9787ecbf0fdfcb6b949b01d75093c0eedc81238`，以已保留之 RT310 API image 為執行基底並置換 `/app` 發布檔。

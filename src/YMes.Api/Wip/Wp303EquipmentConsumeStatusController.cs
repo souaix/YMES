@@ -14,6 +14,13 @@ public sealed class Wp303EquipmentConsumeStatusController(
 {
     private string Actor => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "";
 
+    [HttpGet("capabilities")]
+    public IActionResult Capabilities()
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new { exactSnapshotWrites = true, version = 2 });
+    }
+
     [HttpGet]
     public Task<IActionResult> List([FromQuery] Wp303EquipmentConsumeStatusQuery query, CancellationToken token) =>
         ExecuteAsync(async () =>
