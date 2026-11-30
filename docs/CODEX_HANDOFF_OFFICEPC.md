@@ -19,6 +19,8 @@
 - [x] Production 現況只按 EquipmentNo 查詢，指定 MO 不縮小現況 Grid（NewType=1）；正式模式不讀 DEV localStorage。DEV 假資料互動保留。
 - [x] Mount、Unmount、序號交換及 Enter 寫入仍停用；本次只靜態檢閱，沒有 build／test／browser、直接連 PostgreSQL、驗收 API 或部署。
 - [ ] WP301 尚缺 `TBLINVWIPINVENTORY_RAWLOG` 同版 Oracle DDL／metadata。公司受保護 MESTEST profile 若可用，依 [公司端待辦](../todolist_officepc.md) 唯讀補件；writer API 及操作流程交家用端。
+- [x] 重開機後重查：指定筆電 Oracle attachment 與桌機對應路徑都不存在；PowerShell 5.1 可用，桌機 Oracle profile 未設定。未重建或輸出密碼，RawLog metadata 工作保持待辦。
+- [ ] PM099 的 PM_ACC 開立／下線 THEIL 專案來源缺失；目前只找到標準 `PM_WORelease` Form，不能替代客製版本。詳細 Form／Service／Core 搜尋結果見[公司端待辦](../todolist_officepc.md)。
 
 ## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-30）
 
@@ -34,7 +36,8 @@
 - [x] 核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假資料、LotNo 必填查詢、Status=1 報工歷程、選取報工列、Detail 與 Lot／Component 特性明細分頁。[RT801 規格與家用端 handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)
 - [x] 舊 Form 對報工列按 StartTime 升冪排序；Detail 以 LogGroupSerial 查詢，ElementBasis 補 AttribName，Description 改名 AdjustReason。批與元件明細分別按 AttribNo／ComponentNo、ReviseDate 排序。
 - [x] 異動歷程 MESTEST metadata／CREATE-only 已由 WP912 放入 repo，沿用其 references；未新連 Oracle 或猜 DDL。DEV 沒呼叫 Service／資料庫，未連 PostgreSQL、未實作正式 API／schema、未 build／test／browser。
-- [ ] 家用端先核 live schema／權限，再做 RT801 登入授權、有界 paging 的唯讀報工與異動查詢；以目前 lot 驗證 LogGroupSerial，避免 Service 可選地漏條件而讀全表。PostgreSQL 處理 `ComponentNo=''` 與 NULL 時須符合 Oracle 語意。
+- [x] Production UI 已接登入 Cookie／GET 報工與明細 API，使用 `X-Page`、`X-Page-Size`、`X-Has-More` 分頁；只讀，無修改操作，Production 不載入 DEV fixture。
+- [ ] 靜態檢閱已完成；尚未 build／test／app-browser。正式 UI 往返驗收待後續有登入操作時機；API 目前無個別 FunctionKey claim。
 - [ ] WIP 仍是全案最高優先；WPI05 原始 Form／Service／Core 未找到，沒有其他可核對 WIP 功能時按清冊接續其他模組，有新 WIP 來源即插隊。
 
 ## 公司端目前交接：RPT RT906 指標樹歷史資料查詢（2026-11-28）

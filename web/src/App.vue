@@ -4165,6 +4165,7 @@ async function signOut(): Promise<void> {
         <ContAttribAdjustLogQuery
           v-else-if="isRt801ContAttribAdjustLogPage"
           class="framework-content"
+          :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />
