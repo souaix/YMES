@@ -1,5 +1,11 @@
 # YMES / MES 資料庫連線與憑證處理
 
+## 最新：RT310 包裝拆並箱歷程查詢正式唯讀 API（0137，2026-11-30）
+
+- 家用電腦以桌面 PPK／SSH 唯讀核對 PostgreSQL 14 正式 `YMES.tblinvpackmergelog`：16 欄均為來源定義，無 PK／UK／index；本次盤點未讀正式業務列。Migration `0137_rt310_pack_merge_log_read.sql` SHA-256 `5e0f857e96ed95d3b3676a289795a30ef6dbfdf7a76e8b54fd121f3c3a9078f9`；rollback SHA-256 `0862abedf854a093f9268e81b1cd2d89e636c8c5a0c41382c987a6d8265c4db5`。正式套用前交易內演練 forward→rollback→整體 ROLLBACK；0137 只授 `ymes_app` SELECT，INSERT／UPDATE／DELETE／TRUNCATE 仍為 false，rollback 只撤回本次 SELECT grant。
+- 套用前完整 custom-format 備份 `/opt/ymes/backups/ymes-before-rt310-0137-20261130.dump`：1,041,760 bytes、SHA-256 `9e0ce21188262c45acd15edfc9bda91f7179fb025cbf28f69a13fc638b10af8a`、`pg_restore --list` 2,802 entries、root:root／0600。未修改正式表資料或結構。
+- 登入保護唯讀 GET 已部署正式 API。正式 app-browser 自行 Demo 登入後 RT310 sentinel 回 `[]`，`/YMES/API/health/ready` 回 ready；匿名 API=401，正式 API container healthy。隔離 QA app-browser 13 項通過；測試完成後 QA DB／role 已移除。發行 image、rollback tag 與完整驗收見 [部署設定檔](../DEPLOYMENT_PROFILES.md)及 [RT310 模組文件](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。
+
 ## 最新：WIP WP301 設備上料唯讀 API（2026-11-30；無 schema／ACL 變更）
 
 - 以家用電腦桌面 PPK／SSH 唯讀核對正式 PostgreSQL。設備 basis、MO basis、WP301 equipment state 及 component state 四張來源表皆已存在於 `YMES`，`ymes_app` 均有 SELECT。設備主檔既有額外權限未更動；本版 API 只執行 SELECT，不需要 DML。未查詢或變更正式業務資料列。

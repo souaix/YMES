@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## 家用端 RT310 包裝拆並箱歷程查詢（2026-11-30；API-only release a1）
+
+- .NET 9 Release build／publish 成功，0 errors；NU1900 是建置環境無法連 NuGet vulnerability feed。API artifact SHA-256 `df93a75d6e5cf775577e81cb944ddf2fb4b22995994d5e9303893fabdb9f02cb`，`YMes.Api.dll` SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80`；root-only 發行路徑 `/opt/ymes/releases/rt310-pack-merge-log-api-20261130-a1/`。
+- 正式 `ymes-api:current`／`ymes-api:rt310-pack-merge-log-api-20261130-a1` image ID `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9`；正式 container `0177e0f29b962ceed22fff1200c1940243b336f7855e03186313211d455745fa`，running／healthy。切換前 image `sha256:1f11bc09290a55a21b668d76d7a172802467c0fca870553723b9af4b79551ebb` 保留於 `ymes-api:before-rt310-pack-merge-log-api-20261130-a1`。
+- 發行前候選只綁 loopback port 18094，ready=200、匿名 RT310=401；候選通過後以既有 Compose project `ymes` 的 `--no-build --no-deps ymes-api` 僅切換 API。正式 app-browser Demo 登入後 RT310 sentinel 回 `[]`，`/YMES/API/health/ready` 回 `{"status":"ready"}`；匿名 endpoint=401。`ymes-web`、`ymes-master-web`、`yakuyama-web` container 均未更換，未改反向代理。
+- 隔離 QA app-browser 13 項通過；合成 QA database／role、候選 container、含環境變數的 root 暫存檔及本機測試服務均已清除。正式前置 DB 備份及 migration hash 見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。公司端 Production UI 接線仍待辦，見 [公司待辦](todolist_officepc.md)。
+
 ## 家用端 WP301 設備上料唯讀 API（2026-11-30；API-only release a1）
 
 - .NET 9 Release build／publish 成功，0 errors；有 NU1900，原因是建置電腦無法連 NuGet vulnerability feed。發行 context SHA-256 `5A8C22BE34CD2515523769C3550869DFB009A1EB3FFB296568BA7741BB4D8592`；`YMes.Api.dll` SHA-256 `7E43452EEE94B5142CFBE750B4324361CDE9F2C90A11E5231B9CE3FDDE15903F`。Root-only release 路徑 `/opt/ymes/releases/wp301-equipment-material-loading-read-api-20261130-a1/`，不含連線密碼或其他環境機密。

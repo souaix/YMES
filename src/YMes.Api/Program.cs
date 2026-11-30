@@ -98,6 +98,7 @@ if (!localDemoAuth)
     builder.Services.AddSingleton<YMes.Api.Reports.EquipmentDailyUtilizationRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.OpStateBoardRepository>();
     builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
+    builder.Services.AddSingleton<YMes.Api.Reports.Rt310PackingMergeLogRepository>();
     builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
 }
 else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
@@ -112,6 +113,7 @@ else if (localDemoAuth && !string.IsNullOrWhiteSpace(connectionString))
     {
         builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
         builder.Services.AddSingleton<YMes.Api.Reports.Rt801Repository>();
+        builder.Services.AddSingleton<YMes.Api.Reports.Rt310PackingMergeLogRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp913LotPropertyAdjustRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingReadRepository>();
         builder.Services.AddSingleton<YMes.Api.Wip.Wp601PackingRuleReadRepository>();

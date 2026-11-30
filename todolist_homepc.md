@@ -54,13 +54,15 @@
 
 - [x] 重開 Codex 後 `git fetch origin` 成功，確認遠端 `main` 從 `bd0ee8b` 前進至 `bfa09ea`，保留家用端新增的 20 個提交。RT310 本機提交 `79be153` rebase 後成為 `5ffffc8`，普通 push 至 GitHub `main`；本機與遠端同步至 `5ffffc8`，未 force push。
 
-## HOME RT310 包裝拆並箱歷程查詢 API handoff（2026-11-29）
+## HOME RT310 包裝拆並箱歷程查詢 API（2026-11-30）
 
-- [ ] Pull 最新 `main`，核正式 `tblinvpackmergelog` schema、同步來源與 `ymes_app` SELECT 權限。公司端沿用 WP601 MESTEST metadata／source DDL／CREATE-only references；表內 16 欄 NOT NULL，沒有 PK／UK/index。
-- [ ] 實作登入與 RPT FunctionKey RT310 授權的唯讀 API；要求一組有效條件或採明確嚴格 row cap，日期範圍設跨度上限，From／To 前綴的 SQL wildcard 做參數化並明確定義 `%`／`_` 字面語意。
-- [ ] 先決定無唯一鍵歷程表的穩定 paging identity（可用同步／導入時新增的 YMES surrogate key，須與 source data mapping 一致）；排序至少 CreateDate 升冪加穩定 tie-break。確認 Action／FromPackType／ToPackType 正式 ValueList，不能沿用 DEV labels 當正式代碼表。
-- [ ] API 與最小權限完成後，再請公司端把 `/YMES/RPT/MoPackingCombineDismantleReport` Production 模式接上；DEV fixture 不得 fallback 到正式模式。
-- [ ] 來源與差異見 [RT310 規格](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)。
+- [x] 家用端以桌面 PPK／SSH 核對正式 PostgreSQL 14 的 `YMES.tblinvpackmergelog` 欄位、型別、NOT NULL、來源 comment、constraints/indexes 及 `ymes_app` 原有 ACL；未讀正式業務資料列。來源表 16 欄、無 PK／UK／index。變更前完整備份 `/opt/ymes/backups/ymes-before-rt310-0137-20261130.dump`：1,041,760 bytes、SHA-256 `9e0ce21188262c45acd15edfc9bda91f7179fb025cbf28f69a13fc638b10af8a`、`pg_restore --list` 2,802 entries、root:root／0600。
+- [x] 正式套用 migration `0137_rt310_pack_merge_log_read.sql`，只授予 `ymes_app` SELECT；INSERT／UPDATE／DELETE／TRUNCATE 維持 false。變更前先在正式 DB 交易內 forward→rollback→整體 ROLLBACK 演練；rollback 只撤回這次 SELECT，不刪表／資料。Migration 與回復 SQL 見 `database/migrations/0137_rt310_pack_merge_log_read.sql` 及 `.rollback.sql`。
+- [x] 完成登入保護唯讀 GET：`/YMES/API/api/reports/packing-combine-dismantle-logs`。使用參數化條件、字面前綴比對、至少一項查詢條件、雙端含界且最多 31 日日期窗、500 列硬上限（超限 409、不回部分清單）、Repeatable Read／READ ONLY 與 5 秒 statement timeout；無 PK 不提供分頁，Action／PackType 回傳原始數值。Session 只有登入保護，尚無 RT310 FunctionKey claim。
+- [x] .NET 9 Release build 成功（NU1900 為 NuGet vulnerability feed 無法連線）。隔離合成 DB app-browser Demo 驗證登入前 401、Demo 登入成功、13 項查詢／防呆通過，含重複列保留、日期界限、500 列上限、POST 405。
+- [x] API-only 發行正式 `ymes-api`，image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9`，container healthy；回復 tag 保留前版 image `sha256:1f11bc09290a55a21b668d76d7a172802467c0fca870553723b9af4b79551ebb`。正式 app-browser Demo 驗證 RT310 sentinel 回 `[]`、readiness=`ready`，匿名 API=401；Web 與其他專案容器未變。13 項隔離 QA 通過且測試資源已清除；發行證據見 [部署設定檔](DEPLOYMENT_PROFILES.md)與[資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。本次沒有寫入正式業務資料。
+- [ ] 公司端將 `/YMES/RPT/MoPackingCombineDismantleReport` Production UI 接到 GET；呈現 16 欄、載入／空結果與 400／401／409／503，不回退 DEV fixture。依 [公司待辦](todolist_officepc.md) 完成後再驗正式頁面。
+- [x] 功能來源與 JSON/API contract 已記入 [RT310 模組文件](docs/modules/RPT/包裝拆並箱歷程查詢_RT310.md)；Action／PackType 標籤尚待公司端取得正式 ValueList，不能臆造 enum 名稱。
 
 ## HOME RT801 生產批作業站製程特性值調整記錄 API（API 完成）
 
