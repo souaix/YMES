@@ -1,5 +1,13 @@
 # 部署設定檔
 
+## WP913 正式寫入暫時保護（2026-12-01）
+
+- 正式 API image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9` 中的 DLL SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80` 與本機已發行 DLL 相同；唯讀 IL 檢查確認 `Normalize` 對 LotNo／ComponentNo／PropertyNo 呼叫會 `Trim()` 並 `ToUpperInvariant()` 的 `Key`。隔離資料庫已重現大小寫或前後空格不同的合法鍵可能誤改另一筆，及同鍵同值重建後僅比較 ExpectedValue 的 ABA 問題。正式 API 修正版尚未部署。
+- 已在既有 `/YMES/API/` 下新增 `lot-property-adjust` 不分大小寫的 gateway 暫時限制，僅 GET／HEAD 仍代理，其他方法拒絕；既有 WP303 限制保留。API 僅綁 loopback `127.0.0.1:18088`；此限制不適用能直接接觸本機 API 的呼叫者。隔離 Nginx／虛擬後端完成 134 項方法、大小寫、重複斜線、編碼、dot path、標頭繼承及其他路徑測試，全部通過。正式站只送 GET／HEAD／OPTIONS，沒有送寫入請求。
+- 套用前備份 `/etc/nginx/snippets/ymes.locations.wp913-guard-20261201.bak` 非空，SHA-256 `f95fb2e6df733b0f972163307d284eb881ecb2d8bd3e6fc4c4f55cf40345204c`，內容包含先前 WP303 防護；現行 include SHA-256 `93c50ae62c283efce711af20fe6b1ff3fe399d883069c282a65c6085a923fde1`。套用腳本 exit 0；獨立 `nginx -t` 成功，外部 WP913 properties／大小寫變體及 WP303 delete 的 OPTIONS 皆 403，兩項匿名 GET 401、原 HEAD 405，YMES 首頁／API readiness 200、其他站根目錄維持 301，四個 YMES／其他網站容器 ID 未變。
+- 正式 app-browser 由三層選單進入 WP913：頁面為唯讀，新增／修改／刪除及定義 lookup 未啟用；空查詢顯示必填、`QA-NOT-EXIST` 回找不到生產批，Close 正常。定義 lookup 當前未開放，因此沒有操作；沒有正式寫入。
+- 撤除 WP913 前須完成修正版 API 的精確鍵、版本／ABA、隔離與正式上線驗證。還原前重新核對 live 與備份 SHA；若 live 未再變更，WP913 前備份可移除此規則並保留 WP303 防護；若已變更，應只移除 WP913 規則並保留其他變更，不得覆蓋。修改後 `nginx -t`、reload、回歸查詢與其他服務，並記錄結果。
+
 ## WP303 正式寫入暫時保護（2026-12-01）
 
 - 正式 API `ymes-api:current` image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9` 的 `YMes.Api.dll` SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80`，與本機 RT310 發行 DLL 相同。對該 DLL 唯讀檢查 IL，確認 WP303 `ValidateExpected → ValidateInput → RequiredText → String.Trim`：合法資料若有前後空白且另一筆無空白資料的快照相同，直接呼叫 EDIT／DELETE／RESET 可能命中另一筆。此處記錄的是已部署版本的問題，與待發行修正分開；修正 API 尚未正式上線。
@@ -8,7 +16,7 @@
 - `nginx -t` 及獨立複核均成功；外部 WP303 root／item／delete／reset 及大小寫變體的 OPTIONS 均 403，匿名現況 GET 401、HEAD 保持原本 405，`/YMES/` 與 API readiness GET 200，其他網站 `/` 維持原本 301。API、Web、master Web、yakuyama Web 容器 ID 未變。OPTIONS 結果是正式站保護的無寫入檢查；POST／PUT／PATCH／DELETE 的阻擋由隔離 Nginx 方法測試佐證。
 - 正式 app-browser 以已登入狀態從三層選單進入 WP303：現況清單與設備查找 GET 均正常回空結果，寫入按鈕停用，Close 正常。此為空資料與停用防護回歸，沒有在正式站驗新增、編輯、刪除或重置。
 - 執行保護腳本時，所有回歸完成且設定為保留後，PowerShell 管線額外附加的 CR 導致 bash 最後一空行出現 `command not found`，程序回傳 exit 1；這不是乾淨的腳本成功紀錄。之後以獨立 SSH 重新核對 live include、備份、`nginx -t`、四個容器與外部 HTTP 狀態，上述保護確實生效。未修改 API 容器或其憑證。
-- 撤除條件：先將修正後的 API 及精確識別碼／並發測試安全部署並完成驗證，確認正式 API 確實是修正版，再安排解除保護；不可因本機修正或 capability 存在就提前撤除。還原前核 live 與備份 SHA；若 live 已變更，先人工整合而非覆蓋。確認無其他變動時可還原備份、`nginx -t` 成功後 reload，再驗證路由與其他服務，保留變更及回復紀錄。
+- 撤除條件：先將修正後的 API 及精確識別碼／並發測試安全部署並完成驗證，確認正式 API 確實是修正版，再安排解除保護；不可因本機修正或 capability 存在就提前撤除。還原前核 live 與備份 SHA；WP913 保護已在此後加入，不可直接以 WP303 前備份整檔覆蓋而移除 WP913。應依現況只移除已可撤除的規則、保留其餘變更；`nginx -t` 成功後 reload，再驗證路由與其他服務，保留變更及回復紀錄。
 
 ## 家用端整合 API 候選（2026-12-01；尚未部署）
 
