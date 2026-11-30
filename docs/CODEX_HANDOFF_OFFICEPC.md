@@ -6,6 +6,13 @@
 
 - [x] OE 工單管理的公司端 Vue DEV／來源規格共 13 項已完成；正式 API／schema 由家用端依原 handoff 接手。使用者最新指示：WIP「在製品管理」優先於其他尚未開始的模組。公司端先做可核對來源的 WIP WinForms／DEV／規格；家用端先做待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WP803 正式 UI 接線、WIPINV_CS DEV／規格 handoff 已完成，WP804 已完成；WPI05 是目前唯一待來源的 WIP 選單功能，原始 Form／Service／Core 到位後應優先接續。WPI05 缺來源期間，記錄缺項並按既定清冊繼續可做工作；發現其他可做的 WIP 即插隊。RT501 與 RT410 正式頁已接家用端唯讀 API／lookups，runtime 驗收待資料與操作時機；RT410 legacy 主／子設備時間邊界差異已核源並記錄。RT416／RT417／RT502／RT503／RT504／RT608 均已完成。OEE summary Oracle DDL 因桌機受保護 profile 不存在尚未取得；公司端不連 PostgreSQL、不實作正式 API/schema。
 
+## 公司端目前交接：WP601 包裝作業 Production 唯讀 UI（2026-11-30）
+
+- [x] `App.vue` 已注入環境 API Base URL。`PackingMOLine.vue` Production 模式以登入 Cookie／GET 接上精確 MONo 或 PackingNo 的清單與分頁、包裝 Detail、完整階層、雙向直接 Relation、工單 packing rule、產品／規則 accessory 與 LotState；顯示 loading、空結果、400／401／404／409／503，不載入 DEV localStorage。
+- [x] Production 模式只顯示唯讀查詢。PackConfig Confirm、Pack／Close、Combine、Unboxing、Delete 與 Label Print 均未接 writer，控制沒有開放；公司端未連 PostgreSQL。
+- [ ] App 尚無可信 ComputerName 登入／裝置欄位，因此 Pack Config／Label Printer 兩支需 ComputerName 的唯讀 GET 尚未呼叫；取得產品環境提供的可信欄位後再接，不能用 browser fingerprint 或 DEV fixture 代替。
+- [ ] 本次只做靜態檢閱與 `git diff --check`，未執行 build／test／app-browser、未直連資料庫。正式端尚無可正向查詢的 WP601 業務資料，API/UI 往返待授權測試資料環境驗證。Writer atomicity／rollback 與標籤 COM wrapper 仍由家用端依規格處理。
+
 ## 公司端目前交接：WP301 設備上料唯讀 API UI 接線（2026-11-30）
 
 - [x] `WipEquipmentMaterialLoading.vue` 已由 App 注入環境 API base，Production 設備／工單查找與設備上料現況／巢狀元件讀取登入保護 GET；API 分頁、空資料、401／400／404／409／503 顯示均已接線。

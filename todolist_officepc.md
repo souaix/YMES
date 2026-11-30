@@ -33,16 +33,13 @@
 
 ## 公司端 WP601 唯讀 API 畫面接線（2026-11-30）
 
-家用端已在正式 ymes-api 部署登入保護的包裝清單／明細／Relation 與產品／工單規則唯讀 API；反向代理前綴為 `/YMES/API`。Vue Production 畫面尚未接線，仍要保留 fail-closed／停用寫入操作的防護，勿把 DEV localStorage 假資料當正式資料。
+家用端已在正式 ymes-api 部署登入保護的 WP601 唯讀 GET API；反向代理前綴為 `/YMES/API`。公司桌機已接上可由可信條件查詢的 Production 唯讀 UI；不載入 DEV localStorage、不呼叫任何寫入或列印端點。Pack Config／Label Printer 因 App 尚無可信 ComputerName 欄位而保持未接線。
 
-- [ ] Pull/merge 家用端 WP601 migration 0135 與 API release 後，將 Pack Config 對話框接至 `GET /YMES/API/api/wip/packing-moline/config?computerName={ComputerName}&pdLineNo={optional}&moNo={optional}`；`ComputerName` 必須使用產品已建立的可信裝置／登入環境值，不要以瀏覽器指紋或 DEV fixture 假造。處理 loading、設定缺少 404、輸入 400、未登入 401、服務錯誤 503。
-- [ ] Pack Config 的標籤機 Grid 接 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName={ComputerName}&labelType={optional}`；保留正式空集合、依 LabelType 篩選及設定缺少提示。新增／修改設定仍沒有正式 writer API，必須維持 disabled，不要呼叫 DEV localStorage。
-- [ ] Pull/merge 家用端 WP601 API 版本後，將 `web/src/components/PackingMOLine.vue` 的 Production 清單接到 `GET /YMES/API/api/wip/packing-moline/packages?level={1..6}&mono={...}&page=1&pageSize=50`；依選取包裝讀 `/packages/{level}/{packingNo}/contents?page=1&pageSize=50`，需要顯示完整巢狀樹時讀 `/packages/{level}/{packingNo}/hierarchy`（L1–L6→LOT）；以 `/relations?fromPackingNo=...` 或 `toPackingNo=...` 顯示直接 Relation。
-- [ ] 工單設定取得 MO 後呼叫 `GET /YMES/API/api/wip/packing-moline/orders/{moNo}/packing-rule`；以產品／版次獨立查詢時呼叫 `GET /YMES/API/api/wip/packing-moline/products/{productNo}/{productVersion}/packing-rule`。讀取 server 回傳的規則欄位；不要從 DEV fixture 或前端傳入規則覆蓋正式結果。
-- [ ] Pull/merge 家用端 WP601 migration 0136 與 API release 後，產品輸入／產品版次變更時讀 `GET /YMES/API/api/wip/packing-moline/products/{productNo}/{productVersion}/accessories`；包裝規則選定後讀 `GET /YMES/API/api/wip/packing-moline/packing-rules/{packingRuleNo}/{packingRuleVersion}/accessories`。兩端點回 `items[]`（`accessoryBarcode`／`description`），空集合照實顯示；處理 loading、400／401／409／503。
-- [ ] 掃描 Lot 時讀 `GET /YMES/API/api/wip/packing-moline/lots/{lotNo}/state`，用伺服器回傳的 OP／數量／單位／Status／BRNo／LotStamp 更新畫面；404 表示無批狀態，409 表示來源條件有多筆而拒絕任選。不得用 DEV localStorage fallback；LotState 仍不得觸發扣帳或寫入。
-- [ ] 接線遵守登入 session、精確查詢條件與分頁；呈現 loading、空資料、400／401／404／503，不回退 DEV localStorage、不假造「查詢成功」。Relation 的無 PK 原始來源不可用未排序結果推定穩定游標。
-- [ ] UI 僅接唯讀端點；PackConfig、掃 Lot、Print Label、Pack Close、Combine、Unboxing、Delete 等尚未有 Production 寫入 API 時維持 disabled。完成接線後在本機/正式測試環境用 app-browser 驗清單、層級 Detail、Relation、分頁與錯誤狀態；正式環境不得建立假包裝業務列。
+- [x] Production 包裝清單已接 `GET /YMES/API/api/wip/packing-moline/packages`，以 `level` 加精確 MONo 或 PackingNo 查詢，每頁 50 筆；選列後讀 Detail、完整 L1–L6→LOT hierarchy 與分別以 `fromPackingNo`／`toPackingNo` 查得的雙向直接 Relation。後端要求至少一個精確 MONo／PackingNo，因此空條件時前端提示並不送請求。
+- [x] 選取包裝後依伺服器回傳 MONo 讀工單 packing-rule，並讀產品及規則 accessories；選 Lot 查詢 `GET /YMES/API/api/wip/packing-moline/lots/{lotNo}/state`，顯示 OP、數量／單位、Status、BRNo、LotStamp。所有請求為登入 Cookie `GET`，使用 `no-store`，支援 loading、空結果與 400／401／404／409／503，不回退 DEV 資料。
+- [ ] Pack Config／Label Printer endpoints 已部署，但尚未呼叫：`GET /YMES/API/api/wip/packing-moline/config?computerName={ComputerName}&pdLineNo={optional}&moNo={optional}` 及 `GET /YMES/API/api/wip/packing-moline/label-printers?computerName={ComputerName}&labelType={optional}` 都要求 `computerName`。App 目前沒有可信 ComputerName 登入／裝置欄位；須先由產品環境提供可信值，再接端點。不可用瀏覽器指紋、localStorage 或 DEV fixture 假造。
+- [x] Production 隱藏 DEV 包裝工作區，只提供上述唯讀查詢；設定 Confirm、Pack／Close、Combine、Unboxing、Delete、列印及其他寫入流程均未開放，沒有呼叫 writer API 或 localStorage。
+- [ ] 本次只做靜態檢閱與 `git diff --check`；未跑 build／test、未用 app-browser 驗證 Production UI／API 往返。接手者可在獲准的登入環境驗證正向／空結果和錯誤狀態；正式環境不可建立假包裝列。
 
 ## 公司端 WP913 生產批屬性調整 UI 接線（2026-11-29）
 

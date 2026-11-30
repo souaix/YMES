@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type LevelNo = 1 | 2 | 3 | 4 | 5 | 6
 type LevelRule = { level: LevelNo; name: string; enabled: boolean; maxQty: number | null; maxCount: number | null; labelTypes: string[] }
@@ -9,11 +9,25 @@ type PackBox = { packingNo: string; level: LevelNo; isClosed: boolean; isMerged:
 type Accessory = { barcode: string; name: string }
 type PrintJob = { id: string; packingNo: string; packingLevel: number; labelType: string; labelName: string; printerName: string; path: string; result: string; printCount: number }
 type Snapshot = { version: 1; computerName: string; pdLineNo: string; moNo: string; productNo: string; productVersion: string; packingRuleNo: string; packingRuleVersion: string; levels: LevelRule[]; lots: Lot[]; boxes: PackBox[]; accessories: Accessory[]; printers: Record<string, string>; printJobs: PrintJob[]; nextPackageSeq: number; nextRowSeq: number; logs: string[] }
+type ApiPage<T> = { page: number; pageSize: number; hasMore: boolean; items: T[] }
+type ApiPackagePage = ApiPage<ApiPackage> & { level: number }
+type ApiPackage = { packingNo: string; packingName: string; pdLineNo: string; moNo: string; closeFlag: number; creator: string; createDate: string; labelPrintId: string | null }
+type ApiPackageContent = { itemNo: string; packQty: number | null; creator: string; createDate: string }
+type ApiRelation = { fromPackingNo: string; fromPackingLevel: number; toPackingNo: string; toPackingLevel: number; moNo: string | null }
+type ApiHierarchyNode = { level: number; packingNo: string | null; packingName: string | null; moNo: string | null; pdLineNo: string | null; closeFlag: number | null; lotNo: string | null; packQty: number | null; children: ApiHierarchyNode[] }
+type ApiHierarchy = { level: number; packingNo: string; nodeCount: number; lotCount: number; root: ApiHierarchyNode }
+type ApiRuleLevel = { level: number; packingLevelName: string | null; fullBoxNumberQty: number | null; unitNo: string | null; fullBoxBoxQty: number | null }
+type ApiPackingRule = { moNo: string | null; productNo: string; productVersion: string; packingRuleNo: string; mappedPackingRuleVersion: string; packingRuleVersion: string; mappingUsesCurrentVersion: boolean; isCurrentVersion: boolean; issueState: number; levelMax: number; inlinePackingFlag: number; levels: ApiRuleLevel[] }
+type ApiAccessory = { accessoryBarcode: string; description: string | null }
+type ApiLotState = { lotNo: string; baseLotNo: string; logGroupSerial: string | null; lotSerial: string; opNo: string; curQty: number; curUnitNo: string; sysQty: number; sysUnitNo: string; status: number; brNo: string; lotStamp: number }
+type ApiReadKey = 'packages' | 'contents' | 'hierarchy' | 'relations' | 'rule' | 'productAccessories' | 'ruleAccessories' | 'lot'
 
-const props = defineProps<{ currentUserNo?: string; developmentPreview?: boolean; inventoryMode?: boolean }>()
+const props = defineProps<{ currentUserNo?: string; developmentPreview?: boolean; inventoryMode?: boolean; apiBaseUrl?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
 const inventoryMode = computed(() => props.inventoryMode === true)
+const isWp601Production = computed(() => !dev.value && !inventoryMode.value)
+const apiAvailable = computed(() => isWp601Production.value && !!props.apiBaseUrl?.trim())
 const sampleMoNo = inventoryMode.value ? 'MO-26-00629' : 'MO-26-00601'
 const sampleProductNo = inventoryMode.value ? 'PRD-0062901' : 'PRD-0060101'
 const storageKey = inventoryMode.value ? 'ymes.dev.wp629-packing-moline-inv.v1' : 'ymes.dev.wp601-packing-moline.v1'
@@ -109,6 +123,37 @@ const operationTargetNo = ref('')
 const pendingAutoCloseLevel = ref<LevelNo | null>(null)
 const pendingTransferPackingNo = ref('')
 const pendingTransferTargetLevel = ref<LevelNo | null>(null)
+
+const apiReadLoading = reactive<Record<ApiReadKey, boolean>>({ packages: false, contents: false, hierarchy: false, relations: false, rule: false, productAccessories: false, ruleAccessories: false, lot: false })
+const apiReadErrors = reactive<Record<ApiReadKey, string>>({ packages: '', contents: '', hierarchy: '', relations: '', rule: '', productAccessories: '', ruleAccessories: '', lot: '' })
+const apiReadEpoch = reactive<Record<ApiReadKey, number>>({ packages: 0, contents: 0, hierarchy: 0, relations: 0, rule: 0, productAccessories: 0, ruleAccessories: 0, lot: 0 })
+const apiPackageFilter = reactive({ level: 1, moNo: '', packingNo: '', page: 1 })
+const apiPackages = ref<ApiPackagePage | null>(null)
+const apiSelectedPackage = ref<ApiPackage | null>(null)
+const apiSelectedLevel = ref<number | null>(null)
+const apiContents = ref<ApiPage<ApiPackageContent> | null>(null)
+const apiContentsPage = ref(1)
+const apiHierarchy = ref<ApiHierarchy | null>(null)
+const apiRelations = ref<ApiRelation[]>([])
+const apiRelationsHaveMore = ref(false)
+const apiRule = ref<ApiPackingRule | null>(null)
+const apiProductAccessories = ref<ApiAccessory[]>([])
+const apiRuleAccessories = ref<ApiAccessory[]>([])
+const apiLotNo = ref('')
+const apiLotState = ref<ApiLotState | null>(null)
+watch([() => props.apiBaseUrl, isWp601Production], () => {
+  invalidateApiReads(['packages', 'contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories', 'lot'])
+  apiPackages.value = null
+  apiSelectedPackage.value = null
+  apiSelectedLevel.value = null
+  apiContents.value = null
+  apiHierarchy.value = null
+  apiRelations.value = []
+  apiRule.value = null
+  apiProductAccessories.value = []
+  apiRuleAccessories.value = []
+  apiLotState.value = null
+})
 
 const enabledLevels = computed(() => state.levels.filter(level => level.enabled).sort((a, b) => a.level - b.level))
 const minLevel = computed(() => enabledLevels.value[0]?.level ?? 0)
@@ -518,16 +563,164 @@ function resetDevData(): void {
   clearFeedback()
   actionMessage.value = '已還原 ' + (inventoryMode.value ? 'WP629' : 'WP601') + ' DEV 假資料。'
 }
+
+function apiEndpoint(path: string): string {
+  const base = props.apiBaseUrl?.trim().replace(/\/+$/, '')
+  if (!base) throw new Error('尚未設定 API Base URL。')
+  return base + '/api/wip/packing-moline/' + path.replace(/^\/+/, '')
+}
+async function readApi<T>(path: string): Promise<T> {
+  const response = await fetch(apiEndpoint(path), { method: 'GET', credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } })
+  const body = await response.json().catch(() => null) as { detail?: string; title?: string } | null
+  if (!response.ok) throw new Error('HTTP ' + response.status + '|' + (body?.detail || body?.title || response.statusText))
+  return body as T
+}
+function apiErrorText(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  const match = message.match(/^HTTP (\d{3})\|(.*)$/)
+  if (!match) return '唯讀查詢失敗：' + message
+  const status = Number(match[1])
+  const detail = match[2]
+  const label = status === 400 ? '查詢條件不正確' : status === 401 ? '登入已失效，請重新登入' : status === 404 ? '查無符合資料' : status === 409 ? '資料條件有衝突' : status === 503 ? '查詢服務暫時不可用' : '查詢失敗（HTTP ' + status + '）'
+  return detail ? label + '：' + detail : label
+}
+async function withApiRead<T>(key: ApiReadKey, request: () => Promise<T>, accept: (result: T) => void | Promise<void>): Promise<void> {
+  const epoch = ++apiReadEpoch[key]
+  apiReadLoading[key] = true
+  apiReadErrors[key] = ''
+  try {
+    const result = await request()
+    if (apiReadEpoch[key] === epoch) await accept(result)
+  } catch (error) {
+    if (apiReadEpoch[key] === epoch) apiReadErrors[key] = apiErrorText(error)
+  } finally {
+    if (apiReadEpoch[key] === epoch) apiReadLoading[key] = false
+  }
+}
+function invalidateApiReads(keys: ApiReadKey[]): void {
+  for (const key of keys) {
+    apiReadEpoch[key] += 1
+    apiReadLoading[key] = false
+    apiReadErrors[key] = ''
+  }
+}
+async function loadApiPackages(resetPage = false): Promise<void> {
+  if (!apiAvailable.value) return
+  if (resetPage) {
+    apiPackageFilter.page = 1
+    invalidateApiReads(['packages', 'contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories'])
+    apiSelectedPackage.value = null
+    apiSelectedLevel.value = null
+    apiContents.value = null
+    apiHierarchy.value = null
+    apiRelations.value = []
+    apiRule.value = null
+  }
+  if (!apiPackageFilter.moNo.trim() && !apiPackageFilter.packingNo.trim()) {
+    apiPackages.value = null
+    apiReadErrors.packages = '請輸入工單 MONo 或 PackingNo，避免無條件查詢包裝資料。'
+    return
+  }
+  const query = new URLSearchParams({ level: String(apiPackageFilter.level), page: String(apiPackageFilter.page), pageSize: '50' })
+  if (apiPackageFilter.moNo.trim()) query.set('moNo', apiPackageFilter.moNo.trim())
+  if (apiPackageFilter.packingNo.trim()) query.set('packingNo', apiPackageFilter.packingNo.trim())
+  await withApiRead('packages', () => readApi<ApiPackagePage>('packages?' + query.toString()), result => { apiPackages.value = result })
+}
+async function loadApiContents(page = 1): Promise<void> {
+  const selected = apiSelectedPackage.value
+  if (!selected) return
+  apiContentsPage.value = page
+  const query = new URLSearchParams({ page: String(page), pageSize: '50' })
+  await withApiRead('contents', () => readApi<ApiPage<ApiPackageContent>>('packages/' + (apiSelectedLevel.value ?? apiPackageFilter.level) + '/' + encodeURIComponent(selected.packingNo) + '/contents?' + query.toString()), result => { apiContents.value = result })
+}
+async function loadApiHierarchy(): Promise<void> {
+  const selected = apiSelectedPackage.value
+  if (!selected) return
+  await withApiRead('hierarchy', () => readApi<ApiHierarchy>('packages/' + (apiSelectedLevel.value ?? apiPackageFilter.level) + '/' + encodeURIComponent(selected.packingNo) + '/hierarchy'), result => { apiHierarchy.value = result })
+}
+async function loadApiRelations(): Promise<void> {
+  const selected = apiSelectedPackage.value
+  if (!selected) return
+  const outgoing = new URLSearchParams({ fromPackingNo: selected.packingNo, page: '1', pageSize: '50' })
+  const incoming = new URLSearchParams({ toPackingNo: selected.packingNo, page: '1', pageSize: '50' })
+  await withApiRead('relations', async () => {
+    const [from, to] = await Promise.all([
+      readApi<ApiPage<ApiRelation>>('relations?' + outgoing.toString()),
+      readApi<ApiPage<ApiRelation>>('relations?' + incoming.toString()),
+    ])
+    return { items: [...from.items, ...to.items], hasMore: from.hasMore || to.hasMore }
+  }, result => {
+    apiRelations.value = [...new Map(result.items.map(item => [item.fromPackingNo + '>' + item.toPackingNo, item])).values()]
+    apiRelationsHaveMore.value = result.hasMore
+  })
+}
+async function loadApiAccessories(rule: ApiPackingRule): Promise<void> {
+  const productPath = 'products/' + encodeURIComponent(rule.productNo) + '/' + encodeURIComponent(rule.productVersion) + '/accessories'
+  const rulePath = 'packing-rules/' + encodeURIComponent(rule.packingRuleNo) + '/' + encodeURIComponent(rule.packingRuleVersion) + '/accessories'
+  await Promise.all([
+    withApiRead('productAccessories', () => readApi<{ items: ApiAccessory[] }>(productPath), result => { apiProductAccessories.value = result.items }),
+    withApiRead('ruleAccessories', () => readApi<{ items: ApiAccessory[] }>(rulePath), result => { apiRuleAccessories.value = result.items }),
+  ])
+}
+async function loadApiRule(moNo: string): Promise<void> {
+  apiRule.value = null
+  apiProductAccessories.value = []
+  apiRuleAccessories.value = []
+  apiReadErrors.rule = ''
+  apiReadErrors.productAccessories = ''
+  apiReadErrors.ruleAccessories = ''
+  if (!moNo) return
+  await withApiRead('rule', () => readApi<ApiPackingRule>('orders/' + encodeURIComponent(moNo) + '/packing-rule'), async result => {
+    apiRule.value = result
+    await loadApiAccessories(result)
+  })
+}
+async function selectApiPackage(row: ApiPackage): Promise<void> {
+  invalidateApiReads(['contents', 'hierarchy', 'relations', 'rule', 'productAccessories', 'ruleAccessories', 'lot'])
+  apiSelectedPackage.value = row
+  apiSelectedLevel.value = apiPackages.value?.level ?? apiPackageFilter.level
+  apiContents.value = null
+  apiHierarchy.value = null
+  apiRelations.value = []
+  apiRule.value = null
+  apiLotState.value = null
+  await Promise.all([loadApiContents(), loadApiHierarchy(), loadApiRelations(), loadApiRule(row.moNo)])
+}
+function flattenApiHierarchy(node: ApiHierarchyNode, depth = 0, rows: Array<{ node: ApiHierarchyNode; depth: number }> = []): Array<{ node: ApiHierarchyNode; depth: number }> {
+  if (rows.length >= 500) return rows
+  rows.push({ node, depth })
+  for (const child of node.children ?? []) flattenApiHierarchy(child, depth + 1, rows)
+  return rows
+}
+const apiHierarchyRows = computed(() => apiHierarchy.value ? flattenApiHierarchy(apiHierarchy.value.root) : [])
+async function searchApiLot(): Promise<void> {
+  invalidateApiReads(['lot'])
+  const lotNo = apiLotNo.value.trim().toUpperCase()
+  apiLotNo.value = lotNo
+  apiLotState.value = null
+  if (!lotNo) { apiReadErrors.lot = '請輸入 LotNo。'; return }
+  await withApiRead('lot', () => readApi<ApiLotState>('lots/' + encodeURIComponent(lotNo) + '/state'), result => { apiLotState.value = result })
+}
+function formatApiDate(value: string): string {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
+function changeApiPackagePage(page: number): void {
+  if (page < 1 || (page > apiPackageFilter.page && !apiPackages.value?.hasMore)) return
+  apiPackageFilter.page = page
+  void loadApiPackages()
+}
 </script>
 
 <template>
   <section class="packing-page">
     <header class="page-heading">
       <div><span class="function-code">{{ inventoryMode ? 'WP629 · PACKING_MOLINE_INV' : 'WP601 · PACKING_MOLINE' }}</span><h1>{{ inventoryMode ? '在製品庫包裝作業' : '包裝作業' }}</h1></div>
-      <div class="heading-context"><span>設備 {{ state.computerName || '未設定' }}</span><span>線別 {{ state.pdLineNo || '—' }}</span><span>狀態 {{ dev ? 'DEV 假資料' : 'Production API 尚未接入' }}</span></div>
+      <div class="heading-context"><span>設備 {{ state.computerName || '未設定' }}</span><span>線別 {{ state.pdLineNo || '—' }}</span><span>狀態 {{ dev ? 'DEV 假資料' : (apiAvailable ? 'Production 唯讀 API' : 'Production 唯讀模式') }}</span></div>
     </header>
 
-    <fieldset class="barcode-panel form-panel">
+    <fieldset v-if="dev" class="barcode-panel form-panel">
       <legend>BarCode</legend>
       <div class="barcode-grid">
         <label class="scan-field"><span>LotNo</span><input v-model="lotBarcode" :disabled="!dev" autofocus autocomplete="off" @keydown.enter.prevent="scanBarcode"></label>
@@ -546,7 +739,99 @@ function resetDevData(): void {
       </div>
     </fieldset>
 
-    <main class="packing-workspace">
+    <section v-if="isWp601Production" class="readonly-production">
+      <div class="readonly-title"><div><h2>包裝資料唯讀查詢</h2><span>僅執行已登入 session 的 GET 查詢；不建立、修改、封箱、拆併箱或列印。</span></div><button type="button" :disabled="!apiAvailable || apiReadLoading.packages" @click="loadApiPackages(true)">{{ apiReadLoading.packages ? '查詢中…' : '重新查詢' }}</button></div>
+      <p v-if="!apiAvailable" class="readonly-message warning">目前沒有可用的 WP601 API Base URL；未載入 DEV 假資料。</p>
+      <p class="readonly-message warning">Pack Config／Label Printer 查詢需要可信 ComputerName。App 目前沒有提供該登入／裝置欄位，因此不送出猜測值；設定與印表機資料尚未查詢。</p>
+
+      <section class="readonly-card">
+        <h3>包裝清單</h3>
+        <form class="readonly-filters" @submit.prevent="loadApiPackages(true)">
+          <label><span>包裝階層</span><select v-model.number="apiPackageFilter.level"><option v-for="level in 6" :key="level" :value="level">L{{ level }}</option></select></label>
+          <label><span>工單 MONo</span><input v-model.trim="apiPackageFilter.moNo" autocomplete="off"></label>
+          <label><span>PackingNo</span><input v-model.trim="apiPackageFilter.packingNo" autocomplete="off"></label>
+          <button type="submit" :disabled="!apiAvailable || apiReadLoading.packages">查詢</button>
+        </form>
+        <p v-if="apiReadErrors.packages" class="readonly-message error" role="alert">{{ apiReadErrors.packages }}</p>
+        <p v-else-if="apiReadLoading.packages" class="readonly-message">正在讀取包裝清單…</p>
+        <div class="table-wrap"><table class="packing-grid"><thead><tr><th>PackingNo</th><th>包裝名稱</th><th>MONo</th><th>線別</th><th>封箱</th><th>建立人</th><th>建立時間</th><th></th></tr></thead><tbody>
+          <tr v-for="row in apiPackages?.items ?? []" :key="row.packingNo" :class="{ selected: apiSelectedPackage?.packingNo === row.packingNo }"><td>{{ row.packingNo }}</td><td>{{ row.packingName }}</td><td>{{ row.moNo }}</td><td>{{ row.pdLineNo }}</td><td>{{ row.closeFlag ? '已封箱' : '未封箱' }}</td><td>{{ row.creator }}</td><td>{{ formatApiDate(row.createDate) }}</td><td><button type="button" class="small-button" @click="selectApiPackage(row)">明細</button></td></tr>
+          <tr v-if="apiPackages && !apiPackages.items.length"><td colspan="8" class="empty-row">查無符合包裝資料</td></tr>
+          <tr v-if="!apiPackages && !apiReadLoading.packages"><td colspan="8" class="empty-row">請輸入工單 MONo 或 PackingNo 後查詢</td></tr>
+        </tbody></table></div>
+        <div v-if="apiPackages" class="readonly-pager"><span>第 {{ apiPackages.page }} 頁，每頁 {{ apiPackages.pageSize }} 筆{{ apiPackages.hasMore ? '以上' : '' }}</span><button type="button" :disabled="apiReadLoading.packages || apiPackages.page <= 1" @click="changeApiPackagePage(apiPackages.page - 1)">上一頁</button><button type="button" :disabled="apiReadLoading.packages || !apiPackages.hasMore" @click="changeApiPackagePage(apiPackages.page + 1)">下一頁</button></div>
+      </section>
+
+      <div class="readonly-columns">
+        <section class="readonly-card">
+          <h3>選取包裝明細 <span v-if="apiSelectedPackage">{{ apiSelectedPackage.packingNo }}</span></h3>
+          <p v-if="!apiSelectedPackage" class="readonly-message">請從包裝清單選取一筆。</p>
+          <p v-if="apiReadErrors.contents" class="readonly-message error" role="alert">{{ apiReadErrors.contents }}</p>
+          <p v-else-if="apiReadLoading.contents" class="readonly-message">正在讀取包裝明細…</p>
+          <div class="table-wrap"><table class="packing-grid"><thead><tr><th>ItemNo</th><th>PackQty</th><th>建立人</th><th>建立時間</th></tr></thead><tbody>
+            <tr v-for="(item, index) in apiContents?.items ?? []" :key="item.itemNo + '-' + index"><td>{{ item.itemNo }}</td><td>{{ item.packQty ?? '—' }}</td><td>{{ item.creator }}</td><td>{{ formatApiDate(item.createDate) }}</td></tr>
+            <tr v-if="apiContents && !apiContents.items.length"><td colspan="4" class="empty-row">此包裝沒有明細</td></tr>
+          </tbody></table></div>
+          <div v-if="apiContents" class="readonly-pager"><span>第 {{ apiContents.page }} 頁</span><button type="button" :disabled="apiReadLoading.contents || apiContents.page <= 1" @click="loadApiContents(apiContentsPage - 1)">上一頁</button><button type="button" :disabled="apiReadLoading.contents || !apiContents.hasMore" @click="loadApiContents(apiContentsPage + 1)">下一頁</button></div>
+        </section>
+
+        <section class="readonly-card">
+          <h3>包裝階層與直接關係</h3>
+          <p v-if="apiReadErrors.hierarchy" class="readonly-message error" role="alert">{{ apiReadErrors.hierarchy }}</p>
+          <p v-else-if="apiReadLoading.hierarchy" class="readonly-message">正在讀取完整階層…</p>
+          <p v-else-if="apiHierarchy" class="readonly-message">節點 {{ apiHierarchy.nodeCount }} · Lot {{ apiHierarchy.lotCount }}</p>
+          <div class="table-wrap"><table class="packing-grid"><thead><tr><th>階層</th><th>包裝／批號</th><th>MONo</th><th>數量</th></tr></thead><tbody>
+            <tr v-for="(row, index) in apiHierarchyRows" :key="(row.node.packingNo || row.node.lotNo || 'node') + '-' + index"><td>L{{ row.node.level }}</td><td><span :style="{ paddingLeft: (row.depth * 14 + 4) + 'px' }">{{ row.node.packingNo || row.node.lotNo || '—' }}</span></td><td>{{ row.node.moNo || '—' }}</td><td>{{ row.node.packQty ?? '—' }}</td></tr>
+            <tr v-if="apiHierarchy && !apiHierarchyRows.length"><td colspan="4" class="empty-row">沒有階層節點</td></tr>
+          </tbody></table></div>
+          <p v-if="apiReadErrors.relations" class="readonly-message error" role="alert">{{ apiReadErrors.relations }}</p>
+          <p v-else-if="apiReadLoading.relations" class="readonly-message">正在讀取進／出直接關係…</p>
+          <div class="table-wrap"><table class="packing-grid"><thead><tr><th>From</th><th>階層</th><th>To</th><th>階層</th><th>MONo</th></tr></thead><tbody>
+            <tr v-for="item in apiRelations" :key="item.fromPackingNo + '-' + item.toPackingNo"><td>{{ item.fromPackingNo }}</td><td>L{{ item.fromPackingLevel }}</td><td>{{ item.toPackingNo }}</td><td>L{{ item.toPackingLevel }}</td><td>{{ item.moNo || '—' }}</td></tr>
+            <tr v-if="apiSelectedPackage && !apiReadLoading.relations && !apiReadErrors.relations && !apiRelations.length"><td colspan="5" class="empty-row">沒有直接包裝關係</td></tr>
+          </tbody></table></div>
+          <p v-if="apiRelationsHaveMore" class="readonly-message">關係超過首 50 筆；此清單目前只顯示前 50 筆。</p>
+        </section>
+      </div>
+
+      <div class="readonly-columns">
+        <section class="readonly-card">
+          <h3>工單包裝規則</h3>
+          <p v-if="apiReadErrors.rule" class="readonly-message error" role="alert">{{ apiReadErrors.rule }}</p>
+          <p v-else-if="apiReadLoading.rule" class="readonly-message">正在讀取工單規則…</p>
+          <p v-else-if="!apiRule">選取包裝後依其 MONo 查詢規則。</p>
+          <template v-if="apiRule"><p>{{ apiRule.productNo }} / {{ apiRule.productVersion }} · 規則 {{ apiRule.packingRuleNo }} / {{ apiRule.packingRuleVersion }} · IssueState {{ apiRule.issueState }} · Inline {{ apiRule.inlinePackingFlag }}</p>
+            <div class="table-wrap"><table class="packing-grid"><thead><tr><th>Level</th><th>階層名稱</th><th>滿箱數量</th><th>單位</th><th>滿箱箱數</th></tr></thead><tbody>
+              <tr v-for="level in apiRule.levels" :key="level.level"><td>L{{ level.level }}</td><td>{{ level.packingLevelName || '—' }}</td><td>{{ level.fullBoxNumberQty ?? '—' }}</td><td>{{ level.unitNo || '—' }}</td><td>{{ level.fullBoxBoxQty ?? '—' }}</td></tr>
+              <tr v-if="!apiRule.levels.length"><td colspan="5" class="empty-row">規則未設定階層</td></tr>
+            </tbody></table></div>
+          </template>
+        </section>
+        <section class="readonly-card">
+          <h3>產品／規則配件</h3>
+          <p v-if="apiReadErrors.productAccessories" class="readonly-message error" role="alert">產品配件：{{ apiReadErrors.productAccessories }}</p>
+          <p v-else-if="apiReadLoading.productAccessories" class="readonly-message">正在讀取產品配件…</p>
+          <p v-else-if="apiRule">產品配件 {{ apiProductAccessories.length }} 筆</p>
+          <div v-if="apiRule" class="table-wrap"><table class="packing-grid"><thead><tr><th>AccessoryBarcode</th><th>Description</th><th>來源</th></tr></thead><tbody>
+            <tr v-for="item in apiProductAccessories" :key="'product-' + item.accessoryBarcode"><td>{{ item.accessoryBarcode }}</td><td>{{ item.description || '—' }}</td><td>產品</td></tr>
+            <tr v-for="item in apiRuleAccessories" :key="'rule-' + item.accessoryBarcode"><td>{{ item.accessoryBarcode }}</td><td>{{ item.description || '—' }}</td><td>包裝規則</td></tr>
+            <tr v-if="!apiProductAccessories.length && !apiRuleAccessories.length"><td colspan="3" class="empty-row">產品與包裝規則均未設定配件</td></tr>
+          </tbody></table></div>
+          <p v-if="apiReadLoading.ruleAccessories" class="readonly-message">正在讀取包裝規則配件…</p>
+          <p v-if="apiReadErrors.ruleAccessories" class="readonly-message error" role="alert">包裝規則配件：{{ apiReadErrors.ruleAccessories }}</p>
+        </section>
+      </div>
+
+      <section class="readonly-card">
+        <h3>生產批狀態查詢</h3>
+        <form class="readonly-filters lot-query" @submit.prevent="searchApiLot"><label><span>LotNo</span><input v-model.trim="apiLotNo" autocomplete="off" @keydown.enter.prevent="searchApiLot"></label><button type="submit" :disabled="!apiAvailable || apiReadLoading.lot">{{ apiReadLoading.lot ? '查詢中…' : '查詢 Lot 狀態' }}</button></form>
+        <p v-if="apiReadErrors.lot" class="readonly-message error" role="alert">{{ apiReadErrors.lot }}</p>
+        <div v-if="apiLotState" class="table-wrap"><table class="packing-grid"><thead><tr><th>LotNo</th><th>BaseLotNo</th><th>OPNo</th><th>CurQty</th><th>CurUnit</th><th>SysQty</th><th>SysUnit</th><th>Status</th><th>BRNo</th><th>LotStamp</th></tr></thead><tbody><tr><td>{{ apiLotState.lotNo }}</td><td>{{ apiLotState.baseLotNo }}</td><td>{{ apiLotState.opNo }}</td><td>{{ apiLotState.curQty }}</td><td>{{ apiLotState.curUnitNo }}</td><td>{{ apiLotState.sysQty }}</td><td>{{ apiLotState.sysUnitNo }}</td><td>{{ apiLotState.status }}</td><td>{{ apiLotState.brNo }}</td><td>{{ apiLotState.lotStamp }}</td></tr></tbody></table></div>
+        <p v-else-if="!apiReadErrors.lot && !apiReadLoading.lot" class="readonly-message">查詢結果只讀顯示，不會啟動包裝交易。</p>
+      </section>
+    </section>
+
+    <main v-if="dev" class="packing-workspace">
       <div class="left-workspace">
         <section class="grid-panel level-panel">
           <div class="panel-title"><h2>Pack Set Content</h2><span>工單 {{ state.moNo || '未設定' }} · {{ state.packingRuleNo }} / {{ state.packingRuleVersion }}</span></div>
@@ -582,10 +867,10 @@ function resetDevData(): void {
       </div>
     </main>
 
-    <footer class="action-bar"><button type="button" class="primary-action" :disabled="!dev" @click="closeBox(activeLevel, false)">Pack Close</button><button type="button" :disabled="!dev" @click="openOperation('combine')">Combine</button><button type="button" :disabled="!dev" @click="openOperation('unboxing')">Unboxing</button><span class="action-spacer"></span><button type="button" class="small-button" :disabled="!dev" @click="resetDevData">還原 DEV 資料</button><button type="button" @click="emit('close')">Close (&amp;X)</button></footer>
+    <footer class="action-bar"><template v-if="dev"><button type="button" class="primary-action" @click="closeBox(activeLevel, false)">Pack Close</button><button type="button" @click="openOperation('combine')">Combine</button><button type="button" @click="openOperation('unboxing')">Unboxing</button><span class="action-spacer"></span><button type="button" class="small-button" @click="resetDevData">還原 DEV 資料</button></template><span v-else class="action-spacer"></span><button type="button" @click="emit('close')">Close (&amp;X)</button></footer>
     <div v-if="actionError" class="feedback error" role="alert">{{ actionError }}</div><div v-else-if="actionMessage" class="feedback success" role="status">{{ actionMessage }}</div>
     <div v-if="state.logs.length" class="activity-line"><span>操作紀錄</span>{{ state.logs[0] }}</div>
-    <p v-if="!dev" class="production-note">此頁僅提供公司端 DEV 操作預覽。Production API、資料庫交易與本機印表機尚未接入。</p>
+    <p v-if="!dev && inventoryMode" class="production-note">WP629 Production API 尚未接線；本頁不載入 DEV 假資料，也不執行包裝寫入。</p>
 
     <div v-if="packConfigOpen" class="modal-backdrop" @click.self="packConfigOpen = false"><section class="modal-card config-modal" role="dialog" aria-modal="true" aria-label="PackConfig">
       <header><h2>PackConfig</h2><button type="button" class="modal-x" @click="packConfigOpen = false">×</button></header>
@@ -610,4 +895,28 @@ function resetDevData(): void {
 
 <style scoped>
 .packing-page{height:100%;min-height:590px;display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px;background:#f5f6f8;color:#253142;box-sizing:border-box;font:13px/1.35 "Segoe UI",Arial,sans-serif;overflow:auto}.page-heading{display:flex;justify-content:space-between;align-items:center;min-height:46px}.function-code{font-size:11px;color:#738092;letter-spacing:.08em}.page-heading h1{font-size:20px;margin:2px 0 0;font-weight:600;color:#233148}.heading-context{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.heading-context span{border:1px solid #d7dce3;background:#fff;padding:5px 8px;border-radius:3px;color:#5d6878;font-size:12px}.form-panel,.grid-panel{border:1px solid #c8ced7;border-radius:3px;background:#fff;box-shadow:0 1px 2px #1520310d}.barcode-panel{min-height:126px;margin:0;padding:7px 10px 10px}.barcode-panel legend{padding:0 6px;font-weight:600;color:#435066}.barcode-grid{display:grid;grid-template-columns:1.2fr .68fr .7fr .9fr 1.25fr .98fr .85fr 1fr 1.18fr .54fr auto auto;gap:6px 8px;align-items:end}.barcode-grid label,.config-head label,.form-grid label{display:flex;flex-direction:column;gap:3px;min-width:0}.barcode-grid label span,.config-head label span,.form-grid label span{font-size:11px;color:#5c6674}.barcode-grid input,.config-head input,.config-head select,.form-grid input,.form-grid select,.quick-lot input,.config-printers select{height:27px;min-width:0;border:1px solid #aeb6c2;border-radius:2px;padding:3px 7px;box-sizing:border-box;background:#fff;color:#243246;font:inherit}.barcode-grid input:read-only,.config-head input:read-only{background:#f0f1f3;color:#5d6774}.barcode-grid .scan-field input,.barcode-grid .accessory-scan input{background:#fff2b8}.barcode-grid .auto-close{flex-direction:row;align-items:center;align-self:center;gap:5px;white-space:nowrap;padding-top:15px}.barcode-grid .auto-close input{width:15px;height:15px}.barcode-grid button,.action-bar button,.panel-actions button,.modal-card button{height:30px;padding:0 12px;border:1px solid #aeb6c2;border-radius:3px;background:linear-gradient(#fff,#f4f5f6);color:#263548;font:inherit;white-space:nowrap;cursor:pointer}.barcode-grid button{align-self:end}.barcode-grid button:hover,.action-bar button:hover,.panel-actions button:hover,.modal-card button:hover{background:#eaf0f7}.barcode-grid button:disabled,.action-bar button:disabled,.panel-actions button:disabled,.modal-card button:disabled{opacity:.5;cursor:not-allowed}.primary-action{background:#f8a12d!important;border-color:#ec941e!important;color:#fff!important;font-weight:600!important}.primary-action:hover{background:#ed941f!important}.danger-button{color:#a53a30!important;border-color:#d4aaa5!important}.packing-workspace{flex:1;min-height:340px;display:grid;grid-template-columns:minmax(0,1.66fr) minmax(340px,1fr);gap:8px}.left-workspace,.right-workspace{min-height:0;display:flex;flex-direction:column;gap:8px}.level-panel{flex:1.13;min-height:190px}.label-panel{flex:.87;min-height:150px}.wait-panel{flex:1.25;min-height:230px}.accessory-panel{flex:.75;min-height:150px}.grid-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden}.panel-title{height:31px;min-height:31px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;border-bottom:1px solid #d9dee5;background:#f7f8fa}.panel-title h2{font-size:13px;font-weight:600;margin:0;color:#3d4a5d}.panel-title span{font-size:11px;color:#748093;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:8px}.table-wrap{overflow:auto;flex:1;min-height:0}.packing-grid{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}.packing-grid th{position:sticky;top:0;background:#4e9fe2;color:white;font-weight:600;text-align:left;z-index:1}.packing-grid th,.packing-grid td{border:1px solid #d0d5dc;padding:5px 7px;height:22px}.packing-grid td{background:#fff}.packing-grid tbody tr:hover td{background:#f2f6fa}.packing-grid tbody tr.selected td{background:#fff0ae}.packing-grid .numeric{text-align:right}.empty-row{text-align:center!important;color:#828d9b!important;padding:15px!important}.panel-actions{display:flex;align-items:center;gap:7px;padding:6px 7px;border-top:1px solid #d9dee5;background:#fafbfc}.quick-lot{display:flex;align-items:center;gap:6px;margin-right:auto;color:#687486;font-size:11px}.quick-lot input{width:170px;height:26px}.action-bar{display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 7px;border:1px solid #c8ced7;background:#fff}.action-bar .action-spacer{flex:1}.small-button{height:24px!important;padding:0 7px!important;font-size:11px!important}.feedback{margin:0;padding:7px 10px;border-radius:3px;font-size:12px}.feedback.error{color:#922d26;background:#fff0ef;border:1px solid #e7c1bd}.feedback.success{color:#25623d;background:#edf8f0;border:1px solid #bbddc4}.activity-line{min-height:18px;color:#778293;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.activity-line span{font-weight:600;color:#515d6e;margin-right:8px}.production-note{margin:0;color:#8a6a27;font-size:11px}.modal-backdrop{position:fixed;inset:0;z-index:80;background:#17233373;display:flex;align-items:center;justify-content:center;padding:16px}.modal-card{width:min(760px,96vw);max-height:94vh;overflow:auto;background:#fff;border:1px solid #abb4c0;border-radius:4px;box-shadow:0 14px 42px #15203140;padding:0 14px 14px}.modal-card>header{display:flex;align-items:center;justify-content:space-between;margin:0 -14px 12px;padding:9px 14px;background:#f3f5f7;border-bottom:1px solid #d1d7df}.modal-card h2{margin:0;font-size:16px;color:#334156}.modal-card .modal-x{width:28px;height:28px;padding:0;font-size:19px}.config-head{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 9px}.config-grid,.config-printers{margin:8px 0;border:1px solid #cbd1da;padding:8px 9px}.config-grid legend,.config-printers legend{padding:0 5px;font-weight:600;color:#48566a}.config-grid table{width:100%}.config-printers{height:210px;display:flex;flex-direction:column}.config-printers .table-wrap{flex:1}.config-printers select{width:180px}.type-code{display:block;color:#788496;font-size:10px}.modal-card>footer{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:12px}.config-modal>footer span{margin-right:auto;color:#7b8594;font-size:11px}.operation-modal,.prompt-modal{width:min(600px,94vw)}.modal-intro{color:#636f7f;line-height:1.5}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.prompt-modal p{line-height:1.5;color:#515d6e}@media(max-width:1100px){.barcode-grid{grid-template-columns:repeat(4,minmax(120px,1fr))}.packing-workspace{grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr)}}@media(max-width:780px){.packing-page{height:auto;min-height:100%;overflow:visible}.page-heading{align-items:flex-start;gap:8px;flex-direction:column}.heading-context{justify-content:flex-start}.barcode-grid{grid-template-columns:repeat(2,minmax(130px,1fr))}.packing-workspace{grid-template-columns:1fr}.left-workspace,.right-workspace{min-height:420px}.action-bar{flex-wrap:wrap}.config-head,.form-grid{grid-template-columns:1fr}}
+</style>
+
+<style scoped>
+.readonly-production{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto;padding:2px}
+.readonly-title{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid #c8ced7;border-radius:3px;background:#fff}
+.readonly-title h2,.readonly-card h3{margin:0;color:#334156;font-size:15px}
+.readonly-title span,.readonly-card p{color:#687486;font-size:12px}
+.readonly-title button,.readonly-filters button,.readonly-pager button{height:30px;padding:0 12px;border:1px solid #aeb6c2;border-radius:3px;background:linear-gradient(#fff,#f4f5f6);color:#263548;font:inherit;white-space:nowrap;cursor:pointer}
+.readonly-title button:disabled,.readonly-filters button:disabled,.readonly-pager button:disabled{opacity:.5;cursor:not-allowed}
+.readonly-card{min-width:0;padding:10px 12px;border:1px solid #c8ced7;border-radius:3px;background:#fff;box-shadow:0 1px 2px #1520310d}
+.readonly-card h3{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+.readonly-card h3 span{font-size:12px;color:#687486;font-weight:400}
+.readonly-filters{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:8px 0}
+.readonly-filters label{display:flex;flex-direction:column;gap:3px;min-width:160px}
+.readonly-filters label span{font-size:11px;color:#5c6674}
+.readonly-filters input,.readonly-filters select{height:29px;min-width:150px;border:1px solid #aeb6c2;border-radius:2px;padding:3px 7px;background:#fff;color:#243246;font:inherit}
+.readonly-filters .lot-query{align-items:end}
+.readonly-message{margin:5px 0;padding:6px 8px;border-radius:3px;background:#f4f6f8;color:#687486;font-size:12px}
+.readonly-message.warning{background:#fff8e8;color:#80651f;border:1px solid #ead9a5}
+.readonly-message.error{background:#fff0ef;color:#922d26;border:1px solid #e7c1bd}
+.readonly-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.readonly-pager{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:7px;color:#687486;font-size:11px}
+.readonly-pager span{margin-right:auto}
+@media(max-width:900px){.readonly-columns{grid-template-columns:1fr}.readonly-title{align-items:flex-start;flex-direction:column}}
 </style>
