@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME WP801 流水號預設值（2026-12-01）
+
+- [x] 已比對公司 MESTEST DDL 與正式 `YMES` 既有兩張 SerialRule 表，補上來源五個 default；隔離環境已驗 default、明確 NULL、既有列及 rollback 防護，並清除 QA DB。正式套用前備份、migration 雜湊與回讀見 [WP801 模組文件](docs/modules/WIP/廠內8D矯正單.md)；未新增業務列或權限。
+- [ ] 8D 流水號實際配置／併發與關聯、簽核交易及正式 API／畫面仍待後續實作；不能把 default 補齊視為業務功能完成。
+
 ## HOME WP213 等級併批資料表（2026-12-01）
 
 - [x] 核對公司端 Oracle 來源與正式復刻庫，完成 `0138` 建表／回復腳本及隔離 PostgreSQL 測試；備份後在正式 YMES 建立空的 `tblwipmergecontent_bin`，確認 22 欄、主鍵、0 筆資料，未授予應用程式權限。詳細驗證與備份紀錄見 [WP213 模組文件](docs/modules/WIP/併批處理_等級.md)。
