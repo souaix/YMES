@@ -4559,7 +4559,7 @@ API 工作：
 - [x] 完成登入保護的有界 OP lookup、OP 關聯異常及 Position lookup，與單一交易 POST；後端驗證 OP、LotState、異常／位置關聯，使用 UUID Idempotency-Key，遵守來源欄位與 default。沒有新增系統角色表或擴張既有 Lot／OP 權限。
 - [x] .NET 9 Release build／publish，正式部署 API a2；第一次 app-browser 發現 a1 唯讀 lookup 使用列鎖回 503，修正後重新部署並確認 404 正常邊界。readiness 200、匿名 401、lookup 空陣列、非法分頁 400、正式頁載入及 Close 均已驗證，無正式測試資料列或 POST。image／回復標籤見 [部署紀錄](DEPLOYMENT_PROFILES.md)。
 - [ ] 公司端將 `web/src/components/WipIpqc.vue` Production mode 接至正式 API；DEV localStorage 僅保留 DEV，Production 不得 fallback 到 mock。端點與 payload 契約見 [WP206 模組紀錄](docs/modules/WIP/計數不良原因收集.md)。
-- [ ] 公司端依原生 WinForms／Service 確認正式 POST 前 Lot 的「可作業狀態」規則；目前 API 只驗證所選 LotNo + OPNo 有 LotState 列，沒有臆造 Status allowlist。確認後再以來源規則調整並驗收。
+- [x] 公司端已依 `frmIPQC`／`wsWIP.LoadLotState`／`wsWIP.UpdIPQC`／`clsLot.UpdIPQC` 核實原生不檢查 Lot Status：Form 無條件載入的 LotState 沒用於送出驗證，Core 直接新增異常列。API 以指定 LotNo + OPNo 存在為條件符合來源，無需增加 Status allowlist；證據與檔案位置見 [WP206 規格](docs/modules/WIP/計數不良原因收集.md)。
 
 ## WIP WP207 分批處理家用端 handoff（2026-11-20）
 
