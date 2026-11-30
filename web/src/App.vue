@@ -62,6 +62,7 @@ import WipEquipmentMaterialLoading from './components/WipEquipmentMaterialLoadin
 import WipCarrierState from './components/WipCarrierState.vue'
 import WipCarrierStateReadOnly from './components/WipCarrierStateReadOnly.vue'
 import WipCarrierManagement from './components/WipCarrierManagement.vue'
+import WipCarrierManagementReadOnly from './components/WipCarrierManagementReadOnly.vue'
 import WipEquipmentConsumeStatus from './components/WipEquipmentConsumeStatus.vue'
 import WipEquipmentConsumeStatusReadOnly from './components/WipEquipmentConsumeStatusReadOnly.vue'
 import WipEquipmentConsumeStatusLog from './components/WipEquipmentConsumeStatusLog.vue'
@@ -4641,7 +4642,8 @@ async function signOut(): Promise<void> {
         <WipEquipmentFavorite v-else-if="isWipEquipmentFavoritePage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipCarrierState v-else-if="isWipCarrierStatePage && isDevelopmentPreview" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipCarrierStateReadOnly v-else-if="isWipCarrierStatePage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
-        <WipCarrierManagement v-else-if="isWipCarrierManagementPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipCarrierManagement v-else-if="isWipCarrierManagementPage && isDevelopmentPreview" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipCarrierManagementReadOnly v-else-if="isWipCarrierManagementPage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
         <WipInventory v-else-if="isWipInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdInventory v-else-if="isWipFgdInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <PackingMOLine v-else-if="isWipPackingMOLinePage" key="wp601" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />

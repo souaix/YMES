@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP308 載具管理_元件唯讀（2026-12-01）
+
+- [x] 補載具類型精確／編號字面前綴清單、已套用條件回顯及指定載具真實明細與原始容量 GET；正式唯讀 UI 停用異動、不虛構空位置。隔離 10,010 載具／21 項 HTTP 及 0140 SELECT migration forward／rollback guard 已通過。詳 [WP308 模組文件](docs/modules/WIP/載具管理_元件.md)。
+- [x] app-browser 已驗 source 與最終 production build 的篩選、真實／重複位置與提示、容量、禁寫、Close，並回歸 WP302；QA DB／role／services 已清除並回查。
+- [ ] WP308 原生補位及查詢細節待公司端提供。API、Web 與 0140 尚未部署或套用正式庫，先處理既有 API 發行自動審查限制。
+
 ## HOME WP302 載具現況唯讀 API（2026-12-01）
 
 - [x] 核對正式復刻庫的 CarrierState／Detail schema 與現有 SELECT 權限，完成登入保護的有界清單與指定載具明細 GET、唯讀 UI 和隔離 HTTP 測試；保留完全重複明細、Unicode／空白／slash 載具號，超量回 413。沒有新增表、權限、正式資料或寫入功能；詳 [WP302 模組文件](docs/modules/WIP/載具現況管理.md)。

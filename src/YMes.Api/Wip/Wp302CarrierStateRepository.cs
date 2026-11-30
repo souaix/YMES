@@ -17,26 +17,33 @@ public sealed class Wp302CarrierStateRepository(NpgsqlDataSource dataSource)
         var pageSize = query.PageSize ?? 50;
         if (page is < 1 or > MaxPage || pageSize is < 1 or > MaxPageSize)
             throw new Wp302CarrierRuleException(400, "頁碼或每頁筆數超出允許範圍。");
+        var carrierType = OptionalFilter(query.CarrierType);
+        var prefix = OptionalFilter(query.CarrierNoPrefix);
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await BeginReadAsync(connection, ct);
         await using var cmd = new NpgsqlCommand("""
             SELECT carrierno, carriercategory, carriertype, carrierstate::integer, description
             FROM "YMES".tblwipcarrierstate
+            WHERE (@type IS NULL OR carriertype = @type)
+              AND (@prefix IS NULL OR strpos(carrierno, @prefix) = 1)
             ORDER BY carrierno COLLATE "C"
             LIMIT @take OFFSET @offset;
             """, connection, tx);
         cmd.Parameters.Add("take", NpgsqlDbType.Integer).Value = pageSize + 1;
         cmd.Parameters.Add("offset", NpgsqlDbType.Integer).Value = checked((page - 1) * pageSize);
+        cmd.Parameters.Add("type", NpgsqlDbType.Varchar).Value = (object?)carrierType ?? DBNull.Value;
+        cmd.Parameters.Add("prefix", NpgsqlDbType.Varchar).Value = (object?)prefix ?? DBNull.Value;
         var items = new List<Wp302CarrierItem>(pageSize + 1);
         await using (var r = await cmd.ExecuteReaderAsync(ct))
         {
             while (await r.ReadAsync(ct))
                 items.Add(new(r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetInt32(3), r.IsDBNull(4) ? null : r.GetString(4)));
         }
-        var hasMore = items.Count > pageSize;
-        if (hasMore) items.RemoveAt(items.Count - 1);
+        var hasExtra = items.Count > pageSize;
+        if (hasExtra) items.RemoveAt(items.Count - 1);
+        var limitReached = page == MaxPage && hasExtra;
         await tx.CommitAsync(ct);
-        return new(page, pageSize, hasMore, items);
+        return new(page, pageSize, hasExtra && !limitReached, limitReached, carrierType, prefix, items);
     }
 
     public async Task<Wp302CarrierDetails> DetailsAsync(string carrierNo, CancellationToken ct)
@@ -71,7 +78,9 @@ public sealed class Wp302CarrierStateRepository(NpgsqlDataSource dataSource)
         return new(number, items);
     }
 
-    private static string ValidateCarrierNo(string value)
+    private static string? OptionalFilter(string? value) => string.IsNullOrEmpty(value) ? null : ValidateCarrierNo(value);
+
+    internal static string ValidateCarrierNo(string value)
     {
         var number = value;
         try

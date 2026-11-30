@@ -3,7 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 type Carrier = { carrierNo: string; carrierCategory: string; carrierType: string; carrierState: number | null; description: string | null }
 type Detail = { carrierPosition: number; contentId: string; bcip: string; componentNo: string }
-type CarrierPage = { page: number; pageSize: number; hasMore: boolean; items: Carrier[] }
+type CarrierPage = { page: number; pageSize: number; hasMore: boolean; limitReached: boolean; items: Carrier[] }
 type Details = { carrierNo: string; items: Detail[] }
 const props = defineProps<{ apiBaseUrl: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -12,6 +12,7 @@ const details = ref<Detail[]>([])
 const selected = ref('')
 const page = ref(1)
 const hasMore = ref(false)
+const limitReached = ref(false)
 const listBusy = ref(false)
 const detailBusy = ref(false)
 const listError = ref('')
@@ -40,12 +41,12 @@ async function loadPage(targetPage: number) {
   const epoch = ++listEpoch
   ++detailEpoch
   listBusy.value = true; detailBusy.value = false
-  listError.value = ''; detailError.value = ''; selected.value = ''; details.value = []; carriers.value = []; hasMore.value = false
+  listError.value = ''; detailError.value = ''; selected.value = ''; details.value = []; carriers.value = []; hasMore.value = false; limitReached.value = false
   try {
     const result = await getJson<CarrierPage>(url('/api/wip/carrier-state', { page: targetPage, pageSize: 50 }))
     if (epoch !== listEpoch) return
     if (!Array.isArray(result.items) || typeof result.hasMore !== 'boolean' || result.page !== targetPage) throw new Error('載具現況服務回傳格式不正確。')
-    carriers.value = result.items; page.value = result.page; hasMore.value = result.hasMore
+    carriers.value = result.items; page.value = result.page; hasMore.value = result.hasMore; limitReached.value = result.limitReached
   } catch (error) {
     if (epoch === listEpoch) listError.value = error instanceof Error ? error.message : '載具現況查詢失敗。'
   } finally { if (epoch === listEpoch) listBusy.value = false }
@@ -81,6 +82,7 @@ onUnmounted(() => { ++listEpoch; ++detailEpoch })
     <section class="panel" aria-label="載具現況">
       <div class="panel-title"><strong>CarrierState</strong><button type="button" :disabled="listBusy" @click="loadPage(page)">重新整理</button></div>
       <p v-if="listError" role="alert" class="error">{{ listError }}</p>
+      <p v-if="limitReached" role="status" class="notice">已達查詢頁數上限，後續資料未顯示。</p>
       <div class="table-wrap"><table><thead><tr><th>載具編號</th><th>載具分類</th><th>載具類別</th><th>載具狀態</th><th>說明</th></tr></thead>
         <tbody><tr v-for="carrier in carriers" :key="carrier.carrierNo" tabindex="0" :class="{ selected: selected === carrier.carrierNo }" @click="selectCarrier(carrier.carrierNo)" @keydown.enter.prevent="selectCarrier(carrier.carrierNo)">
           <td>{{ carrier.carrierNo }}</td><td>{{ carrier.carrierCategory }}</td><td>{{ carrier.carrierType }}</td><td>{{ stateText(carrier.carrierState) }}</td><td>{{ carrier.description ?? '—' }}</td>
