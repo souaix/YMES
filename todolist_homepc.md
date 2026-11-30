@@ -63,7 +63,8 @@
 - [x] `.NET 9 Release` 建置 0 warning／0 error；隔離 app-browser 36/36 通過。測試涵蓋 401／Demo、大小寫正規化、查詢／分頁、批及元件 CRUD、舊值衝突、null 值、原因／長度驗證、LotSerial null 與注入字串。QA database／role、API／SSH tunnel／測試頁已清除。
 - [x] 正式 `ymes` 套用 migration 0128，依公司 MESTEST source 建立空的 `YMES.tblsyscomponentproperty`，回讀欄位／PK／權限；不匯入定義資料或測試業務列。備份與 hash、DDL／ACL 紀錄見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] WP913 API-only release 已更新正式 `ymes-api`；健康狀態 healthy、`/YMES/API/health/ready`=200，匿名 WP913 endpoint=401。正式 app-browser Demo session 的批屬性定義 lookup 回 `[]`，不存在的 LotNo 回預期 404；未寫入正式業務列。只更新 API，其他 Web／master Web／yakuyama 服務未變。部署與驗證摘要見 [部署紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 需公司端確認原生定義的 `IssueState` 篩選／排序與 `tblsyscomponentproperty` 資料同步；元件定義表目前為空，不能從 DEV fixture 填正式值。
+- [x] 公司端已核原生 lookup：Form 送 `TableType=0`；Service 預設 `IssueState=2`；Core 條件為 `PropertyNo IS NOT NULL AND IssueState=2 AND TableType=0`，沒有 ORDER BY。Legacy 選擇器以本機不分大小寫子字串比對 PropertyNo／PropertyName；程式來源行號見 [WP913 規格](docs/modules/WIP/生產批屬性調整.md)。
+- [ ] `tblsyscomponentproperty` 定義表仍空；正式定義資料的來源與核准同步流程待補。不可由 DEV fixture 填值；definition lookup／writer UI 仍由後續整合工作處理。
 - [ ] 公司端完成 Production UI 接線與正式 app-browser 操作驗收；沒有可安全使用的授權資料前保留唯讀狀態，不在正式庫造假資料。詳 [公司端待辦](todolist_officepc.md)。
 
 ## HOME GitHub sync（2026-11-29）
@@ -132,7 +133,8 @@
 - [x] 0104 已在正式庫套用；套用前備份 checksum、migration hash 及 ACL 回讀詳見 `docs/DATABASE_CONNECTION.md`。正式表維持 0 列。
 - [x] API-only release `wp303-wp304-api-20261128-a1` 已部署，只更新 `ymes-api`；readiness=200、未登入 401、Demo session app-browser 現況與設備 lookup 均回空陣列。其他 Web／master Web／yakuyama 容器未動；正式 writer 操作不造測試列。
 - [x] 主機根磁碟曾 100%：僅輪替／縮減舊 archived journal 釋放 1.1 GiB，並設 journald `SystemMaxUse=1G`／`SystemKeepFree=2G`；部署後約 1.6 GiB 可用，沒有刪其他專案 images／容器或 rollback releases。
-- [ ] 公司端依 [WP303 handoff](todolist_officepc.md) 將 Production UI 接上 writer API，同時保留 DEV mock；核對 DTO／409 衝突／載入與錯誤顯示。Production 頁仍 disabled，設備 lookup 無 IssueState=2 候選，正式 CRUD 尚不能以實際 UI／設備資料正向驗收。
+- [x] 公司端依 [WP303 handoff](todolist_officepc.md) 已接 Production 現況清單、設備與耗品定義唯讀 GET；DEV mock 保留，Production writer controls disabled、不載入假資料或呼叫 POST／PUT／DELETE。設備 lookup 無 IssueState=2 候選，尚不能做正向耗品 lookup／writer 驗收。
+- [ ] Production CRUD／ConsumReset writer UI 由家用端依本 API contract 接續；需保留 DEV mock 並顯示 DTO／409 CAS 衝突／載入與錯誤狀態。未建立正式測試列，不宣稱 writer 已由 Production UI 驗收。
 
 ## HOME WIP WP304 設備耗品歷程 API／schema（2026-11-28）
 
@@ -4531,7 +4533,9 @@ API 工作：
 - [x] Check-in POST 與 NG+UnValidAction 在任何寫入前明確拒絕；亦拒絕仍連結目前在製設備批次的任務。未完整取得 `clsLot.SHR_COEquipment` source／交易邊界，不猜測設備狀態、下機及人員簽退交易。
 - [x] 0107 套用前完整備份並驗證後，建立 YMES-only 候檢／補驗部分索引；`TBLWIPEQPQCTASK` 當時估計 0 rows、16 KiB，catalog 回讀索引定義正確。
 - [x] API a2 已發佈正式站並以 app-browser 驗證登入狀態、lookups、候檢／補驗錯誤邊界、無效模式／分頁、Check-in 缺少必要上下文及點檢頁 Close；正式資料不足以完成正向獨立點檢新增，未建立正式假資料列。
-- [ ] 公司端補足 `clsLot.SHR_COEquipment` 完整 source 與設備狀態變更呼叫鏈／交易範圍後，再評估 Check-in、NG 下機及多人簽退；公司 Vue 頁接 Production API，詳 `todolist_officepc.md` WP305 handoff。
+- [x] 公司端於 2026-11-30 接上 Production 登入保護唯讀 GET：EquipmentType／Equipment lookup、Wait／Re QC candidates、QC List；正式頁不讀 DEV fixture／localStorage，Confirm／POST disabled。詳 [WP305 規格](docs/modules/WIP/設備線上點檢.md)及[公司端待辦](todolist_officepc.md)。
+- [ ] Production 獨立點檢 POST／部分存檔 UI 尚未接，需由負責 Production writer 整合的一端接手；公司端本次未呼叫正式 POST 或驗收 API。
+- [ ] 補足 `clsLot.SHR_COEquipment` 完整 source 與設備狀態變更呼叫鏈／交易範圍後，再評估 Check-in、NG 下機及多人簽退；API 目前在這些情境 fail closed。
 - [ ] 完成本次 GitHub 同步後檢查公司端新提交與下一筆家用待辦；遇新家用事項接續處理。
 
 ## WIP WP306 設備點檢歷程家用端 handoff（2026-11-20，進度於 2026-11-27 更新）
@@ -4569,7 +4573,7 @@ API 工作：
 - [x] 完成登入保護的有界 OP lookup、OP 關聯異常及 Position lookup，與單一交易 POST；後端驗證 OP、LotState、異常／位置關聯，使用 UUID Idempotency-Key，遵守來源欄位與 default。沒有新增系統角色表或擴張既有 Lot／OP 權限。
 - [x] .NET 9 Release build／publish，正式部署 API a2；第一次 app-browser 發現 a1 唯讀 lookup 使用列鎖回 503，修正後重新部署並確認 404 正常邊界。readiness 200、匿名 401、lookup 空陣列、非法分頁 400、正式頁載入及 Close 均已驗證，無正式測試資料列或 POST。image／回復標籤見 [部署紀錄](DEPLOYMENT_PROFILES.md)。
 - [ ] 公司端將 `web/src/components/WipIpqc.vue` Production mode 接至正式 API；DEV localStorage 僅保留 DEV，Production 不得 fallback 到 mock。端點與 payload 契約見 [WP206 模組紀錄](docs/modules/WIP/計數不良原因收集.md)。
-- [ ] 公司端依原生 WinForms／Service 確認正式 POST 前 Lot 的「可作業狀態」規則；目前 API 只驗證所選 LotNo + OPNo 有 LotState 列，沒有臆造 Status allowlist。確認後再以來源規則調整並驗收。
+- [x] 公司端已依 `frmIPQC`／`wsWIP.LoadLotState`／`wsWIP.UpdIPQC`／`clsLot.UpdIPQC` 核實原生不檢查 Lot Status：Form 無條件載入的 LotState 沒用於送出驗證，Core 直接新增異常列。API 以指定 LotNo + OPNo 存在為條件符合來源，無需增加 Status allowlist；證據與檔案位置見 [WP206 規格](docs/modules/WIP/計數不良原因收集.md)。
 
 ## WIP WP207 分批處理家用端 handoff（2026-11-20）
 
@@ -4588,10 +4592,10 @@ API 工作：
 - [x] Pull 最新 `main`，閱讀 [WP208 規格](docs/modules/WIP/分批處理_元件.md)、[WP207 共用拆批規格](docs/modules/WIP/分批處理.md) 與資料庫交接。公司端 `web/src/components/WipLotSplitComponent.vue` 僅 DEV 假資料。
 - [x] 檢查公司端提供的 `TBLSYSPARAMETER` MESTEST DDL、metadata 與 CREATE-only。正式 YMES 已有 25 欄、`PARAMETERNO` PK、來源 default 對齊；`ymes_app` 僅 SELECT，不重建共用參數表。
 - [x] 以正式 PostgreSQL catalog 核對 WP208 handoff 列出的 26 張直接依賴表；9 張原先在所有 schema 均缺少，完成 0110 空表 migration 與備份／live 回讀。未讀／匯入業務資料，九表無 FK／trigger，未授予 `ymes_app` 新表權限。詳細結果見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 原文稱 27 張、但列表只有 26 個名稱；`TBLWIPCONT_COMPONENT` 在正式 YMES 缺少且有來源 reference，請公司端核對它是否為 Core 漏列的直接依賴，未確認前家用端不建表。
+- [x] 公司端按原始 `BR_Manual_LotSplit_Component` Core literal 確認 27 個直接表名與讀寫用途；另查 `SHR_Split_Inherit` 及標準 `udWIP` helper。`TBLWIPCONT_COMPONENT` 不在標準 WP208 Core 或這兩個 helper 中，來源不支持把它加入直接依賴清單；外部 `objLotLog`／`objReverse` 間接 SQL 仍由家用端完整移植時核實，不能以 direct-list 關閉這項查核。逐表來源行號見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。
 - [ ] 建登入保護的指定 Lot 與 Component 查詢，限制 Status、HaveComponent、LotState、非 Partial／Stocker、載具／庫存範圍與使用者權限；產品和路由 lookup 依真實 `AllowLotProductChange`、ECN／流程設定回傳。WIP Inventory／BR 宿主模式只由可信 server 上下文設定。
 - [ ] 實作拆批 POST command：在交易內重讀／鎖定 LotStamp、ComponentState、Inventory 和序號，驗證每列數量、元件完整／唯一分配、未被其他子批／庫房占用、Action／ReturnType／NodeID、產品／路由；產生並保留批號，執行 `BR_Manual_LotSplit_Component` 對應的 Lot、Component、Temp、報工、庫存、派工及歷程副作用。不要信任 DEV 預覽號、localStorage 或瀏覽器提交的 SplitType=1。
-- [ ] 逐層追查 Core helper 對其他表的讀寫，並處理 BR 模式成功後 TransferLot、SEMI_Wafer `S_BatchID`／`LC_CI` 的後續轉站。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
+- [ ] 公司端已在 [WP208 規格](docs/modules/WIP/分批處理_元件.md)補 `SHR_Split_Inherit` 的讀寫表與 standard `udWIP` helper 的參數讀取。家用端實作時仍須核對這些 helper 在正式環境的分支、`objReverse`／`objLotLog`／`objUnit` 副作用與可復用 references，並處理 BR 模式成功後 TransferLot、SEMI_Wafer `S_BatchID`／`LC_CI` 的後續轉站。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
 
 ## WIP WP209 分批處理_等級家用端 handoff（2026-11-20）
 
