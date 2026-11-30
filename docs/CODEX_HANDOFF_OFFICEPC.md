@@ -152,11 +152,12 @@
 - [ ] `TBLWIPRELEASELOG` 及 Component／BIN、Split／Merge 表的 Oracle DDL／metadata 不在 repo；桌機找不到受保護 Oracle profile，未查 Oracle／猜 CREATE-only。收到安全 profile 後再唯讀查結構。
 - [ ] 家用端先核對 live PostgreSQL schema 與正式同步來源，再決定登入保護、RT417 ACL、參數化／分頁 API；公司端不連 PostgreSQL、不做正式 API/schema、不部署。
 
-## 公司端最新交付：RPT RT413 設備 MTTR 統計表_以月份匯總（2026-11-27）
+## 公司端最新交付：RPT RT413 設備 MTTR 統計表_以月份匯總（2026-11-30 UI 接線）
 
 - [x] 核對主／Chamber `frmEQP_MTTRSummary_byMonth`／Designer、`wsRPT.LoadEQPMTTRSummary_ByMonth`、`clsReport.LoadEQPMTTRSummary_byMonth` 與趨勢圖 Form；完成 `/YMES/RPT/EqpMttrSummaryByMonth` DEV 月報表、Chamber 子報表、多條件查詢及 MTTR／MTBF／Availability 趨勢圖。[RT413 規格](modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)
-- [x] 記錄 Core 逐月重算 RT412 單月統計、每台設備輸出三個指標列、動態 `yyyy/MM` 欄位；來源無月份上限。DDL refs 沿用 RT412；未新查 Oracle、未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
-- [ ] 家用端核 live schema／索引與月份跨度，設計受授權、參數化、有跨度／設備筆數上限的月度唯讀 API。
+- [x] 記錄 Core 逐月重算 RT412 單月統計、每台設備輸出三個指標列、動態 `yyyy/MM` 欄位；來源無月份上限。DDL refs 沿用 RT412；未新查 Oracle、未連 PostgreSQL、未做正式 API/schema。
+- [x] 家用端已核 live schema／索引與月份跨度，月度唯讀 API 已部署；正式有效月份仍因故障狀態設定缺失回 503，狀態資料同步方式待確認。
+- [x] 家用端 API 已部署後，公司端已接 Production 登入保護唯讀 GET、月份／範圍與設備篩選、月表及趨勢圖；DEV 預覽保留且不做正式模式假資料 fallback。正式有效月份目前回 503（復刻 DB 缺唯一 EQP Break Down／BreakDown 設定）；未執行 build／test／browser，正式 app-browser 往返待操作時機。
 - [x] OE 工單管理優先覆核與跨畫面總覽完成：OE101–OE209、OEB01、OEP01 共 13 項皆有原始 Form、獨立規格、Vue route／page mode；共用 Service／Core 引用對得上可讀來源，未發現公司端缺頁。見 [OE 工單管理總覽](modules/OE/工單管理模組總覽.md)。正式 API／schema 仍由家用端負責。接續依清冊回到 RT414。
 
 ## 公司端最新交付：RPT RT414 設備狀態期間統計（2026-11-27）

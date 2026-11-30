@@ -139,12 +139,12 @@
 - [x] WP307 唯讀 API 已隨 `wp303-wp304-api-20261128-a1` image 部署；Demo session 對合成不存在 AreaNo 的 filter-options 回 404「找不到已核准的區域」，未查詢人員資料。
 - [ ] 正式 UI 仍需接 filter-options／eligible／current／history、分頁與錯誤狀態；Function ACL 與 Login／Logout command 尚未具備，勿啟用正式操作。來源資料同步後再驗證正向查詢，不要造人員／登入測試資料。
 
-## 2026-11-28 RT413 設備 MTTR 月報 UI 接線
+## 2026-11-30 RT413 設備 MTTR 月報 Production UI 接線
 
-- [ ] Pull 最新 `main` 後，在正式模式的 `/YMES/RPT/EqpMttrSummaryByMonth` 接 `GET /api/reports/equipment-mttr-summary/monthly`；DEV 假資料預覽保留，正式模式不得 fallback 到合成資料。
-- [ ] `startMonth`／`endMonth` 使用 `yyyy-MM`；主設備送 `scope=main` 與 Area／Equipment Type／Equipment No 篩選，Chamber 送 `scope=chamber`、父設備／Chamber 設備條件。顯示 API 的 `months[]` 中 MTTR／MTBF／Availability 三列；Availability ratio 乘 100 顯示百分比，空值顯示空白／破折號並讓趨勢圖斷線。
-- [ ] 顯示載入、空結果、400 範圍驗證、413 設備上限及 503 唯一故障狀態未設定錯誤；勿向正式 API 送 `AdditionalXml`。
-- [ ] 等家用端完成 API 部署後，用 app-browser Demo 驗收主設備／Chamber 範圍切換、月份與篩選條件、防呆、Grid、Trend Chart 和 Close；目前正式故障狀態／歷程資料不足，不能建立或修改正式資料。
+- [x] 正式模式的 `/YMES/RPT/EqpMttrSummaryByMonth` 已接登入保護的 `GET /api/reports/equipment-mttr-summary/monthly`；DEV 假資料預覽保留，正式模式不 fallback 到合成資料。
+- [x] `startMonth`／`endMonth` 使用 `yyyy-MM`；主設備送 `scope=main` 與 Area／Equipment Type／Equipment No 篩選，Chamber 送 `scope=chamber`、父設備／Chamber 設備條件。表格呈現 `months[]` 的故障次數、MTTR／MTBF／Availability；Availability ratio 乘 100 顯示百分比，空值以破折號呈現並讓趨勢線中斷。
+- [x] 已加入載入、空結果、400／401／404／409／413／503 錯誤狀態，不傳 `AdditionalXml`。正式有效月份查詢目前回 503：復刻 DB 缺唯一 EQP Break Down／BreakDown 設定；不可用猜測狀態碼或測試資料繞過。
+- [ ] Production app-browser 往返驗收待有登入操作時機；本次未執行 build／test／browser。正式故障狀態／歷程資料不足，不建立或修改正式資料。
 
 ## 2026-11-27 RT601／RT602 家用端 API handoff
 

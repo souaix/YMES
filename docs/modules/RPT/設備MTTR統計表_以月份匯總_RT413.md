@@ -46,7 +46,13 @@
 - 2026-11-28 建置的 API-only 發行版 rt413-api-only 已更新正式 ymes-api 容器；部署 image ID 為 sha256:0e1094c566837147d55335fe0aeffdca2123ef772ece0d757f86b4bf79f92f32。保留部署前映像 ymes-api:rollback-before-rt413-20261128-a1，未動 Web／master Web 容器、共用 Docker cache 或其他專案。
 - 2026-11-29 回讀正式容器健康狀態為 healthy，app-browser 開啟 /YMES/API/health/ready 回傳 ready。
 - app-browser 對月報端點以有效月份查詢時回 HTTP 503，明確指出尚未設定唯一設備故障狀態 EQP Break Down / BreakDown；以錯誤月份查詢回 HTTP 400（要求 yyyy-MM）。沒有新增或修改正式業務資料。
-- 正式 UI 路徑 /YMES/RPT/EqpMttrSummaryByMonth 目前顯示「正式環境尚未開放此功能」。此發行版只交付 API；公司端需在保留 DEV 預覽的前提下接上 Production API，見 todolist_officepc.md。
+- 當時正式 UI 路徑 /YMES/RPT/EqpMttrSummaryByMonth 尚未開放；公司端已於 2026-11-30 完成 Production API 接線，保留 DEV 預覽，細節見下節與 todolist_officepc.md。
 - 有效查詢尚不能回傳報表，直到正式復刻庫同步／設定可信且唯一的故障狀態資料；不以測試列或猜測狀態碼繞過此條件。
 
 - 歷史狀態更正：前文的「尚未部署」記錄是 2026-11-28 部署前狀態；API-only 版本已於當日部署，目前狀態以本節 image、healthy 與 ready 的正式驗證為準。資料表與業務資料沒有變更。
+
+## 2026-11-30 Production UI 接線
+
+- `/YMES/RPT/EqpMttrSummaryByMonth` Production 模式已接登入保護的月報唯讀 GET；DEV 預覽仍使用原本合成資料，正式模式不 fallback 到 DEV fixtures。
+- 已提供月份、主設備／Chamber 範圍、Area／Type／Equipment／Main Equipment 篩選、月度表格、指標切換趨勢圖、載入／空結果／錯誤狀態；Availability ratio 以百分比顯示。Production 頁僅呼叫 GET，不送 AdditionalXml 或寫入請求。
+- 靜態檢閱完成；本次未執行 build／test／browser。有效月份目前由 API 回 503，因正式復刻 DB 尚缺唯一 EQP Break Down／BreakDown 故障狀態設定；錯誤由 UI 明確顯示，不以假資料掩蓋。待登入操作時機再做 app-browser 往返驗收。

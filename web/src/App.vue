@@ -4241,6 +4241,7 @@ async function signOut(): Promise<void> {
         <EqpMttrSummaryByMonth
           v-else-if="isRt413EqpMttrSummaryByMonthPage"
           class="framework-content"
+          :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />

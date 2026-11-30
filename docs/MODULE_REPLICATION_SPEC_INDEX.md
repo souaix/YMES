@@ -35,6 +35,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 - RT412「設備 MTTR 統計表」：[功能規格與家用端 API handoff](modules/RPT/設備MTTR統計表_RT412.md)。核對 `frmEQP_MTTRSummary`／Designer、`wsRPT.LoadEQPMTTRSummary` 與 `clsReport.LoadEQPMTTRSummary`／`ShowEQPMTTRSummary`；完成 `/YMES/RPT/EqpMttrSummary` DEV 日期／多選篩選、Chamber 顯示、MTTR／MTBF／Availability 報表。記錄來源 SQL 區間截短、故障狀態控制、父設備篩選未通過 Service 及隱藏的月結 Save。所需 MESTEST DDL refs 已在 repo；未新查 Oracle／連 PostgreSQL／做正式 API/schema／build/test/browser。RT413 已接續完成。
 
+- RT413「設備 MTTR 統計表_以月份匯總」：[功能規格與家用端 API handoff](modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)。核對主／Chamber Form、RPT Service／Core 及趨勢圖；完成 DEV 月報與 Production 登入保護唯讀 API UI（月份／設備篩選、指標表格、趨勢圖、載入／錯誤狀態），正式模式不 fallback 到假資料。正式有效查詢目前因唯一 EQP Break Down／BreakDown 設定缺失回 503；待可信狀態同步及 app-browser 操作時機驗收。公司端未連 PostgreSQL、未做 API/schema、未 build／test／browser。
+
 - RT411「每日設備稼動長條圖」：[功能規格與家用端 API handoff](modules/RPT/每日設備稼動長條圖_RT411.md)。核對主／子設備 Form、RPT `LoadEQPRealTimeReport`／`LoadEQPRealTimeReport_Chamber` Service 與 `clsReport` Core；完成 `/YMES/RPT/EqpDailyUtilizationChart` DEV Gantt、多選條件、Utilization Rate、狀態 tooltip／選取明細、圖表控制與 Chamber 子設備查詢。狀態 DDL refs 已在 repo；未新查 Oracle／連 PostgreSQL／做正式 API/schema／build/test/browser。RT412、RT413 已完成；OE 工單管理來源覆核已完成；下一項回到 RT414。
 
 - RT410「設備稼動查詢」：[功能規格與家用端 API handoff](modules/RPT/設備稼動查詢_RT410.md)。核對 `frmEQPDailyReport`、`wsRPT.LoadEQPDailyReport`／`LoadData_SonEQPData`、`clsReport` Core；DEV 假資料互動與正式 API UI 已完成，含 Area／Equipment／State lookup、日期／ChamberManage、動態狀態欄、Moves、圓餅明細及子設備展開。家用端 0079／0080 schema/API 已部署並完成 Demo 防呆；來源核對確認 legacy 主設備／Chamber 條件不同，API 目前兩者均用半開區間重疊。正式設備／狀態／WIP rows 尚無正向列，runtime 驗收待資料同步；公司端未 build／test／browser。
