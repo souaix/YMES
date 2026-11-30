@@ -23,6 +23,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 最新補記（2026-11-30）：RT413 Production 頁已接登入保護的設備 MTTR 月報唯讀 GET，支援主設備／Chamber、月份及設備條件、月度指標表與趨勢圖；DEV 預覽保留且 Production 不回退假資料。有效月份目前因正式復刻 DB 缺唯一 EQP Break Down／BreakDown 故障狀態設定而回 503；待狀態資料到位及登入操作時機再驗收瀏覽器。詳 [RT413 規格](docs/modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)與[公司待辦](../todolist_officepc.md)。
 
+最新補記（2026-11-30）：WP306 Production 頁已接登入保護的點檢 Header／Detail 唯讀 GET、設備／日期條件、100 筆分頁與 D01–D10 明細；DEV mock 保留，正式頁不使用 localStorage／假資料 fallback。WP305 writer 尚未就緒，正式 Edit 停用；正式資料目前為空，browser 往返待登入操作與資料同步。詳 [WP306 規格](docs/modules/WIP/設備點檢歷程.md)與[公司待辦](../todolist_officepc.md)。
+
 最新補記（2026-11-29）：RT310「包裝拆並箱歷程查詢」已核對 inline `frmRPT_MOPackingCombineDismantle`、`wsRPT.LoadMOPackingCombineDismantle`、`clsReport.LoadMOPackingCombineDismantle`；完成 `/YMES/RPT/MoPackingCombineDismantleReport` DEV 假資料 From／To PackNo 前綴、MONo、Action、可選含界日期查詢與 16 欄 Grid。`TBLINVPACKMERGELOG` DDL／metadata 沿用 WP601 references，無 PK／index；舊 Core 可無條件全表查詢且無分頁／row cap。未連資料庫、未新查 Oracle、未做正式 API/schema／build／test／browser。記錄日期「一個月前」註解與實際七天程式碼不符，Action／PackType ValueList 只局部核實。
 
 最新補記（2026-11-28）：RT801「生產批作業站製程特性值調整記錄」已核對 `frmCont_Attrib_AdjustLogQuery`／Designer、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog`、`clsWIP` Core；完成 `/YMES/RPT/ContAttribAdjustLogQuery` DEV 假 LotNo 查詢、Status=1 報工歷程、StartTime 排序、選列 Detail 與 Lot／Component 特性分頁。異動歷程 DDL／metadata 沿用 WP912 的 MESTEST references；未連資料庫、未新查 Oracle、未猜 CREATE、未做 API/schema／build／test／browser。記錄 Core 無 LogGroupSerial 時會全表讀取、SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串語意。

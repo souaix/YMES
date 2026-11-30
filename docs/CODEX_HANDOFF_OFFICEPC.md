@@ -46,6 +46,12 @@
 - [x] Production 僅提供唯讀查詢；DEV preview 保留假資料 CRUD。正式頁未呼叫 definitions 或 writer endpoints；未 build／test／app-browser。
 - [ ] `tblsyscomponentproperty` 正式定義表仍空，`IssueState`／排序及資料同步待核對；正式 writer UI 保持未開放，Production API 往返驗收待登入操作時機。
 
+## 公司端目前交接：WP306 設備點檢歷程 Production 唯讀 UI（2026-11-30）
+
+- [x] `/YMES/WIP/EquipmentQcListLog` Production 模式已接登入保護 Header／Detail GET；DEV localStorage／合成範例保留在 DEV 預覽，Production 不會回退假資料。
+- [x] Header 查詢支援精確 EquipmentNo 或日期條件；日期可各自勾選，若未填 EquipmentNo 則要求起迄日期都提供，送台北時區明確 offset。每頁 100 筆並讀取 `X-Page`／`X-Has-More`，選列載入該點檢單全部 Detail，依最大 InputDataCount 顯示 D01–D10。
+- [x] Edit 維持停用；WP305 writer／可信細粒度授權未就緒。靜態檢閱與 `git diff --check` 通過；未跑 build／test／browser。正式表目前無列，正式登入往返待有操作時機與資料同步後驗收。
+
 ## 公司端目前交接：RPT RT906 指標樹歷史資料查詢（2026-11-28）
 
 - [x] 核對 `frmKPITreeLog`／Designer、`wsRPT.LoadEKBKPILog`、`clsRPTBasis.ShowEKBKPILog` 與 TargetType ValueList 呼叫；完成 `/YMES/RPT/KpiTreeLog` DEV 假資料精確樹名／日期查詢與 12 欄歷程 Grid。[RT906 規格與家用端 handoff](modules/RPT/指標樹歷史資料查詢_RT906.md)
@@ -738,7 +744,7 @@
 - 直接唯讀 Oracle MESTEST 字典取得 6 表 DDL、indexes、欄位/constraint/trigger metadata：點檢 Log/Detail/Task、設備狀態 Log、設備上機歷程與 Lot 人員登入狀態。Source DDL/Index DDL/metadata/CREATE-only 在 `database/reference/mestest_wip_wp305_*`。`TBLWIPCONT_EQUIPMENT` 原始無 PK；不可自行補 key。
 - Vue DEV 使用 localStorage `ymes.dev.wp305-equipment-online-qc.v1`，測項涵蓋 QCType 0–3、多筆 D01-D10、Wait QC、Re QC、未完成確認及結果存檔。NG + UnValidAction 的設備狀態/生產下機副作用尚未在 DEV 寫假 DB 狀態，已明列於規格。
 - 正式 API 需保留 Header/Detail/Task 原子交易、server-side QC 結果計算、check-in 不允許部分存檔，以及失敗設備狀態變更時共用 WP201/WP204 下機 command；家用端先比對 live schema/migrations，只補缺少物件。
-- 下一功能為 WP306「設備點檢歷程」。繼續讀該 Form/Designer/Service/Core，沿用 WP305 Log/Detail references；若查到未收錄表才以公司 PowerShell 5.1 + Oracle profile 唯讀查 DDL。公司端不連 YMES PostgreSQL、不改 API/migration、不部署/執行 build/test/browser。
+- WP306「設備點檢歷程」已核 Form/Designer/Service/Core，並於 2026-11-30 接好 Production 登入保護唯讀 Header／Detail UI；沿用 WP305 Log/Detail references，無新增 DDL。接續 WIP 可做項目為 WP307 Production 唯讀 UI，依 todolist_officepc.md 核對登入保護 GET 與 API 回傳 header，不啟用新增／登入登出操作。公司端不連 YMES PostgreSQL、不改 API/migration、不部署。
 
 - **2026-11-20 WP510 接續**：已依 `STD/MESWin/WIP/WP_WaitBasis` 與 `WP_WaitInformation`、wsWIP/clsLot 完成 `/YMES/WIP/WaitBasis` Vue DEV 六組勾選查詢、15 欄 Grid、七欄唯讀 Wait Info，並合併 WP502 已建立的本機 Wait。Oracle MESTEST 只讀查得 `TBLWIPWAITLOTDISPOSITION` 13 欄、無 PK/trigger、WAITNO 非唯一 index 的 DDL/metadata，PG CREATE-only 在 `database/reference/mestest_wip_wp510_disposition_*`；主表沿 WP201、NodeBasis 沿 PRS104。家用端接授權分頁 API；公司端下一項 WP509 或 WP511。未連 PG、未執行 build/test/browser。
 - **2026-11-20 WP511 接續**：已核 THEIL BU1 等待處置主 Form、七個 Split/Merge 子窗入口、`wsWIP.LoadWaitBasisJoinLotState`、`THEIL.wsWIP_Wait.Exe_Wait_LotRelease`、`tcWIP.clsLot_Wait` 及群組權限 `LoadDispPriv`。Vue DEV `/YMES/WIP/WaitDisposition` 有六欄查詢、17 欄 Grid、10 個可見選項、批次/Partial/路由守門與簡化分併批對話框；WP510 會顯示其假解除結果。Oracle MESTEST 唯讀查得新表 `XX_TBLWAITPRIV` 14 欄／GROUPNO PK source DDL、metadata，PG CREATE-only 在 `database/reference/mestest_wip_wp511_priv_*`；其餘 Wait/USR/PRS 表沿現有 references。規格 `docs/modules/WIP/等待處置.md` 明列 DEV 簡化及真交易差異；家用端核 PG live schema、權限、分併批七種交易並做 API。公司端下一項 WP509；未連 PG、未執行 build/test/browser。
