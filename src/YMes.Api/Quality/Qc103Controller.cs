@@ -67,13 +67,11 @@ public sealed class Qc103Controller(NpgsqlDataSource dataSource, ILogger<Qc103Co
         return stamp;
     }
 
-    private IActionResult Write(string name, Func<Qc103PlanDto> action) => Execute(() =>
-    {
-        var result = action();
-        logger.LogInformation("QC103 {Action} completed for {PlanNo} by {Actor}; state {State}, stamp {DataStamp}",
-            name, result.PlanNo, Actor, result.IssueState, result.DataStamp);
-        return Ok(result);
-    });
+    // Keep the candidate closed even to loopback callers until exact identity,
+    // row recreation/ABA and concurrent detail changes have all been resolved.
+    private IActionResult Write(string name, Func<Qc103PlanDto> action) =>
+        Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: "抽樣計劃暫停異動", detail: "目前開放查詢，新增、修改、刪除及核准暫停。");
 
     private IActionResult Execute(Func<IActionResult> action)
     {

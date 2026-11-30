@@ -135,7 +135,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) return undefined as T
   return await response.json() as T
 }
-function keyOf(row: Pick<PlanRow, 'planNo'>): string { return row.planNo.toUpperCase() }
+function keyOf(row: Pick<PlanRow, 'planNo'>): string { return row.planNo }
 function issueLabel(value: IssueState): string { return stateOptions.find(option => option.value === value)?.label ?? String(value) }
 function planTypeLabel(value: number): string { return typeOptions.value.find(option => option.value === value)?.label ?? String(value) }
 function formatDate(value: string | null): string {
@@ -171,7 +171,7 @@ const visibleRows = computed(() => {
 })
 const activeRow = computed(() => visibleRows.value.find(row => keyOf(row) === activeKey.value) ?? null)
 const selectedRows = computed(() => visibleRows.value.filter(row => selectedKeys.value.includes(keyOf(row))))
-const formReadOnly = computed(() => formMode.value === 'edit' && (source.value?.issueState === 1 || source.value?.issueState === -1))
+const formReadOnly = computed(() => !isMock.value || (formMode.value === 'edit' && (source.value?.issueState === 1 || source.value?.issueState === -1)))
 const dialogTitle = computed(() => `Sampling Plan Define (${formMode.value === 'add' ? 'ADD' : formMode.value === 'copy' ? 'Copy' : 'EDIT'})`)
 
 async function load(): Promise<void> {
@@ -215,7 +215,7 @@ function setTypeRows(planType: number, existing: SamplingParameter[] = []): void
   for (const item of existing) {
     if (!parameterRows.value.some(row => row.parameterNo.toUpperCase() === item.parameterNo.toUpperCase())) parameterRows.value.push({ ...item, parameterValue: item.parameterValue ?? '', options: isMock.value ? devOptions[item.parameterNo] ?? [] : [] })
   }
-  if (isMock.value) return
+  if (isMock.value || formReadOnly.value) return
   for (const row of parameterRows.value) void loadParameterOptions(row.parameterNo)
 }
 async function loadParameterOptions(parameterNo: string): Promise<void> {
@@ -319,13 +319,14 @@ function validate(): string {
   return ''
 }
 async function save(keepOpen: boolean): Promise<void> {
+  if (!isMock.value) { formError.value = '抽樣計劃寫入暫停，請稍後再試。'; return }
   if (saving.value) return
   formError.value = validate()
   if (formError.value || !formMode.value || formReadOnly.value) return
   const mode = formMode.value
   const original = source.value
   const record: PlanRow = {
-    planNo: form.value.planNo.trim().toUpperCase(), planName: form.value.planName.trim(), planType: form.value.planType,
+    planNo: mode === 'edit' && original ? original.planNo : form.value.planNo.trim().toUpperCase(), planName: form.value.planName.trim(), planType: form.value.planType,
     functionName: form.value.functionName.trim() || null, description: form.value.description.trim() || null,
     creator: createdBy.value || null, createDate: createdAt.value || null, issueState: 0,
     sQtyCanBBiggerThenPQty: form.value.allowSampleAbovePopulation ? 1 : 0,
@@ -462,6 +463,7 @@ onMounted(async () => {
 <template>
   <section class="sampling-plan-page" aria-label="抽樣計劃">
     <header class="page-title"><h1>抽樣計劃</h1><span v-if="isMock" class="preview-tag">開發假資料</span></header>
+    <div v-if="!isMock" class="message notice" role="status">抽樣計劃目前開放查詢；新增、修改、刪除及核准暫停。</div>
     <div class="query-bar">
       <div class="state-options"><label v-for="option in stateOptions" :key="option.value"><input type="radio" name="planState" :disabled="loading || saving" :checked="currentState === option.value" @change="changeState(option.value)">{{ option.label }}</label></div>
       <label class="search"><span>PlanNo</span><input v-model="searchValue" maxlength="25" :disabled="loading || saving" @keyup.enter="query"><span>%</span></label>
@@ -479,7 +481,7 @@ onMounted(async () => {
         </tr>
         <tr v-if="!visibleRows.length"><td colspan="10" class="empty">{{ loading ? '載入中…' : '沒有資料' }}</td></tr>
       </tbody></table></div>
-      <aside class="actions"><button class="primary" type="button" :disabled="loading || saving" @click="openForm('add')">新增(A)</button><button type="button" :disabled="loading || saving || !activeRow || currentState === 1 || currentState === -1" @click="activeRow && openForm('edit', activeRow)">修改(E)</button><button type="button" :disabled="loading || saving || !selectedRows.length" @click="removeSelected">刪除(D)</button><button type="button" :disabled="loading || saving || !activeRow || currentState === 1" @click="activeRow && openForm('copy', activeRow)">複製(C)</button><button type="button" :disabled="loading || saving || currentState !== 0 || !selectedRows.length" @click="approveSelected">核准(Y)</button><button type="button" :disabled="loading || saving || !activeRow" @click="openSimulation">Simulation</button><button class="close" type="button" @click="closePage">關閉(X)</button></aside>
+      <aside class="actions"><button class="primary" type="button" :disabled="!isMock || loading || saving" @click="openForm('add')">新增(A)</button><button type="button" :disabled="!isMock || loading || saving || !activeRow || currentState === 1 || currentState === -1" @click="activeRow && openForm('edit', activeRow)">修改(E)</button><button type="button" :disabled="!isMock || loading || saving || !selectedRows.length" @click="removeSelected">刪除(D)</button><button type="button" :disabled="!isMock || loading || saving || !activeRow || currentState === 1" @click="activeRow && openForm('copy', activeRow)">複製(C)</button><button type="button" :disabled="!isMock || loading || saving || currentState !== 0 || !selectedRows.length" @click="approveSelected">核准(Y)</button><button type="button" :disabled="loading || saving || !activeRow" @click="openSimulation">Simulation</button><button class="close" type="button" @click="closePage">關閉(X)</button></aside>
     </div>
     <footer class="grid-footer">資料總筆數 {{ visibleRows.length }}</footer>
 
@@ -488,7 +490,7 @@ onMounted(async () => {
         <header class="dialog-title"><h2>{{ dialogTitle }}</h2><button type="button" class="x-button" aria-label="關閉" @click="closeForm">×</button></header>
         <form class="editor" @submit.prevent="save(false)">
           <fieldset :disabled="saving"><legend>Sampling Plan</legend>
-            <label class="plan-no"><span>Plan No</span><input v-model="form.planNo" maxlength="25" :readonly="formMode === 'edit' || formReadOnly" class="kd-field" @blur="form.planNo = form.planNo.toUpperCase()" @input="markDirty"></label>
+            <label class="plan-no"><span>Plan No</span><input v-model="form.planNo" maxlength="25" :readonly="formMode === 'edit' || formReadOnly" class="kd-field" @blur="formMode !== 'edit' && (form.planNo = form.planNo.toUpperCase())" @input="markDirty"></label>
             <label><span>Plan Name</span><input v-model="form.planName" maxlength="50" :readonly="formReadOnly" class="kd-field" @input="markDirty"></label>
             <label><span>Plan Type</span><select :value="form.planType" :disabled="formReadOnly" class="kd-field" @change="changePlanType"><option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.value }} - {{ option.label }}</option></select></label>
             <label v-if="form.planType === 3"><span>Function Name</span><input v-model="form.functionName" :readonly="formReadOnly" class="kd-field" maxlength="50" list="qc103-functions" @input="markDirty"><datalist id="qc103-functions"><option v-for="fn in functionOptions" :key="fn" :value="fn" /></datalist></label>
@@ -515,7 +517,7 @@ onMounted(async () => {
             </tbody></table></div>
           </fieldset>
           <fieldset class="audit-box"><legend>Basis Data</legend><label><span>Creator</span><input :value="createdBy" readonly></label><label><span>CreateDate</span><input :value="formatDate(createdAt)" readonly></label><label><span>Reviser</span><input :value="revisedBy" readonly></label><label><span>ReviseDate</span><input :value="formatDate(revisedAt)" readonly></label></fieldset>
-          <p v-if="optionsNotice" role="status">{{ optionsNotice }}</p><p v-if="formReadOnly" class="form-error">此資料目前狀態不可修改。</p><p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
+          <p v-if="optionsNotice" role="status">{{ optionsNotice }}</p><p v-if="formReadOnly" class="form-error">{{ !isMock ? '目前開放唯讀，暫停修改。' : '此資料目前狀態不可修改。' }}</p><p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
           <div class="dialog-actions"><button class="primary" type="submit" :disabled="saving || formReadOnly">確定</button><button type="button" :disabled="saving" @click="closeForm">關閉</button><button type="button" :disabled="saving || !dirty || formReadOnly" @click="save(true)">套用</button></div>
         </form>
       </section>

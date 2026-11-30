@@ -70,7 +70,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
 
     public Qc103PlanDto Get(string planNo)
     {
-        var no = Key(planNo);
+        var no = Identity(planNo);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
         EnsureTables(connection, transaction);
@@ -132,6 +132,11 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
                 Text(duplicate, "no", value.No, 25);
                 if (duplicate.ExecuteScalar() is not null) throw Rule(409, "PlanNo 已存在。");
             }
+            using (var orphan = new NpgsqlCommand("SELECT 1 FROM \"YMES\".tblqcsamplingparameter WHERE lower(planno)=lower(@no) LIMIT 1;", connection, transaction))
+            {
+                Text(orphan, "no", value.No, 25);
+                if (orphan.ExecuteScalar() is not null) throw Rule(409, "同名參數資料已有未歸屬主檔的明細，請先核對；未建立計劃。");
+            }
             ValidateSamplingTable(connection, transaction, value.Type, value.Parameters);
             using var command = new NpgsqlCommand($"""
                 INSERT INTO "YMES".tblqcsamplingplan(planno,planname,plantype,functionname,description,sqtycanbbiggerthenpqty,issuestate,creator,createdate)
@@ -139,7 +144,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
                 """, connection, transaction);
             Bind(command, value, actor);
             var result = ReadReturned(command);
-            ReplaceParameters(connection, transaction, result.PlanNo, value.Parameters);
+            InsertParameters(connection, transaction, result.PlanNo, value.Parameters);
             result = result with { Parameters = ReadParameters(connection, transaction, result) };
             transaction.Commit(); return result;
         }
@@ -150,8 +155,8 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
     public Qc103PlanDto Update(string planNo, Qc103PlanWriteRequest request, int? state, decimal? stamp, string actor)
     {
         actor = RequiredText(actor, "登入帳號", 10);
-        var no = Key(planNo);
-        if (!string.IsNullOrWhiteSpace(request.PlanNo) && Key(request.PlanNo) != no) throw Rule(400, "PlanNo 不可修改。");
+        var no = Identity(planNo);
+        if (request.PlanNo is not null && Identity(request.PlanNo) != no) throw Rule(400, "PlanNo 不可修改。");
         var value = Normalize(request, creating: false) with { No = no };
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
@@ -160,13 +165,15 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
             EnsureTables(connection, transaction);
             var current = ReadPlan(connection, transaction, no, true);
             Expected(current, state, stamp);
+            EnsureNoUnownedParameters(connection, transaction, current.PlanNo);
+            _ = ReadParameters(connection, transaction, current);
             if (current.IssueState is not (0 or 2)) throw Rule(409, "只有未簽核或已簽核的抽樣計劃可修改。");
             ValidateSamplingTable(connection, transaction, value.Type, value.Parameters);
             value = value with { No = current.PlanNo };
             using var command = new NpgsqlCommand($"""
                 UPDATE "YMES".tblqcsamplingplan SET planname=@name,plantype=@type,functionname=@function,description=@description,
                     sqtycanbbiggerthenpqty=@allow,reviser=@actor,revisedate=now(),datastamp=COALESCE(datastamp,0)+1
-                WHERE planno=@no AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp RETURNING {Columns};
+                WHERE planno COLLATE "C"=@no COLLATE "C" AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp RETURNING {Columns};
                 """, connection, transaction);
             Bind(command, value, actor); Number(command, "state", current.IssueState); Number(command, "stamp", stamp);
             var result = ReadReturned(command);
@@ -183,7 +190,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
     private Qc103PlanDto Change(string planNo, int? state, decimal? stamp, string actor, bool approve)
     {
         actor = RequiredText(actor, "登入帳號", 10);
-        var no = Key(planNo);
+        var no = Identity(planNo);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
@@ -191,6 +198,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
             EnsureTables(connection, transaction);
             var current = ReadPlan(connection, transaction, no, true);
             Expected(current, state, stamp);
+            EnsureNoUnownedParameters(connection, transaction, current.PlanNo);
             current = current with { Parameters = ReadParameters(connection, transaction, current) };
             if (approve)
             {
@@ -205,7 +213,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
             if (!approve && current.IssueState is 0 or -1)
             {
                 ReplaceParameters(connection, transaction, current.PlanNo, []);
-                using var deletion = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcsamplingplan WHERE planno=@no AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp;", connection, transaction);
+                using var deletion = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcsamplingplan WHERE planno COLLATE \"C\"=@no COLLATE \"C\" AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp;", connection, transaction);
                 ExpectedParameters(deletion, current);
                 if (deletion.ExecuteNonQuery() != 1) throw Conflict();
                 transaction.Commit(); return current;
@@ -213,7 +221,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
             if (!approve && current.IssueState != 2) throw Rule(409, "目前抽樣計劃狀態不允許刪除。");
             using var command = new NpgsqlCommand($"""
                 UPDATE "YMES".tblqcsamplingplan SET issuestate=@next,reviser=@actor,revisedate=now(),datastamp=COALESCE(datastamp,0)+1
-                WHERE planno=@no AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp RETURNING {Columns};
+                WHERE planno COLLATE "C"=@no COLLATE "C" AND issuestate=@state AND datastamp IS NOT DISTINCT FROM @stamp RETURNING {Columns};
                 """, connection, transaction);
             ExpectedParameters(command, current); Text(command, "actor", actor, 10); Number(command, "next", approve ? 2 : -1);
             var result = ReadReturned(command) with { Parameters = current.Parameters };
@@ -275,7 +283,7 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
 
     private static Qc103PlanDto ReadPlan(NpgsqlConnection connection, NpgsqlTransaction transaction, string no, bool locked)
     {
-        using var command = new NpgsqlCommand($"SELECT {Columns} FROM \"YMES\".tblqcsamplingplan WHERE lower(planno)=lower(@no)" + (locked ? " FOR UPDATE;" : ";"), connection, transaction);
+        using var command = new NpgsqlCommand($"SELECT {Columns} FROM \"YMES\".tblqcsamplingplan WHERE planno COLLATE \"C\"=@no COLLATE \"C\"" + (locked ? " FOR UPDATE;" : ";"), connection, transaction);
         Text(command, "no", no, 25);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) throw Rule(404, "找不到抽樣計劃，請重新查詢。");
@@ -286,14 +294,21 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
 
     private static IReadOnlyList<Qc103ParameterDto> ReadParameters(NpgsqlConnection connection, NpgsqlTransaction transaction, Qc103PlanDto row)
     {
-        using var command = new NpgsqlCommand("SELECT parameterno,parametervalue FROM \"YMES\".tblqcsamplingparameter WHERE lower(planno)=lower(@no) ORDER BY parameterno;", connection, transaction);
+        var parents = CountParents(connection, transaction, row.PlanNo);
+        if (parents > 1) EnsureNoUnownedParameters(connection, transaction, row.PlanNo);
+        // A sole legacy parent may have child PlanNo stored with different case.
+        // With multiple parents, use the exact key after rejecting unowned children.
+        var predicate = parents == 1 ? "lower(planno)=lower(@no)" : "planno COLLATE \"C\"=@no COLLATE \"C\"";
+        using var command = new NpgsqlCommand($"SELECT parameterno,parametervalue FROM \"YMES\".tblqcsamplingparameter WHERE {predicate} ORDER BY parameterno;", connection, transaction);
         Text(command, "no", row.PlanNo, 25);
         var specs = ParameterSpecs(row.PlanType);
         var result = new List<Qc103ParameterDto>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
             var no = reader.GetString(0);
+            if (!seen.Add(no)) throw Rule(409, "抽樣計劃的 ParameterNo 存在大小寫重複，請先核對明細。");
             result.Add(new(no, NullableText(reader, 1), specs.FirstOrDefault(spec => string.Equals(spec.ParameterNo, no, StringComparison.OrdinalIgnoreCase))?.ShowFlag));
         }
         return result;
@@ -301,12 +316,39 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
 
     private static void ReplaceParameters(NpgsqlConnection connection, NpgsqlTransaction transaction, string no, IReadOnlyList<Qc103ParameterDto> values)
     {
-        using (var deletion = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcsamplingparameter WHERE lower(planno)=lower(@no);", connection, transaction)) { Text(deletion, "no", no, 25); deletion.ExecuteNonQuery(); }
+        EnsureNoUnownedParameters(connection, transaction, no);
+        using (var deletion = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcsamplingparameter WHERE planno COLLATE \"C\"=@no COLLATE \"C\";", connection, transaction)) { Text(deletion, "no", no, 25); deletion.ExecuteNonQuery(); }
+        InsertParameters(connection, transaction, no, values);
+    }
+
+    private static void InsertParameters(NpgsqlConnection connection, NpgsqlTransaction transaction, string no, IReadOnlyList<Qc103ParameterDto> values)
+    {
         foreach (var value in values)
         {
             using var insert = new NpgsqlCommand("INSERT INTO \"YMES\".tblqcsamplingparameter(planno,parameterno,parametervalue) VALUES(@no,@parameter,@value);", connection, transaction);
             Text(insert, "no", no, 25); Text(insert, "parameter", value.ParameterNo, 20); Text(insert, "value", value.ParameterValue, 255); insert.ExecuteNonQuery();
         }
+    }
+
+    private static long CountParents(NpgsqlConnection connection, NpgsqlTransaction transaction, string no)
+    {
+        using var command = new NpgsqlCommand("SELECT count(*) FROM \"YMES\".tblqcsamplingplan WHERE lower(planno)=lower(@no);", connection, transaction);
+        Text(command, "no", no, 25);
+        return (long)command.ExecuteScalar()!;
+    }
+
+    private static void EnsureNoUnownedParameters(NpgsqlConnection connection, NpgsqlTransaction transaction, string no)
+    {
+        using var command = new NpgsqlCommand("""
+            SELECT 1 FROM "YMES".tblqcsamplingparameter d
+            WHERE lower(d.planno)=lower(@no)
+              AND NOT EXISTS (SELECT 1 FROM "YMES".tblqcsamplingplan p
+                              WHERE p.planno COLLATE "C"=d.planno COLLATE "C")
+            LIMIT 1;
+            """, connection, transaction);
+        Text(command, "no", no, 25);
+        if (command.ExecuteScalar() is not null)
+            throw Rule(409, "參數 PlanNo 與主檔大小寫不同，無法安全判定歸屬；請先核對，資料未變更。");
     }
 
     private static Qc103PlanDto ReadReturned(NpgsqlCommand command) { using var reader = command.ExecuteReader(); if (!reader.Read()) throw Conflict(); return Read(reader); }
@@ -315,6 +357,12 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
     private static void ExpectedParameters(NpgsqlCommand command, Qc103PlanDto row) { Text(command, "no", row.PlanNo, 25); Number(command, "state", row.IssueState); Number(command, "stamp", row.DataStamp); }
     private static void Expected(Qc103PlanDto row, int? state, decimal? stamp) { if (state is null || state is not (-1 or 0 or 1 or 2)) throw Rule(400, "必須提供有效的 IssueState。"); if (row.IssueState != state || row.DataStamp != stamp) throw Conflict(); }
     private static string Key(string value) => RequiredText(value, "PlanNo", 25).ToUpperInvariant();
+    private static string Identity(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 25 || value.Any(char.IsControl))
+            throw Rule(400, "PlanNo 為必填、最多 25 字元且不可包含控制字元。");
+        return value;
+    }
     private static string RequiredText(string? value, string field, int size) => OptionalText(value, field, size) ?? throw Rule(400, $"{field} 為必填。");
     private static string? OptionalText(string? value, string field, int size, bool multiline = false) { var text = (value ?? "").Trim(); if (text.Length > size || text.Any(ch => char.IsControl(ch) && !(multiline && (ch is '\r' or '\n' or '\t')))) throw Rule(400, $"{field} 不可超過 {size} 個字元或含非法控制字元。"); return text.Length == 0 ? null : text; }
     private static bool TableExists(NpgsqlConnection connection, NpgsqlTransaction? transaction, string table) { using var command = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='YMES' AND c.relname=@table AND c.relkind IN ('r','p','v','m','f'));", connection, transaction); Text(command, "table", table, 63); return command.ExecuteScalar() is true; }

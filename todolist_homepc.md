@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME QC103 正式寫入暫時保護（2026-12-01）
+
+- [x] 查明正式 API 以大小寫不敏感的 PlanNo 條件替換明細，隔離資料重現整組刪除；正式主檔與參數表查核當下均空，不能推論歷史。正式 Nginx 暫時只放行 QC103 GET／HEAD，其他方法包含 POST Simulation、OPTIONS 均擋下；既有 WP303／WP913／WP914 保護保留。正式 UI 目前仍可能開啟新增，提交由 gateway 阻擋；伺服器本機直連 API 或資料庫不受此保護。備份、SHA、讀取回歸及撤除方式見 [部署設定](DEPLOYMENT_PROFILES.md)。
+- [x] 本機部分候選採主檔原始鍵定位，大小寫不同的父項獨立處理；單一父項的 legacy 異大小寫子列仍可讀，歧義及孤兒異動拒絕。候選 controller 新增／修改／刪除／核准回 503，候選正式模式 UI 停用寫入；候選尚未部署。隔離 repository／controller 合成資料共 26 項通過。完整 Web production build 成功；app-browser 使用 production dist 與隔離假 API 驗證查詢 3 筆、case／CASE 明細分別為 2／1、AMBIG 歸屬不明提示、停用寫入及 Close。正式 app-browser 僅驗三層選單、空查詢、指定不存在編號及 Close，未寫正式資料。詳 [QC103 模組](docs/modules/QC/抽樣計劃.md)。
+- [ ] 完成同鍵同值刪後重建 ABA、明細並發與其他 writer／`QcSamplingPlanReference.ReadGeneral`（QC201／301／302）的共同一致性，兼容已核實 legacy，並完成隔離並發及跨模組回歸。經允許安全部署、確認正式 API 修正版與瀏覽器驗證後才能單獨撤除 QC103 防護，保留其他規則；既有正式 API 發行自動審查限制不得繞過。
+
 ## HOME WP914 正式寫入暫時保護（2026-12-01）
 
 - [x] 核對已部署 DLL：Set 會 Trim LotNo／BaseLotNo／OPNo，特定不同原始鍵及相同快照條件下可能誤改；正式相關表／receipt 當前均空，不等於已排除歷史影響。Nginx 暫時封鎖該路由非 GET／HEAD，保留 WP303／WP913，隔離 77 項路由／方法測試通過；正式僅驗 GET／HEAD／OPTIONS，未送寫入。正式 app-browser 由三層選單進 WP914，Query／Set／查找停用、Close 正常。細節、備份及 SHA 見 [部署設定](DEPLOYMENT_PROFILES.md) 和 [WP914 模組](docs/modules/WIP/生產批緊急狀態與優先權調整.md)。
@@ -4743,6 +4749,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## WIP WP914 生產批緊急狀態／優先權調整家用端 handoff（更新 2026-11-28）
 
+- [ ] 2026-12-01：WP914 原始鍵誤選風險的候選修補仍未完成驗證或部署。隔離驗證期間，自動安全審查將內容標記為可能涉及資安風險而中止，回傳訊息沒有指出精確被拒動作；不可推測或繞過審查。正式 WP914 gateway 寫入防護保留；完成安全修復、獲准的隔離驗證及正式確認後才能撤除，並須保留其他模組防護。
+- [x] 清理該次可確定的 WP914 隔離資源：核實 QA 叢集 port 15439／system identifier `7710455448214837014`、資源依賴及無活動連線後，刪除專用 QA 資料庫 `ymes_wp914exact_qa` 與兩個專用角色；已依 PID 清單和實際命令列停止 3 個本機測試程序。事後只讀複核專用庫／角色均不存在，QA 叢集仍可連線；未寫入正式資料。細節見 [WP914 模組文件](docs/modules/WIP/生產批緊急狀態與優先權調整.md)。
 - [x] 從最新 `main` 接手並核對 WP914 規格、正式 `"YMES"` schema、來源欄位與 app 權限；本功能不建立 MES source table。
 - [x] 登入保護的六欄 Lot 查詢與 RO／Product／Area／OP 四種查找 API 已完成，限制分頁與查詢量，固定 `Status=0–5`、`LotState=1`，支援 `LotStamp` 版本與原規格排序；DEV 假資料不進正式 API。
 - [x] 原子 Set API 已完成：重驗／鎖定所選 Lot、狀態、BaseLotNo 與 LotStamp，BaseLotNo 去重，參數化更新只限 `TBLWIPLOTBASIS.HotLot/Priority`，支援 UUID `Idempotency-Key`、衝突回應與伺服器端 actor／結果紀錄。
