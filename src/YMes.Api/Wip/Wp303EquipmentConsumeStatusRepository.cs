@@ -245,7 +245,7 @@ public sealed class Wp303EquipmentConsumeStatusRepository(NpgsqlDataSource dataS
     {
         var expected = ValidateExpected(request.EquipmentNo, request.ConsumeNo, request.ConsumeSeq,
             request.CurQty, request.CurPeriod, request.Version);
-        var newSequence = RequiredText(request.NewConsumeSeq, 30, "新 ConsumeSeq");
+        var newSequence = RequiredText(request.NewConsumeSeq, 30, "新 ConsumeSeq", preserveExact: true);
         if (string.Equals(newSequence, expected.ConsumeSeq, StringComparison.OrdinalIgnoreCase))
             throw Bad("新 ConsumeSeq 必須與目前序號不同。");
         actor = RequiredText(actor, 10, "登入者");

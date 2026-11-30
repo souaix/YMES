@@ -1,12 +1,21 @@
 # 部署設定檔
 
+## WP914 正式寫入暫時保護（2026-12-01；最新 gateway 狀態）
+
+- 正式 API DLL SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80` 的 `RequiredKey` 經反射確認會 `Trim()`；當不同資料列的 LotNo／BaseLotNo／OPNo 因前後空白而歸一化相同，且 Status／LotStamp 等比對條件相同時，Set 可能改到非選取列。這是條件風險，並非已確認正式資料發生誤改。正式 `tblwiplotbasis`／`tblwiplotstate` 及 WP914 receipt 當下皆 0 筆；此快照無法排除歷史紀錄不完整或其他來源的寫入。
+- 外部 `/YMES/API/api/wip/hotlot-priority` 子路徑以 Nginx 暫時僅允許 GET／HEAD，其他方法拒絕；正式唯一 writer 為 POST `set`。這是 gateway 限制，直接接觸 loopback API 的呼叫者不受保護，API 本身尚未修復。既有 WP303、WP913 規則保持。
+- 使用正式設定副本與隔離假後端執行 77 項方法、大小寫、斜線、URL 編碼與其他路由測試全部通過；正式只送 GET／HEAD／OPTIONS，未送寫入。`nginx -t` 與 reload 成功；WP914 原始／大小寫／單次編碼路徑 OPTIONS 均 403，雙重編碼路徑在套用前為 404；WP303／WP913 OPTIONS 均仍 403；YMES 首頁／ready GET 200、其他站根目錄 301、WP914 匿名 GET 401，與套用前相同；容器清單未變。正式首頁 HEAD 200，ready 與 WP914 lots HEAD 均為上游 405。
+- 正式 app-browser 從三層選單進 WP914，顯示服務尚未提供，Query、Set 與查找停用，Close 正常；沒有寫入正式資料。
+- 現行設定 `/etc/nginx/snippets/ymes.locations.conf` SHA-256 `a7773d380330797369eb29b48fbe0162f3128a61e1140ce54a0a735ce8e59bb5`；套用前備份 `/etc/nginx/snippets/ymes.locations.wp914-guard-20261201.bak` SHA-256 `93c50ae62c283efce711af20fe6b1ff3fe399d883069c282a65c6085a923fde1`，備份本身保留 WP303／WP913 防護。以下歷史段所列現行 SHA 皆為當時值。
+- 撤除前必須修正並隔離驗證原始完整鍵、狀態與並發／重送，再安全部署並確認正式 API 確實為修正版。操作前重讀 live 與備份 SHA；只有當 live 仍為上述 SHA 且沒有其他後續變更時，才可考慮用 WP914 前備份恢復。否則只從目前設定移除 WP914 規則，保留 WP303／WP913 及所有其他變更；執行 `nginx -t`、reload、回歸讀取、兩項既有防護與其他服務，並保留可回復備份。勿用 WP303／WP913 的舊備份整檔覆蓋。
+
 ## WP913 正式寫入暫時保護（2026-12-01）
 
 - 正式 API image `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9` 中的 DLL SHA-256 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80` 與本機已發行 DLL 相同；唯讀 IL 檢查確認 `Normalize` 對 LotNo／ComponentNo／PropertyNo 呼叫會 `Trim()` 並 `ToUpperInvariant()` 的 `Key`。隔離資料庫已重現大小寫或前後空格不同的合法鍵可能誤改另一筆，及同鍵同值重建後僅比較 ExpectedValue 的 ABA 問題。正式 API 修正版尚未部署。
 - 已在既有 `/YMES/API/` 下新增 `lot-property-adjust` 不分大小寫的 gateway 暫時限制，僅 GET／HEAD 仍代理，其他方法拒絕；既有 WP303 限制保留。API 僅綁 loopback `127.0.0.1:18088`；此限制不適用能直接接觸本機 API 的呼叫者。隔離 Nginx／虛擬後端完成 134 項方法、大小寫、重複斜線、編碼、dot path、標頭繼承及其他路徑測試，全部通過。正式站只送 GET／HEAD／OPTIONS，沒有送寫入請求。
 - 套用前備份 `/etc/nginx/snippets/ymes.locations.wp913-guard-20261201.bak` 非空，SHA-256 `f95fb2e6df733b0f972163307d284eb881ecb2d8bd3e6fc4c4f55cf40345204c`，內容包含先前 WP303 防護；現行 include SHA-256 `93c50ae62c283efce711af20fe6b1ff3fe399d883069c282a65c6085a923fde1`。套用腳本 exit 0；獨立 `nginx -t` 成功，外部 WP913 properties／大小寫變體及 WP303 delete 的 OPTIONS 皆 403，兩項匿名 GET 401、原 HEAD 405，YMES 首頁／API readiness 200、其他站根目錄維持 301，四個 YMES／其他網站容器 ID 未變。
 - 正式 app-browser 由三層選單進入 WP913：頁面為唯讀，新增／修改／刪除及定義 lookup 未啟用；空查詢顯示必填、`QA-NOT-EXIST` 回找不到生產批，Close 正常。定義 lookup 當前未開放，因此沒有操作；沒有正式寫入。
-- 撤除 WP913 前須完成修正版 API 的精確鍵、版本／ABA、隔離與正式上線驗證。還原前重新核對 live 與備份 SHA；若 live 未再變更，WP913 前備份可移除此規則並保留 WP303 防護；若已變更，應只移除 WP913 規則並保留其他變更，不得覆蓋。修改後 `nginx -t`、reload、回歸查詢與其他服務，並記錄結果。
+- 撤除 WP913 前須完成修正版 API 的精確鍵、版本／ABA、隔離與正式上線驗證。WP914 保護已在此後加入，不可直接用 WP913 前備份覆蓋；須從當前設定僅移除 WP913 規則，保留 WP303、WP914 與其他變更。修改後 `nginx -t`、reload、回歸查詢與其他服務，並記錄結果。
 
 ## WP303 正式寫入暫時保護（2026-12-01）
 
