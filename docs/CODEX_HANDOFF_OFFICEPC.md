@@ -1,10 +1,17 @@
 # Codex handoff：公司端接續資料
 
-更新：2026-11-28。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
+更新：2026-11-30。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
 
 ## 全案優先順序更新（2026-11-28）
 
 - [x] OE 工單管理的公司端 Vue DEV／來源規格共 13 項已完成；正式 API／schema 由家用端依原 handoff 接手。使用者最新指示：WIP「在製品管理」優先於其他尚未開始的模組。公司端先做可核對來源的 WIP WinForms／DEV／規格；家用端先做待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WP803 正式 UI 接線、WIPINV_CS DEV／規格 handoff 已完成，WP804 已完成；WPI05 是目前唯一待來源的 WIP 選單功能，原始 Form／Service／Core 到位後應優先接續。WPI05 缺來源期間，記錄缺項並按既定清冊繼續可做工作；發現其他可做的 WIP 即插隊。RT501 與 RT410 正式頁已接家用端唯讀 API／lookups，runtime 驗收待資料與操作時機；RT410 legacy 主／子設備時間邊界差異已核源並記錄。RT416／RT417／RT502／RT503／RT504／RT608 均已完成。OEE summary Oracle DDL 因桌機受保護 profile 不存在尚未取得；公司端不連 PostgreSQL、不實作正式 API/schema。
+
+## 公司端目前交接：WP301 設備上料唯讀 API UI 接線（2026-11-30）
+
+- [x] `WipEquipmentMaterialLoading.vue` 已由 App 注入環境 API base，Production 設備／工單查找與設備上料現況／巢狀元件讀取登入保護 GET；API 分頁、空資料、401／400／404／409／503 顯示均已接線。
+- [x] Production 現況只按 EquipmentNo 查詢，指定 MO 不縮小現況 Grid（NewType=1）；正式模式不讀 DEV localStorage。DEV 假資料互動保留。
+- [x] Mount、Unmount、序號交換及 Enter 寫入仍停用；本次只靜態檢閱，沒有 build／test／browser、直接連 PostgreSQL、驗收 API 或部署。
+- [ ] WP301 尚缺 `TBLINVWIPINVENTORY_RAWLOG` 同版 Oracle DDL／metadata。公司受保護 MESTEST profile 若可用，依 [公司端待辦](../todolist_officepc.md) 唯讀補件；writer API 及操作流程交家用端。
 
 ## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-29）
 

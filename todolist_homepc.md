@@ -12,6 +12,7 @@
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
 - [x] app-browser Demo 驗收正式設備／工單 sentinel 空集合、未知設備 404、pageSize 超限 400；WP301 頁仍 fail-closed、寫入操作 disabled、Close 返回主選單、console 無錯誤。隔離 QA clone 正向資料及分頁／元件巢狀查詢通過並已刪除。
 - [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
+- [x] 2026-11-30 公司端已將 WP301 Production UI 接到已部署的設備／工單查找與設備現況 GET；設備現況保留 NewType=1、不因指定 MO 縮小，元件及查詢分頁依 API 回應顯示。正式 UI 不回退 DEV 資料；writer controls 仍停用。公司端僅靜態檢閱，沒有連 PostgreSQL、驗收 API 或執行 build／test／browser。
 
 
 ## HOME WIP WP601 包裝作業 schema 0129（2026-11-29）
