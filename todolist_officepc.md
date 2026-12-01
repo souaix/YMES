@@ -1,5 +1,12 @@
 # 公司端待辦
 
+## 2026-12-02 WPI05 完整來源樹搜尋覆核
+
+- [x] 使用 `rg --files --hidden --no-ignore` 搜尋 `D:\iMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`；找到 WPI05 指定 Form／Service／Core 編譯 DLL 的多個放置副本，Service／Core 副本 SHA-256 相同。
+- [x] 在同一 CSiMES tree 找到 `IC_CP_PKG\wsIC_CP_PKG\wsWIP\wsWIP.cs` 與 `MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的同名查詢 methods，另有 `WP_P_EQPSetupBasis\frmEQPSetupBasisDef.vb` 呼叫 CP methods；它們屬於 CP package／設備設置流程，不能當成指定 `IC_FT_PKG`／`frmEQPAccessoryBasis` 的原始碼。
+- [x] 精確 Form／Service／Core 原始碼檔名及 WIP 方法符號的完整搜尋未找到指定 source；維持原有 DLL IL＋DEV 規格，不把 CP 相似程式標成 WPI05 直接來源。搜尋路徑與 DLL 位置已更新至 [WPI05 規格](docs/modules/WIP/配件領用單維護作業.md)。
+- [ ] WIP 目前沒有其他缺少 DEV／規格的可核對清冊功能；依完整 FunctionKey 清冊接續 RT401「產品良率查詢」。
+
 ## 2026-12-02 RT309 包裝歷程查詢公司端交付
 
 - [x] 核對 `frmRPT_MOPackingLog` inline Designer／Form、`wsRPT.LoadMOPackingLevel`／兩個 `LoadMOPackingLogBy*`、`clsReport` Core；記錄兩種事件樹、欄位與日期條件。

@@ -121,7 +121,7 @@
 - [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
 - [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 缺表但已有 Oracle DDL／PK／部分索引與 PG reference；先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
 - [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
-- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。Form／Service／Core 原始碼仍缺；先確認 live schema／權限，再按 handoff 實作。
+- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-02 擴大搜尋 `D:\iMES`／`D:\TP-iMes` 後，指定 DLL 存在；`IC_CP_PKG` 有相似 Service／Core source，但不是選單指定的 `IC_FT_PKG` package。公司端仍未找到 exact Form／Service／Core 原始碼；如家用端有核准的 exact source，提供 package／路徑後再逐行補核。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
 - [ ] 不要以通用 `TBLEQPACCESSORYBASIS` 配件主檔代替 WIP 領用單；無可信 DDL 時不新增 migration／表。
 
@@ -1978,7 +1978,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 ## 公司端來源缺口：WPI05 配件領用單維護作業（2026-11-23）
 
-公司端檢查 `D:\iMES\CSiMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`，未找到 WPI05 選單指定的 `frmEQPAccessoryBasis`／專案或其直接 Service/Core。相似的設備配件主檔 EP203、ES 配件上機與 CP Setup 配件查詢均不可代替。詳見[來源狀態](docs/modules/WIP/配件領用單維護作業.md)。
+公司端檢查 `D:\iMES\CSiMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`（含 hidden／ignored 檔案）後，確認指定的 `WP_I_EQP_AccessoryBasis.dll`、`wsIC_FT_PKG.dll`、`MEStc_IC_FT_PKG.dll` 存在，但未找到 `frmEQPAccessoryBasis`／Def VB source 或指定 FT Service/Core source。CP Setup Form 與 `IC_CP_PKG` Service／Core source 可交叉比對，不可代替 WPI05 直接來源。詳見[來源狀態](docs/modules/WIP/配件領用單維護作業.md)。
 
 - [ ] 如家用端或其他核准來源樹有 WPI05 Form／Service／Core，先補齊來源再定義 API/schema；不可只據 menu title 或通用 `TBLEQPACCESSORYBASIS` 推測領用流程。
 - [ ] 在來源缺口未解前，不新增 WPI05 正式 API／schema；ES402、ES302、ES404、ES403、ES203、ES202、ES104 已完成公司端 handoff，公司端接續清冊下一未完成項目 ES304。
