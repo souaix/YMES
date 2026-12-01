@@ -56,7 +56,9 @@ const searchText = ref('')
 const selectedKeys = ref<string[]>([])
 const activeKey = ref('')
 const loading = ref(false)
-const busy = ref(false)
+const operationBusy = ref(false)
+const busy = computed(() => loading.value || operationBusy.value)
+let rowRequestVersion = 0
 const errorMessage = ref('')
 const notice = ref('')
 const editorMode = ref<EditorMode>(null)
@@ -137,12 +139,25 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return await response.json() as T
 }
 
-async function loadRows(): Promise<void> {
-  if (useMock.value) { rows.value = readStore().rows; return }
+async function loadRows(): Promise<boolean> {
+  const version = ++rowRequestVersion
+  const requestedState = issueState.value
+  if (useMock.value) { rows.value = readStore().rows; return true }
+  rows.value = []
   const query = new URLSearchParams()
+  query.set('issueState', String(requestedState))
   if (searchText.value.trim()) { query.set('searchFieldName', searchField.value); query.set('searchFieldValue', searchText.value.trim()) }
   const queryText = query.toString()
-  rows.value = await request<FinalGroup[]>(`api/qc/final-groups${queryText ? '?' + queryText : ''}`)
+  try {
+    const result = await request<FinalGroup[]>(`api/qc/final-groups${queryText ? '?' + queryText : ''}`)
+    if (version !== rowRequestVersion || requestedState !== issueState.value) return false
+    rows.value = result
+    return true
+  } catch (error) {
+    if (version !== rowRequestVersion || requestedState !== issueState.value) return false
+    rows.value = []
+    throw error
+  }
 }
 async function loadOptions(): Promise<void> {
   if (useMock.value) { mClasses.value = structuredClone(seedMClasses); operations.value = structuredClone(seedOperations); holdGroups.value = structuredClone(seedGroups); return }
@@ -155,10 +170,13 @@ async function loadOptions(): Promise<void> {
   operations.value = ops
   holdGroups.value = groups
 }
-async function query(): Promise<void> {
-  loading.value = true; busy.value = true; errorMessage.value = ''; notice.value = ''; selectedKeys.value = []; activeKey.value = ''
-  try { await loadRows() } catch (error) { errorMessage.value = error instanceof Error ? error.message : '查詢最後處理群組失敗。' }
-  finally { loading.value = false; busy.value = false }
+async function query(force = false): Promise<void> {
+  if (!force && (operationBusy.value || editorBusy.value)) return
+  loading.value = true; errorMessage.value = ''; notice.value = ''; selectedKeys.value = []; activeKey.value = ''
+  const pending = loadRows()
+  const version = rowRequestVersion
+  try { await pending } catch (error) { if (version === rowRequestVersion) errorMessage.value = error instanceof Error ? error.message : '查詢最後處理群組失敗。' }
+  finally { if (version === rowRequestVersion) loading.value = false }
 }
 function selectRow(row: FinalGroup): void { selectedKeys.value = [rowKey(row)]; activeKey.value = rowKey(row) }
 function toggleRow(row: FinalGroup, checked: boolean): void {
@@ -167,7 +185,12 @@ function toggleRow(row: FinalGroup, checked: boolean): void {
   selectedKeys.value = checked ? [...new Set([...selectedKeys.value, key])] : selectedKeys.value.filter(item => item !== key)
 }
 function isSelected(row: FinalGroup): boolean { return selectedKeys.value.includes(rowKey(row)) }
-watch(issueState, () => { selectedKeys.value = []; activeKey.value = '' })
+watch(issueState, () => { selectedKeys.value = []; activeKey.value = ''; if (!useMock.value) void query() })
+watch([searchField, searchText], () => {
+  if (useMock.value) return
+  rowRequestVersion++; rows.value = []; selectedKeys.value = []; activeKey.value = ''; loading.value = false
+  errorMessage.value = '查詢條件已變更，請重新查詢。'
+})
 
 function openEditor(mode: Exclude<EditorMode, null>): void {
   errorMessage.value = ''; editorError.value = ''; editorNotice.value = ''
@@ -200,19 +223,28 @@ function validateEditor(): string {
   if (isEditLocked.value) return '此狀態的資料不可修改。'
   return ''
 }
-async function refreshRows(preserve: string[] = []): Promise<void> {
-  await loadRows()
-  const available = new Set(rows.value.filter(row => row.issueState === issueState.value).map(rowKey))
-  selectedKeys.value = preserve.filter(key => available.has(key))
-  activeKey.value = selectedKeys.value[0] ?? ''
+async function refreshRows(preserve: string[] = []): Promise<boolean> {
+  const pending = loadRows()
+  const version = rowRequestVersion
+  try {
+    if (!await pending) return false
+    const available = new Set(rows.value.filter(row => row.issueState === issueState.value).map(rowKey))
+    selectedKeys.value = preserve.filter(key => available.has(key))
+    activeKey.value = selectedKeys.value[0] ?? ''
+    return true
+  } finally {
+    if (version === rowRequestVersion && loading.value) loading.value = false
+  }
 }
 async function saveEditor(keepOpen: boolean): Promise<void> {
+  if (editorBusy.value) return
   editorError.value = validateEditor(); editorNotice.value = ''
   if (editorError.value) return
   const mode = editorMode.value
   const original = sourceRow.value
   editorBusy.value = true
   errorMessage.value = ''; notice.value = ''
+  let writeCompleted = false
   try {
     if (useMock.value) {
       const store = readStore()
@@ -233,15 +265,27 @@ async function saveEditor(keepOpen: boolean): Promise<void> {
     } else {
       await request('api/qc/final-groups', { method: 'POST', body: JSON.stringify({ mClassNo: editor.value.mClassNo, operationNos: editor.value.selectedOpNos, groupNo: editor.value.groupNo, description: editor.value.description.trim() || null }) })
     }
+    writeCompleted = true
     const keys = mode === 'edit' && original ? [rowKey(original)] : editor.value.selectedOpNos.map(opNo => rowKey({ mClassNo: editor.value.mClassNo, opNo }))
-    await refreshRows(keys)
-    if (mode === 'edit' && original) sourceRow.value = { ...(rows.value.find(row => rowKey(row) === rowKey(original)) ?? original) }
+    if (!await refreshRows(keys)) throw new Error('查詢條件已變更。')
+    if (mode === 'edit' && original) {
+      const refreshed = rows.value.find(row => rowKey(row) === rowKey(original))
+      if (!refreshed) throw new Error('重新載入後找不到該筆資料。')
+      sourceRow.value = { ...refreshed }
+    }
     notice.value = mode === 'edit' ? '最後處理群組已儲存。' : `已建立 ${keys.length} 筆最後處理群組。`
     if (keepOpen) {
       editorNotice.value = '儲存完成。'
       if (mode !== 'edit') editor.value.selectedOpNos = []
     } else closeEditor()
-  } catch (error) { editorError.value = error instanceof Error ? error.message : '儲存最後處理群組失敗。' }
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : '資料操作失敗。'
+    if (useMock.value) editorError.value = detail
+    else {
+      closeEditor(); rows.value = []; selectedKeys.value = []; activeKey.value = ''
+      errorMessage.value = (writeCompleted ? '已儲存，但重新載入失敗；' : '儲存結果未確認；') + `請重新查詢後再操作。${detail}`
+    }
+  }
   finally { editorBusy.value = false }
 }
 async function deleteSelected(): Promise<void> {
@@ -249,7 +293,7 @@ async function deleteSelected(): Promise<void> {
   if (!selected.length) { errorMessage.value = '請選取要刪除的最後處理群組。'; return }
   if (selected.some(row => row.issueState === 1)) { errorMessage.value = '簽核中的資料不可刪除。'; return }
   if (!window.confirm(`確定刪除選取的 ${selected.length} 筆資料？已簽核資料會標為不使用。`)) return
-  busy.value = true; errorMessage.value = ''; notice.value = ''
+  operationBusy.value = true; errorMessage.value = ''; notice.value = ''
   let completed = 0
   try {
     if (useMock.value) {
@@ -268,17 +312,17 @@ async function deleteSelected(): Promise<void> {
         completed++
       }
     }
-    await query()
+    await query(true)
     notice.value = `已完成 ${completed} 筆刪除／停用。`
-  } catch (error) { await query(); errorMessage.value = (error instanceof Error ? error.message : '刪除失敗。') + (completed ? `；先前已完成 ${completed} 筆，舊系統逐筆處理。` : '') }
-  finally { busy.value = false }
+  } catch (error) { await query(true); errorMessage.value = (error instanceof Error ? error.message : '刪除失敗。') + (completed ? `；先前已完成 ${completed} 筆，舊系統逐筆處理。` : '') }
+  finally { operationBusy.value = false }
 }
 async function approveSelected(): Promise<void> {
   const selected = selectedRows.value
   if (!selected.length) { errorMessage.value = '請選取要核准的最後處理群組。'; return }
   if (selected.some(row => row.issueState !== 0)) { errorMessage.value = '只有未簽核資料可以核准。'; return }
   if (!window.confirm(`確定送出 ${selected.length} 筆核准？`)) return
-  busy.value = true; errorMessage.value = ''; notice.value = ''
+  operationBusy.value = true; errorMessage.value = ''; notice.value = ''
   let completed = 0
   try {
     if (useMock.value) {
@@ -295,10 +339,10 @@ async function approveSelected(): Promise<void> {
         completed++
       }
     }
-    await query()
+    await query(true)
     notice.value = `已送出 ${completed} 筆核准；開發假資料模擬無簽核工作流程時直接核准。`
-  } catch (error) { await query(); errorMessage.value = (error instanceof Error ? error.message : '核准失敗。') + (completed ? `；先前已完成 ${completed} 筆。` : '') }
-  finally { busy.value = false }
+  } catch (error) { await query(true); errorMessage.value = (error instanceof Error ? error.message : '核准失敗。') + (completed ? `；先前已完成 ${completed} 筆。` : '') }
+  finally { operationBusy.value = false }
 }
 
 onMounted(() => {
@@ -315,12 +359,12 @@ onMounted(() => {
 
     <section class="query-panel" aria-label="查詢條件">
       <div class="state-options" role="radiogroup" aria-label="簽核狀態">
-        <label v-for="state in issueStates" :key="state.value" class="state-option"><input v-model="issueState" type="radio" :value="state.value"><span>{{ state.label }}</span></label>
+        <label v-for="state in issueStates" :key="state.value" class="state-option"><input v-model="issueState" type="radio" :value="state.value" :disabled="operationBusy || editorBusy"><span>{{ state.label }}</span></label>
       </div>
-      <label class="search-field"><span>查詢欄位</span><select v-model="searchField"><option value="MClassNo">主分類編號</option><option value="OPNo">作業站編號</option></select></label>
-      <input v-model.trim="searchText" class="search-input" type="search" aria-label="查詢文字" @keydown.enter.prevent="query">
+      <label class="search-field"><span>查詢欄位</span><select v-model="searchField" :disabled="operationBusy || editorBusy"><option value="MClassNo">主分類編號</option><option value="OPNo">作業站編號</option></select></label>
+      <input v-model.trim="searchText" class="search-input" type="search" aria-label="查詢文字" :disabled="operationBusy || editorBusy" @keydown.enter.prevent="query()">
       <span class="like-hint">%</span>
-      <button type="button" class="button query-button" :disabled="busy" @click="query">查詢</button>
+      <button type="button" class="button query-button" :disabled="busy || editorBusy" @click="query()">查詢</button>
     </section>
 
     <p v-if="errorMessage" class="message error-message" role="alert">{{ errorMessage }}</p>
@@ -347,17 +391,17 @@ onMounted(() => {
         <button type="button" class="button" :disabled="busy || !activeRow" @click="openEditor('copy')">複製(C)</button>
         <button type="button" class="button" :disabled="busy || selectedRows.length === 0 || selectedRows.some(row => row.issueState === 1)" @click="deleteSelected">刪除(D)</button>
         <button type="button" class="button" :disabled="busy || selectedRows.length === 0 || selectedRows.some(row => row.issueState !== 0)" @click="approveSelected">核准(Y)</button>
-        <button type="button" class="button close-button" @click="emit('close')">關閉(X)</button>
+        <button type="button" class="button close-button" :disabled="busy || editorBusy" @click="emit('close')">關閉(X)</button>
       </aside>
       <footer class="grid-footer">資料總筆數：{{ visibleRows.length }} <span>IssueState 與 DataStamp 沿用 WinForms 篩選及版本欄位，畫面不顯示。</span></footer>
     </section>
 
-    <div v-if="editorMode" class="dialog-backdrop" role="presentation" @click.self="closeEditor">
+    <div v-if="editorMode" class="dialog-backdrop" role="presentation" @click.self="!editorBusy && closeEditor()">
       <section class="editor-dialog" role="dialog" aria-modal="true" :aria-label="editorTitle">
-        <header class="dialog-titlebar"><h2>{{ editorTitle }}</h2><button type="button" class="icon-close" aria-label="關閉" @click="closeEditor">×</button></header>
+        <header class="dialog-titlebar"><h2>{{ editorTitle }}</h2><button type="button" class="icon-close" aria-label="關閉" :disabled="editorBusy" @click="closeEditor">×</button></header>
         <form class="editor-form" @submit.prevent="saveEditor(false)">
-          <fieldset class="mclass-panel"><legend>主分類</legend><label class="form-field"><span>主分類編號<span class="required">*</span></span><div class="picker-control"><input :value="editor.mClassNo" readonly><button type="button" class="button picker-button" :disabled="editorMode === 'edit' || isEditLocked" @click="openPicker('mclass')">...</button></div></label></fieldset>
-          <fieldset class="detail-panel"><legend>處理群組設定</legend>
+          <fieldset class="mclass-panel" :disabled="editorBusy"><legend>主分類</legend><label class="form-field"><span>主分類編號<span class="required">*</span></span><div class="picker-control"><input :value="editor.mClassNo" readonly><button type="button" class="button picker-button" :disabled="editorMode === 'edit' || isEditLocked" @click="openPicker('mclass')">...</button></div></label></fieldset>
+          <fieldset class="detail-panel" :disabled="editorBusy"><legend>處理群組設定</legend>
             <div class="op-section"><div class="section-title">作業站<span v-if="editorMode !== 'edit'" class="required">*</span></div>
               <div class="op-scroll"><table class="data-grid option-grid"><thead><tr><th class="check-column" v-if="editorMode !== 'edit'"></th><th>作業站編號</th><th>作業站名稱</th></tr></thead><tbody>
                 <tr v-for="op in operationChoices" :key="op.opNo"><td v-if="editorMode !== 'edit'" class="check-column"><input type="checkbox" :checked="editor.selectedOpNos.includes(op.opNo)" :disabled="isEditLocked" @change="toggleOperation(op.opNo, ($event.target as HTMLInputElement).checked)"></td><td>{{ op.opNo }}</td><td>{{ op.opName || (op.opNo === '*' ? '所有作業站（通用設定）' : '') }}</td></tr>

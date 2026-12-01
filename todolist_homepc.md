@@ -11,7 +11,7 @@
 
 ## HOME 2026-12-02 RT407／WP112 與品質組別接續
 
-- [ ] QC406／QC407 Production UI 候選已於狀態切換時傳 `issueState` 並重查，防止慢回應覆蓋新條件、失敗時清空舊列；獨立複審發現寫入互斥及查詢／寫入失敗處理仍需修正與複驗。實際 Vue＋記憶體假 API 由 app-browser 驗兩頁初始狀態、快速切換及失敗，並在最後處理群組補驗 1／-1 成功查詢，單元件型別檢查通過。只屬本機候選，正式 UI／API 尚未部署，完整 API 與 ACL 仍依下方待辦。
+- [x] QC406／QC407 Production UI 候選已實作狀態切換向 API 重查、過期回應排除、搜尋條件失效、寫入中互斥及寫入成功但重查失敗的明確處理。隔離 app-browser 驗兩頁快速切換、失敗清空、延遲 Apply 時欄位／picker／關窗／查詢均鎖定及完成後恢復；兩 Vue 單元件型別檢查及獨立複審通過。只屬本機候選，正式 UI／API 尚未部署，完整 API 與 ACL 仍依下方待辦。
 - [x] WP103 DEV app-browser 驗 4 筆查詢、雙批預覽切換、流程範圍與 Include Log；原生 Print Style 0 僅作用列，模擬畫面已補明確提示並複驗。詳 [流程卡模組](docs/modules/WIP/列印流程卡.md)；未連正式資料、印表機或實體列印，尚未部署。
 
 - [x] RT407 唯讀盤點正式 PostgreSQL catalog：五張來源表已存在、五張缺少，現有三張無 app SELECT；未讀業務資料或變更正式庫。隔離 app-browser 查工單／批號、Component／Bin、空條件與不存在；修復切換查詢模式時舊結果圖隨輸入模式錯誤變化，雙向切換已複驗，單元件型別檢查通過。詳 [RT407 模組](docs/modules/RPT/分併批歷程圖_RT407.md)。DEV 修復尚未部署；API／來源資料與 ACL 未完成。
