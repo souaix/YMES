@@ -1,5 +1,20 @@
 # 公司端待辦
 
+## 2026-12-02 RT103 報表原則設定公司端交付
+
+- [x] 已找到並核對本機 `frmReportPrinciple`／Def、`wsRPT` Service、`clsRPTBasis` Core；完成 RT103 DEV 假資料清單及 Catch／Online／Script 欄位與條件互動、規格、家用端 API/schema handoff。
+- [x] 已記錄來源查詢權限為 `tblUSRUserGroup.GroupType=4`；原則直接表為 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`。可信 Oracle DDL／metadata 未在 repo refs 找到，桌機受保護 profile 不可用，未猜 CREATE。
+- [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema，未部署；未 build／test／browser。已提交及同步 GitHub main（同步狀態以最新遠端為準）。
+- [x] 後續 RT104 已完成公司端 DEV／規格 handoff。
+- [ ] 下一個尚無規格 handoff 的 RPT 數字 FunctionKey 為 RT301「工單現況資訊查詢」；核對本機 Form／Designer／Service／Core，完成 DEV 假資料 UI 與規格 handoff。
+
+## 2026-12-02 RT104 使用者定義報表公司端交付
+
+- [x] 核對 `frmUserDefinedReport`／inline Designer、`frmUserDefinedReportDesign`／Designer、`ReportDesigner`、`wsRPT`、`clsReport`；完成 RT104 DEV 假資料名稱清單、版面編輯、合成預覽及家用端 API/schema handoff。
+- [x] 記錄內嵌 Runcard、ReportContext XML、資料來源元件、`RPT.Run()`／RDF export、Reset 寫入固定 Runcard layout、`tblRPTReport` 及 Service/Core 拼字／SQL 風險；DEV 不解析或執行 XML。
+- [x] `tblRPTReport` Oracle DDL／metadata 可信來源缺失；桌機受保護 profile 不可用，未猜 CREATE。公司端未連 PostgreSQL、未實作正式 API/schema、未部署；未 build／test／browser。
+- [ ] 下一項接續 RT301「工單現況資訊查詢」；依同一來源核對與 DEV handoff 流程持續執行。
+
 ## 2026-12-02 SC101 字元長度語意補件（家用端）
 
 - [ ] 請公司端唯讀原生 Oracle metadata，補 `TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 的 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`，以及資料庫字元集；並核對 `SPCSERIAL` 最大長度與索引的使用方式。已提供的 DDL 不必重交，不需業務資料或憑證。家用端的空表先不開放應用程式存取，待語意及 writer 契約核實。
@@ -33,7 +48,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
 - [ ] 對 WPI05 使用且已有 DDL 的 `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE`，只讀補 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫字元集；另核對完整 PK／unique／FK／check、所有 index 欄位／unique／有效狀態與 trigger metadata。既有 `mestest_accessory_basis_source_ddl.sql` 已有 CREATE 與所列索引，**不需重交 DDL**；若某項沒有，請回報查詢範圍及結果。
 - [ ] 原生 Core DLL 提到 `TBLEMSACCVIOLATESTATUSCONTROL`，家用庫無同名物件，repo 尚未找到可信 DDL。請以原生 Oracle／Core 核實實際 owner、名稱及是否為同義詞／其他表；若存在，再唯讀提供 CREATE TABLE、欄位型別／BYTE-CHAR／nullable／default、constraints／indexes／triggers metadata，不要依名稱猜建或交業務列。WIP 三張主表 DDL 已列上一項及 WPP03 共用清單，不重複提交。
-- [ ] 公司端不連 PostgreSQL、不實作正式 API/schema、不部署；下一項依清冊接續 RT103「報表原則設定」。
+- [x] WPI05 公司端交付後已接續完成 RT103、RT104；目前接續點已更新為 RT301。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
 
@@ -43,7 +58,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] **RT102 Oracle 結構補件：**家用端核對 PostgreSQL 所有非系統 schema 與 repo 參照，目前下列 13 張均缺可信來源，正式庫也未找到同名 relation。請在公司端 Oracle MESTEST 受保護 profile 可用後，唯讀核實實際 owner／實體名稱，提供 `CREATE TABLE`、欄位與型別／長度／precision／scale／NULL／default、VARCHAR2 的 BYTE／CHAR、LOB、PK／unique／FK／index／trigger metadata 及來源版本；無法找到者記錄查詢範圍與結果，不要猜建表，也不提供業務資料或憑證。重複模組共用表只需交付一次：
   - 報表主檔及設定：`TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTCATCHTABLE`、`TBLRPTCATCHTABLERELATION`、`TBLRPTCATCHTABLEXML_CLOB`、`TBLRPTMESCHARTSETTING`。
   - 刪除相依／共用表：`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD`、`TBLRPTSUBSCRIPTION`、`TBLRPTREPORTLAYOUT`、`TBLRPTTABLECONDITION`、`TBLRPTVISIBLEFIELD`、`TBLRPTREPORTPRINCIPLE`；RT707／RT103 共用時沿同一份來源交付，不重複索取。`TBLRPTREPORTGROUPBASIS` 已列 RT101 待辦，維持原項目。
-- [ ] 下一項依使用者 WIP 優先規則處理 WPI05：已找到 WinForms／Service／Core DLL；原始碼缺口與 IL 可確認的行為需分開記錄。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] 後續已完成 WPI05 與 RT103；RT103 來源、DEV 與 DDL 缺項詳新交接紀錄。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT101 報表群組基本資料公司端交接
 
@@ -53,8 +68,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
 - [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
 - [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
-- [ ] WIP 優先規則維持：WPI05 缺來源期間接續其他可做功能；RPT 下一項 RT102「報表基本資料」。不連 PostgreSQL、不實作正式 API/schema、不部署；不 build／test／browser。
-- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；下一項依 RPT FunctionKey 順序接續 RT103「報表原則設定」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104 也已完成。下一項依 RPT FunctionKey 順序接續 RT301「工單現況資訊查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
