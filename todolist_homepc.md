@@ -2,8 +2,8 @@
 
 ## HOME RT302 生產現況查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT302 規格](docs/modules/RPT/生產現況查詢_RT302.md)先唯讀核對正式 PostgreSQL 所有 schema、migration、欄位與 ACL；不要重建共用 `TBLOEMOBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLWIPCOMPONENTSTATE`、`TBLOPBASIS`／`TBLSYS*`。
-- [ ] 報表引擎所需 `TBLRPTREPORTBASIS`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION` 可信同版 Oracle DDL／metadata 尚缺；公司端已有 RT101–RT103 共用待補項，不要從 RT302 畫面或 SQL 欄名猜建表。先核 live schema；需要新增 schema 時等可信來源 handoff。
+- [x] 已依 [RT302 規格](docs/modules/RPT/生產現況查詢_RT302.md)唯讀核對正式 PostgreSQL 全 schema、來源、相關欄位／主鍵／索引與 ACL：六張核心表均存在、`ymes_app` 具 SELECT；四張報表設定表無同名 relation，未讀業務資料或更動正式庫。
+- [ ] RT302 所需四張報表設定表 live 缺少、可信同版 Oracle DDL／metadata 尚缺；公司端已有 RT101–RT103 共用待補項，待來源交付，不以 RT302 畫面或 SQL 欄名猜建。條件同名欄位優先序、RO 單／多值比較與報表原則權限契約另列公司 RT302 待辦。
 - [ ] 實作登入保護、有界、參數化的唯讀查詢；支援 RO 多值與 MO／ProductNo+ProductVersion／Customer／OP／CustomerLot／ModuleStage／PS、兩組可選日期 From／To。對無條件查詢設結果限制／範圍與 query timeout；穩定排序 MONo／BaseLotNo／LotNo。
 - [ ] 回傳 parent Lot 與按 LotNo 一次批次載入的 Component；保留 Core 狀態集合 0／1／2／3／4／31／5，回傳狀態代碼、數量／單位與站點欄位。依登入者伺服器端計算可見 ReportGroup／VisibleField，不接受 client 的 FunctionName、欄位名稱、任意 TableCondition SQL 或裸 ReportId。
 - [ ] LotNo 歷程 `ON_LOTLOG` 及 `RT_Property` 詳情沿既有受控查詢／物件授權；不得把公司端 DEV 的合成事件／Property 摘要當正式資料契約。RT302 無新增或修改 API，不新增專用資料表。
@@ -22,9 +22,10 @@
 
 - [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
 - [x] SD103 `LocatorBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開表單與保存後的 reactive baseline。已驗修改、Apply、髒資料關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD103 模組](docs/modules/SMD/儲位基本資料.md)。
+- [x] SD107 `ProductionLineBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開啟與 Apply 後的 reactive baseline。已驗修改、Apply、未儲存關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD107 模組](docs/modules/SMD/生產線別基本資料.md)。
 - [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
 - [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
-- [ ] 共用 Master 頁候選：`QcReasonBasisMaster.vue`、`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`ProductionLineBasisMaster.vue` 的 `form.value`；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
+- [ ] 共用 Master 頁候選：`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
 - [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaBasisMaster.vue` 的 `layoutNodes.value`、`AreaShowMaster.vue` 的 `operatorRows.value`、`QcHoldDispGroupMaster.vue` 的 `activeRow.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
@@ -3252,6 +3253,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 
 ### QC106 品質原因基本資料（公司端 2026-11-17 交接）
+
+- [x] 本機修復 `QcReasonBasisMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError；複製欄位快照並獨立複製 `editableFields`。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-RSN 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5187 已停止回查。候選尚未部署，未連正式 API／資料庫，詳 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 
 - [ ] 閱讀 `docs/modules/QC/品質原因基本資料.md`、公司端 QC106 區段及 `docs/DATABASE_CONNECTION.md`；先完成 QC104/QC105 前置交接，尤其 QC105 子類別 options API。
 - [ ] 對照 Oracle source DDL `database/reference/mestest_qc_reason_basis_source_ddl.sql` 與 PostgreSQL CREATE 參考 `database/reference/mestest_qc_reason_basis_create.sql`，核對 YMES live schema/migrations；只有確認缺表/欄位時建立 forward migration，保留既有 YMES 擴充與資料，不可 drop/recreate，也不可在 MES Oracle 執行 CREATE。

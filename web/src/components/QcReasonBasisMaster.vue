@@ -92,6 +92,9 @@ const canSave = computed(() => editorMode.value !== null && !saving.value &&
   (editorMode.value !== 'edit' || editableFields().length > 0))
 
 function clone<T>(value: T): T { return structuredClone(value) }
+function snapshotRow(row: ReasonRow): ReasonRow {
+  return { ...row, ...(row.editableFields ? { editableFields: [...row.editableFields] } : {}) }
+}
 function now(): string { return new Date().toISOString() }
 function formatDate(value: string | null): string {
   if (!value) return ''
@@ -190,13 +193,13 @@ function openAdd(): void {
 }
 function openEdit(): void {
   if (!activeRow.value) return
-  editorMode.value = 'edit'; sourceRow.value = clone(activeRow.value)
+  editorMode.value = 'edit'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonNo: activeRow.value.reasonNo, reasonName: activeRow.value.reasonName, reasonLevel: activeRow.value.reasonLevel, reasonType: activeRow.value.reasonType, reasonSubType: activeRow.value.reasonSubType ?? '', description: activeRow.value.description ?? '' }
   createDate.value = activeRow.value.createDate ?? ''; editorError.value = ''; editorNotice.value = ''; subtypeOptions.value = []
 }
 function openCopy(): void {
   if (!activeRow.value) return
-  editorMode.value = 'copy'; sourceRow.value = clone(activeRow.value)
+  editorMode.value = 'copy'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonNo: activeRow.value.reasonNo, reasonName: activeRow.value.reasonName, reasonLevel: activeRow.value.reasonLevel, reasonType: activeRow.value.reasonType, reasonSubType: activeRow.value.reasonSubType ?? '', description: activeRow.value.description ?? '' }
   createDate.value = now(); editorError.value = ''; editorNotice.value = '複製已帶入來源資料，請輸入新的 ReasonNo。'; subtypeOptions.value = []
 }
@@ -272,7 +275,7 @@ async function save(keepOpen: boolean): Promise<void> {
     } else await request('api/qc/reason-basis', { method: 'POST', body: JSON.stringify({ ...payload, reasonNo }) })
     await refresh(reasonNo)
     if (keepOpen && mode !== 'edit') editorNotice.value = '資料已套用；新增或複製前請輸入新的 ReasonNo。'
-    else if (keepOpen) { sourceRow.value = activeRow.value ? clone(activeRow.value) : null; editorNotice.value = '資料已套用。' }
+    else if (keepOpen) { sourceRow.value = activeRow.value ? snapshotRow(activeRow.value) : null; editorNotice.value = '資料已套用。' }
     else closeEditor()
   } catch (error) { editorError.value = error instanceof Error ? error.message : '儲存品質原因基本資料失敗。' }
   finally { saving.value = false }

@@ -5,6 +5,8 @@
 - [x] 核對 `frmRPT_On_LotState` inline Form／Designer、歷程視窗、`wsReportEngine.Query`、`clsRPTBasis` 與 `clsOnlineFunction.funRPTLotState`；確認 Report Basis／Report Principle／VisibleField 控制動態欄位，Core 條件與 Component relation 已寫入規格。
 - [x] 完成 DEV 合成資料頁：可見篩選、獨立 From／To 日期、RO 多選、批次／元件展開、Lot Log 對話框與屬性摘要；更新 [RT302 規格](docs/modules/RPT/生產現況查詢_RT302.md)、索引、清冊、交接及家用端待辦。
 - [x] 核心表沿用 repo 已有 Oracle MESTEST DDL／PostgreSQL CREATE-only refs：OE MO、PRD Product、WIP WP101 Lot／Component State、Operation/System lookup；未重複產生 CREATE。報表 Basis／Principle／VisibleField／TableCondition 同版 Oracle DDL／metadata 缺可信 refs，本桌機受保護 Oracle attachment 不存在，未連 MESTEST、未猜 DDL。
+- [ ] RT302 已交畫面／Service／Core 基本流程，不重複交整份來源：請針對 `funRPTLotState` 條件解析，補明 `CustomerNo`、`CustomerLotNo`、`ProductNo`、`ProductVersion`、`PlanFinishDate` 等在 MO／Lot Basis 同名時究竟選哪一表、schema 檢查優先順序，以及各畫面條件對應欄位；補 RO 單一值、多值（含逗號）、前綴／等號／IN 分支與字面 `%`、`_` 處理。可引用具體方法與行為，不需業務資料。
+- [ ] 補 RT302 `ON_LOTSTATE` 從登入者／群組取得 Report Basis、Report Principle、VisibleField、TableCondition 的選擇、合併／優先順序及無設定時允許或拒絕規則，並釐清 Function 授權如何套在查詢與 Lot Log／Property；共用 `ExeGroupControlPriv` 權限來源沿 RT101 待辦一次提供，報表四表 DDL 沿 RT101–RT103 既有待辦，不重複交付。不要提供私有報表內容、實際使用者或憑證。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；靜態 diff 檢閱及 commit/push 狀態以本次提交結果為準。
 - [ ] 下一項依清冊接 RT303「作業站生產現況查詢」，先核對 WinForms／Service／Core，再做 DEV／規格與家用 handoff。
 

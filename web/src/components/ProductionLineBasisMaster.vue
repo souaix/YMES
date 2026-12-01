@@ -197,7 +197,8 @@ function openForm(mode: Exclude<FormMode, null>): void {
       : { creator: source.creator ?? '', createDate: formatDate(source.createDate), reviser: source.reviser ?? '', reviseDate: formatDate(source.reviseDate) }
   }
   formMode.value = mode
-  formBaseline.value = structuredClone(form.value)
+  // ProductionLineForm has scalar fields; copy them out of Vue's reactive proxy.
+  formBaseline.value = { ...form.value }
 }
 function closeForm(): void {
   if (busy.value) return
@@ -286,7 +287,7 @@ async function saveForm(closeAfterSave: boolean): Promise<void> {
     formDataStamp.value = Number(saved.dataStamp ?? 0)
     audit.value = { creator: saved.creator ?? '', createDate: formatDate(saved.createDate), reviser: saved.reviser ?? '', reviseDate: formatDate(saved.reviseDate) }
     formMode.value = closeAfterSave ? null : 'edit'
-    formBaseline.value = closeAfterSave ? null : structuredClone(form.value)
+    formBaseline.value = closeAfterSave ? null : { ...form.value }
     if (!closeAfterSave) successMessage.value = '資料已儲存。'
   } catch (error) {
     formError.value = error instanceof Error ? error.message : '生產線別資料儲存失敗。'
