@@ -1,5 +1,15 @@
 # 家裡電腦接手清單
 
+## HOME RT103 報表原則設定 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點所有 PostgreSQL schema／migration 中的 `tblrptreportprinciple`、`tblrptvisiblefield`、`tblrpttablecondition`，確認既有物件、欄位與權限；不要依 Core SQL 或 DEV fixture 推測完整表結構。
+- [ ] 公司端已交付 WinForms／Service／Core 行為、DEV UI 與 API contract，詳見 [RT103 規格](docs/modules/RPT/報表原則設定_RT103.md)。來源查詢依 `tblUSRUserGroup.GroupType=4` 與目前登入者 UserNo 限定 ReportGroupNo；`tblUSRusergroup` 沿既有 trusted DDL，不重複建表。
+- [ ] 三張 RT103 原則直接表的可信 Oracle MESTEST DDL／metadata 尚缺；公司桌機受保護 Oracle profile 不可用，未猜 CREATE。若家用 live schema 缺表，先等同版來源 DDL／metadata，再準備 CREATE-only 與 migration；如無法取得，記錄缺項，不建空猜表。
+- [ ] 建議端點：登入保護的 GET list/detail/options、POST、PUT、DELETE；options 限 ReportLevel=2 並提供由報表定義得出的 Catch table／field metadata。伺服器從登入身份查可見群組，不信任 client 傳入 UserNo。
+- [ ] POST／PUT 檢查群組、報表定義、類型及欄位／TableName／ShowOrder／Condition 關聯；Creator、Reviser、時間及 DataStamp 由伺服器維護。PUT 使用 DataStamp 樂觀鎖並發衝突回 409。
+- [ ] 刪除 VisibleField、TableCondition、ReportPrinciple 需參數化並放在單一交易；定義批次刪除的原子／部分失敗語意。Legacy Condition 是文字片段，不可直接當任意 SQL 執行；報表執行留給受控引擎與獨立授權邊界，RT103 不執行報表。
+- [ ] 公司端未提供 Oracle DDL 時，不要求公司端連 PostgreSQL；正式 API／schema、migration、部署及驗收由家用端負責。
+
 ## HOME RT612 膠類歷程唯讀候選（2026-12-02）
 
 - [x] 唯讀核對正式 RawLog 20 欄／PK 與 `ymes_app` 權限；來源表已存在，但應用帳號沒有 SELECT，未讀正式業務列或變更授權。

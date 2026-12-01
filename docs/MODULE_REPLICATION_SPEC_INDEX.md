@@ -8,9 +8,10 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-- RT101「報表群組基本資料」：[功能規格與家用端 API／schema handoff](modules/RPT/報表群組基本資料_RT101.md)。已核對 Form／Designer、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`，完成 DEV 假資料主檔 CRUD／複製／群組成員勾選。`tblUSRUserGroup` 沿用既有可信 DDL；`tblRPTReportGroupBasis` 的 Oracle DDL／metadata 尚缺，桌機受保護 Oracle profile 不存在，未猜 CREATE。家用端先核 live schema，缺表時待可信 DDL 再處理；RT101 寫入 API 需伺服器端權限及原子更新成員／代理關聯。依清冊下一項 RT102。
+- RT101「報表群組基本資料」：[功能規格與家用端 API／schema handoff](modules/RPT/報表群組基本資料_RT101.md)。已核對 Form／Designer、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`，完成 DEV 假資料主檔 CRUD／複製／群組成員勾選。`tblUSRUserGroup` 沿用既有可信 DDL；`tblRPTReportGroupBasis` 的 Oracle DDL／metadata 尚缺，桌機受保護 Oracle profile 不存在，未猜 CREATE。家用端先核 live schema，缺表時待可信 DDL 再處理；RT101 寫入 API 需伺服器端權限及原子更新成員／代理關聯。RT102、RT103 已接續完成。
 
-- RT102「報表基本資料」：[功能規格與家用端 API／schema handoff](modules/RPT/報表基本資料_RT102.md)。已核對 `frmReportBasis`／Def、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`，完成 DEV 假資料主檔查詢、複製、刪除及 Catch／Script／Chart 設定互動；RT707 訂閱維持獨立模組。所需 Oracle DDL／metadata 因桌機受保護 profile 不可用而待補，未猜 CREATE。公司端不接 PostgreSQL／正式 API；WPI05 DLL 來源已重新找到，依 WIP 優先規則下一項先處理 WPI05。
+- RT102「報表基本資料」：[功能規格與家用端 API／schema handoff](modules/RPT/報表基本資料_RT102.md)。已核對 `frmReportBasis`／Def、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`，完成 DEV 假資料主檔查詢、複製、刪除及 Catch／Script／Chart 設定互動；RT707 訂閱維持獨立模組。所需 Oracle DDL／metadata 因桌機受保護 profile 不可用而待補，未猜 CREATE。WPI05 DLL 來源已重新找到並完成；下一項 RT103 已交付。
+- RT103「報表原則設定」：[功能規格與家用端 API／schema handoff](modules/RPT/報表原則設定_RT103.md)。已核對 `frmReportPrinciple`／Def、`wsRPT`、`clsRPTBasis`，完成 DEV 假資料清單及 Catch／Online／Script 定義互動。直接表為 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`；Repo 缺可信 Oracle DDL／metadata，桌機受保護 profile 不可用，未猜 CREATE。下一項依清冊為 RT104「使用者定義報表」。
 
 - RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 已接線，瀏覽器往返驗收待後續登入操作。
 
