@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
+
+- [x] 隔離假資料 app-browser 重現舊版選 `qa-eqp` 卻以 `QA-EQP` 查到另一設備候選。本機首版 UI 候選拒絕會被 API 改寫的設備原始鍵與有前後空白的任務／點檢表鍵，並於 production build＋假 API 驗證阻擋、正常查詢及 Confirm 停用；未連正式 DB、沒有測正式資料寫入。
+- [ ] 本機候選之後再加非同步查詢 epoch 失效與 loading 清除；最終完整 `vue-tsc`／Vite build 通過，但 app-browser 啟動在 `service_info` 逾時並重置，延遲候選／明細及 Close 的最終版回歸尚未完成。假資料服務與 Vite 均已停止、專用 fixture 已清理；候選未部署，完成最終瀏覽器驗收前不發行。
+- [ ] WP305 API 原始碼仍會正規化設備、任務及點檢表鍵；先用隔離資料核實 API 原始鍵及交易競態，修復並完成驗證、安全部署後才重新評估 Production 寫入。UI 的唯讀阻擋不保護直接呼叫 API，不能視為 API 已修復；無證據表示正式資料已發生誤查／誤寫。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
+
 ## HOME QC103 正式寫入暫時保護（2026-12-01）
 
 - [x] 查明正式 API 以大小寫不敏感的 PlanNo 條件替換明細，隔離資料重現整組刪除；正式主檔與參數表查核當下均空，不能推論歷史。正式 Nginx 暫時只放行 QC103 GET／HEAD，其他方法包含 POST Simulation、OPTIONS 均擋下；既有 WP303／WP913／WP914 保護保留。正式 UI 目前仍可能開啟新增，提交由 gateway 阻擋；伺服器本機直連 API 或資料庫不受此保護。備份、SHA、讀取回歸及撤除方式見 [部署設定](DEPLOYMENT_PROFILES.md)。
