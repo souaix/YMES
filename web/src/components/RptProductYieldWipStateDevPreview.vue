@@ -101,7 +101,7 @@ const lookupSearch = ref('')
 const operations = computed(() => operationsBySegment[filters.psNo] ?? [])
 const lookupTitle = computed(() => ({ segment: '製程段', customer: '客戶', product: '產品', operation: '作業站' }[lookupKind.value ?? 'segment']))
 const lookupOptions = computed(() => {
-  const list = lookupKind.value === 'segment' ? segments
+  const list: Option[] = lookupKind.value === 'segment' ? segments
     : lookupKind.value === 'customer' ? customers
       : lookupKind.value === 'product' ? products
         : operations.value.map((operation) => ({ code: operation.code, name: operation.name }))

@@ -42,6 +42,8 @@ const packRecords: PackRecord[] = [
 ]
 
 const hasQueried = ref(false)
+const resultTitle = ref('')
+const resultMoNo = ref('')
 const error = ref('')
 const notice = ref('請輸入工單；Lot 模式直接依批號查詢，包裝號模式可先載入該工單的包裝層級。')
 const availableLevels = ref<RuleLevel[]>([])
@@ -141,6 +143,8 @@ function runQuery() {
     visit(roots.value)
   }
   expanded.value = nextExpanded
+  resultTitle.value = filters.mode === 'lot' ? '工單包裝階層' : `L${filters.level} ${selectedLevel.value?.name ?? ''} 起始階層`
+  resultMoNo.value = moNo
   hasQueried.value = true
   notice.value = `${filters.mode === 'lot' ? '依批號查詢' : `依 L${filters.level} ${selectedLevel.value?.name ?? '包裝層級'}查詢`}：${roots.value.length} 個起始包裝節點，${sourceRows.length} 筆合成批次。`
 }
@@ -191,7 +195,7 @@ function formatDate(value: Date) { return value.toLocaleString('zh-TW', { hour12
     <p class="status-line" aria-live="polite">{{ notice }}</p>
 
     <section v-if="hasQueried" class="result-card">
-      <div class="result-header"><div><p class="eyebrow">PACKING HIERARCHY</p><h2>{{ filters.mode === 'lot' ? '工單包裝階層' : `L${filters.level} ${selectedLevel?.name ?? ''} 起始階層` }}</h2><p>包裝數量為直接子包裝／批號的 distinct 數；批次數量為 PkgQty 加總。</p></div><div class="tree-tools"><button type="button" @click="toggleAll(true)">全部展開</button><button type="button" @click="toggleAll(false)">全部收合</button></div></div>
+      <div class="result-header"><div><p class="eyebrow">PACKING HIERARCHY</p><h2>{{ resultTitle }}</h2><p>上次查詢結果 · 工單 {{ resultMoNo }}</p><p>包裝數量為直接子包裝／批號的 distinct 數；批次數量為 PkgQty 加總。</p></div><div class="tree-tools"><button type="button" @click="toggleAll(true)">全部展開</button><button type="button" @click="toggleAll(false)">全部收合</button></div></div>
       <div class="table-scroll"><table><thead><tr><th>包裝號／批號</th><th>工單</th><th>層級</th><th>層級名稱</th><th>包裝數 Cur_PackQty</th><th>批次數量 Cur_PackLotQty</th><th>包裝型態</th><th>作業站</th></tr></thead><tbody>
         <tr v-for="row in flattenedRows" :key="row.key" :class="{ 'lot-row': row.level === 0, 'root-row': row.depth === 0 }">
           <td><div class="tree-cell" :style="{ paddingLeft: `${row.depth * 1.15}rem` }"><button v-if="row.hasChildren" class="expand-button" type="button" :aria-label="expanded.has(row.key) ? '收合' : '展開'" @click="toggleExpanded(row.key)">{{ expanded.has(row.key) ? '▾' : '▸' }}</button><span v-else class="expand-spacer"></span><strong>{{ row.packingNo }}</strong></div></td>

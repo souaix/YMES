@@ -2,7 +2,8 @@
 
 ## HOME RT309 包裝歷程查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)唯讀核對 YMES 正式 schema／migration／owner／app SELECT ACL 與 `TBLINVPACKLOG` 欄位映射；沿用 WP601 已存在的包裝表，不重建共用表。
+- [x] 依 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)唯讀核對 YMES 正式 schema／migration／owner／app SELECT ACL 與 `TBLINVPACKLOG` 欄位：37 欄與 0129 對應、PK serialno、owner postgres；app 無表或欄位 SELECT，尚未授權。未讀業務列或變更正式庫，不重建共用表。
+- [ ] 現有索引僅 serialno PK，MO／時間查詢成本及 RPT／資料範圍授權待釐清；樹合併、PackPosition、重複 lot／包裝與跨父節點語意已列公司端補件，正式 API 尚未啟用。
 - [ ] 實作登入保護、參數化且有界的 `POST /api/reports/mo-packing-log/query`。要求非空 MONo；支援 `mode=lot|packing`、LotNo literal prefix，或 `packingLevel=1..6` 加 PackingNo literal prefix。
 - [ ] 日期必須成對提供、驗證起訖順序與合理最大跨度；兩種模式都按 Pack Log `CreateDate` 含端點篩選。PackingLevel 必須映射到固定欄位 allowlist，不可拼接任意欄名／動態 SQL。
 - [ ] 依舊 Core 語意重建事件樹；按 PackingNo／EventAction／Creator／CreateDate 合併事件節點，計算 distinct 直接子包裝／Lot 數及 `PkgQty` 合計。提供穩定排序、timeout、來源列數與輸出列數上限；對超限明確回應。
@@ -10,17 +11,19 @@
 
 ## HOME RT308 包裝現況查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；`TBLINVPACKSTATE`、`TBLOEMOBASIS`、`TBLPRDPACKINGRULEMAP`、`TBLPRDPACKINGRULEBASIS` 沿 WP601／OE／Packing Rule refs，不重建共用表。
+- [x] 依 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL：Pack State、OE MO、Packing Rule Map／Basis 與 Lot State 均存在且 owner postgres；app 對 Pack State 無 SELECT，其他四表有 SELECT。未讀業務列或變更正式庫，不重建共用表。
+- [ ] Pack State 僅 LotNo PK、無 MO 前導索引；必須補授權策略與來源樹合成案例，並驗代表資料效能後再開正式查詢。
 - [ ] 實作登入保護、參數化、有界 `POST /api/reports/mo-packing-state/query`；支援必填 MO、`mode=lot|packing`、LotNo 或 PackingNo prefix、可選日期。批號 mode 篩 CreateDate；包裝 mode 篩 ReviseDate，均包含端點；PackingLevel 需在 1–6 且不得超過已核准 MO 規則 LevelMax。
 - [ ] 伺服器依 MO ProductNo／ProductVersion 與已核准包裝規則組固定樹 DTO，計算唯一直接子包裝數與 PkgQty 合計；設定最大日期跨度、穩定排序、最大列數、timeout。不可接受任意動態 SQL／AdditionalXml。
-- [ ] 核對正式 Packing Rule Map schema 與 product-version／wildcard 語意；MESTEST ref 記錄該表 GET_DDL ORA-03135、DDL 依 dictionary 邏輯重建。RT308 無新業務表／CREATE-only SQL 或寫入 endpoint 需求。
+- [ ] 正式 Packing Rule Map 9 欄與 0134／dictionary 重建 ref 一致、PK 為 (ProductNo, ProductVersion)；MESTEST GET_DDL 曾 ORA-03135，不可視為取得完整原生 DDL。MO ProductVersion NULL、指定版本狀態及 wildcard 分支的處理仍待核；RT308 無新業務表／CREATE-only SQL 或寫入 endpoint 需求。
 - [ ] 公司端已交付 WinForms／Service／Core 核對、DEV 假資料及 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
 
 ## HOME RT306 產品作業站現況＆良率報表唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；Lot／State、Lot Log、Product、OP、Customer、PRS、Cont Error、QC Reason 沿 WP101／WP201／WP603 與既有 master refs，不重建共用表。
+- [x] 依 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)唯讀核對正式 PostgreSQL 全 schema／migration／owner／app ACL：十張共同表均存在且 app 有 SELECT，Log Report 含 `i_failbinqty numeric(12,4)`、系統參數表含 key/value；未讀業務列或更動正式庫，不重建共用表。
+- [ ] Log Report／Cont Error 無主鍵，來源明細唯一排序與查詢效能仍待核；正式系統參數值未讀，來源算法／NULL、join 與 ACL 細節已列公司端補件。
 - [ ] 實作登入保護、參數化、有界 `/api/reports/product-operation-yield-state/query` 與 `/details`；查詢需 PS、from/to，支援 Customer 多值、Product、MO pattern、OP 多值；明細支援 OP、Lot、日期、客戶／產品／工單及分頁。日期最大跨度、穩定排序、timeout 與最大頁數由家用端設定。
-- [ ] 核對正式 `I_FAILBINQTY` 等價欄位／能力、`YieldContainDefect` 的設定來源及 Status=31 語意；API 需明確回傳良率分子口徑與 fail-bin 是否納入，不接受 AdditionalXml／SQL 欄名。
+- [ ] 已核正式 `I_FAILBINQTY` 欄位存在，RT206 已交 `wsSYS.LoadParameter(ParameterNo=YieldContainDefect)` key；尚待核正式值、缺值／非法值與 Status=31 語意。API 需明確回傳良率分子口徑與 fail-bin 是否納入，不接受 AdditionalXml／SQL 欄名。
 - [ ] 決定是否修正 Legacy 全產品站別 InputQty 重複加總、OP filter 只作用於 WIP、Form 明細 LotNo 傳成 Status tag 等問題，記錄相容策略；本項無新業務表／CREATE-only SQL 需求。
 - [ ] 公司端已交付 Form／Service／Core 核對、DEV 假資料與 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
 

@@ -12,6 +12,7 @@
 - [x] 核對 `frmRPT_MOPackingLog` inline Designer／Form、`wsRPT.LoadMOPackingLevel`／兩個 `LoadMOPackingLogBy*`、`clsReport` Core；記錄兩種事件樹、欄位與日期條件。
 - [x] 完成 DEV 合成工單／包裝層級、批號與包裝前綴、可選日期、歷程樹及展開／收合；新增 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)，更新索引、清冊、交接與家用端唯讀 API handoff。
 - [x] 沿用 WP601 `TBLINVPACKLOG` source DDL／metadata；桌機沒有受保護 Oracle profile，未 live 重查，沒有新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [ ] RT309 已交摘要與 DDL，不需重交：請以 `clsReport.LoadMOPackingLogByLotNo`／`LoadMOPackingLogByPackingNo` 精確補樹節點的 parent key、同 PackingNo 在不同父路徑、重複 Lot／事件、缺層、相同事件屬性衝突時合併與 PkgQty／子節點計算；補 `PackPosition` 實際來源。請附去識別合成輸入及預期樹／數量，並確認登入者 FunctionKey 與工單／資料範圍 ACL 套用方式（共用群組授權沿 RT101，無需重交）；不需真實業務資料或憑證。
 - [ ] 下一步按使用者提醒，重新搜尋 WPI05 配件領用單維護的 Form／Service／Core 原始來源；若仍無直接來源，記錄實際完整搜尋範圍後按清冊繼續。
 
 ## 2026-12-02 RT308 包裝現況查詢公司端交付
@@ -19,6 +20,7 @@
 - [x] 直接核對 inline Designer／`frmRPT_MOPackingState`、`wsRPT.LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo`、`clsReport` Core；確認兩種查詢的層級建構、distinct 子項計數、PkgQty 加總與日期欄位差異。
 - [x] 完成 DEV 合成工單與規則層級 lookup、批號／包裝號模式、可選前綴／日期、分層展開樹；新增 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)，更新索引、清冊、交接及家用端唯讀 API handoff。
 - [x] Lot State／Pack State、Pack Log、Work Order、Packing Rule Basis 有既有 MESTEST source DDL／metadata refs；Packing Rule Map source artifact 明列 DBMS_METADATA ORA-03135、依 dictionary 邏輯重建。桌機無可用受保護 Oracle profile，未 live 重查；未猜新 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [ ] RT308 已交摘要與 DDL，不需重交：請以 `clsReport.LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo` 補 MO ProductVersion 為 NULL、找不到或指定未核准版本與 wildcard 的實際處理，及 ReviseDate NULL、缺層、同包裝號不同父路徑、重複直接子項時的 parent key、合併／計數／PkgQty 規則。請提供去識別合成輸入及兩種模式預期樹／數量，確認 RT308 FunctionKey 與工單／資料範圍 ACL（共用群組授權沿 RT101，不需重交）。
 - [x] RT309「包裝歷程查詢」已接續完成公司端 DEV／規格／家用 handoff；下一步按使用者提醒重新追查 WPI05 原始來源。
 
 ## 2026-12-02 RT306 產品作業站現況＆良率報表公司端交付
@@ -26,6 +28,7 @@
 - [x] 直接核對 `frmProductYieldAndWIPState`／Designer、`wsRPT.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail` 與 `clsReport` 兩個 Core 查詢；記錄查詢欄位、狀態集合、嚴格日期界線、YieldContainDefect、I_FAILBINQTY、明細參數錯誤與全體 OP InputQty 重複累加缺陷。
 - [x] 完成 DEV 合成資料查詢、lookup、產品／作業站結果表、WIP／產出／Yield 圖與批次明細預覽；新增 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)，更新索引、清冊、交接與家用端 API handoff。
 - [x] Lot／State、Lot Log、Cont Error、Product、OP、Customer、PRS、QC Reason 有可信 MESTEST source DDL refs；Lot Log ref 已含 I_FAILBINQTY。桌機無受保護 Oracle profile，未 live 重查；無新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [ ] RT306 已交查詢條件、日期端點、公式與 DDL，不需重交：請從 `clsReport.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail` 精確補各聚合 group key、Product CurVersion join 與多版本／重複記錄處理、Log／Error／Reason 完整 join key／型態及重複處理；各數量／I_FAILBINQTY 為 NULL、分母為零與混合狀態時的表達式及結果。補 Status=31 定義、`YieldContainDefect` 缺值／非法值行為、MO pattern 特殊字元語意，以及可區分重複明細的來源鍵；確認 RT306 FunctionKey／PS／客戶等資料範圍 ACL（共用群組授權沿 RT101，不需重交）。請附去識別合成輸入及明細、分組、小計／總計、良率預期輸出，不需實際業務資料或憑證。
 - [x] RT308「包裝現況查詢」已接續完成公司端 DEV／規格／家用 handoff；RT309 亦已完成。
 
 ## 2026-12-02 RT305 客戶產品作業站現況查詢公司端交付
