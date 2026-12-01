@@ -14,6 +14,20 @@
 - [ ] 建表前重新唯讀確認目標資料庫／schema、各表與同名物件、migration、既有欄位／索引及權限；逐表比對 Oracle 來源版本、型別／長度語意、NULL／default、PK／unique／FK／index／trigger 與 PostgreSQL CREATE-only，保留既有物件。參照檔不是可直接套用的 migration；備份後準備安全的 forward migration，先在隔離環境測試結構、權限與既有物件保留，再依實際功能需求處理授權並驗證。不得覆蓋現有資料或直接執行整份參照檔。
 - [x] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，家用端已唯讀逐欄核對現有 Oracle DDL 與正式 PostgreSQL 的欄位名稱、型別映射、NULL、default、PK 和來源索引；既有額外索引保留，未重建或改寫表，詳見 [SC101 模組](docs/modules/SPC/SPC量測數據收集.md)。
 - [ ] 三張既有表與五張新表的 Oracle VARCHAR2 BYTE／CHAR 語意仍待公司端補 metadata；`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
+- [ ] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，且 repo 已有來源 DDL；僅核對結構，不重建或重新向公司索取。`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
+## HOME WPI05 配件領用單維護 handoff（2026-12-02）
+
+- [ ] 先唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與 accessory-state tables，確認是否已存在及現有 migrations；WIP 三張主交易表尚無可信 Oracle DDL，不能從 IL／UI 欄位自行建立正式 schema。
+- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。Form／Service／Core 原始碼仍缺；先確認 live schema／權限，再按 handoff 實作。
+- [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
+- [ ] 不要以通用 `TBLEQPACCESSORYBASIS` 配件主檔代替 WIP 領用單；無可信 DDL 時不新增 migration／表。
+
+## HOME RT102 報表基本資料 API／schema handoff（2026-12-02）
+
+- [ ] 先唯讀盤點正式 PostgreSQL 所有 schema 的 `tblrptreportbasis`、Catch／Script 子表與 `TBLRPTMESCHARTSETTING`，確認現存欄位、鍵、權限及 migration；公司端尚未取得這些表的 Oracle DDL／metadata，未提供推測 CREATE SQL。
+- [ ] 公司端已交付 `frmReportBasis`／Def、`wsRPT`／Core contract、DEV 假資料 UI 及欄位／操作規格：[RT102 模組文件](docs/modules/RPT/報表基本資料_RT102.md)。正式建立缺表前需取得可信 DDL；WIP05 DLL／Service／Core DLL 已找到，家用端此輪不代替公司端復刻其 UI。
+- [ ] 確認 RT102 API 權限、DataStamp／併發、參數化查詢及多表刪除交易；報表 Catch／Script 執行需由既有受控引擎處理，限縮可執行來源、授權及資源。
+- [ ] RT707 訂閱管理是獨立功能，不要因 RT102 報表 CRUD 隱式建立訂閱。公司端不連 PostgreSQL、不實作或驗收正式 API／schema。
 
 ## HOME RT101 報表群組基本資料 API／schema handoff（2026-12-02）
 

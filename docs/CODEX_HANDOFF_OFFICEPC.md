@@ -4,8 +4,8 @@
 
 ## 目前接續點（2026-12-02）
 
-- RT101「報表群組基本資料」已完成公司端 Form／Designer／Service／Core 核對、Vue DEV 假資料與家用端規格 handoff；commit/push 狀態以 GitHub `main` 最新提交為準。詳見 [RT101 規格](modules/RPT/報表群組基本資料_RT101.md)。
-- WIP 的可取得來源功能已完成；WPI05「配件領用單維護」仍缺 Form／Service／Core，來源補到時優先插隊。缺來源期間接續總清冊下一項 RT102「報表基本資料」。
+- RT101「報表群組基本資料」與 RT102「報表基本資料」已完成公司端 Form／Designer／Service／Core 核對、Vue DEV 假資料與家用端規格 handoff；commit/push 狀態以 GitHub `main` 最新提交為準。詳見 [RT101 規格](modules/RPT/報表群組基本資料_RT101.md) 與 [RT102 規格](modules/RPT/報表基本資料_RT102.md)。
+- WPI05「配件領用單維護」已依 WinForms／Service／Core DLL IL 完成主要互動核對、Vue DEV 假資料與家用端規格 handoff；對應 VB／Service／Core 原始碼仍缺，三張 WIP 主交易表的可信 Oracle DDL／metadata 待補。詳見 [WPI05 規格](modules/WIP/配件領用單維護作業.md)。WIP 已無其他待復刻功能，下一項依清冊接續 RT103「報表原則設定」。
 - RT101 的 `tblRPTReportGroupBasis` MESTEST DDL／metadata 尚未取得：筆電 attachment 與桌機受保護 Oracle profile 在本桌機皆不可用，未猜 DDL。`tblUSRUserGroup` 沿用既有可信 reference。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
 
 ## WP 系列公司端完成盤點（2026-12-01）
