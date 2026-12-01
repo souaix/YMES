@@ -31,6 +31,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 - RT402「產品良率查詢」：[功能規格與家用端唯讀 API／schema handoff](modules/RPT/產品良率查詢_RT402.md)。已核對 `frmProductYield`、`wsRPT.LoadProductYield`／`LoadProductYieldDetail`、`clsReport` Core；完成產品多選、產品動態良率／Top 5 矩陣、日明細、Yield／Output 圖表及 DEV CSV 匯出。記錄主表每 Lot 取區間最新入庫、明細用全部區間日誌、YieldContainDefect 與 Form Error 篩選 OR 缺陷。`TBLINVWIPINVENTORY_SEMILog` 可信 Oracle source DDL／metadata 未在 repo refs 找到，桌機無受保護 Oracle profile，未猜 CREATE；家用端先核正式 catalog，不可猜 schema。下一項 RT403「產品入庫月報明細查詢」。
 
+- RT403「產品入庫月報明細查詢」：[功能規格與家用端唯讀 API／schema handoff](modules/RPT/產品入庫月報明細查詢_RT403.md)。已核對 `frmProductOutput_Month`／`frmProductOutputDtl_Month`、`wsRPT.LoadProductOutput_Month`／`LoadProductOutputDtl_Month`、`clsReport` 兩個 Core；完成年月日欄、重新上線負數扣回、產品群組月報與批號明細 DEV。沿用 OP／Lot Basis／Product refs；必要 `TBLINVWIPINVENTORY_SEMILog` 的可信 DDL／metadata 缺失且無桌機 Oracle profile，未猜 CREATE。規格記錄 Oracle／MSSQL InventoryNo 條件差異、空 CustomerNo 漏傳及 Integer 月總；下一項 RT404「生產批歷程明細查詢」。
+
 - RT801「生產批作業站製程特性值調整記錄」：[功能規格與家用端 API handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。核對 `frmCont_Attrib_AdjustLogQuery`、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog` 及 `clsWIP` Core；完成 DEV 假 LotNo 查詢與 Production 登入保護唯讀報工／批／元件異動分頁 UI。正式 API 已部署；公司端尚未 app-browser 驗收。記錄 LogGroupSerial optional 導致 API 可全表讀取、舊 SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串／PostgreSQL NULL 差異。
 
 - 使用者最新優先序（2026-11-27）：WIP「在製品管理」先於其他尚未開始的模組。公司端優先復刻可核對來源的 WIP 功能；家用端優先完成待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WPI05 的 WinForms DLL、Service DLL 與 Core DLL 已找到，Form IL 和主要操作可供核對；2026-12-02 擴大掃描 hidden／ignored 原始碼後仍未找到清冊指定的 `frmEQPAccessoryBasis`／`IC_FT_PKG` 原始碼，但在 `IC_CP_PKG` 找到相似 Service／Core source，因 package 不同只作交叉比對。缺來源時記錄剩餘缺項並繼續其他可執行工作，之後若有可做的 WIP 項目先插隊。RT416／RT417／RT502／RT503／RT504／RT608 已完成。
