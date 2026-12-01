@@ -533,7 +533,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 最新補記（2026-11-24）：IV503「成品入庫單記錄」已完成公司端 Vue DEV、WinForms／Service／Core 規格與家用端 handoff。查詢合併 FGD／SEMI 入庫 Basis，支援單號、庫房、State、CreateDate／InputDate 條件及選列 Lot／Component 明細；InputDate 在舊 Form 顯示為 ConfirmDate。FGD／SEMI DDL 沿用 WP605／WP604，無新增 DDL。家用端需核 live PostgreSQL 複合關聯鍵、限制空父單號查詢全表的舊 Core 風險，並實作參數化、有上限及分頁的唯讀 API。IV212 已接續完成。
 
-最新補記（2026-11-25）：IV212「回溫回冰作業(膠)」已完成公司端 Vue DEV、WinForms／Service／Core 規格與家用端 API/schema handoff。回溫／回冰批次模擬核准類別、FROZENMIN、設備上料 QTY、REFROZENFLAG／次數限制；Raw 庫存沿用 WP201、膠材設定沿用 MTL master、設備狀態沿用 WP301 refs。舊 Core 以庫房／料號／批號更新，但 Raw PK 還含 LocatorNo；RawLog DDL／metadata 缺失，桌機受保護 attachment 不存在，未猜 CREATE。目前下一項依清冊為 IV204「開立庫存調整單」。
+最新補記（2026-12-01）：IV212「回溫回冰作業(膠)」已完成公司端 Vue DEV、WinForms／Service／Core 規格與家用端 API/schema handoff。回溫／回冰批次模擬核准類別、FROZENMIN、設備上料 QTY、REFROZENFLAG／次數限制；Raw 庫存沿用 WP201、膠材設定沿用 MTL master、設備狀態沿用 WP301 refs。舊 Core 以庫房／料號／批號更新，但 Raw PK 還含 LocatorNo；RawLog MESTEST DDL／metadata 已由受保護 Oracle profile 唯讀取得（`database/reference/mestest_wip_wp301_rawlog_*`）。家用端仍需比對 live schema，API 交易要用完整鍵。下一項仍依清冊為 IV209「庫存調整單記錄」。
 
 最新補記（2026-11-25）：IV204「開立庫存調整單」已完成公司端 Vue DEV、WinForms／Service／Core 規格與家用端 API/schema handoff。IV204 只建立／維護 State=0 草稿，數量調帳或儲位調撥的實際庫存過帳由 IV201 Source=3 執行。`TBLINVMATERIALADJUSTBASIS`／Detail／Component、Raw Inventory／Raw Component、MaterialOut 的可核實 DDL／metadata 未在 repo 找到，桌機受保護 Oracle profile 缺失，未猜 CREATE SQL；`TBLINVLOCATORBASIS` 沿用既有 references。舊 Core 容量檢核只比第一筆 OrgQty 與整數 Capacity，Component 關聯／清除不完整；家用端須核 live schema、參數化並以原子交易重驗庫存及目的容量。目前下一項 IV209「庫存調整單記錄」。
 

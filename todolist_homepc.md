@@ -120,12 +120,13 @@
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
-- [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema；11 張已存在，六張缺少但有可信來源，`TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
+- [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema（2026-11-29 snapshot）；11 張已存在，六張缺少但有可信來源，當時 `TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
 - [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
 - [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作會漏 RawLog side-effect 的 writer API；詳 [公司待辦](todolist_officepc.md)。
+- [x] 公司端已於 2026-12-01 交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata／CREATE-only，見 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端核 PostgreSQL live schema／encoding／同步及 migration history，再決定是否建立 RawLog 表；正式 writer API 仍須涵蓋 RawLog side-effect 和原子交易。
 - [x] 完成並部署登入保護的唯讀 API：設備查找、工單查找、設備目前上料狀態及巢狀元件明細。正式來源表與 ymes_app SELECT 權限已存在，本次沒有新增 migration／ACL，也沒有寫入正式資料。
-- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog 同版 DDL／metadata 到位前，不實作會漏 RawLog side-effect 的正式 writer。
+- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog source DDL／metadata 已交付，待 live schema 比對並完成正式 writer 的 RawLog side-effect、交易及併發處理。
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
 - [x] app-browser Demo 驗收正式設備／工單 sentinel 空集合、未知設備 404、pageSize 超限 400；WP301 頁仍 fail-closed、寫入操作 disabled、Close 返回主選單、console 無錯誤。隔離 QA clone 正向資料及分頁／元件巢狀查詢通過並已刪除。
 - [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
@@ -291,7 +292,8 @@
 ## 公司端 RT612 膠類歷程資料查詢 handoff（2026-11-28）
 
 - [x] 已接回 GitHub `main` `32ea6e5` 的公司端 handoff：DEV parent／TIME child 查詢完成；正式 PostgreSQL 表／DDL 尚未到位。詳 [RT612 規格](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
-- [ ] 公司端尚缺 `TBLINVWIPINVENTORY_RAWLOG` 的 MESTEST source DDL／metadata；RawLog live schema、同步資料、複合鍵、日期型別與狀態代碼需以可信來源確認，不能從 SELECT／JOIN 推測 CREATE SQL。
+- [x] 公司端已於 2026-12-01 交付 `TBLINVWIPINVENTORY_RAWLOG` MESTEST source DDL／metadata／CREATE-only，含複合 PK、日期及狀態型別、VARCHAR2 BYTE 限制；詳 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端核 RawLog live schema／encoding、來源同步與 migration history，再決定 CREATE-only 是否需要轉為 forward migration；不可直接將 reference 當正式 migration 執行。
 - [ ] 正式 RT612 查詢要登入保護，至少一項有效條件、參數化、日期跨度與筆數限制、穩定 parent 排序及 EventTime 降冪 child 排序；核實 GumTypeStatus、GumMaterialType 與日期 To 語意後再接 API。
 
 ## 公司端 RT611 取消報工單_E10ICD handoff（2026-11-27）
@@ -1063,8 +1065,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 - [x] 公司端已完成 IV212 `/YMES/INV/RawAcclimation` DEV 查詢、批次 Warm Up／Cool Down 假互動與 WinForms／Service／Core 規格；詳見 [IV212 規格](docs/modules/INV/回溫回冰作業_IV212.md) 及 [公司端交接檔](docs/CODEX_HANDOFF_OFFICEPC.md)。
 - [x] 已核對 GumMaterialType／MATERIALMULTITIMECTRL、核准物料類別、FROZENMIN、設備上料 QTY、REFROZENFLAG／回冰上限及 Raw／RawLog 更新行為；DEV 操作只更新頁面記憶體。
-- [x] Raw／Gum 設定／Equipment State 沿用 WP201／MTL master／WP301 references。`TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata 缺失；桌機上筆電受保護 attachment 路徑不存在，未猜 CREATE SQL。
-- [ ] 家用端 pull 後核 PostgreSQL live schema／migration 與 RawLog 欄位、PK／index；以登入及 Function ACL 保護 query／操作，採完整 `(InventoryNo, MaterialNo, MaterialLotNo, LocatorNo)`、參數化查詢、狀態版本及 operation ID，在單一交易寫 Raw／RawLog 並回傳逐列結果。
+- [x] Raw／Gum 設定／Equipment State 沿用 WP201／MTL master／WP301 references；`TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata 已於 2026-12-01 由 MESTEST 唯讀取得，見 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端 pull 後核 PostgreSQL live schema／encoding／migration 與 RawLog 欄位、PK／index；以登入及 Function ACL 保護 query／操作，採完整 `(InventoryNo, MaterialNo, MaterialLotNo, LocatorNo)`、參數化查詢、狀態版本及 operation ID，在單一交易寫 Raw／RawLog 並回傳逐列結果。
 - [ ] 定義 MaterialNo 專屬 TBLMTLTYPEACCLIMATION 設定優先於 `'*'` 通用設定；操作前在 server 重讀物料核准、凍結時數、設備剩餘 QTY 與回冰限制。API 不可沿用舊 Core 缺 LocatorNo、無版本檢查的更新。
 - [ ] 桌機恢復 `.git` 寫入及 auto-review 後，fetch origin/main、比較 remote 並保留家用端工作，再接收 IV503／IV212 正常 commit/push。
 - [x] 公司端未連 PostgreSQL、未新增 schema／migration、未實作正式 API、未部署、未執行 build/test/browser。IV204 已接續完成，目前公司端下一項依清冊為 IV209「庫存調整單記錄」。
@@ -2644,7 +2646,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 ## 新交接公司端 WP301 設備上料（2026-11-20）
 
 - [x] Pull 最新 `main` `39a5d60`，閱讀 [WP301 規格](docs/modules/WIP/設備上料.md)、WP301 DDL／metadata 與 shared OE／Operation CREATE references。
-- [x] 核對 18 張直接相依於 YMES live schema／migrations；0130 只建立缺少的六張可信來源表，`TBLINVWIPINVENTORY_RAWLOG` 因缺可信 DDL 暫不建立。
+- [x] 核對 18 張直接相依於 YMES live schema／migrations（2026-11-29 snapshot）；0130 只建立缺少的六張可信來源表，當時 `TBLINVWIPINVENTORY_RAWLOG` 因缺可信 DDL 暫不建立；公司端已於 2026-12-01 交付 DDL／metadata，後續 live schema 比對仍待辦。
 - [x] 回讀六張新表欄位數／來源 PK／空表狀態與 `ymes_app` ACL；僅授 SELECT，沒有 DML。
 - [x] 建登入授權 GET 查詢：已核准且非 VIRTUAL 設備、狀態 0/1/2/3/6 工單、設備上料階層與元件明細。保持 WinForms NewType=1 語意：指定 MO 時現況 Grid 仍載入該設備全部已上料；指定 MO 影響 mount 投料點與 BOM 主物料。正式 a1 已部署，契約與驗收見 [WP301 模組文件](docs/modules/WIP/設備上料.md)與 [部署設定](DEPLOYMENT_PROFILES.md)。
 - [ ] 建 POST `mount`、`unmount`、`sequence-change` commands；不得以 GET 修改。Server 重查設備 IssueState/Class、MO state/BOM、物料／產品有效狀態、CheckLotNo、庫存可用量、投料點、MaterialLevel、半成品批號、元件／基板／晶圓映射、效期／解凍／上料順序。不可信任 client 傳入 CheckLotNo、PutInPlaceType、MaterialLevel、庫存量或 Seq 結果。
@@ -4934,7 +4936,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## HOME RT612 膠類歷程 live schema audit（2026-11-28）
 
 - [x] 以 PPK／SSH 只讀核對正式 YMES catalog：`TBLINVWIPINVENTORY_RAWLOG` 不存在於 YMES，沒有欄位／鍵／索引可讀回；既有 `TBLINVWIPINVENTORY_RAW`、`TBLINVWIPINVENTORY_SEMI`、`TBLINVINVENTORYBASIS`、`TBLMTLMATERIALBASIS`、`TBLSYSPARAMETER` 存在。未查任何業務資料列、未新增 migration，也未授權資料表。
-- [ ] 公司端尚缺 RawLog 的 MESTEST source DDL／metadata；取得可信欄位、複合鍵、日期型別與狀態代碼後，才補 CREATE-only、核對來源同步並設計 RT612 登入保護唯讀 API。不可從 Core SELECT／JOIN 字串反推正式 DDL。
+- [x] 公司端已於 2026-12-01 交付 RawLog MESTEST source DDL／metadata／CREATE-only；含 20 欄、複合 PK、DATE／NUMBER 型別與 AL32UTF8 BYTE 語意。
+- [ ] 家用端核對 RawLog live schema／encoding／來源同步後，設計 RT612 登入保護唯讀 API；至少一項有效條件、參數化、日期跨度與筆數限制、穩定 parent 排序及 EventTime 降冪 child 排序。不可從 Core SELECT／JOIN 字串反推正式 DDL。
 
 
 本版限定GUI的獨立證據peer `c21d7e7e220a09f64d320cc9eff0309e9be8df0a21088cceece0eecbbcc08d52` 無阻擋；Root接受回條 `69b38e831ac1a469bea728665bee2e97c05414a48b13527ab0fcc4f587cfc172`，保留90raw／83通過／7原false及復驗，非全系統驗收。程式提交 X `aa3be9528880d03f74370b22ac979dff4227570d` 已通過461來源綁定 `032ea499e39664af8558b6d148ed25fe74face9b462a9f7af7e8a77f5d88b555`，正常推送功能分支並直接讀回同ref（`30e5dd7e1b5832e3f3c4fbb08cb5956bcab15a26730af6fc164cc35890dca2cb`）。接續本份純文件status提交與main正常快轉；原checkpoint33保持至新metadata真結案，不預填已完成。

@@ -34,17 +34,17 @@
 - [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`，請補原始 Oracle DDL，以及 defaults、trigger 與 BYTE／CHAR 語意供家用端核對；不要重複提交另一個未經核對的表結構。
 - [ ] 請補 `SHR_Split_Inherit` 相關 Scrap／ComponentScrap／FailBin、`objReverse`、`objLotLog`、`objUnit`、`BRTransferLot` 的完整間接讀寫表、欄位、分支與交易邊界及 source 位置，供家用端評估完整拆批及後續重試。只讀來源結構／程式，不提供業務資料列、帳密或連線字串；公司端不連家用 PostgreSQL 或 SSH。
 
-## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-11-29）
+## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-12-01，已完成）
 
-家用端已在正式 YMES 依 migration 0130 建立六張有可信 CREATE reference 的空來源表，並只補足 `TBLSMDSMTAREAEQPMAP` 的 SELECT。18 張直接相依中，`TBLINVWIPINVENTORY_RAWLOG` 是唯一缺表；repo 目前沒有可信同版 Oracle source DDL／metadata。其 Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端不能由 Core SQL 或其他 Log 表猜結構。
+2026-11-29 家用端完成 migration 0130 時，18 張直接相依中 `TBLINVWIPINVENTORY_RAWLOG` 是唯一尚缺可信 DDL 的表。2026-12-01 公司端已從 MESTEST 唯讀取得原生 DDL／metadata 並提供 CREATE-only reference；Raw Inventory Log 會影響設備上料／下料與庫存副作用，家用端仍需先核對 PostgreSQL live schema／encoding，再決定 migration 和 writer API。
 
-- [ ] 從公司 MES 原生 MESTEST 唯讀取得 `TBLINVWIPINVENTORY_RAWLOG` `DBMS_METADATA.GET_DDL` 與 `ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；逐欄保存型別／長度／precision／scale、nullable/default、PK／unique／FK、index、trigger。不要查或提交業務資料列、連線字串或帳密。
-- [ ] 將原始 DDL／metadata 與 PostgreSQL CREATE-only 放入 `database/reference/mestest_wip_wp201_dependency_*` 或 WP301 專屬 reference，並更新 [WP301 模組規格](docs/modules/WIP/設備上料.md) 後通知家用端。公司端不連家用 PostgreSQL、不 SSH、不在 Oracle 執行 DDL/DML。
-- [x] 2026-11-30 重開機後重查受保護 Oracle attachment：筆電指定 attachment 與桌機對應路徑均不存在；未從聊天或其他文件重建連線密碼。此工作階段確認 Windows PowerShell 5.1（5.1.26100.8875）可用；profile 尚未設定，因此未連 Oracle、未查業務資料，RawLog DDL 任務保持待辦。
+- [x] 2026-12-01 使用本機受保護 Oracle profile、PowerShell 5.1 + ODP.NET 唯讀取得 `DBMS_METADATA.GET_DDL` 與 columns／constraints／indexes／triggers metadata；20 欄、複合 PK `(INVENTORYNO,MATERIALNO,MATERIALLOTNO,EVENTTIME)`、無 FK／trigger／default，8 個 VARCHAR2 均為 BYTE 語意。未讀業務資料列、未執行 Oracle DDL/DML。
+- [x] 原始 DDL／完整 metadata／PostgreSQL CREATE-only 已放在 `database/reference/mestest_wip_wp301_rawlog_source_ddl.sql`、`mestest_wip_wp301_rawlog_metadata.txt`、`mestest_wip_wp301_rawlog_create.sql`；更新 [WP301](docs/modules/WIP/設備上料.md)、[IV212](docs/modules/INV/回溫回冰作業_IV212.md)、[RT612](docs/modules/RPT/膠類歷程資料查詢_RT612.md) 規格及家用端待辦。公司端未連 PostgreSQL、未 SSH、未在 Oracle 執行 DDL/DML。
+- [x] 2026-11-30 attachment/profile 不存在的檢查是當日狀態快照；未從聊天或其他文件重建連線資料。之後使用重新設定的本機受保護 profile 完成唯讀查詢，沒有複製或提交含其他機密的 profile 檔。
 
 ## 公司端 WP301 唯讀 API 畫面接線（2026-11-30，已完成）
 
-家用端已部署 WP301 登入保護唯讀 API a1。Web 頁面仍 fail-closed；以下 UI 工作可先使用 GET API，不需要 RawLog。上料／下料／移序按鈕必須維持停用，直到公司端補上可信 RawLog DDL／metadata 且家用端交付正式 writer API。
+家用端已部署 WP301 登入保護唯讀 API a1。Web 頁面仍 fail-closed；以下 UI 工作可先使用 GET API，不需要 RawLog。RawLog DDL／metadata 已於 2026-12-01 交付；上料／下料／移序按鈕仍須維持停用，直到家用端完成 live schema 比對及正式 writer API。
 
 - [x] 設備查找接到登入保護 GET，顯示 API 已篩選的 IssueState=2 且非 VIRTUAL 設備；支援輸入、查找、分頁及錯誤狀態。
 - [x] 工單查找接到登入保護 GET，顯示 API 已篩選的 MOState 0／1／2／3／6 工單；支援輸入、查找、分頁及錯誤狀態。
@@ -226,7 +226,7 @@
 ## 2026-11-28 RT612 膠類歷程資料查詢
 
 - [x] 核對 frmGumLogQuery／Designer、wsSMD.LoadInventoryBasis／wsSYS.LoadParameter／wsINV.LoadWIPInventory_RawLog 與 clsInventory.LoadWIPInventory_RawLog；完成 /YMES/RPT/GumLogQuery DEV 庫房／材料假 lookup、查詢條件、分組 parent＋TIME child 展開。詳 [RT612 規格與家用端 API handoff](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
-- [x] 來源差異與風險已記錄：Query 可不設條件、Core SQL 串接且無排序／分頁；From／End 只傳日期，結束值為午夜。RawLog MESTEST source DDL／metadata 未在 repo，桌機 Oracle attachment 不存在；未查 Oracle／猜 CREATE。回溫／回冰 private helpers 沒有 UI event 呼叫，不屬於本查詢操作。
+- [x] 來源差異與風險已記錄：Query 可不設條件、Core SQL 串接且無排序／分頁；From／End 只傳日期，結束值為午夜。RawLog MESTEST source DDL／metadata 已於 2026-12-01 唯讀補查；回溫／回冰 private helpers 沒有 UI event 呼叫，不屬於本查詢操作。
 - [ ] 家用端核 YMES live schema／同步與正向資料；讀 API 加 RT612 ACL、至少一項查詢條件、參數化、日期跨度與 row/page 上限、parent 穩定排序及 child EventTime 降冪排序。公司端不連 PostgreSQL、不做正式 API/schema、未 build／test／browser。
 
 ## 2026-11-27 RT611 取消報工單_E10ICD
@@ -936,9 +936,9 @@
 - [x] 直接核對 `frmINVRaw_Acclimation` inline Form／Designer、`wsINV.LoadWIPInventory_Raw/Edit_IVN_Raw_Split/SetInventoryRawFrozen`、`wsMTL`／`wsWIP_Material`、`clsInventory`／`clsMTLBasis`／`clsMaterialHandler`。
 - [x] 完成 `/YMES/INV/RawAcclimation` DEV 查詢、膠材 Lookup、批次勾選與 Warm Up／Cool Down 假狀態互動；規則包含類別核准、FROZENMIN、設備上料 QTY、REFROZENFLAG／回冰上限。資料只在頁面記憶體更新。
 - [x] 新增 [IV212 規格與家用端 API/schema handoff](docs/modules/INV/回溫回冰作業_IV212.md)，接入 App 選單與路由，更新 Module Index、MES menu inventory、handoff 與兩端待辦。
-- [x] 原料批沿用 WP201 DDL、膠材設定沿用 MTL master、設備上料狀態沿用 WP301 refs。`TBLINVWIPINVENTORY_RAWLOG` 的可信 DDL／metadata 缺失；筆電受保護 Oracle attachment 路徑不在桌機，未猜 CREATE SQL。
+- [x] 原料批沿用 WP201 DDL、膠材設定沿用 MTL master、設備上料狀態沿用 WP301 refs。`TBLINVWIPINVENTORY_RAWLOG` 的可信 DDL／metadata 已於 2026-12-01 由 MESTEST 唯讀取得，reference 位於 `database/reference/mestest_wip_wp301_rawlog_*`。
 - [x] 記錄舊更新只帶 InventoryNo／MaterialNo／MaterialLotNo，但 Raw PK 還含 LocatorNo；Config 專屬／通用規則無排序，正式 API 必須用完整鍵、狀態版本並定義專屬優先。
-- [ ] 家用端核 live PostgreSQL 與 migrations，先確認 RawLog DDL／metadata 和目前 schema；實作授權 query、逐列狀態驗證、完整 PK、operation ID、原子 Raw＋RawLog 更新及逐列結果。
+- [ ] 家用端核 live PostgreSQL／encoding 與 migrations，對照已交付 RawLog DDL／metadata；實作授權 query、逐列狀態驗證、完整 PK、operation ID、原子 Raw＋RawLog 更新及逐列結果。
 - [ ] Git sync pending：恢復 `.git` 寫入及 auto-review 後，fetch origin/main 比較本地與遠端，再提交 IV503＋IV212 並正常 push；不要覆蓋家用端提交。
 - [x] 公司端未連 PostgreSQL、未設定 `ConnectionStrings__YMes`、未實作正式 API/schema、未部署、未執行 build/test/browser。IV204 已接續完成，目前下一項依清冊為 IV209「庫存調整單記錄」。
 
@@ -2172,9 +2172,11 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### WP301 設備上料已交付（FunctionNo EQP MOUNT MATERIAL，2026-11-20）
 
+2026-11-20 的清單是交付時快照；`TBLINVWIPINVENTORY_RAWLOG` 原始 DDL／metadata 已於 2026-12-01 補齊，檔案在 `database/reference/mestest_wip_wp301_rawlog_*`，家用端 live schema 比對仍待辦。
+
 - [x] 對照 `frmEQPMaterialLoading` Form／Designer、`wsWIP_Material` 與 `clsMaterialHandler`；核實設備與 MO 查找條件、三種上料模式、階層現況、CheckMTL、Mount／Unmount、Component map 及 Seq 交換。
 - [x] 受保護 Oracle profile + PowerShell 5.1／ODP.NET 唯讀取得四張未有既有 reference 的 MESTEST 表 DDL／metadata：`TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`。四表各只有 PK unique index，無 FK／額外 index／trigger；未讀業務列、未執行 Oracle DDL/DML。
-- [x] 完成 Vue DEV `/YMES/WIP/EquipmentMaterialLoading`、三層選單與 [WP301 規格](docs/modules/WIP/設備上料.md)。Oracle source DDL／metadata／PostgreSQL CREATE-only 在 `database/reference/mestest_wip_wp301_*`；直接相依清冊於 2026-11-29 校正為 18 張（四張專用表、14 張共用表，含設備主檔）；唯一缺可信 Oracle DDL／metadata 的 `TBLINVWIPINVENTORY_RAWLOG` 已列於最新公司待辦。
+- [x] 完成 Vue DEV `/YMES/WIP/EquipmentMaterialLoading`、三層選單與 [WP301 規格](docs/modules/WIP/設備上料.md)。Oracle source DDL／metadata／PostgreSQL CREATE-only 在 `database/reference/mestest_wip_wp301_*`；直接相依清冊於 2026-11-29 校正為 18 張（四張專用表、14 張共用表，含設備主檔）；交付時唯一缺可信 Oracle DDL／metadata 的 `TBLINVWIPINVENTORY_RAWLOG` 已於 2026-12-01 補齊。
 - [x] DEV 支援物料、物料(元件)、半成品輸入、設備／MO 查找、上下移序與下料確認，使用獨立 localStorage 假資料。家用端待核對 PostgreSQL live schema，實作庫存扣還、設備現況、元件映射及序號交易 API。
 - [x] 公司端未連 PostgreSQL，未執行 build、test 或 browser；本輪 Oracle 僅讀 metadata／DDL。
 
