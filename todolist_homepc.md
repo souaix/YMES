@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## HOME RT407 分併批歷程圖唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步狀態中的 `TBLWIPLOTBASIS`、`TBLWIPSMSTATE`、`TBLWIPSMSTATELOG`、`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSPLITCONTENT_BIN`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT`、`TBLWIPMERGECONTENT_BIN`、`TBLSYSBIN`。WP601 有 SMSTATE DDL，WP916 對 SMSTATELOG 僅有初步 metadata／CREATE-only；WP209／WP213 只涵蓋 Bin 子表。主表與 Component 子表不能從 Service SQL 推造。
+- [ ] 核實 `SPLIT MERGE DRAW` Function ACL 與 ReportMode／一般明細連線可讀資料範圍。依規格實作登入保護、唯讀、參數化 `POST /api/reports/split-merge/query`，mode 只能是 MO 或 Lot 且 value 僅一個非空；MO 查根批並向下遞迴，Lot 回溯相關事件並展開後續歷程。禁止 AdditionalXml 或任意 SQL。
+- [ ] 對遞迴深度、總列數、timeout、輸入 Lot／Serial 清單長度加上限；穩定排序並去重現況／歷程事件。明細 API 只接受 server-side event reference，回傳 Component From／To 或依 Bin metadata 動態組織的 Bin 欄；不信任 client 傳入 LotSerial／欄名。
+- [ ] 逐表核對實際欄位、複合關聯 key、nullable／precision、current／log 同筆去重方式與來源索引；只對確認缺失且有可信 Oracle DDL 的表建立 migration。`TBLWIPSMSTATELOG` CREATE-only 先補源 DDL／defaults／BYTE／CHAR／trigger metadata；四張 split／merge 主表與 Component 表等公司端可取得可信 artifact 後再評估。
+- [ ] Core 的 Lot 查詢 Merge 初始擴展有 SQL 組合被覆寫的疑點，需以去識別合成事件集合驗證 Legacy 預期；決定保留相容或修正，並驗證多根批、重複 current/log、同時間多子批／多來源、cycle／超限及沒有 Component 但有 Bin 明細。
+- [ ] 家用端負責 YMES PostgreSQL、migration、正式唯讀 API、整合／驗收；公司端只交付 Vue DEV 與來源規格，不連 PostgreSQL。
+
 ## HOME 2026-12-02 主檔資料列複製修復 Web-only 發行
 
 - [x] 12 個已隔離驗證的 Production 主檔元件已疊至 WP305 Web 基底並正式發行；整包假 API 的指定修改操作通過，正式 HTTPS 資產、現有 gateway 防護、主選單與 WP305 讀取防護已回歸。實際發行 image、rollback tag、來源限制與清理證據見 [部署設定](DEPLOYMENT_PROFILES.md)。本節更新各模組歷史記錄中的「Web 尚未部署」狀態，未宣稱正式資料操作已驗收。
