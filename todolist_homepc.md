@@ -1,5 +1,29 @@
 # 家裡電腦接手清單
 
+## HOME RT309 包裝歷程查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)唯讀核對 YMES 正式 schema／migration／owner／app SELECT ACL 與 `TBLINVPACKLOG` 欄位映射；沿用 WP601 已存在的包裝表，不重建共用表。
+- [ ] 實作登入保護、參數化且有界的 `POST /api/reports/mo-packing-log/query`。要求非空 MONo；支援 `mode=lot|packing`、LotNo literal prefix，或 `packingLevel=1..6` 加 PackingNo literal prefix。
+- [ ] 日期必須成對提供、驗證起訖順序與合理最大跨度；兩種模式都按 Pack Log `CreateDate` 含端點篩選。PackingLevel 必須映射到固定欄位 allowlist，不可拼接任意欄名／動態 SQL。
+- [ ] 依舊 Core 語意重建事件樹；按 PackingNo／EventAction／Creator／CreateDate 合併事件節點，計算 distinct 直接子包裝／Lot 數及 `PkgQty` 合計。提供穩定排序、timeout、來源列數與輸出列數上限；對超限明確回應。
+- [ ] API 回傳 PackingNo、MONo、PackingLevel／Name、Cur_PackQty、Cur_PackLotQty、PackType、PackPosition、EventAction、Executor、ProcessDate 與 parent／children。公司端已交 DEV／WinForms handoff，不連 PostgreSQL、不實作或驗收正式 API/schema。
+
+## HOME RT308 包裝現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；`TBLINVPACKSTATE`、`TBLOEMOBASIS`、`TBLPRDPACKINGRULEMAP`、`TBLPRDPACKINGRULEBASIS` 沿 WP601／OE／Packing Rule refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界 `POST /api/reports/mo-packing-state/query`；支援必填 MO、`mode=lot|packing`、LotNo 或 PackingNo prefix、可選日期。批號 mode 篩 CreateDate；包裝 mode 篩 ReviseDate，均包含端點；PackingLevel 需在 1–6 且不得超過已核准 MO 規則 LevelMax。
+- [ ] 伺服器依 MO ProductNo／ProductVersion 與已核准包裝規則組固定樹 DTO，計算唯一直接子包裝數與 PkgQty 合計；設定最大日期跨度、穩定排序、最大列數、timeout。不可接受任意動態 SQL／AdditionalXml。
+- [ ] 核對正式 Packing Rule Map schema 與 product-version／wildcard 語意；MESTEST ref 記錄該表 GET_DDL ORA-03135、DDL 依 dictionary 邏輯重建。RT308 無新業務表／CREATE-only SQL 或寫入 endpoint 需求。
+- [ ] 公司端已交付 WinForms／Service／Core 核對、DEV 假資料及 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
+
+## HOME RT306 產品作業站現況＆良率報表唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；Lot／State、Lot Log、Product、OP、Customer、PRS、Cont Error、QC Reason 沿 WP101／WP201／WP603 與既有 master refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界 `/api/reports/product-operation-yield-state/query` 與 `/details`；查詢需 PS、from/to，支援 Customer 多值、Product、MO pattern、OP 多值；明細支援 OP、Lot、日期、客戶／產品／工單及分頁。日期最大跨度、穩定排序、timeout 與最大頁數由家用端設定。
+- [ ] 核對正式 `I_FAILBINQTY` 等價欄位／能力、`YieldContainDefect` 的設定來源及 Status=31 語意；API 需明確回傳良率分子口徑與 fail-bin 是否納入，不接受 AdditionalXml／SQL 欄名。
+- [ ] 決定是否修正 Legacy 全產品站別 InputQty 重複加總、OP filter 只作用於 WIP、Form 明細 LotNo 傳成 Status tag 等問題，記錄相容策略；本項無新業務表／CREATE-only SQL 需求。
+- [ ] 公司端已交付 Form／Service／Core 核對、DEV 假資料與 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
+
 ## HOME RT305 客戶產品作業站現況查詢唯讀 API handoff（2026-12-02）
 
 - [x] 依 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)唯讀核對正式 PostgreSQL 全 schema、owner／ACL 與既有 refs：七張核心／查找表存在且 app 有 SELECT，`TBLOEROBASIS` 無同名 relation；未讀業務資料或更動正式庫。
@@ -99,7 +123,7 @@
 - [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
 - [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 缺表但已有 Oracle DDL／PK／部分索引與 PG reference；先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
 - [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
-- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。Form／Service／Core 原始碼仍缺；先確認 live schema／權限，再按 handoff 實作。
+- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-02 擴大搜尋 `D:\iMES`／`D:\TP-iMes` 後，指定 DLL 存在；`IC_CP_PKG` 有相似 Service／Core source，但不是選單指定的 `IC_FT_PKG` package。公司端仍未找到 exact Form／Service／Core 原始碼；如家用端有核准的 exact source，提供 package／路徑後再逐行補核。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
 - [ ] 不要以通用 `TBLEQPACCESSORYBASIS` 配件主檔代替 WIP 領用單；無可信 DDL 時不新增 migration／表。
 
@@ -1958,7 +1982,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 ## 公司端來源缺口：WPI05 配件領用單維護作業（2026-11-23）
 
-公司端檢查 `D:\iMES\CSiMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`，未找到 WPI05 選單指定的 `frmEQPAccessoryBasis`／專案或其直接 Service/Core。相似的設備配件主檔 EP203、ES 配件上機與 CP Setup 配件查詢均不可代替。詳見[來源狀態](docs/modules/WIP/配件領用單維護作業.md)。
+公司端檢查 `D:\iMES\CSiMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`（含 hidden／ignored 檔案）後，確認指定的 `WP_I_EQP_AccessoryBasis.dll`、`wsIC_FT_PKG.dll`、`MEStc_IC_FT_PKG.dll` 存在，但未找到 `frmEQPAccessoryBasis`／Def VB source 或指定 FT Service/Core source。CP Setup Form 與 `IC_CP_PKG` Service／Core source 可交叉比對，不可代替 WPI05 直接來源。詳見[來源狀態](docs/modules/WIP/配件領用單維護作業.md)。
 
 - [ ] 如家用端或其他核准來源樹有 WPI05 Form／Service／Core，先補齊來源再定義 API/schema；不可只據 menu title 或通用 `TBLEQPACCESSORYBASIS` 推測領用流程。
 - [ ] 在來源缺口未解前，不新增 WPI05 正式 API／schema；ES402、ES302、ES404、ES403、ES203、ES202、ES104 已完成公司端 handoff，公司端接續清冊下一未完成項目 ES304。

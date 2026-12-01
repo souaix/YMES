@@ -1,5 +1,33 @@
 # 公司端待辦
 
+## 2026-12-02 WPI05 完整來源樹搜尋覆核
+
+- [x] 使用 `rg --files --hidden --no-ignore` 搜尋 `D:\iMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`；找到 WPI05 指定 Form／Service／Core 編譯 DLL 的多個放置副本，Service／Core 副本 SHA-256 相同。
+- [x] 在同一 CSiMES tree 找到 `IC_CP_PKG\wsIC_CP_PKG\wsWIP\wsWIP.cs` 與 `MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的同名查詢 methods，另有 `WP_P_EQPSetupBasis\frmEQPSetupBasisDef.vb` 呼叫 CP methods；它們屬於 CP package／設備設置流程，不能當成指定 `IC_FT_PKG`／`frmEQPAccessoryBasis` 的原始碼。
+- [x] 精確 Form／Service／Core 原始碼檔名及 WIP 方法符號的完整搜尋未找到指定 source；維持原有 DLL IL＋DEV 規格，不把 CP 相似程式標成 WPI05 直接來源。搜尋路徑與 DLL 位置已更新至 [WPI05 規格](docs/modules/WIP/配件領用單維護作業.md)。
+- [ ] WIP 目前沒有其他缺少 DEV／規格的可核對清冊功能；依完整 FunctionKey 清冊接續 RT401「產品良率查詢」。
+
+## 2026-12-02 RT309 包裝歷程查詢公司端交付
+
+- [x] 核對 `frmRPT_MOPackingLog` inline Designer／Form、`wsRPT.LoadMOPackingLevel`／兩個 `LoadMOPackingLogBy*`、`clsReport` Core；記錄兩種事件樹、欄位與日期條件。
+- [x] 完成 DEV 合成工單／包裝層級、批號與包裝前綴、可選日期、歷程樹及展開／收合；新增 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)，更新索引、清冊、交接與家用端唯讀 API handoff。
+- [x] 沿用 WP601 `TBLINVPACKLOG` source DDL／metadata；桌機沒有受保護 Oracle profile，未 live 重查，沒有新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [ ] 下一步按使用者提醒，重新搜尋 WPI05 配件領用單維護的 Form／Service／Core 原始來源；若仍無直接來源，記錄實際完整搜尋範圍後按清冊繼續。
+
+## 2026-12-02 RT308 包裝現況查詢公司端交付
+
+- [x] 直接核對 inline Designer／`frmRPT_MOPackingState`、`wsRPT.LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo`、`clsReport` Core；確認兩種查詢的層級建構、distinct 子項計數、PkgQty 加總與日期欄位差異。
+- [x] 完成 DEV 合成工單與規則層級 lookup、批號／包裝號模式、可選前綴／日期、分層展開樹；新增 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)，更新索引、清冊、交接及家用端唯讀 API handoff。
+- [x] Lot State／Pack State、Pack Log、Work Order、Packing Rule Basis 有既有 MESTEST source DDL／metadata refs；Packing Rule Map source artifact 明列 DBMS_METADATA ORA-03135、依 dictionary 邏輯重建。桌機無可用受保護 Oracle profile，未 live 重查；未猜新 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [x] RT309「包裝歷程查詢」已接續完成公司端 DEV／規格／家用 handoff；下一步按使用者提醒重新追查 WPI05 原始來源。
+
+## 2026-12-02 RT306 產品作業站現況＆良率報表公司端交付
+
+- [x] 直接核對 `frmProductYieldAndWIPState`／Designer、`wsRPT.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail` 與 `clsReport` 兩個 Core 查詢；記錄查詢欄位、狀態集合、嚴格日期界線、YieldContainDefect、I_FAILBINQTY、明細參數錯誤與全體 OP InputQty 重複累加缺陷。
+- [x] 完成 DEV 合成資料查詢、lookup、產品／作業站結果表、WIP／產出／Yield 圖與批次明細預覽；新增 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)，更新索引、清冊、交接與家用端 API handoff。
+- [x] Lot／State、Lot Log、Cont Error、Product、OP、Customer、PRS、QC Reason 有可信 MESTEST source DDL refs；Lot Log ref 已含 I_FAILBINQTY。桌機無受保護 Oracle profile，未 live 重查；無新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態 diff 檢閱。
+- [x] RT308「包裝現況查詢」已接續完成公司端 DEV／規格／家用 handoff；RT309 亦已完成。
+
 ## 2026-12-02 RT305 客戶產品作業站現況查詢公司端交付
 
 - [x] 直接核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`；確認 PS／Customer／Product／RO／MO／BaseLot／Status／HotLot 條件、核准 OP 動態欄、WIP／Hold、小計／總計及沒有明細事件。
@@ -7,7 +35,7 @@
 - [x] Lot／State、Product、OP、Production Segment、Customer、RO 有既有 Oracle source DDL／CREATE-only refs；`TBLSYSPARAMETER` 沿用 WP208 source DDL／metadata，不重複產生 CREATE。本桌機無受保護 Oracle profile，未 live 重查。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser。
 - [ ] `TBLOEROBASIS` Oracle source DDL／PG CREATE-only 已在 `mestest_oe_receiving_order_*`，不需重交；OE101 已記錄曾核無額外索引／FK。家用庫查無該表，請只補此表逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、來源資料庫字元集，來源版本，以及完整有效 constraint／index／trigger 字典明細（含有無項目與查詢範圍）。`BKTBLOEROBASIS` 是不同表，不能代推；不需業務資料或憑證。
 - [ ] RT305 已交 Form／Service／Core 摘要，無需重交：請明確核對舊 `LoadWipStageDailyReport` 的 ProductNo-only join 是否另有限 IssueState／CurVersion、聚合與 ProductName 分組是否會因多版本增加或拆分 WIP/Hold；另補彙總是否以已核准 OP 清單限制資料、LotState.PSNo 與 OPBasis.PSNo 不同或 OP 不存在時如何處理，以及 UNIDISPLAY 對查詢及使用者資料範圍的具體規則。使用去識別化合成例即可；Function／群組權限沿 RT101 共用待辦，不重交。
-- [ ] 下一個未完成現況 FunctionKey 為 RT306「產品作業站現況&良率報表」，先依來源核對後接續 DEV／規格與家用 handoff。
+- [x] RT306「產品作業站現況&良率報表」已接續完成公司端 DEV／規格／家用 handoff；RT308、RT309 亦已完成。
 
 ## 2026-12-02 RT304 產品作業站現況查詢公司端交付
 

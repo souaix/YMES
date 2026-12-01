@@ -20,11 +20,17 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 - RT304「產品作業站現況查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/產品作業站現況查詢_RT304.md)。已核對 `frmWIPStateReport`／Detail／Out、`wsRPT.LoadWipStateReport*` 與 `clsReport.LoadWipStateReport*`；完成 DEV 產品動態彙總矩陣、WIP／CUMWIP／Move／Hold 與明細互動。共用 Lot／State、Product、OP、SEMI Inventory／Lot Log 有 repo source DDL refs；`TBLWIPCONT_EQUIPMENT` metadata 缺失且桌機 Oracle profile 不可用，未猜 DDL。RT305 已完成。
 - RT305「客戶產品作業站現況查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/客戶產品作業站現況查詢_RT305.md)。已核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`；完成 DEV 客戶／產品／訂單篩選、動態 OP 數量矩陣、WIP／Hold 子集合及小計／總計。核心表沿用 WP101、Product、OP、Customer、RO、PRS source DDL refs；`TBLSYSPARAMETER` 沿用 WP208 DDL／metadata。下一項為 RT306「產品作業站現況&良率報表」。
 
+- RT306「產品作業站現況&良率報表」：[功能規格與家用端唯讀 API handoff](modules/RPT/產品作業站現況良率報表_RT306.md)。已核對 Form／Designer、`wsRPT.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail` 與 `clsReport` Core，完成 DEV 查詢、動態產品／OP 結果、WIP／產出／Yield 圖與明細預覽。沿用 WP101／WP201／WP603、Product／OP／Customer／PRS／QC Reason DDL refs，未新增 CREATE。規格列明 YieldContainDefect、fail-bin、OP filter 差異、全產品 OP InputQty 累加缺陷及 detail LotNo 參數問題。RT308 已接續完成。
+
+- RT308「包裝現況查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/包裝現況查詢_RT308.md)。已核對 inline Form／Designer、`LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo` Service／Core，完成批號與指定包裝層級兩種 DEV 樹狀查詢。沿用 WP601 Pack State／Pack Log、OE MO、Packing Rule Basis refs；Packing Rule Map DDL ref 明列 DBMS_METADATA ORA-03135、為 dictionary 邏輯重建，桌機無 protected Oracle profile，未 live query。無新 CREATE 需求；RT309 已接續完成。
+
+- RT309「包裝歷程查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/包裝歷程查詢_RT309.md)。已核對 `frmRPT_MOPackingLog` inline Designer、`LoadMOPackingLevel`／`LoadMOPackingLogBy*` Service／Core，完成 Lot 與指定包裝層級的合成事件樹查詢。沿用 WP601 `TBLINVPACKLOG` DDL／metadata；事件按 Pack No／EventAction／Creator／CreateDate 分組，日期包含端點。未 live 重查 Oracle，無新 CREATE 需求；WPI05 擴大來源搜尋已記錄，接續 RT401「產品良率查詢」。
+
 - RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 已接線，瀏覽器往返驗收待後續登入操作。
 
 - RT801「生產批作業站製程特性值調整記錄」：[功能規格與家用端 API handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。核對 `frmCont_Attrib_AdjustLogQuery`、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog` 及 `clsWIP` Core；完成 DEV 假 LotNo 查詢與 Production 登入保護唯讀報工／批／元件異動分頁 UI。正式 API 已部署；公司端尚未 app-browser 驗收。記錄 LogGroupSerial optional 導致 API 可全表讀取、舊 SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串／PostgreSQL NULL 差異。
 
-- 使用者最新優先序（2026-11-27）：WIP「在製品管理」先於其他尚未開始的模組。公司端優先復刻可核對來源的 WIP 功能；家用端優先完成待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WPI05 的 WinForms DLL、Service DLL 與 Core DLL 已在 `D:\iMES\CSiMES` 找到，表單 IL 和主要操作可供核對；對應 `.vb`／Service／Core 原始碼仍缺，須把反編譯證據與原始碼缺口分開記錄並優先完成 DEV。缺來源時記錄剩餘缺項並繼續其他可執行工作，之後若有可做的 WIP 項目先插隊。RT416／RT417／RT502／RT503／RT504／RT608 已完成。
+- 使用者最新優先序（2026-11-27）：WIP「在製品管理」先於其他尚未開始的模組。公司端優先復刻可核對來源的 WIP 功能；家用端優先完成待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WPI05 的 WinForms DLL、Service DLL 與 Core DLL 已找到，Form IL 和主要操作可供核對；2026-12-02 擴大掃描 hidden／ignored 原始碼後仍未找到清冊指定的 `frmEQPAccessoryBasis`／`IC_FT_PKG` 原始碼，但在 `IC_CP_PKG` 找到相似 Service／Core source，因 package 不同只作交叉比對。缺來源時記錄剩餘缺項並繼續其他可執行工作，之後若有可做的 WIP 項目先插隊。RT416／RT417／RT502／RT503／RT504／RT608 已完成。
 
 - WP106「使用者登入（上工）資訊」：[模組規格](modules/WIP/使用者登入資訊.md)。migration 0097 已按 WP104／WP305 source DDL 在正式 YMES schema 建立三張空表，`ymes_app` 僅 SELECT；登入保護的有界唯讀 API 與正式 UI 查詢／分頁已接通。SignOut 寫入與正式 lookup 等待公司端交付原始交易／篩選規則；部署及 app-browser 驗收狀態見 [資料庫連線紀錄](DATABASE_CONNECTION.md)，家用端追蹤見 [待辦](../todolist_homepc.md)。
 
