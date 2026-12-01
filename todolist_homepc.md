@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT404 生產批歷程明細查詢唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 PostgreSQL 全 schema 的 `RPT_LotHistory` 對應 relation 類型、欄位／型態、owner、依賴 View、PK／索引與 app SELECT ACL；若 relation／欄位不存在或不同步，向公司端取得同版 Oracle 原生 View DDL／column metadata。不得由 `A.*` 推測欄位或建立 View／table。
+- [ ] 核對 RT404 FunctionNo `LOT HISTORY DETAIL` 的登入／功能授權與使用者資料範圍；另 catalog 確認報工內容、Accessory、Error／Reason、Split／Merge、LotRecord、CarrierLog、Chamber、MultiUser、SWRReadLog／SWR join 等來源及 ACL。WP209／WP213 refs 僅是 `_BIN` 子表，不是 Core 直接使用的拆併內容表。
+- [ ] 在欄位 allowlist 與來源確認後建登入保護、有界 `POST /api/reports/lot-history-detail/query`；至少要求一組 StartTime／EndTime 閉區間或非空 LotNo／MONo，設定最大時間窗、timeout、列數上限及穩定排序。支援 ShowType、核實的精確／多值／前綴條件；Equipment／Accessory 限 DType=9，絕不接受 SQL／AdditionalXml。
+- [ ] OP 明細以被授權 query 結果中的 LogGroupSerial 為鍵，伺服器端重驗資料範圍後回傳固定分類；Split 固定 FromLotSerial、Merge 固定 ToLotSerial。未確認來源表與 ACL 前不啟用 detail API，不接受任意 key／欄名／relation。
+- [ ] ERF／Wait 既有 object contract 與 SWRReadLog／Status=2 SWR join contract 另行確認；保留 `ChamberManage`／`EnableSWR_CICO` 開關語意。公司端已完成 DEV／WinForms handoff；公司端不連 PostgreSQL、不實作或驗收正式 API/schema。
+
 ## HOME RT403 產品入庫月報明細查詢唯讀 API／schema handoff（2026-12-02）
 
 - [x] 依 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)唯讀核正式 PostgreSQL 全 schema：`TBLINVWIPINVENTORY_SEMILog` 無同名 relation，無法核欄位／鍵／索引／owner／ACL；OP、Lot Basis、Product 三張共用表存在且 app 有 SELECT。未讀業務列或更動正式庫。
