@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)先唯讀核對正式 PostgreSQL 全 schema、migration、欄位與 ACL；共用 `TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS` 沿既有 refs，不重建。
+- [ ] 實作登入保護、參數化、有界的 `POST /api/reports/op-lot-quantities/query`；支援 PS、OP、RO+Item、MO、Product+Version、Customer、BaseLot、Lot、可選 WIP Date From／To。使用 Report Basis／VisibleField 授權工序欄，不接受 client 自訂欄名／SQL Condition；考量寬條件、最大筆數、timeout、穩定排序及分頁。
+- [ ] Core 的 `TBLRPTREPORTBASIS`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`（可能含 `TBLRPTREPORTPRINCIPLE`）Oracle 同版 DDL／metadata 尚缺，已在 RT101–RT103 公司待辦集中追蹤；不可依畫面或 SQL 猜建。若 API 省略 Legacy 無用的 `TBLSYSPARAMETER` EnterpriseNo 查詢，無需將它作為新 API 依賴。
+- [ ] 沿用 Core Status 0／1／2／3／4／31／5 與 CurQty 小數；回傳逐 Lot／OP 狀態資料並依授權可見 OP 欄呈現。RT303 無新增業務表或寫入需求；公司端已交付 DEV／來源核對，正式 API/schema／migration／部署／驗收由家用端負責。
+
 ## HOME RT302 生產現況查詢唯讀 API handoff（2026-12-02）
 
 - [ ] 依 [RT302 規格](docs/modules/RPT/生產現況查詢_RT302.md)先唯讀核對正式 PostgreSQL 所有 schema、migration、欄位與 ACL；不要重建共用 `TBLOEMOBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLWIPCOMPONENTSTATE`、`TBLOPBASIS`／`TBLSYS*`。
