@@ -153,7 +153,7 @@ function runQuery() {
   const to = toEnabled.value && wipDateTo.value ? new Date(wipDateTo.value).getTime() : null
   if (from !== null && to !== null && from > to) { queryError.value = 'WIP Date 起日不可晚於迄日。'; return }
   const matches = fixtureStates.filter((item) =>
-    (!enabled.psNo || prefixMatches(item.psNo, criteria.psNo)) &&
+    prefixMatches(item.psNo, criteria.psNo) &&
     (!enabled.opNo || prefixMatches(item.opNo, criteria.opNo)) &&
     (!enabled.roNo || !criteria.roNo.trim() || (prefixMatches(item.roNo, criteria.roNo) && item.itemNo === criteria.itemNo.trim())) &&
     (!enabled.moNo || prefixMatches(item.moNo, criteria.moNo)) &&
@@ -191,7 +191,7 @@ function resetFilters() {
 
     <section class="panel query-panel">
       <div class="filters-grid">
-        <div class="field required"><span>PS No <b>必填</b></span><div class="input-pair"><input v-model="criteria.psNo" type="text" placeholder="Production Segment"><button type="button" aria-label="選擇 PS No" @click="openLookup('psNo')">…</button><label class="toggle"><input v-model="enabled.psNo" type="checkbox">套用篩選</label></div></div>
+        <div class="field required"><span>PS No <b>必填</b></span><div class="input-pair"><input v-model="criteria.psNo" type="text" placeholder="Production Segment"><button type="button" aria-label="選擇 PS No" @click="openLookup('psNo')">…</button></div></div>
         <div class="field"><span>OP No</span><div class="input-pair"><input v-model="criteria.opNo" type="text" placeholder="作業站前綴"><button type="button" aria-label="選擇 OP No" @click="openLookup('opNo')">…</button><label class="toggle"><input v-model="enabled.opNo" type="checkbox">套用</label></div></div>
         <div class="field"><span>RO No / Item No</span><div class="multi-input"><input v-model="criteria.roNo" type="text" placeholder="RO No"><input v-model="criteria.itemNo" type="text" inputmode="numeric" placeholder="Item No"><button type="button" aria-label="選擇 RO 與 Item" @click="openLookup('ro')">…</button><label class="toggle"><input v-model="enabled.roNo" type="checkbox">套用</label></div></div>
         <div class="field"><span>MO No</span><div class="input-pair"><input v-model="criteria.moNo" type="text" placeholder="工單前綴"><button type="button" aria-label="選擇 MO No" @click="openLookup('moNo')">…</button><label class="toggle"><input v-model="enabled.moNo" type="checkbox">套用</label></div></div>
@@ -201,7 +201,7 @@ function resetFilters() {
         <div class="field"><span>Lot No</span><div class="input-pair"><input v-model="criteria.lotNo" type="text" placeholder="生產批號前綴"><button type="button" aria-label="選擇 Lot" @click="openLookup('lotNo')">…</button><label class="toggle"><input v-model="enabled.lotNo" type="checkbox">套用</label></div></div>
       </div>
       <div class="date-row"><strong>WIP Date</strong><label><span>From</span><input v-model="wipDateFrom" type="datetime-local" step="1" :disabled="!fromEnabled"><input v-model="fromEnabled" type="checkbox" aria-label="套用 WIP Date From"></label><label><span>To</span><input v-model="wipDateTo" type="datetime-local" step="1" :disabled="!toEnabled"><input v-model="toEnabled" type="checkbox" aria-label="套用 WIP Date To"></label><small>起訖含界，預設最近兩個月。</small></div>
-      <p class="hint">字串條件採前綴比對；RO No 與 Item No 必須成對，Item No 僅接受數字。PS No 欄位必填，取消「套用篩選」時依原視窗行為不加入 PS 篩選。</p>
+      <p class="hint">字串條件採前綴比對；RO No 與 Item No 必須成對，Item No 僅接受數字。PS No 必填並固定套用篩選。</p>
       <div class="actions"><p v-if="queryError" class="notice error">{{ queryError }}</p><p v-else-if="result" class="notice success">符合 {{ result.states.length }} 筆批站狀態，彙整為 {{ result.rows.length }} 項產品。查詢時間 {{ formatDate(result.queriedAt) }}</p><p v-else class="notice">請設定 PS No 後執行查詢；目前未執行。</p><button class="primary" type="button" @click="runQuery">查詢</button><button class="quiet" type="button" @click="resetFilters">清除</button></div>
     </section>
 

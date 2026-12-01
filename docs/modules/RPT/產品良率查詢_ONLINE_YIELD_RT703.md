@@ -56,3 +56,17 @@
 - 線圖 Form RowFilter 對 OPNo 多一個空白字元，可能造成 no-match；DEV 選擇遵照使用者可見意圖以精確 OPNo 篩選。Form Grid 將除 ProductNo 外的欄位一律設成寬 70、靠右，DEV 保留較易讀的 ProductName 欄位寬度。
 - ProductName 依 ProductNo＋ProductVersion join，但 Core 的 summary identity 只有 ProductNo，同產品跨 Version 會合併並保留先遇到的名稱。另零分母 summary 對新舊 Product row 的寫值不同，實際行為已列供家用端決定相容策略。
 - 本次為來源靜態核對、DEV 合成資料及 handoff 靜態檢閱；未連 Oracle／PostgreSQL、未做正式 API／schema、未部署、未執行 build／test／browser。
+
+## 2026-12-02 家用端 PostgreSQL 唯讀盤點
+
+- 以家用端 PPK／SSH、`BEGIN READ ONLY` 僅查 PostgreSQL catalog，核實目標 `ymes` 為 PG 14.24／system ID `7483802566828922547`，未讀業務列或 `YieldContainDefect` 設定值，也未更動遠端。
+- `YMES.tblwiplotbasis`（38 欄）、`tblwiplotlog`（21 欄）、`tblprdproductbasis`（84 欄）、`tblopbasis`（26 欄）、`tblsysparameter`（25 欄）均存在、owner `postgres`，`ymes_app` 均有表級 SELECT；既有 WP101／QC409／PRD／Operation source DDL 已交，不重建共用表。
+- LotLog 主鍵 `lotserial`，另有 `loggroupserial`、`lotno` 索引；`baselotno`、`starttime`、`endtime` 無前導索引，需評估查詢計畫。`goodqty`、`scrapqty`、`defectqty` 均為 nullable `numeric(12,4)`，時間及 `status` 可空。Product 主鍵 `(productno,productversion)`；跨版本按 ProductNo 合併與名稱口徑仍需確認。
+- `tblrptreportbasis`、`tblrptreportprinciple`、`tblrptvisiblefield`、`tblrpttablecondition` 全 schema 無同名 relation；依 RT101／RT102 公司待辦取得可信來源，不猜建。ReportMode 同步、功能／資料 ACL、參數值與日期／NULL／聚合語意未核實；未註冊或部署 RT703 API。
+
+
+## 家用隔離預覽驗證（2026-12-02）
+
+- 使用真實 `RptOnlineYield.vue` wrapper／DEV 元件，loopback 5218 合成資料、fetch／XHR 擋除 API；未連正式資料庫、未部署。wrapper 和 DEV 元件目標 `vue-tsc --noEmit` 通過。
+- app-browser 驗空 PS 必填；PS-SIC、合成參數 `YieldContainDefect=0` 查 38 筆／2 產品，PRD-SIC-04 的 OP110 為 97.34%，選取後可開每日趨勢。切換參數 1 清除舊結果，重查同格為 98.55%。取消 PS 套用會清空欄位並拒查；單填 RO 顯示須填 Item。
+- 本次只驗上述互動與合成數值，不代表正式 API／實際資料或全部操作已驗收。測試服務已停止，5218 無 listener。wrapper SHA-256 `b6b1d74264f32c21cbb4a175ac499b639c4670d8ad0ed511dd87028a492fc4ca`；DEV SHA-256 `4051e77f6d8144498d9cd772382cf75847e90bcc61b3a3a6e92b767e844544f1`。

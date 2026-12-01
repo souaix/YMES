@@ -2,7 +2,9 @@
 
 ## HOME RT704 產品作業站總批數查詢（ONLINE PRD OP LOT）唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL／index：`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、`TBLWIPLOTLOG`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_EMPLOYEE`、`TBLWIPCONT_LOTRECORD`。WP101／QC409／WP201／WP207 等 source DDL／CREATE refs 已交，缺 `TBLWIPCONT_LOTRECORD` 的可信 source DDL／metadata／CREATE-only；先確認 table 與資料同步，不要猜建。
+- [x] DEV 隔離 app-browser 驗必填、PS-SIC 23 筆／2 產品、OP110 批況及批歷程／員工事件；重現取消 PS 篩選會跨 PS 後，改為 PS 固定套用並複驗 OP 篩選及文字提示。此 YMES DEV 行為與原視窗可取消 PS 篩選不同；單元件 vue-tsc 通過，未部署或驗正式 API。
+
+- [x] RT704 以 SSH 唯讀盤點八張直接表：七張存在，`TBLWIPCONT_LOTRECORD` 缺表且尚缺可信來源，沿 RT406 公司待辦；既有 `TBLWIPCONT_EMPLOYEE` 無 app SELECT，其餘六表有 SELECT。未讀業務資料或變更資料庫；索引與限制詳 [RT704 模組](docs/modules/RPT/產品作業站總批數查詢_RT704.md)。ReportMode 同步與 ACL 仍待核。
 - [ ] 核實 `ONLINE PRD OP LOT` ReportType／ReportLevel／ReportDBType／FunctionName／ReportMode、Report Principle／資料 ACL、TableCondition 與 VisibleField／ShowOrder／OP allowlist。RPT 設定表 DDL／metadata 沿 RT101／RT102 共用待辦；公司端 repo 無 `ON_PRDOPLOT` 設定列。
 - [ ] 實作登入保護、唯讀、參數化矩陣查詢 API；固定欄位條件 PS、OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、WIPDate 起訖，核准 VisibleField 決定 OP columns。不要接受任意 ReportId／FunctionName／欄名／SQL／XML／Condition；PS server-side 必填並做資料範圍授權、日期跨度及總列數限制。
 - [ ] 提供有界作業站批況與批歷程 endpoints：選 OP 加原條件回 LotState status 0／1／2／3／4／31／5（Legacy 不用選中的 ProductNo 限縮）；依有效 LotNo 讀 `TBLWIPLOTLOG.Status=1`，以 LotSerial 取 Employee 事件、LotSerial＋EventTime 取 LotRecord。批次等待時間查 `TBLWIPLOTLOG_REPORT`。保護每層的使用者／PS 範圍並參數化。
@@ -10,7 +12,8 @@
 
 ## HOME RT703 產品良率查詢（ONLINE YIELD）唯讀 API handoff（2026-12-02）
 
-- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL／索引：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、`TBLSYSPARAMETER`。沿用 WP101／QC409／PRD Product／Operation／System refs，先比正式共用 schema，勿重建。
+- [x] RT703 五張直接表均存在 YMES、owner postgres、app 有 SELECT，現有 DDL 已交；未讀業務列或設定值、未改正式庫，索引與 nullable 限制見 [RT703 模組](docs/modules/RPT/產品良率查詢_ONLINE_YIELD_RT703.md)。ReportMode 同步及 ACL 尚待核。
+- [x] DEV 隔離 app-browser 驗必填 PS、兩種 YieldContainDefect 合成公式、每日明細、取消 PS 及 RO／Item 配對；單元件 vue-tsc 通過，正式 API 未完成。
 - [ ] 核實 `ONLINE YIELD` Function ACL、ReportType／ReportLevel／ReportDBType／FunctionName、ReportMode、TableCondition、VisibleField／OP 欄與資料範圍；公司端沒有 `ON_YIELD` 設定列，RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤。
 - [ ] `YieldContainDefect` 由 server 端 trusted `TBLSYSPARAMETER` 設定讀取並記錄有效模式，request 不可覆寫。明確處理 source 的 `Status=1 AND GoodQty IS NOT NULL`、Good／Scrap／Defect 日與總量及 `(Good−Defect)/(Good+Scrap)`（mode 0）／`Good/(Good+Scrap)`（mode 1）。
 - [ ] 實作登入保護、唯讀、參數化 `POST /api/reports/online-yield/query`，固定 PS 必填，其餘 OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、StartTime／EndTime 與 From／To 條件。回傳授權 `operationColumns[]`、`rows[]` 及 `dailyDetails[]` 給選格後的趨勢圖；絕不接受任意 ReportId／FunctionName／VisibleField／SQL／XML／Condition。
