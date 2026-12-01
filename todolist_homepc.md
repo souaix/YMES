@@ -4916,8 +4916,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## WIP WP511 等待處置家用端 handoff（2026-11-20）
 
 - [x] 對照目前 GitHub main（32ea6e5）與 WP511 規格，以桌面 PPK／SSH 唯讀核對 PostgreSQL 14.24 live catalog。XX_TBLWAITPRIV、TBLUSRUSERGROUP 原先在所有非系統 schema 均缺少；WaitBasis／WaitLotDisposition／Lot／OP／Process 主要來源表已存在。依 Oracle source、metadata 與 PG CREATE-only 建立並套用 0124；兩表各 0 列，欄位／PK／註解已回讀，沒有 FK／trigger，ymes_app 對新表沒有 SELECT/DML。dry-run、備份、hash 與 readback 詳見 WP511 模組文件和 DB 連線紀錄。migration history table 未找到，不以檔案存在推斷已套用。
-- [ ] 公司端同步有效 TBLUSRUSERGROUP／XX_TBLWAITPRIV 權限資料的授權來源；目前正式兩表均空、ymes_app 無權讀取，WP511 必須保持 fail closed。沒有可核對的有效群組權限時不可開放任何 release command。
-- [ ] WP511 本輪 app-browser／GitHub 同步仍待辦；正式 WaitDisposition 查詢與操作 API 尚未開放，故未以空白 guard 頁面冒充查詢驗收。2026-11-28 已用正式 Demo app-browser 完成 WP106 回歸（見使用者登入資訊模組文件）。依最新 main 正常整合本機已驗證變更後，再讀取家用待辦；不可覆蓋公司端 RT612 提交。
+
+- [x] 2026-12-01 已收到公司端原生來源 handoff，詳 [WP511 規格](docs/modules/WIP/等待處置.md)：包含查詢 INNER JOIN／狀態來源、CalWaitTime 和 WaitNo/LotSerial 去重；LoadDispPriv 實際 GroupNo 條件；一般／Partial release 服務分流與逐筆呼叫；七種 Split/Merge 的 Service/Core 對應及輸入列結構。無須再向公司端索取這些來源方法；共用 ExecuteSQLNoneQuery_UPD helper 交易語意仍待其實作來源確認。
+- [ ] 由授權端確認並同步有效 TBLUSRUSERGROUP／XX_TBLWAITPRIV 權限資料；目前正式兩表均空、ymes_app 無權讀取，WP511 必須保持 fail closed。公司來源實際只以 UserNo→GroupNo→WaitPrivilege 查旗標，沒有 GroupType、AgentOf 或代理期限條件；不可自行推定代理群組規則。沒有可核對的有效授權資料時不可開放任何 release command。
+- [ ] 正式 WaitDisposition 查詢／操作 API 仍未開放，正式頁面需保持 guard；未用空白 guard 冒充查詢驗收。2026-11-28 已用正式 Demo app-browser 完成 WP106 回歸（見使用者登入資訊模組文件）。依最新 main 正常整合本機已驗證變更後再讀取家用待辦，不可覆蓋公司端 RT612 提交。
 - [ ] 提供登入/`WP511` ACL 的固定 Status=0、WaitSource=0 分頁查詢與六欄／獨立 CreateDate 起訖篩選；依 source Join WaitBasis/LotState/LotBasis/OPBasis/ProcessBasis，回傳 17 欄 Grid、Wait Description、LotStamp、Partial/ECN/Module/Stocker 守門資料。全表查詢需要安全上限。Customer/OP/Product/MO、目標 PRS Node/Process/Module/Inventory lookup 需依登入權限與選中 Lot 範圍限制，僅回傳可選項。
 - [ ] 解除 command 每筆重新從 server 驗 `TBLUSRUSERGROUP` → `XX_TBLWAITPRIV` 的選項權限（Jump Process 01/02 要分開）、Function ACL、Wait Status/Source、LotStamp、PartialMode、ECN、ProcessNo/PSNo、Module/Stocker、目標 route/NodeId、Inventory。不可相信 Vue option/文字/NodeId；不可讓隱藏的 Change ENGNo 或無權限選項從 API 直呼。正式使用參數化 SQL、明確版本衝突與 idempotency key。
 - [ ] 移植 `THEIL.wsWIP_Wait.Exe_Wait_LotRelease`／`clsLot_Wait.UpdWait_LotRelease` 的 0/1/2/3/4/6/7/8 分支：WaitLotDisposition insert、WaitBasis Status=21/ReleaseQty/ReleaseDate/Releaser、Lot/Reverse/Log/Inventory/route 一致交易。非 Partial Go 後續 Transfer Lot 或 Product Change；Partial 用 NetFlow 分支，可能產 ReworkLotNo。批次需定逐筆結果或整批原子契約；來源逐筆呼叫可部分成功，不能回單一「全部成功」。驗收權限、多批不同模式/流程、舊 LotStamp、重送、路由/庫存衝突、GO 後續副作用及 rollback。
