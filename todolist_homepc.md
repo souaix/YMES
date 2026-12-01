@@ -5238,6 +5238,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## WIP WP510 等待單資料家用端 handoff（2026-11-20）
 
+- [x] Production UI 候選修復 OP／Customer 查找過期回應；隔離 app-browser 驗查 A 途中改 B、切查找種類、失敗及切使用者後舊 401，不連正式庫；單元件 vue-tsc 與獨立靜態複審通過。僅 lookup 範圍、尚未部署，詳 [WP510 模組](docs/modules/WIP/等待單資料.md)。
+
 - [x] 讀取最新 GitHub `main` 與 [WP510 規格](docs/modules/WIP/等待單資料.md)，保留同一最新 main 上公司端 RT612 交接；WP510 的 DEV mock 只留 DEV 使用。
 - [x] 以 SSH 核對 YMES PostgreSQL schema/history 與權限；沿 WP201／PRS104 重用 `TBLWIPWAITBASIS`、`TBLPRSNODEBASIS`，套用 0122 建立來源相符的空 `TBLWIPWAITLOTDISPOSITION` 及 WAITNO 非唯一 index，0123 僅授予兩張 Wait 表 SELECT。未臆造主鍵、未匯入業務資料；備份、hash 與 catalog readback 見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] 完成登入保護、參數化、RepeatableRead／READ ONLY 的 waits、OP／Customer lookup、dispositions GET；固定 WaitSource=0、至少一個有效條件、LotNo contains／其餘精確、台灣本地時間含端點、限制分頁與查詢時間。注意：目前只有登入驗證，沒有 WP510 專屬 Function／role ACL。

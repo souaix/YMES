@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 type WaitRow = {
   waitNo: string; lotNo: string; productNo: string | null; lotSerial: string; status: number
@@ -44,6 +44,7 @@ const lookupValues = ref<string[]>([])
 const lookupKeyword = ref('')
 const lookupBusy = ref(false)
 const lookupError = ref('')
+let lookupEpoch = 0
 const infoPage = ref(1)
 const infoHasMore = ref(false)
 const infoBusy = ref(false)
@@ -70,10 +71,12 @@ function apiUrl(path: string, query?: URLSearchParams): URL {
   return url
 }
 
-async function requestJson<T>(url: URL): Promise<{ value: T; response: Response }> {
+async function requestJson<T>(url: URL, isCurrent: () => boolean = () => true): Promise<{ value: T; response: Response }> {
   const response = await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' }, cache: 'no-store' })
+  if (!isCurrent()) throw new DOMException('過期查找回應', 'AbortError')
   if (response.status === 401) { window.location.assign(import.meta.env.BASE_URL); throw new Error('登入狀態已逾期，請重新登入。') }
   const body = await response.json().catch(() => null) as { title?: string; detail?: string; message?: string } | null
+  if (!isCurrent()) throw new DOMException('過期查找回應', 'AbortError')
   if (!response.ok) throw new Error(body?.detail || body?.message || body?.title || `API 回應錯誤 (${response.status})。`)
   return { value: body as T, response }
 }
@@ -154,18 +157,22 @@ async function openLookup(field: LookupKey): Promise<void> {
 
 async function loadLookup(): Promise<void> {
   if (dev.value || !lookup.value) return
+  const kind = lookup.value
+  const epoch = ++lookupEpoch
   const keyword = lookupKeyword.value.trim().toUpperCase()
-  if (!keyword) { lookupValues.value = []; lookupError.value = '請輸入至少一個字元再查找。'; return }
-  lookupBusy.value = true; lookupError.value = ''
+  if (!keyword) { lookupValues.value = []; lookupBusy.value = false; lookupError.value = '請輸入至少一個字元再查找。'; return }
+  lookupBusy.value = true; lookupError.value = ''; lookupValues.value = []
   try {
     const query = new URLSearchParams({ keyword, page: '1', pageSize: '100' })
-    const { value } = await requestJson<LookupPage>(apiUrl(`api/wip/wait-basis/lookups/${lookup.value}`, query))
+    const { value } = await requestJson<LookupPage>(apiUrl(`api/wip/wait-basis/lookups/${kind}`, query), () => epoch === lookupEpoch)
+    if (epoch !== lookupEpoch) return
     lookupValues.value = Array.isArray(value.items) ? value.items : []
     if (!lookupValues.value.length) lookupError.value = '查無符合的 WIP 等待單查找值。'
   } catch (cause) {
+    if (epoch !== lookupEpoch) return
     lookupValues.value = []
     lookupError.value = cause instanceof Error ? cause.message : '查找失敗。'
-  } finally { lookupBusy.value = false }
+  } finally { if (epoch === lookupEpoch) lookupBusy.value = false }
 }
 
 async function query(targetPage = 1): Promise<void> {
@@ -252,7 +259,11 @@ function loadPreview(): void {
   load()
 }
 onMounted(() => { if (dev.value) loadPreview(); else clearFormal() })
-watch(dev, enabled => { if (enabled) { message.value = queryMessage; loadPreview() } else clearFormal() })
+onBeforeUnmount(() => { ++lookupEpoch })
+watch([lookupKeyword, lookup, () => props.apiBaseUrl, () => props.currentUserNo], () => {
+  ++lookupEpoch; lookupValues.value = []; lookupError.value = ''; lookupBusy.value = false
+}, { flush: 'sync' })
+watch(dev, enabled => { ++lookupEpoch; lookupValues.value = []; lookupError.value = ''; lookupBusy.value = false; if (enabled) { message.value = queryMessage; loadPreview() } else clearFormal() }, { flush: 'sync' })
 </script>
 
 <template>
