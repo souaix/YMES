@@ -3774,6 +3774,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - [x] 已核 `funInitWaitNo()`：無參數、無設定表／sequence／鎖或重試；以時間字串加亂數插入產 WaitNo。細節見 [WP502 來源補件](docs/modules/WIP/立即等待設定.md#wp502-原生來源補件-2026-12-01)。
 - [x] 已交付 `LoadLotBasisJoinState` Form／Service／Core 參數、欄位來源與過濾順序；PartialMode=1、PartialType 0/1 可選 Running，Form 排除 Complete WAIT/HOLD 與 LotState=0。
+- [ ] 請補 WP502 本身 `LoadLotBasisJoinState` 逐項可重現查詢契約：核實 A→B 的 BaseLotNo、A→C 的 OPNo、A→D 的 ProcessNo＋ProcessVersion、B→E 的 ProductNo＋ProductVersion、B→F 的 CustomerNo，以及連接類型；逐列列出 Area／PS／OP／Customer／Product／Lot／MO 的 Form 傳值、對應 SQL 欄位、精確／LIKE／多值語意、大小寫／空字串處理與 ProductVersion 的實際傳值。RT503 共用 Core 已記部分鍵與條件，但不能推定 WP502 Form 傳入相同參數。
+- [ ] 請補 WP502 六個選擇器 Area／PS／OP／Customer／Product／MO 的 Form helper、Service／Core 及實際資料表、預設過濾（含 IssueState／版本等）、文字搜尋、顯示與回填欄位、登入者可見範圍；請標示哪些沒有行層限制。DEV 從假 Lot 取 distinct 僅為展示，不能作為正式 lookup 契約。
 - [x] 已交付 `CheckLotPackage` 呼叫鏈：Service 單元素 List 會由 Core 拆逗號清單，查 `TBLINVPackState` 所有非空 LotNo，沒有狀態條件；Form 僅在逐筆 Set 前做一次預檢，不是 Set 交易內重查。
 - [x] 已交付 Set 呼叫順序、WaitBasis／LotState／LotLog／Reverse／Component ReleaseLog 輸入與逐 Lot 呼叫造成的跨批部分完成可能性；本機 ReleaseLog DLL 副本版本 6.0.0.0、SHA-256 已記規格。此路徑沒有 `udWIP.clsWIP` adapter，實際呼叫的是 `iMESPlugIn.Adapter.AdapterCom.AddNoneQueryStatement`。
 - [ ] 尚缺可驗證的 base `iMESWIPReleaseLogHandler.clsLotReleaseLogHandle.funCreateSQL` 實作／目前服務主機載入版本、特定 `SetLotStateToWait` plugin Adapter 實作，以及 `ExecuteSQLNoneQuery_ChkRowCount` executor 交易實作；本機 `_C` handler 只有 `NotImplementedException` stub，不能據此推測表或 rollback。`TBLWIPWAITBASIS` source DDL 註記 Triggers=0，Core 未呼叫 sequence；其他資料表 trigger 依既有 source metadata，不宣稱全無。
