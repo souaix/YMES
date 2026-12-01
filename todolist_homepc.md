@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## HOME RT302 生產現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT302 規格](docs/modules/RPT/生產現況查詢_RT302.md)先唯讀核對正式 PostgreSQL 所有 schema、migration、欄位與 ACL；不要重建共用 `TBLOEMOBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLWIPCOMPONENTSTATE`、`TBLOPBASIS`／`TBLSYS*`。
+- [ ] 報表引擎所需 `TBLRPTREPORTBASIS`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION` 可信同版 Oracle DDL／metadata 尚缺；公司端已有 RT101–RT103 共用待補項，不要從 RT302 畫面或 SQL 欄名猜建表。先核 live schema；需要新增 schema 時等可信來源 handoff。
+- [ ] 實作登入保護、有界、參數化的唯讀查詢；支援 RO 多值與 MO／ProductNo+ProductVersion／Customer／OP／CustomerLot／ModuleStage／PS、兩組可選日期 From／To。對無條件查詢設結果限制／範圍與 query timeout；穩定排序 MONo／BaseLotNo／LotNo。
+- [ ] 回傳 parent Lot 與按 LotNo 一次批次載入的 Component；保留 Core 狀態集合 0／1／2／3／4／31／5，回傳狀態代碼、數量／單位與站點欄位。依登入者伺服器端計算可見 ReportGroup／VisibleField，不接受 client 的 FunctionName、欄位名稱、任意 TableCondition SQL 或裸 ReportId。
+- [ ] LotNo 歷程 `ON_LOTLOG` 及 `RT_Property` 詳情沿既有受控查詢／物件授權；不得把公司端 DEV 的合成事件／Property 摘要當正式資料契約。RT302 無新增或修改 API，不新增專用資料表。
+- [ ] 公司端已交付 WinForms／Service／Core 行為、DEV 假資料與 handoff；公司端不連 YMES PostgreSQL、不實作或驗收正式 API/schema、不部署。家用端自行完成 live schema、API／權限、部署與驗收。
+
 ## HOME RT301 工單現況資訊查詢唯讀 API handoff（2026-12-02）
 
 - [ ] 依 [RT301 規格](docs/modules/RPT/工單現況資訊查詢_RT301.md)先唯讀核對 live PostgreSQL schema／migration／owner／ACL，避免重建 OE Work Order、PRD Product Basis、WIP Lot Basis／State、OP Basis 共用表；既有 Oracle DDL／CREATE-only refs 在模組文件列出。本輪桌機沒有 protected Oracle profile，未 live recheck。
