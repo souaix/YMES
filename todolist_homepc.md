@@ -4987,3 +4987,9 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 先以正式 YMES PostgreSQL catalog 核對 `tblwiplabelprintlog_pkg`、`tblwiplabelreprintlog_pkg` 與 WP601 L1–L6 的 `LabelPrintID` 欄位。公司桌機缺少受保護 Oracle profile，尚未交付兩張歷程表的可信 Oracle DDL／metadata；在收到 DDL 前不按 fixture 或 Core INSERT 欄位臆造 schema。見 [WP602 規格](docs/modules/WIP/包裝工單標籤補印_WP602.md)。
 - [ ] 取得可信 DDL 後，比對 live columns／keys／indexes／LOB，僅建立缺少的來源空表並授最小權限；再按 Form／Service／Core 契約評估登入保護讀取及首次列印／補印 log command，將 LabelPrintID、快照與補印稽核置於可追蹤的交易／補償設計中。
 - [ ] 實體 CodeSoft／BarTender COM 列印不能由瀏覽器 API 假裝成功；在提供授權的本機列印代理、標籤範本解析、身分／冪等／錯誤補償設計前，不開放 Production 列印寫入。公司端 WP602 頁目前只在 DEV 以假資料模擬。
+
+## HOME 2026-12-01 WP611 不良品入庫至 TipTop handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 的桌機 Oracle DDL／metadata 缺失，沿 WP622／IV601／WP619 共用缺項。在拿到來源 metadata 前不依 DEV fixture 或 Core INSERT 欄位臆造 schema。見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
+- [ ] 確認 MO／Source 0、1、2 的 live keys、動態 FailBin、Inventory／Locator／ERPInventoryNo 對照；設計權限保護讀取與具冪等性的 ERP→MES command，伺服器重查完整 LotSerial／Qty／BookingFlag。
+- [ ] 明定 ERP Create、MES 庫存／SCRIN／ReverseHistory、ERP Undo 的狀態、timeout unknown outcome 與可恢復補償；避免 Undo 失敗後只釋放 booking，並裁定舊 Core CloseLot 註解與可執行程式碼不一致的正式語義。家用端負責正式 API/schema 與驗收；公司端未連 PostgreSQL 或實作 API。

@@ -3808,4 +3808,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 已核對 `frmPacking_MOLine_LabelPrint`／Designer、`wsWIP`、`clsLot`：依工單或包裝號查詢 L1–L6、只允許已封箱列印；預設 `PrintContent` 沿用既有 LabelContent 並更新原 Log／新增補印 Log；`RePrintContent` 依現況重新產生內容並新增列印 Log／LabelPrintID。核心來源及 DEV 完成狀態見 [WP602 規格](docs/modules/WIP/包裝工單標籤補印_WP602.md)。
 - [x] Vue DEV 假資料頁由 WP601 DEV 頁 WP602 按鈕開啟，模擬層級／標籤／印表機選取、未封箱阻擋、無舊快照補印阻擋及列印稽核；沒有原生 MenuItem，不新增到功能清冊選單。未呼叫實體列印、資料庫或 MES API。
 - [ ] 桌機 Oracle 受保護 attachment/profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 `TBLWIPLABELPRINTLOG_PKG`、`TBLWIPLABELREPRINTLOG_PKG` DDL／metadata；取得 profile 後補查 PK、欄位型別、LOB、索引及 LabelPrintID 關聯，提供可信 CREATE-only handoff。公司端未連 PostgreSQL、未做 API/schema。
-- [ ] 完成 WP602 公司端交接後，接續清冊下一個未完成 WP611「不良品入庫至 TipTop」，逐項完成 Form／Service／Core、DEV、規格與兩端 handoff；其他尚缺 WP 功能依清冊接續。
+- [x] WP602 已交付；接續完成 WP611「不良品入庫至 TipTop」，核對 WinForms／Designer、TipTop Create／Undo、MES EAI／Core，完成 Vue DEV 及規格／兩端 handoff。細節見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
+
+## 公司端 2026-12-01 WP611 不良品入庫至 TipTop
+
+- [x] DEV fallback 新增 SCRAPSTOCKIN_TP 路由；模擬多 MO、ReferenceLotNo→LotState→MO、Source 0／1／2、整列 LotSerial、Inventory Type／Locator、TPERPProcessCost 與 ERP→MES／ERP Undo 結果。未呼叫 TipTop、MES EAI 或資料庫；清冊原生 MenuItem 身份仍維持「未掛入」。
+- [x] 直接核對 frmInventory_ScrapStockIN_TP／Designer、TipTop CreateStockInData／UndoCreateStockInData、wsMES、clsWIP、clsINV。記錄 Source 跨表 BookingFlag、Core CloseLot 註解／可執行程式差異、交易 helper 原子性未確認及成功後空 MONo 刷新疑點。
+- [ ] TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，本次未以 PowerShell 5.1／ODP.NET 查 Oracle，未猜 CREATE-only。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未跑 build/test/browser。
+- [ ] 下一項依未完成 WP 清冊為 WP612「工單退料至 TipTop ERP」；完成一項即正常 commit/push，再接續 WP615、WP617、WP618、WP624–WP628。
