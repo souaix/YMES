@@ -1,11 +1,17 @@
 # 公司端待辦
+## 2026-12-02 RT409 品管產量週報查詢公司端交付
+- [x] 核對 inline `frmQCWeeklyOutput`／Designer、`wsRPT.LoadQCWeeklyOutput`、`clsReport.LoadQCWeeklyOutput`：月份範圍（最多三個月）、IPQC OPClass=1、週四 07:20 切週、CheckOut EventTime 去重、SampleQty、ERF RejLot、ErrorQty、Customer／ProductType 彙總及 Pareto。
+- [x] 完成 `/YMES/RPT/QcWeeklyOutput` Vue DEV：起訖月份、作業站多選、月份差驗證、每週指標矩陣、客戶產品彙總、不良原因累積百分比及三區塊 CSV 匯出；新增 [RT409 規格與家用端 handoff](docs/modules/RPT/品管產量週報查詢_RT409.md)，更新索引及交接。
+- [x] 直接表均沿用可信 repo refs（WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation），無新增 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 下一項跳過已完成的 RT410–RT417 及 RT501–RT611，從 RT701「產品產能查詢」開始核對來源並完成 DEV handoff。
+
 ## 2026-12-02 RT408 品管產量日報查詢公司端交付
 - [ ] 家用唯讀確認 YMES 缺 `TBLOPBUSINESSRULEBASIS`；OP102 Oracle source DDL／PostgreSQL CREATE-only 已有，無需重交。請補來源 Oracle 欄位 `CHAR_USED`／BYTE 或 CHAR 語意、defaults、constraint／index 和 trigger dictionary metadata，核對 CREATE-only；不需業務列或憑證。
 - [ ] 請釐清 ReportMode 同步與可見範圍、RT408 Function／資料 ACL，Hold 模式 ERFSource=0 同一報工多 ERF 的列數／總量、Total 的人員與 ERF 非 distinct 是否應相容、同 LogGroupSerial 多 ErrorNo 及 NULL／重複的實際語意；附去識別化合成案例與各模式、明細、Pareto 預期。
 - [x] 核對 `frmQCDailyOutput`／`frmQCDailyOutput_Pareto` inline Form／Designer、`wsRPT.LoadQCDailyOutput`、`clsReport.LoadQCDailyOutput`；確認 OPClass=1、ShowType 0／1／2、CheckOut 嚴格端點、Status／GoodUnitNo、員工 BRProdType、SampleQty、ERF／Error、Result 與 ErrorDetail relation。
 - [x] 完成 `/YMES/RPT/QcDailyOutput` Vue DEV OP 多選、日期檢核、全部／WIP ERF 異常批／只顯示總計、分站總計／ErrorDetail 展開與 Pareto；新增 [RT408 規格與家用端 handoff](docs/modules/RPT/品管產量日報查詢_RT408.md)，更新索引及交接。
 - [x] 直接查詢表皆已有可信 repo source DDL／CREATE refs（WP201／WP207／WP603／QC409／OP102／Operation）；無新增表 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已完成靜態檢閱。
-- [ ] 下一項 RT409「品管產量週報查詢」，核對 Form／Service／Core 後接續。
+- [x] RT409「品管產量週報查詢」已完成；依清冊跳過已完成項目接續。
 
 ## 2026-12-02 RT407 分併批歷程圖公司端交付
 - [ ] 家用已唯讀確認 YMES 缺 `TBLWIPSMSTATELOG`、`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT`。Split 兩表沿 WP208、Merge 主表沿 RT417 共用待辦，勿重交；請補 Merge Component 同版 Oracle 原生 DDL、逐欄 nullable/default／BYTE 或 CHAR、PK／unique／FK、索引及 trigger metadata。SMStateLog 已有 18 欄 dictionary、文字欄 `CHAR_USED=B` 與 CREATE-only，只補原始 DDL、default、trigger 及完整鍵索引核證，不重索已確認的 BYTE 語意。

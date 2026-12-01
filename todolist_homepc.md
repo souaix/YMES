@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT409 品管產量週報查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES catalog、owner／同步及 `ymes_app` SELECT ACL：`TBLOPBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_EMPLOYEE`、`TBLWIPCONT_ATTRIB`、`TBLWIPERFBASIS`、`TBLWIPCONT_ERROR`、`TBLWIPLOTBASIS`、`TBLPRDPRODUCTBASIS`、`TBLQCREASONBASIS`。公司規格列出可重用的 WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation source DDL／CREATE refs；先比對共用 schema，勿重建已存在表。
+- [ ] 核實 `QC WEEKLY OUTPUT` Function ACL 與報表可讀資料範圍，實作登入保護、參數化唯讀 `POST /api/reports/qc-weekly-output/query`。驗證 `YYYY-MM`、起訖順序、最多三個連續月份；OPNo 必須存在於 OPClass=1，空陣列代表全部授權 IPQC OP；不接收 AdditionalXml／SQL 片段。
+- [ ] 回傳穩定週陣列 `weeks[]`、六項 `weeklyMetrics[]`（Input Lot、Rej. Lot、LRR、Insp. Qty、Rej. Qty、PPM）、CustomerNo＋ProductType 的 `customerProductSummaries[]`、ErrorNo／ReasonName／ErrorQty／累積比例的 `errorPareto[]` 及實際 `queryRange`；不要產生動態週欄名 JSON。
+- [ ] 以 distinct LogGroupSerial 定義 Input Lot；同一 LogGroupSerial 多個 Checkout Employee 的規則需固定且穩定排序；SampleQty 讀 Cont_Attrib，Rej. Lot 由 ERF，Rej. Qty 按 ErrorNo 彙總；Customer／ProductType／ReasonName 對照方式見 [RT409 規格](docs/modules/RPT/品管產量週報查詢_RT409.md)。用批次查詢避免 Core N+1。
+- [ ] 以去識別合成案例核對跨月週四、月末未滿週、重複 Checkout、缺 SampleQty／ReasonName、ERF 一對多、彙總、零分母及空結果；設定月份／列數／timeout 上限。桌機無 Oracle profile，未 live 查 MESTEST；公司端不連 PostgreSQL、不做 API/schema。
+
 ## HOME 2026-12-02 RT407／WP112 與品質組別接續
 
 - [ ] QC406／QC407 Production UI 候選已於狀態切換時傳 `issueState` 並重查，防止慢回應覆蓋新條件、失敗時清空舊列；獨立複審發現寫入互斥及查詢／寫入失敗處理仍需修正與複驗。實際 Vue＋記憶體假 API 由 app-browser 驗兩頁初始狀態、快速切換及失敗，並在最後處理群組補驗 1／-1 成功查詢，單元件型別檢查通過。只屬本機候選，正式 UI／API 尚未部署，完整 API 與 ACL 仍依下方待辦。
@@ -8,7 +16,6 @@
 - [x] RT407 唯讀盤點正式 PostgreSQL catalog：五張來源表已存在、五張缺少，現有三張無 app SELECT；未讀業務資料或變更正式庫。隔離 app-browser 查工單／批號、Component／Bin、空條件與不存在；修復切換查詢模式時舊結果圖隨輸入模式錯誤變化，雙向切換已複驗，單元件型別檢查通過。詳 [RT407 模組](docs/modules/RPT/分併批歷程圖_RT407.md)。DEV 修復尚未部署；API／來源資料與 ACL 未完成。
 - [ ] RT407 缺表及來源契約已集中列於公司端 RT407／WP208／RT417／WP916 待辦；取得可信 DDL 與權限契約後再建表與實作 API，不猜表。
 - [x] WP112 DEV 確認操作的 Vue Proxy 快照失敗已修復；隔離 app-browser 驗兩筆撤派、單筆取消及 reload 後狀態，單元件 vue-tsc 通過。詳細範圍見 [WP112 模組](docs/modules/WIP/工單撤派工.md)；只使用本機假資料，未部署或完成正式 SAP／MES 交易。
-- [x] QC406／407 未註冊唯讀候選加入狀態白名單過濾，先篩選再限制筆數；隔離 PostgreSQL 合成測試 21／21、獨立靜態複審通過，測試環境已清理。正式 UI 未帶該參數，功能／資料 ACL、缺表 metadata、搜尋與 lookup 契約仍未完成，候選未註冊或部署。詳 [第一處理群組](docs/modules/QC/第一處理群組.md)與[最後處理群組](docs/modules/QC/最後處理群組.md)。
 
 ## HOME RT408 品管產量日報查詢唯讀 API handoff（2026-12-02）
 
