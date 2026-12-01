@@ -534,7 +534,7 @@
 
 - [ ] 公司端已完成 `/YMES/RPT/WaitLot` DEV 假資料及 Form／Service／Core 規格。Legacy 固定查 `TBLWIPLOTSTATE.Status=2`（Wait）、ReportMode=True，不固定 `TBLWIPLOTBASIS.LotState`；八個條件為 RO／MO／Product+Version／Customer／Lot／OP／OrgLot／PS。
 - [x] 已唯讀核對 RT503 六張共用表的正式 YMES schema、欄位／PK／索引與 app SELECT；`TBLOPBASIS` 已有 `mestest_operation_and_system_*` 原生 DDL／PG 參照，舊缺來源記錄已過時。未讀正式業務列或更動正式庫，詳 [RT503 規格](docs/modules/RPT/等待生產批查詢_RT503.md)。
-- [x] 未註冊的固定 Status=2 repository 最終版 SHA `eb584036b6567baff3011e1a838fab8c79e9dd73291c4f0cbd416f9494610a90` 已在本機隔離 Windows PG14.25 合成資料通過 25／25（exit 0，含原 21 項及四欄反斜線拒絕）；不代表正式 Linux 資料量、效能、來源 escape 或 ACL 驗證。未註冊 controller／DI、未部署；QA 清理結果見模組紀錄。
+- [x] 未註冊的固定 Status=2 repository 更新 SHA `0f030fda66e3aa4dbb756484a7269d10aeb3fa9143aed8d415f3795d3799822c`，文字關聯、篩選、排序使用 C 精確比對；本機隔離 Windows PG14.25／不分大小寫 ICU 合成資料通過 31／31（exit 0，含舊 25 項與原始鍵／版本碰撞），QA 叢集已清理，並完成獨立靜態複審。不代表正式 Linux 資料量、效能、來源 escape 或 ACL 驗證，未註冊 controller／DI、未部署。
 - [ ] PS／Customer 原生欄位 alias 尚未確認，候選遇到這兩條件直接拒絕；ReportMode 報表資料來源／同步、LIKE escape、FunctionKey／資料 ACL、Linux 實際查詢成本與跨頁一致性仍須核實，不能視為可正式啟用。
 - [ ] 若 live schema 可支持，實作登入及 RPT FunctionNo `WAIT LOT` 授權保護的唯讀 `GET /api/reports/wait-lots`。固定 Status=2、不加 LotState 條件；LIKE／ProductVersion／LotNo 多值語意採參數化、穩定排序、分頁與筆數上限。不要接受前端 SQL／AdditionalXml 或照搬空條件全量查詢。
 
@@ -3436,6 +3436,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC404 異常說明（公司端 2026-11-17 交接）
 
+- [x] 本機修復 Vue Proxy 列複製：修改／複製及 Apply 後以純量欄位快照取代 `structuredClone`。隔離假 API 的 Production 分流 app-browser 驗證修改兩次 Apply／確定、複製與新增；目標 vue-tsc exit 0。實證、hash 與未部署範圍見 [QC404 模組](docs/modules/QC/異常說明.md)，不代表正式 API 已完成。
 - [ ] 閱讀 `docs/modules/QC/異常說明.md`、`docs/DATABASE_CONNECTION.md`；公司端已對照 `frmHoldDescription`、`frmHoldDescriptionDef`、`wsQC`、`clsHoldBasis`、`clsBasis_UPD`，完成 QC → 異常設定 → 異常說明 Vue DEV 頁與 `/YMES/QC/HoldDescription` 路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes 與 migrations；來源 CREATE 參考 `database/reference/mestest_qc_hold_description_create.sql`，只在缺少時做 forward migration，保留 YMES 擴充欄位。
 - [ ] Oracle 原始 DDL：`database/reference/mestest_qc_hold_description_source_ddl.sql`。`tblqcholddescription` PK 為 `holddescriptionid`；`mclassno` 有非唯一索引、無 FK；`holddescription varchar(4000) NOT NULL`、`issuestate NOT NULL DEFAULT 0`、`datastamp nullable DEFAULT 0`。不對 `(mclassno, holddescription)` 加唯一限制。

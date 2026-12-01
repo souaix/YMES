@@ -15,19 +15,19 @@ public sealed class Rt503WaitLotCandidateRepository(NpgsqlDataSource dataSource)
         SELECT b.productno,p.productname,b.productversion,s.lotno,s.opno,s.brno,
                s.status,s.curqty,s.curunitno
         FROM "YMES".tblwiplotstate s
-        JOIN "YMES".tblwiplotbasis b ON b.baselotno=s.baselotno
-        LEFT JOIN "YMES".tblopbasis op ON op.opno=s.opno
-        LEFT JOIN "YMES".tblprsprocessbasis pr ON pr.processno=s.processno AND pr.processversion=s.processversion
-        JOIN "YMES".tblprdproductbasis p ON p.productno=b.productno AND p.productversion=b.productversion
-        LEFT JOIN "YMES".tblentcustomerbasis customer ON customer.customerno=b.customerno
+        JOIN "YMES".tblwiplotbasis b ON b.baselotno COLLATE "C"=s.baselotno COLLATE "C"
+        LEFT JOIN "YMES".tblopbasis op ON op.opno COLLATE "C"=s.opno COLLATE "C"
+        LEFT JOIN "YMES".tblprsprocessbasis pr ON pr.processno COLLATE "C"=s.processno COLLATE "C" AND pr.processversion COLLATE "C"=s.processversion COLLATE "C"
+        JOIN "YMES".tblprdproductbasis p ON p.productno COLLATE "C"=b.productno COLLATE "C" AND p.productversion COLLATE "C"=b.productversion COLLATE "C"
+        LEFT JOIN "YMES".tblentcustomerbasis customer ON customer.customerno COLLATE "C"=b.customerno COLLATE "C"
         WHERE s.status=2
-          AND (@ro IS NULL OR b.rono LIKE @ro)
-          AND (@mo IS NULL OR b.mono LIKE @mo)
-          AND (@product IS NULL OR b.productno LIKE @product)
-          AND (cardinality(@versions)=0 OR b.productversion=ANY(@versions))
-          AND (cardinality(@lots)=0 OR s.lotno=ANY(@lots))
-          AND (@op IS NULL OR op.opno=@op)
-          AND (@org IS NULL OR b.orglotno LIKE @org)
+          AND (@ro IS NULL OR b.rono COLLATE "C" LIKE @ro)
+          AND (@mo IS NULL OR b.mono COLLATE "C" LIKE @mo)
+          AND (@product IS NULL OR b.productno COLLATE "C" LIKE @product)
+          AND (cardinality(@versions)=0 OR b.productversion COLLATE "C"=ANY(@versions))
+          AND (cardinality(@lots)=0 OR s.lotno COLLATE "C"=ANY(@lots))
+          AND (@op IS NULL OR op.opno COLLATE "C"=@op)
+          AND (@org IS NULL OR b.orglotno COLLATE "C" LIKE @org)
         ORDER BY s.lotno COLLATE "C",s.opno COLLATE "C",s.status
         LIMIT @take OFFSET @skip;
         """;

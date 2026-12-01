@@ -139,7 +139,7 @@ watch(issueState, () => { selectedIds.value = []; activeId.value = '' })
 
 function openEditor(mode: Exclude<EditorMode, null>): void {
   errorMessage.value = ''; editorError.value = ''; editorNotice.value = ''
-  sourceRow.value = mode === 'add' ? null : activeRow.value ? structuredClone(activeRow.value) : null
+  sourceRow.value = mode === 'add' ? null : activeRow.value ? { ...activeRow.value } : null
   if (mode !== 'add' && !sourceRow.value) { errorMessage.value = '請先選取一筆異常說明。'; return }
   editorStartedAt.value = mode === 'edit' ? '' : now()
   if (mode === 'add') editor.value = { mClassNo: '', holdDescription: '', description: '' }
@@ -193,7 +193,7 @@ async function saveEditor(keepOpen: boolean): Promise<void> {
       savedId = created.holdDescriptionId
     }
     await refreshRows(savedId ? [savedId] : [])
-    if (mode === 'edit' && original) sourceRow.value = structuredClone(rows.value.find(row => rowKey(row) === rowKey(original)) ?? original)
+    if (mode === 'edit' && original) sourceRow.value = { ...(rows.value.find(row => rowKey(row) === rowKey(original)) ?? original) }
     notice.value = mode === 'edit' ? '異常說明已儲存。' : '已建立異常說明。'
     if (keepOpen) editorNotice.value = '儲存完成。'
     else closeEditor()
