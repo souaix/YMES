@@ -170,6 +170,7 @@
 - [x] 本機候選加入非同步查詢 epoch 失效與 loading 清除，最終 `vue-tsc`／Vite build 通過；重新啟動 app-browser 後以本機只讀假 API 完成小寫／U+0085 原鍵拒絕、空白候選拒絕、正常明細、延遲回應與 Close 回歸。假資料服務與專用 fixture 已清理，詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)；本機候選尚未部署。
 - [ ] 目前唯讀頁候選為避免 JS／.NET Unicode 大小寫差異，暫時不查詢非 ASCII 設備編號（包含中文），正式 API 精確鍵修復並驗收後應移除限制；需另依既有發布流程處理候選 Web 發行。
 - [ ] WP305 API 原始碼仍會正規化設備、任務及點檢表鍵；先用隔離資料核實 API 原始鍵及交易競態，修復並完成驗證、安全部署後才重新評估 Production 寫入。UI 的唯讀阻擋不保護直接呼叫 API，不能視為 API 已修復；無證據表示正式資料已發生誤查／誤寫。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
+- [x] WP305 本機未註冊 GET 原始鍵候選完成 PG14 ICU case-fold 合成資料 19 項測試，並於 app-browser 的隔離 GET-only QA host 驗設備大小寫、表／任務空白、正確明細及不匹配錯誤；5195／15506 已停止，合成 PG、密碼及 log 已清除。僅隔離 QA，未驗正式 UI／API、未部署；POST 與交易競態仍待處理，細節見 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
 ## HOME QC103 正式寫入暫時保護（2026-12-01）
 
@@ -514,7 +515,7 @@
 
 - [ ] 公司端已完成 `/YMES/RPT/WaitLot` DEV 假資料及 Form／Service／Core 規格。Legacy 固定查 `TBLWIPLOTSTATE.Status=2`（Wait）、ReportMode=True，不固定 `TBLWIPLOTBASIS.LotState`；八個條件為 RO／MO／Product+Version／Customer／Lot／OP／OrgLot／PS。
 - [x] 已唯讀核對 RT503 六張共用表的正式 YMES schema、欄位／PK／索引與 app SELECT；`TBLOPBASIS` 已有 `mestest_operation_and_system_*` 原生 DDL／PG 參照，舊缺來源記錄已過時。未讀正式業務列或更動正式庫，詳 [RT503 規格](docs/modules/RPT/等待生產批查詢_RT503.md)。
-- [x] 未註冊的固定 Status=2 repository 舊版已在本機隔離 PG14.25 合成資料通過 21／21；獨立審查後新版新增拒絕反斜線 pattern，實際新版無 DB 專項 4／4 通過，但新版尚未完整重跑 PG 21 項。QA 叢集已清理，未註冊 controller／DI、未部署。
+- [x] 未註冊的固定 Status=2 repository 最終版 SHA `eb584036b6567baff3011e1a838fab8c79e9dd73291c4f0cbd416f9494610a90` 已在本機隔離 Windows PG14.25 合成資料通過 25／25（exit 0，含原 21 項及四欄反斜線拒絕）；不代表正式 Linux 資料量、效能、來源 escape 或 ACL 驗證。未註冊 controller／DI、未部署；QA 清理結果見模組紀錄。
 - [ ] PS／Customer 原生欄位 alias 尚未確認，候選遇到這兩條件直接拒絕；ReportMode 報表資料來源／同步、LIKE escape、FunctionKey／資料 ACL、Linux 實際查詢成本與跨頁一致性仍須核實，不能視為可正式啟用。
 - [ ] 若 live schema 可支持，實作登入及 RPT FunctionNo `WAIT LOT` 授權保護的唯讀 `GET /api/reports/wait-lots`。固定 Status=2、不加 LotState 條件；LIKE／ProductVersion／LotNo 多值語意採參數化、穩定排序、分頁與筆數上限。不要接受前端 SQL／AdditionalXml 或照搬空條件全量查詢。
 
