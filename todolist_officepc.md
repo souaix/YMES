@@ -13,6 +13,7 @@
 - [x] 核對 `frmUserDefinedReport`／inline Designer、`frmUserDefinedReportDesign`／Designer、`ReportDesigner`、`wsRPT`、`clsReport`；完成 RT104 DEV 假資料名稱清單、版面編輯、合成預覽及家用端 API/schema handoff。
 - [x] 記錄內嵌 Runcard、ReportContext XML、資料來源元件、`RPT.Run()`／RDF export、Reset 寫入固定 Runcard layout、`tblRPTReport` 及 Service/Core 拼字／SQL 風險；DEV 不解析或執行 XML。
 - [x] `tblRPTReport` Oracle DDL／metadata 可信來源缺失；桌機受保護 profile 不可用，未猜 CREATE。公司端未連 PostgreSQL、未實作正式 API/schema、未部署；未 build／test／browser。
+- [ ] RT104 家用端已查正式 PostgreSQL 無 `TBLRPTREPORT` 同名表，請於受保護 Oracle profile 可用時唯讀補此一表同版 `CREATE TABLE`／完整 metadata，含 CLOB、SID 產生方式、ReportName 唯一性、實際 `ModuleName`／`ModueName` 欄名、型別／長度、NULL／default、VARCHAR2 BYTE／CHAR、PK／unique／FK／index／trigger；不需業務資料或憑證。其他模組若共用此表，沿同一份來源交付一次，不重複索取。
 - [ ] 下一項接續 RT301「工單現況資訊查詢」；依同一來源核對與 DEV handoff 流程持續執行。
 
 ## 2026-12-02 SC101 字元長度語意補件（家用端）

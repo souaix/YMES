@@ -2,7 +2,8 @@
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點所有 PostgreSQL schema／migration 中的 `tblrptreport`，確認是否已有共享報表表、owner、欄位、資料、ACL 與其他報表功能相依；不要因 RT104 重建同名表。
+- [x] 以 PPK／SSH READ ONLY 盤點正式 PostgreSQL 所有 schema、repo migration／reference：未找到 `tblrptreport` 同名 relation，也無可信 Oracle DDL；因表不存在，無從核 owner／欄位／資料／ACL，未讀正式業務資料或更動正式庫。詳 [RT104 模組文件](docs/modules/RPT/使用者定義報表_RT104.md)。
+- [x] 修復 DEV 預覽版型巢狀 Vue Proxy 的 `structuredClone` 失敗；app-browser 在隔離 localStorage 驗證設計器開啟／修改標題／保存、新增複製、重開複製版面、刪除與重設。僅限 DEV 假資料，正式 API／資料庫與 ActiveReports 執行仍未完成。
 - [ ] 公司端已交付原生 `frmUserDefinedReport`／ActiveReports Designer／`wsRPT`／`clsReport` 行為、DEV UI 與 handoff，詳見 [RT104 規格](docs/modules/RPT/使用者定義報表_RT104.md)。原則上限縮單筆 ReportName／SID 存取；伺服器端驗證功能授權及使用者可見範圍，legacy Service 沒有依登入者過濾。
 - [ ] Repo 缺 `TBLRPTREPORT` 同版可信 Oracle DDL／metadata，桌機受保護 Oracle profile 不可用，未猜 CREATE。若 live PostgreSQL 缺表，先取得 CLOB／大型文字欄位、鍵／索引／trigger 等 Oracle metadata，再提供 CREATE-only 與 migration。
 - [ ] API 使用參數化 CRUD、名稱唯一性／並發檢查及明確 ReportContext 長度；處理 `Runcard` 內嵌 resource fallback、禁止刪除／Reset 邊界。確認 `SID` 生成、`ModuleName` 與 Core Add 的 `ModueName` 疑似拼字錯誤，不以假設修 schema。
@@ -11,7 +12,8 @@
 
 ## HOME RT103 報表原則設定 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點所有 PostgreSQL schema／migration 中的 `tblrptreportprinciple`、`tblrptvisiblefield`、`tblrpttablecondition`，確認既有物件、欄位與權限；不要依 Core SQL 或 DEV fixture 推測完整表結構。
+- [x] 已唯讀盤點所有 PostgreSQL schema／migration：`tblrptreportprinciple`、`tblrptvisiblefield`、`tblrpttablecondition` 均缺；`tblusrusergroup` 存在但 `ymes_app` 無表權限。報表群組／主檔及 Catch 資料表也未找到同名 relation。詳見 [RT103 模組](docs/modules/RPT/報表原則設定_RT103.md)；不以 Core SQL 或 DEV fixture 猜建結構。
+- [x] 修正 DEV Preview 對 Vue reactive Proxy 呼叫 `structuredClone` 的 DataCloneError；隔離 app-browser 重現後，驗證既有資料載入、欄位／條件保存重開、複製、刪除、新增與假資料重設；單元件 vue-tsc 通過。測試服務停止並確認 5184 無 listener；未涉及正式 API／資料庫。
 - [ ] 公司端已交付 WinForms／Service／Core 行為、DEV UI 與 API contract，詳見 [RT103 規格](docs/modules/RPT/報表原則設定_RT103.md)。來源查詢依 `tblUSRUserGroup.GroupType=4` 與目前登入者 UserNo 限定 ReportGroupNo；`tblUSRusergroup` 沿既有 trusted DDL，不重複建表。
 - [ ] 三張 RT103 原則直接表的可信 Oracle MESTEST DDL／metadata 尚缺；公司桌機受保護 Oracle profile 不可用，未猜 CREATE。若家用 live schema 缺表，先等同版來源 DDL／metadata，再準備 CREATE-only 與 migration；如無法取得，記錄缺項，不建空猜表。
 - [ ] 建議端點：登入保護的 GET list/detail/options、POST、PUT、DELETE；options 限 ReportLevel=2 並提供由報表定義得出的 Catch table／field metadata。伺服器從登入身份查可見群組，不信任 client 傳入 UserNo。

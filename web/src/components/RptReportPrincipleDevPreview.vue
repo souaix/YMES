@@ -74,7 +74,8 @@ const seedRows: PrincipleRow[] = [
   },
 ]
 
-function clone<T>(value: T): T { return structuredClone(value) }
+// DEV records contain only JSON-compatible data; serialization also unwraps nested Vue proxies.
+function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 function emptyRow(): PrincipleRow {
   return { reportGroupNo: '', reportId: '', fileName: 'N/A', reportType: 0, visibleFields: [], conditions: [], creator: currentUser, createDate: '', reviser: '', reviseDate: '', dataStamp: 0 }
 }

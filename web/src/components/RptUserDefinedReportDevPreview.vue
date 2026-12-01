@@ -24,7 +24,9 @@ function baseRuncard(): ReportLayout {
     ],
   }
 }
-function clone<T>(value: T): T { return structuredClone(value) }
+// DEV report layouts contain JSON-compatible fields, including nested blocks.
+// Serialization unwraps Vue proxies recursively, as localStorage persistence does.
+function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 function seedReports(): ReportItem[] {
   return [
     { reportName: 'Runcard', builtIn: true, creator: 'MES', updatedAt: '內嵌預設版型', layout: baseRuncard() },
