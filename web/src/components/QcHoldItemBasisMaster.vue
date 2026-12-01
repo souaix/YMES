@@ -149,6 +149,8 @@ function searchKey(field: SearchField): 'holdItemNo' | 'mClassNo' | 'sClassNo' {
 }
 function now(): string { return new Date().toISOString() }
 function clone<T>(value: T): T { return structuredClone(value) }
+// HoldItem contains only scalar fields. Copy reactive rows without structuredClone.
+function copyHoldItem(value: HoldItem): HoldItem { return { ...value } }
 function readStore(): MockStore {
   try {
     const value = window.localStorage.getItem(storageKey)
@@ -220,7 +222,7 @@ function setAllSelected(event: Event): void {
 }
 function openEditor(mode: Exclude<EditorMode, null>, row: HoldItem | null = null): void {
   errorMessage.value = ''; notice.value = ''; editorError.value = ''; editorNotice.value = ''
-  sourceRow.value = row ? clone(row) : null
+  sourceRow.value = row ? copyHoldItem(row) : null
   if (row) {
     editor.value = {
       holdItemNo: mode === 'copy' ? '' : row.holdItemNo, holdItemName: row.holdItemName,
@@ -303,7 +305,7 @@ async function saveEditor(keepOpen: boolean): Promise<void> {
     }
     await refreshRows(payload.holdItemNo)
     if (keepOpen) {
-      sourceRow.value = mode === 'edit' ? clone(rows.value.find(row => row.holdItemNo === payload.holdItemNo) ?? original!) : null
+      sourceRow.value = mode === 'edit' ? copyHoldItem(rows.value.find(row => row.holdItemNo === payload.holdItemNo) ?? original!) : null
       if (mode !== 'edit') editor.value = { holdItemNo: '', holdItemName: '', mClassNo: '', sClassNo: '', createErf: 1, holdSystem: 0, sendMail: false, holdDispGroup: '', ocapNo: '', description: '' }
       editorStartedAt.value = mode === 'edit' ? (sourceRow.value?.createDate ?? '') : now()
       editorNotice.value = mode === 'edit' ? '資料已套用。' : '資料已新增，可繼續輸入。'

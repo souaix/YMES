@@ -73,6 +73,9 @@ const canSave = computed(() => editorMode.value !== null && !saving.value &&
   (editorMode.value !== 'edit' || editableFields().length > 0))
 
 function clone<T>(value: T): T { return structuredClone(value) }
+function snapshotRow(row: ReasonSubTypeRow): ReasonSubTypeRow {
+  return { ...row, ...(row.editableFields ? { editableFields: [...row.editableFields] } : {}) }
+}
 function now(): string { return new Date().toISOString() }
 function formatDate(value: string | null): string {
   if (!value) return ''
@@ -175,13 +178,13 @@ function openAdd(): void {
 }
 function openEdit(): void {
   if (!activeRow.value) return
-  editorMode.value = 'edit'; sourceRow.value = clone(activeRow.value)
+  editorMode.value = 'edit'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonType: activeRow.value.reasonType ?? 0, reasonSubType: activeRow.value.reasonSubType, reasonSubTypeName: activeRow.value.reasonSubTypeName ?? '', description: activeRow.value.description ?? '' }
   createDate.value = activeRow.value.createDate ?? ''; editorError.value = ''; editorNotice.value = ''
 }
 function openCopy(): void {
   if (!activeRow.value) return
-  editorMode.value = 'copy'; sourceRow.value = clone(activeRow.value)
+  editorMode.value = 'copy'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonType: activeRow.value.reasonType ?? 0, reasonSubType: activeRow.value.reasonSubType, reasonSubTypeName: activeRow.value.reasonSubTypeName ?? '', description: activeRow.value.description ?? '' }
   createDate.value = now(); editorError.value = ''; editorNotice.value = '複製會帶入來源資料；請輸入新的 ReasonSubType。'
 }
@@ -233,7 +236,7 @@ async function save(keepOpen: boolean): Promise<void> {
     }
     await refresh(key)
     if (keepOpen && mode !== 'edit') editorNotice.value = '資料已套用；新增或複製前請輸入新的 ReasonSubType。'
-    else if (keepOpen) { sourceRow.value = activeRow.value ? clone(activeRow.value) : null; editorNotice.value = '資料已套用。' }
+    else if (keepOpen) { sourceRow.value = activeRow.value ? snapshotRow(activeRow.value) : null; editorNotice.value = '資料已套用。' }
     else closeEditor()
   } catch (error) {
     editorError.value = error instanceof Error ? error.message : '儲存品質原因子類別資料失敗。'

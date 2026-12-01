@@ -2,7 +2,9 @@
 
 ## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)先唯讀核對正式 PostgreSQL 全 schema、migration、欄位與 ACL；共用 `TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS` 沿既有 refs，不重建。
+- [x] 已依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)唯讀核對正式 PostgreSQL 全 schema、欄位、PK、索引及 ACL：四張核心表均存在且 app 有 SELECT；四張報表設定表缺失，不重建共用表，未讀業務資料或改正式庫。
+- [x] 固定最小欄位的未註冊 RT303 repository 已在本機隔離 Windows PG14.25 合成資料通過 25／25（含 RO/Item、前綴、日期、分頁、狀態、注入與完整 Lot State 鍵）；需獨立審查，不能視為正式 API 已啟用。
+- [ ] 待核報表設定／FunctionKey 與資料範圍 ACL、來源 LIKE wildcard 與單日 To 端點語意；單邊日期可能無界，尚須驗代表性資料效能、Linux 時區／locale 與跨頁一致性。
 - [ ] 實作登入保護、參數化、有界的 `POST /api/reports/op-lot-quantities/query`；支援 PS、OP、RO+Item、MO、Product+Version、Customer、BaseLot、Lot、可選 WIP Date From／To。使用 Report Basis／VisibleField 授權工序欄，不接受 client 自訂欄名／SQL Condition；考量寬條件、最大筆數、timeout、穩定排序及分頁。
 - [ ] Core 的 `TBLRPTREPORTBASIS`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`（可能含 `TBLRPTREPORTPRINCIPLE`）Oracle 同版 DDL／metadata 尚缺，已在 RT101–RT103 公司待辦集中追蹤；不可依畫面或 SQL 猜建。若 API 省略 Legacy 無用的 `TBLSYSPARAMETER` EnterpriseNo 查詢，無需將它作為新 API 依賴。
 - [ ] 沿用 Core Status 0／1／2／3／4／31／5 與 CurQty 小數；回傳逐 Lot／OP 狀態資料並依授權可見 OP 欄呈現。RT303 無新增業務表或寫入需求；公司端已交付 DEV／來源核對，正式 API/schema／migration／部署／驗收由家用端負責。
@@ -30,9 +32,10 @@
 - [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
 - [x] SD103 `LocatorBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開表單與保存後的 reactive baseline。已驗修改、Apply、髒資料關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD103 模組](docs/modules/SMD/儲位基本資料.md)。
 - [x] SD107 `ProductionLineBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開啟與 Apply 後的 reactive baseline。已驗修改、Apply、未儲存關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD107 模組](docs/modules/SMD/生產線別基本資料.md)。
+- [x] QC403 `QcHoldItemBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復修改／複製開窗及修改 Apply 後的 reactive row 快照；已驗修改、Apply 後再修改／Confirm、複製及主／次分類 lookup 新增。尚未部署正式網站，詳 [QC403 模組](docs/modules/QC/異常原因基本資料.md)。
 - [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
 - [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
-- [ ] 共用 Master 頁候選：`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
+- [ ] 共用 Master 頁候選：`QcSamplingPlanWaferMaster.vue` 的來源 row；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
 - [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaBasisMaster.vue` 的 `layoutNodes.value`、`AreaShowMaster.vue` 的 `operatorRows.value`、`QcHoldDispGroupMaster.vue` 的 `activeRow.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
@@ -3249,6 +3252,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 
 ### QC105 品質原因子類別資料（公司端 2026-11-17 交接）
+
+- [x] 本機修復 `QcReasonSubTypeMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError；建立欄位快照並獨立複製 `editableFields`。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-SUB 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5188 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC105 模組](docs/modules/QC/品質原因子類別資料.md)。
 
 - [ ] 閱讀 `docs/modules/QC/品質原因子類別資料.md`、公司端 QC105 區段與 `docs/DATABASE_CONNECTION.md`。
 - [ ] 對照 `database/reference/mestest_qc_reason_subtype_basis_source_ddl.sql` 和 `database/reference/mestest_qc_reason_subtype_basis_create.sql`，核對 YMES live schema/migrations；保留 nullable/default。只有確認缺表或結構差異後建立 forward migration，不得 drop/recreate 或清除既有資料。
