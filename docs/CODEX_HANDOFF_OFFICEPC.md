@@ -799,4 +799,5 @@
 - WP602 原生功能清冊標示「未掛入 MenuItem」。DEV 入口是從 WP601 頁面開啟，不更動原生選單身份。
 - `TBLWIPLABELPRINTLOG_PKG`、`TBLWIPLABELREPRINTLOG_PKG` Oracle DDL／metadata 待桌機 Oracle protected profile 可用後唯讀核對；未猜 CREATE、未連 YMES PostgreSQL／做 API/schema、未使用實體標籤印表機。
 - WP611「不良品入庫至 TipTop」已完成桌機 Form／Designer、TipTop Create／Undo、wsMES／clsWIP／clsINV 核對、DEV 假資料、規格與家用端 handoff。ReferenceLotNo 先查 LotState 取第一筆 MONo，之後載入該 MO 的全部不良列。原始碼的 CloseLot 註解與可執行條件衝突、SQL helper 原子性未證實、成功後空 MONo 刷新可能為空清單，已列入規格。三張共用報廢庫目的表缺可信 Oracle DDL／metadata；桌機沒有受保護 Oracle profile，未猜 CREATE-only。
-- 下一項依未完成 WP 清冊為 WP612「工單退料至 TipTop ERP」，之後 WP615、WP617、WP618、WP624、WP625、WP626、WP627、WP628。已完成項目跳過；每項先查 Form／Designer／Service／Core，再交付 DEV 與兩端 handoff，完成後正常 commit/push。
+- WP612「工單退料至 TipTop ERP」已完成公司端 Form／Designer、TipTop Create、`wsMES`／`clsOE`、Vue DEV、規格與家用端 handoff；`TBLOEMOMATERIALTOERPLOG` Oracle DDL／metadata 缺失，桌機受保護 profile 不存在，未猜 CREATE-only。舊 Form 在 ERP 成功、MES 失敗後不呼叫 ERP Undo，已列為家用端對帳／補償需求；原生功能未掛入 MenuItem。
+- 下一項依未完成 WP 清冊為 WP615「工單退料至 WorkFlow ERP」，之後 WP617、WP618、WP624、WP625、WP626、WP627、WP628。已完成項目跳過；每項先查 Form／Designer／Service／Core，再交付 DEV 與兩端 handoff，完成後正常 commit/push。

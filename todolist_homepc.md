@@ -4993,3 +4993,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 的桌機 Oracle DDL／metadata 缺失，沿 WP622／IV601／WP619 共用缺項。在拿到來源 metadata 前不依 DEV fixture 或 Core INSERT 欄位臆造 schema。見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
 - [ ] 確認 MO／Source 0、1、2 的 live keys、動態 FailBin、Inventory／Locator／ERPInventoryNo 對照；設計權限保護讀取與具冪等性的 ERP→MES command，伺服器重查完整 LotSerial／Qty／BookingFlag。
 - [ ] 明定 ERP Create、MES 庫存／SCRIN／ReverseHistory、ERP Undo 的狀態、timeout unknown outcome 與可恢復補償；避免 Undo 失敗後只釋放 booking，並裁定舊 Core CloseLot 註解與可執行程式碼不一致的正式語義。家用端負責正式 API/schema 與驗收；公司端未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP612 工單退料至 TipTop ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；`TBLOEMOMATERIALTOERPLOG` 的桌機 Oracle DDL／metadata 缺失，尚不能確認欄位、鍵、索引及 trigger；取得來源前不按 Core INSERT 或 DEV fixture 臆造 schema。見 [WP612 規格](docs/modules/WIP/工單退料至TipTop_ERP_WP612.md)。
+- [ ] 核對 MO Material State 的物料／批號／替代料複合鍵、ERPNo／ERPUnitNo 映射、OPNo 排序、InventoryNo 無實際 Core 用途及 live 權限；伺服器須於交易內重查最新可退 Qty，明訂 ERP 與 MES 共用的唯一退料量與 affected-row 條件。
+- [ ] 設計具冪等 ID 的 TipTop→MES 狀態流程：MES 寫入 log 與 Material State 必須原子；ERP 建單成功後 MES 失敗／timeout 要持久化單號及恢復狀態，提供安全 Undo／重試／對帳，不得只清畫面。原生未掛入 MenuItem，Production API／UI 應受 Function ACL 保護並先確認開放策略。
+- [ ] 家用端負責 live schema、正式 API、交易／補償及驗收；公司端僅提供 DEV 假資料與來源 handoff，未連 PostgreSQL 或實作正式 API。

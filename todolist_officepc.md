@@ -3815,4 +3815,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] DEV fallback 新增 SCRAPSTOCKIN_TP 路由；模擬多 MO、ReferenceLotNo→LotState→MO、Source 0／1／2、整列 LotSerial、Inventory Type／Locator、TPERPProcessCost 與 ERP→MES／ERP Undo 結果。未呼叫 TipTop、MES EAI 或資料庫；清冊原生 MenuItem 身份仍維持「未掛入」。
 - [x] 直接核對 frmInventory_ScrapStockIN_TP／Designer、TipTop CreateStockInData／UndoCreateStockInData、wsMES、clsWIP、clsINV。記錄 Source 跨表 BookingFlag、Core CloseLot 註解／可執行程式差異、交易 helper 原子性未確認及成功後空 MONo 刷新疑點。
 - [ ] TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，本次未以 PowerShell 5.1／ODP.NET 查 Oracle，未猜 CREATE-only。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未跑 build/test/browser。
-- [ ] 下一項依未完成 WP 清冊為 WP612「工單退料至 TipTop ERP」；完成一項即正常 commit/push，再接續 WP615、WP617、WP618、WP624–WP628。
+- [x] WP611 已交付；下一項 WP612「工單退料至 TipTop ERP」已完成，細節見下方 WP612 交接。接續 WP615、WP617、WP618、WP624–WP628。
+
+## 公司端 2026-12-01 WP612 工單退料至 TipTop ERP
+
+- [x] 直接核對 `frmMOMaterialReturnERP_TP`／Designer、TipTop `CreateIssueReturnData`、`wsMES.LoadMOMaterialState/MOIssueReturn`、`clsOE.loadMOMaterialState/MOIssueReturn`；完成 DEV fallback 路由與工單用料雙 Grid、分組移動、全量退料、ERP/MES 成敗歷程。未呼叫 TipTop、MES EAI 或資料庫；清冊原生 MenuItem 身份仍為未掛入。
+- [x] 規格記錄 ERP→MES 次序、Material State/log 寫入、ERP 欄位映射、隱藏欄位／不可見輸入及 Form 刷新行為；詳見 [WP612 規格](docs/modules/WIP/工單退料至TipTop_ERP_WP612.md)。
+- [ ] `TBLOEMOMATERIALTOERPLOG` 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查詢，未猜 CREATE-only。正式端需補可信 schema、MES 交易原子性、單一退料數量及 ERP 成功／MES 失敗的取消或對帳補償設計。
+- [x] WP612 公司端交付完成；下一項依清冊為 WP615「工單退料至 WorkFlow ERP」，完成一項即正常 commit/push，再接續 WP617、WP618、WP624–WP628。
