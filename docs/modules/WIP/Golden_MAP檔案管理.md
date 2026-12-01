@@ -1,5 +1,15 @@
 # WPP05 Golden MAP 檔案管理
 
+## 2026-12-01 Log 表 PostgreSQL 建表
+
+- 家用端以 SSH 唯讀核對正式 `ymes`／5432／PostgreSQL 14.24／UTF8／system ID `7483802566828922547`：`tbl_pwipgoldenmapfilelog` 與 `tbl_pwipgoldenmapfilestate` 在非系統 schema 都無同名 relation。0144 只處理 Log；State 與 File Service 屬後續工作。
+- [0144 forward](../../../database/migrations/0144_wpp05_golden_map_log.sql) 依 MESTEST 來源建立 `YMES.tbl_pwipgoldenmapfilelog` 空表：8 欄均 NOT NULL、PK `(productno,productversion,uploaddate)`、6 個字串的 `octet_length` BYTE 上限，保留 UTF8 身分保護、既有物件檢查與交易自檢；沒有業務資料、不授 `ymes_app` 權限。Forward SHA-256 `83243F274EBA8E48F80D108F799A4F91552371584F0B8E5C76F7D27A67224F96`。
+- [0144 rollback](../../../database/migrations/0144_wpp05_golden_map_log.rollback.sql) 固定拒絕自動執行；如需回退，須依當時資料、依賴與授權另行審查。Rollback SHA-256 `E1EC8E75AC35E04C64CA7A6D772FF432AC2D3009BAA936E3C13C2E72AC83C7E9`。
+- 隔離 PostgreSQL 14.24 QA 使用獨立 cluster、專用 Unix socket 及不同 system ID；測試副本僅替換目標身分 guard，正式 guard 正確拒絕 QA。QA forward、六欄中文 BYTE 上限／超限、重複 PK 與無 app 權限通過；正式 rollback 固定 guard 如期拒絕。僅 QA 模擬人工審查副本驗證非空表、同名錯誤 CHECK 與欄位 grant 均阻擋，還原測試漂移後可回滾；跨 schema 同名物件及非預期 default grant 導致 forward 拒絕，失敗後無表殘留。QA cluster 已停止、專用路徑已清理，正式 PostgreSQL active。
+- 2026-12-01 正式套用前再次確認目標 DB／cluster／UTF8、Log／State 同名 relation 均不存在及磁碟空間；只讀 `pg_dump -Fc` 備份保留於 `/opt/ymes/backups/ymes-before-wpp05-maplog-0144-20261201-a1.dump`，1,054,296 bytes、root:root 600、SHA-256 `98bfe73538eb8d9d0795708903ba0e7b5c10bc53a8cbfe45728410bf9a40edda`。備份清單 2,827 項、完整讀取至 `/dev/null` 成功；未執行還原測試。
+- 核對 forward／rollback SHA 後，0144 forward 已提交正式 YMES；獨立唯讀確認 Log OID `2491388`、8 欄全 NOT NULL／0 default、三欄 PK、6 個 validated BYTE CHECK、0 列、owner postgres、`ymes_app` 對 SELECT／INSERT／UPDATE／DELETE／TRUNCATE／REFERENCES／TRIGGER 均無權限。State relation 仍不存在、未修改；PostgreSQL active、YMES Web／API 與 yakuyama-web healthy、ymes-master-web Up。沒有更動 API、File Service 或其他專案；rollback 仍固定禁止自動執行。
+- Oracle 空字串視為 NULL、`DATE` 為秒精度，PostgreSQL `numeric` 可接受 Oracle `NUMBER` 不接受的 NaN；後續 writer 必須明確處理。尤其 `uploaddate` 是 PK 一部分，應核對同產品／版本同秒重複與衝突策略。Log 的原始更新條件可能命中多列，且檔案服務與資料庫跨系統，需另設精確識別、併發和失敗復原；建空表不代表開放正式 writer。
+
 ## 來源與入口
 
 - FunctionKey WPP05，清冊功能 P_GOLDENMAP FILE MANAGEMENT，Form frmGoldenMAPFileManage，分類「芯片測試生產管理」。

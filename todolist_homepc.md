@@ -1867,6 +1867,9 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 THEIL 主／Update 子 Form、IC_CP_PKG.wsWIP、clsLot 完成 [WPP05 DEV 頁](docs/modules/WIP/Golden_MAP檔案管理.md)，fallback /YMES/WIP/GoldenMapFileManage。WinForms 請求組字串會以 ProductNo 覆蓋 DeviceNo；DEV 依勾選條件呈現預期 DeviceNo／ProductNo／UploadTime 查詢、State／History、多檔 Org File Update、指定產品單檔 Assign Product Info、檔名驗證、備份、Scrap 及下載；不讀寫本機檔案，不呼叫 API／Service／File Service，不連 Oracle／YMES PostgreSQL。
 
 - [x] WPP05 `TBL_PWIPGOLDENMAPFILESTATE`／`TBL_PWIPGOLDENMAPFILELOG` 同版 Oracle MESTEST DDL／metadata 均已交付；Log CREATE-only 在 `database/reference/mestest_wip_wpp05_golden_map_log_create.sql`。家用端依目前部署版本重查 live schema／migration，確認 PostgreSQL encoding 後再評估 byte-length 限制。
+- [x] 家用端以 SSH 唯讀確認正式 YMES 為 UTF8，Log 與 State 在非系統 schema 均不存在；已準備只建 Log 空表的 0144 forward／固定 fail-closed rollback。獨立 PG14 QA 驗六欄中文 BYTE 上限、PK、app 權限、同名物件／default grant、同名錯誤 CHECK 與欄位 grant，專用叢集已清理；詳 [WPP05 模組](docs/modules/WIP/Golden_MAP檔案管理.md)。
+- [x] 0144 已於正式 YMES 建立 Log 空表；事前核對 DB／cluster、無同名物件、空間並建立驗證備份，核 forward／rollback SHA；事後回讀 8 欄全 NOT NULL、三欄 PK、6 BYTE CHECK、0 列及 app 無權限，State 未更動。備份與回讀見 [WPP05 模組](docs/modules/WIP/Golden_MAP檔案管理.md)；正式 rollback 固定禁止自動執行。
+- [ ] State、File Service、精確歷程更新、同秒 PK 及 Oracle 空字串／DATE 秒精度／PG numeric NaN、跨系統失敗復原與交易仍待處理，未授 app 權限、不開 writer。
 - [ ] 家用端比對 Golden MAP State／History live schema／migration 與 encoding，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。Log row identity 要包含 UploadDate（或新增 id），避免舊更新 SQL 多列命中；追加時也要處理同產品／版本同秒寫入的 composite PK 衝突。
 - [ ] CP 清冊 WPP02、WPP04、WPP08 已交付，原始 FunctionOrder 待有安全 Oracle profile 後核實。
 
