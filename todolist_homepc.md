@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT705 十大不良原因查詢（ONLINE REASON TOP TEN）唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀確認 YMES catalog、source sync、owner、`ymes_app` SELECT 權限及查詢索引：`tblwiplotbasis`、`tblwiplotlog_report`、`tblwipcont_error`、`tblqcreasonbasis`。Oracle source DDL／CREATE-only refs 見 [RT705 規格](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)，直接業務表無 DDL 缺件；先沿用現有正式表，不重複建表。
+- [ ] 核實 `ON_REASONTOPTEN` 的 Report Basis／Report Principle／TableCondition／VisibleField／Function ACL／ReportMode 與資料範圍；相關設定表 DDL／實際設定列尚無 repo evidence，沿 RT101／RT102 共用追蹤。不要讓請求任意指定 ReportId、FunctionName、欄名、SQL、XML、Condition 或 VisibleField。
+- [ ] 實作登入保護、唯讀、參數化 `POST /api/reports/online-reason-top-ten/query`。固定 allowlist：`reasonType` 0／1、`dateField` start／end、From／To、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、OP。分母依同條件加總 LotLog_Report.InputQty 並排除 LOTCREATE；錯誤分子以 LogGroupSerial 關聯 Cont_Error，依 ErrorNo＋ReasonType 加總，不自行加 Legacy 未有的 Status 限制。
+- [ ] 每一類各自排序取前 9，尾項合併成可選 Others 第 10 列；回傳同一投入總數作每列分母、ReasonName 及比率。用 join 一次讀 ReasonName、穩定 tie-breaker、`CASE`／`NULLIF` 防除零；以匿名案例確認與 Legacy 除零／N+1／無 tie-breaker 的相容差異。公司端未連 PostgreSQL、未實作或驗收正式 API/schema。
+
 ## HOME RT704 產品作業站總批數查詢（ONLINE PRD OP LOT）唯讀 API／schema handoff（2026-12-02）
 
 - [x] DEV 隔離 app-browser 驗必填、PS-SIC 23 筆／2 產品、OP110 批況及批歷程／員工事件；重現取消 PS 篩選會跨 PS 後，改為 PS 固定套用並複驗 OP 篩選及文字提示。此 YMES DEV 行為與原視窗可取消 PS 篩選不同；單元件 vue-tsc 通過，未部署或驗正式 API。
