@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT308 包裝現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；`TBLINVPACKSTATE`、`TBLOEMOBASIS`、`TBLPRDPACKINGRULEMAP`、`TBLPRDPACKINGRULEBASIS` 沿 WP601／OE／Packing Rule refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界 `POST /api/reports/mo-packing-state/query`；支援必填 MO、`mode=lot|packing`、LotNo 或 PackingNo prefix、可選日期。批號 mode 篩 CreateDate；包裝 mode 篩 ReviseDate，均包含端點；PackingLevel 需在 1–6 且不得超過已核准 MO 規則 LevelMax。
+- [ ] 伺服器依 MO ProductNo／ProductVersion 與已核准包裝規則組固定樹 DTO，計算唯一直接子包裝數與 PkgQty 合計；設定最大日期跨度、穩定排序、最大列數、timeout。不可接受任意動態 SQL／AdditionalXml。
+- [ ] 核對正式 Packing Rule Map schema 與 product-version／wildcard 語意；MESTEST ref 記錄該表 GET_DDL ORA-03135、DDL 依 dictionary 邏輯重建。RT308 無新業務表／CREATE-only SQL 或寫入 endpoint 需求。
+- [ ] 公司端已交付 WinForms／Service／Core 核對、DEV 假資料及 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
+
 ## HOME RT306 產品作業站現況＆良率報表唯讀 API handoff（2026-12-02）
 
 - [ ] 依 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；Lot／State、Lot Log、Product、OP、Customer、PRS、Cont Error、QC Reason 沿 WP101／WP201／WP603 與既有 master refs，不重建共用表。
