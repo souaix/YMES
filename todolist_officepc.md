@@ -1,10 +1,16 @@
 # 公司端待辦
+## 2026-12-02 RT408 品管產量日報查詢公司端交付
+- [x] 核對 `frmQCDailyOutput`／`frmQCDailyOutput_Pareto` inline Form／Designer、`wsRPT.LoadQCDailyOutput`、`clsReport.LoadQCDailyOutput`；確認 OPClass=1、ShowType 0／1／2、CheckOut 嚴格端點、Status／GoodUnitNo、員工 BRProdType、SampleQty、ERF／Error、Result 與 ErrorDetail relation。
+- [x] 完成 `/YMES/RPT/QcDailyOutput` Vue DEV OP 多選、日期檢核、全部／WIP ERF 異常批／只顯示總計、分站總計／ErrorDetail 展開與 Pareto；新增 [RT408 規格與家用端 handoff](docs/modules/RPT/品管產量日報查詢_RT408.md)，更新索引及交接。
+- [x] 直接查詢表皆已有可信 repo source DDL／CREATE refs（WP201／WP207／WP603／QC409／OP102／Operation）；無新增表 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已完成靜態檢閱。
+- [ ] 下一項 RT409「品管產量週報查詢」，核對 Form／Service／Core 後接續。
+
 ## 2026-12-02 RT407 分併批歷程圖公司端交付
 - [x] 核對 `frmSplitMerge_Draw` Form／inline Designer、`wsRPT.LoadSplitMerge_DrawByLotNo`／`LoadSplitMerge_DrawByMONo`／`LoadSMComponentAndBin_BySerial`、`clsReport` 查詢／遞迴／明細 Core；記錄 MO 根批向下與 Lot 關聯及後續展開、SMType、報表連線與一般明細連線差異。
 - [x] 完成 `/YMES/RPT/SplitMergeDraw` Vue DEV 工單／批號查詢、查詢驗證、分併事件分組圖、可選節點／結果列與 Component／Bin 明細；新增 [RT407 規格與家用端 handoff](docs/modules/RPT/分併批歷程圖_RT407.md)，更新索引及雙端交接。
 - [x] 沿用 `TBLWIPSMSTATE` WP601 DDL、`TBLWIPSPLITCONTENT_BIN` WP209、`TBLWIPMERGECONTENT_BIN` WP213、`TBLSYSBIN` PRD refs；`TBLWIPSMSTATELOG` 僅有 WP916 初步 metadata／CREATE-only，`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT` 缺可信 DDL／完整 metadata。桌機無受保護 Oracle profile，未 live 查、未猜 CREATE。
 - [x] 公司端未連 PostgreSQL、未建 schema／migration、未實作正式 API、未部署、未 build／test／browser；已完成靜態檢閱。家用端依 RT407 handoff 先核 live catalog，再處理唯讀 API。
-- [ ] 下一項 RT408「品管產量日報查詢」，直接核對 Form／Service／Core 後接續。
+- [x] RT408「品管產量日報查詢」已接續完成；下一項 RT409「品管產量週報查詢」。
 
 ## 2026-12-02 RT406 生產批跨廠區歷程明細查詢公司端交付
 - [ ] 家用已唯讀確認正式 PG 缺 `TBLWIPCONT_LOTRECORD`，請先核 `LoadCont_Data` LotRecord 的實際 relation／連線；若來源確為該表，提供同版 Oracle DDL、逐欄型別／nullable／default／BYTE/CHAR、PK／index／trigger metadata。Accessory 的 DDL 已列 ES104 共用待辦，不重索；已交來源表不要重交。

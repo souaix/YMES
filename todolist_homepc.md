@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT408 品管產量日報查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步的 `TBLOPBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPERFBASIS`、`TBLWIPCONT_EMPLOYEE`、`TBLOPBUSINESSRULEBASIS`、`TBLWIPCONT_ATTRIB`、`TBLWIPCONT_ERROR`；桌機規格已列各表可信 DDL refs，先核 live 欄位、PK/index 與 `ymes_app` SELECT，不重建共用表。
+- [ ] 核實 `QC DAILY OUTPUT` Function ACL 與 ReportMode 資料範圍；實作登入保護、參數化、有界唯讀查詢，ShowType 只允許 all／hold／total，必填 CheckOut 起訖且 `startAt < endAt`，沿用嚴格 `EndTime > startAt AND EndTime < endAt`。OP filter 僅接受有效 `OPClass=1` 清單。
+- [ ] 回傳 per-OP 明細與 Total，保持 InputQty NULL 時用 GoodQty+FailQty、SampleQty、ERF 判定及 ErrorQty group；ErrorNo 使用結構化陣列，修正 Core 對同一 LogGroupSerial 多 ErrorNo 的字串轉 Decimal 疑點。ShowType hold 的 ERFSource=0 一對多須定義去重／ERF 數量語意；Total 的 Operator 與 ERF 數不是 distinct，裁定是否相容或改善。
+- [ ] Pareto 以 OP／ErrorNo 彙總、ErrorQty 降冪及穩定 tie-break，保留舊 Chart 每站最多 16 項並明確回傳 truncation；對日期跨度、總列數、timeout 加上限，批次讀取 Employee／Attrib／ERF／Error，避免逐列 N+1 查詢。只讀，不新增寫入 endpoint。
+- [ ] 家用端負責 YMES PostgreSQL、API／授權、整合驗收；公司端僅交付 DEV 與來源規格，未連 PostgreSQL。
+
 ## HOME RT407 分併批歷程圖唯讀 API／schema handoff（2026-12-02）
 
 - [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步狀態中的 `TBLWIPLOTBASIS`、`TBLWIPSMSTATE`、`TBLWIPSMSTATELOG`、`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSPLITCONTENT_BIN`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT`、`TBLWIPMERGECONTENT_BIN`、`TBLSYSBIN`。WP601 有 SMSTATE DDL，WP916 對 SMSTATELOG 僅有初步 metadata／CREATE-only；WP209／WP213 只涵蓋 Bin 子表。主表與 Component 子表不能從 Service SQL 推造。
