@@ -167,6 +167,7 @@ import RptProductYieldWipState from './components/RptProductYieldWipState.vue'
 import RptMoPackingState from './components/RptMoPackingState.vue'
 import RptMoPackingLog from './components/RptMoPackingLog.vue'
 import RptYieldReport from './components/RptYieldReport.vue'
+import RptProductYield from './components/RptProductYield.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -963,6 +964,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:EQP OEE SUMMARY', label: '整體設備效率 (OEE)', shortLabel: '設備 OEE', functionNo: 'EQP OEE SUMMARY', moduleNo: 'RPT' },
         { id: 'function:RPT:LOT RELEASE LOG', label: '生產批下線後歷程總表', shortLabel: '生產批歷程', functionNo: 'LOT RELEASE LOG', moduleNo: 'RPT' },
         { id: 'function:RPT:LOT RESOURCE SHARE', label: '生產批資源檢視(分攤)', shortLabel: '資源分攤', functionNo: 'LOT RESOURCE SHARE', moduleNo: 'RPT' },
+        { id: 'function:RPT:PRODUCT YIELD', label: '產品良率查詢', shortLabel: '產品良率', functionNo: 'PRODUCT YIELD', moduleNo: 'RPT' },
       ],
     }],
   },
@@ -1064,6 +1066,7 @@ const menuSource = ref<'loading' | 'api' | 'fallback' | 'error'>('fallback')
 const menuError = ref('')
 
 const menuRoutes: Record<string, string> = {
+  'function:RPT:PRODUCT YIELD': appBasePath + '/RPT/ProductYield',
   'function:EMS:SHOW EQP STATUS BY AREA': appBasePath + '/EMS/EquipmentStateByArea',
   'function:EMS:SHOW EQP STATUS BY TYPE': appBasePath + '/EMS/EquipmentStateByType',
   'function:EMS:ACC MONITOR': appBasePath + '/EMS/AccessoryStateMonitor',
@@ -1487,6 +1490,7 @@ const menuRoutes: Record<string, string> = {
 
 const functionRoutes: Record<string, string> = {
   'REPORT BASIS': appBasePath + '/RPT/ReportBasis',
+  'PRODUCT YIELD': appBasePath + '/RPT/ProductYield',
   'REPORT PRINCIPLE': appBasePath + '/RPT/ReportPrinciple',
   'USER DEFINED REPORT': appBasePath + '/RPT/UserDefinedReport',
   'RPT REPORT GROUP': appBasePath + '/RPT/ReportGroupBasis',
@@ -1884,6 +1888,7 @@ const isRt306ProductYieldWipStatePage = computed(() => activeMasterKey.value ===
 const isRt308MoPackingStatePage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING STATUS STATE REPORT')
 const isRt309MoPackingLogPage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING STATUS LOG REPORT')
 const isRt401YieldReportPage = computed(() => activeMasterKey.value === 'function:RPT:YIELD REPORT')
+const isRt402ProductYieldPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT YIELD')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4750,6 +4755,7 @@ async function signOut(): Promise<void> {
         <RptMoPackingState v-else-if="isRt308MoPackingStatePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptMoPackingLog v-else-if="isRt309MoPackingLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptYieldReport v-else-if="isRt401YieldReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptProductYield v-else-if="isRt402ProductYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
