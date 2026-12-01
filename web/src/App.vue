@@ -178,6 +178,7 @@ import RptQcWeeklyOutput from './components/RptQcWeeklyOutput.vue'
 import RptOnlineProduction from './components/RptOnlineProduction.vue'
 import RptOnlineCycleTime from './components/RptOnlineCycleTime.vue'
 import RptOnlineYield from './components/RptOnlineYield.vue'
+import RptOnlineProductOperationLot from './components/RptOnlineProductOperationLot.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -985,6 +986,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:ONLINE PRODUCTION', label: '產品產能查詢', shortLabel: '產品產能', functionNo: 'ONLINE PRODUCTION', moduleNo: 'RPT' },
         { id: 'function:RPT:ONLINE CYCLETIME', label: '產品生產週期查詢', shortLabel: '生產週期', functionNo: 'ONLINE CYCLETIME', moduleNo: 'RPT' },
         { id: 'function:RPT:ONLINE YIELD', label: '產品良率查詢', shortLabel: '產品良率', functionNo: 'ONLINE YIELD', moduleNo: 'RPT' },
+        { id: 'function:RPT:ONLINE PRD OP LOT', label: '產品作業站總批數查詢', shortLabel: '作業站總批數', functionNo: 'ONLINE PRD OP LOT', moduleNo: 'RPT' },
       ],
     }],
   },
@@ -1091,6 +1093,7 @@ const menuRoutes: Record<string, string> = {
   'function:RPT:ONLINE PRODUCTION': appBasePath + '/RPT/OnlineProduction',
   'function:RPT:ONLINE CYCLETIME': appBasePath + '/RPT/OnlineCycleTime',
   'function:RPT:ONLINE YIELD': appBasePath + '/RPT/OnlineYield',
+  'function:RPT:ONLINE PRD OP LOT': appBasePath + '/RPT/OnlineProductOperationLot',
   'function:RPT:SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'function:RPT:LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1524,6 +1527,7 @@ const functionRoutes: Record<string, string> = {
   'ONLINE PRODUCTION': appBasePath + '/RPT/OnlineProduction',
   'ONLINE CYCLETIME': appBasePath + '/RPT/OnlineCycleTime',
   'ONLINE YIELD': appBasePath + '/RPT/OnlineYield',
+  'ONLINE PRD OP LOT': appBasePath + '/RPT/OnlineProductOperationLot',
   'SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1939,6 +1943,7 @@ const isRt409QcWeeklyOutputPage = computed(() => activeMasterKey.value === 'func
 const isRt701OnlineProductionPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE PRODUCTION')
 const isRt702OnlineCycleTimePage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE CYCLETIME')
 const isRt703OnlineYieldPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE YIELD')
+const isRt704OnlineProductOperationLotPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE PRD OP LOT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4816,6 +4821,7 @@ async function signOut(): Promise<void> {
         <RptOnlineProduction v-else-if="isRt701OnlineProductionPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineCycleTime v-else-if="isRt702OnlineCycleTimePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineYield v-else-if="isRt703OnlineYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptOnlineProductOperationLot v-else-if="isRt704OnlineProductOperationLotPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

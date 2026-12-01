@@ -1,4 +1,10 @@
 # 公司端待辦
+## 2026-12-02 RT704 產品作業站總批數查詢公司端交付
+- [x] 核對 inline `frmRPT_On_PRDOPLot`／批況／批歷程 Form，`wsReportEngine.Query` Report Basis／Principle／TableCondition／VisibleField 流程、`funRPTPRDOPLot`、`funRPTOPLotState`、`funRPTLotLog` 與各 lookup Service。
+- [x] 完成 `/YMES/RPT/OnlineProductOperationLot` Vue DEV：PS 必填、OP／RO＋Item／MO／Product＋Version／Customer／BaseLot／Lot／WIP Date 篩選、產品×作業站總批數矩陣、選 OP 批況 modal、LotLog 與 Cont_Employee 合成事件；新增 [RT704 規格與家用端 handoff](docs/modules/RPT/產品作業站總批數查詢_RT704.md)，更新索引、清冊及兩端待辦。
+- [x] LotBasis／LotState、LotLog、LotLog_Report、Cont_Employee、Product／OP 來源沿用 WP101／QC409／WP201／WP207／PRD／Operation refs。Core 所用 `TBLWIPCONT_LOTRECORD` DDL／metadata／CREATE-only 未在 refs 找到；桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。`ON_PRDOPLOT` Report Basis／VisibleField／ACL 實際設定仍缺；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 下一項 RT705「十大不良原因查詢（ONLINE REASON TOP TEN）」。
+
 ## 2026-12-02 RT703 產品良率查詢（ONLINE YIELD）公司端交付
 - [x] 核對 inline `frmRPT_On_Yield`／Designer、`wsReportEngine.Query`、`clsOnlineFunction.ExecuteFunction`／`funRPTYield`、`YieldContainDefect` Core／Form 參數載入、兩張結果表與 Detail 線圖。
 - [x] 完成 `/YMES/RPT/OnlineYield` Vue DEV 條件、Good／Scrap／Defect 彙總、Product×OP Yield 矩陣、合成參數 0／1 切換及選格後的 EndTime 每日趨勢圖；新增 [RT703 規格與家用端 handoff](docs/modules/RPT/產品良率查詢_ONLINE_YIELD_RT703.md)，更新索引、清冊、交接與兩端待辦。

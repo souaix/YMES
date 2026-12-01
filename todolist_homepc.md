@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT704 產品作業站總批數查詢（ONLINE PRD OP LOT）唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL／index：`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、`TBLWIPLOTLOG`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_EMPLOYEE`、`TBLWIPCONT_LOTRECORD`。WP101／QC409／WP201／WP207 等 source DDL／CREATE refs 已交，缺 `TBLWIPCONT_LOTRECORD` 的可信 source DDL／metadata／CREATE-only；先確認 table 與資料同步，不要猜建。
+- [ ] 核實 `ONLINE PRD OP LOT` ReportType／ReportLevel／ReportDBType／FunctionName／ReportMode、Report Principle／資料 ACL、TableCondition 與 VisibleField／ShowOrder／OP allowlist。RPT 設定表 DDL／metadata 沿 RT101／RT102 共用待辦；公司端 repo 無 `ON_PRDOPLOT` 設定列。
+- [ ] 實作登入保護、唯讀、參數化矩陣查詢 API；固定欄位條件 PS、OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、WIPDate 起訖，核准 VisibleField 決定 OP columns。不要接受任意 ReportId／FunctionName／欄名／SQL／XML／Condition；PS server-side 必填並做資料範圍授權、日期跨度及總列數限制。
+- [ ] 提供有界作業站批況與批歷程 endpoints：選 OP 加原條件回 LotState status 0／1／2／3／4／31／5（Legacy 不用選中的 ProductNo 限縮）；依有效 LotNo 讀 `TBLWIPLOTLOG.Status=1`，以 LotSerial 取 Employee 事件、LotSerial＋EventTime 取 LotRecord。批次等待時間查 `TBLWIPLOTLOG_REPORT`。保護每層的使用者／PS 範圍並參數化。
+- [ ] 釐清 Core ProductNo-only 合併跨 ProductVersion 時同一 OP count 被覆寫的缺陷，決定正式版本維度／彙總策略；確認 status 31／5 顯示空白是否維持相容、Report VisibleField 缺省行為及查詢索引。以去識別合成案例驗 status、日期含界、RO／Item pair、lookup 範圍、OP 欄 ACL 與兩層 drilldown。公司端未連 PostgreSQL、未實作或驗收正式 API/schema。
+
 ## HOME RT703 產品良率查詢（ONLINE YIELD）唯讀 API handoff（2026-12-02）
 
 - [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL／索引：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、`TBLSYSPARAMETER`。沿用 WP101／QC409／PRD Product／Operation／System refs，先比正式共用 schema，勿重建。
