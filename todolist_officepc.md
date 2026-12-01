@@ -1,5 +1,7 @@
 # 公司端待辦
 ## 2026-12-02 RT408 品管產量日報查詢公司端交付
+- [ ] 家用唯讀確認 YMES 缺 `TBLOPBUSINESSRULEBASIS`；OP102 Oracle source DDL／PostgreSQL CREATE-only 已有，無需重交。請補來源 Oracle 欄位 `CHAR_USED`／BYTE 或 CHAR 語意、defaults、constraint／index 和 trigger dictionary metadata，核對 CREATE-only；不需業務列或憑證。
+- [ ] 請釐清 ReportMode 同步與可見範圍、RT408 Function／資料 ACL，Hold 模式 ERFSource=0 同一報工多 ERF 的列數／總量、Total 的人員與 ERF 非 distinct 是否應相容、同 LogGroupSerial 多 ErrorNo 及 NULL／重複的實際語意；附去識別化合成案例與各模式、明細、Pareto 預期。
 - [x] 核對 `frmQCDailyOutput`／`frmQCDailyOutput_Pareto` inline Form／Designer、`wsRPT.LoadQCDailyOutput`、`clsReport.LoadQCDailyOutput`；確認 OPClass=1、ShowType 0／1／2、CheckOut 嚴格端點、Status／GoodUnitNo、員工 BRProdType、SampleQty、ERF／Error、Result 與 ErrorDetail relation。
 - [x] 完成 `/YMES/RPT/QcDailyOutput` Vue DEV OP 多選、日期檢核、全部／WIP ERF 異常批／只顯示總計、分站總計／ErrorDetail 展開與 Pareto；新增 [RT408 規格與家用端 handoff](docs/modules/RPT/品管產量日報查詢_RT408.md)，更新索引及交接。
 - [x] 直接查詢表皆已有可信 repo source DDL／CREATE refs（WP201／WP207／WP603／QC409／OP102／Operation）；無新增表 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已完成靜態檢閱。

@@ -26,6 +26,9 @@ const inspections: Inspection[] = [
 ]
 
 const showType = ref<ShowType>('all')
+const appliedShowType = ref<ShowType>('all')
+const appliedStartText = ref('')
+const appliedEndText = ref('')
 const selectedOps = ref<string[]>([])
 const opPickerOpen = ref(false)
 const queried = ref(false)
@@ -59,7 +62,7 @@ const opGroups = computed(() => {
   return [...map.entries()].map(([opNo, rows]) => ({ opNo, rows, total: aggregate(rows, rows[0]) })).sort((a, b) => a.rows[0].opOrder - b.rows[0].opOrder || a.opNo.localeCompare(b.opNo))
 })
 const resultLines = computed<ResultLine[]>(() => opGroups.value.flatMap((group) => {
-  if (showType.value === 'total') return [group.total]
+  if (appliedShowType.value === 'total') return [group.total]
   const details = group.rows.map((row, index): ResultLine => ({ id: row.id, opNo: index === 0 ? group.opNo : '', opName: row.opName, lotNo: row.lotNo, inputQty: row.inputQty ?? row.goodQty + row.failQty, sampleQty: row.sampleQty ?? 0, errorQty: row.defects.reduce((sum, item) => sum + item.qty, 0), errorNos: row.defects.map((item) => `${item.errorNo}*${item.qty}`).join('/'), qcResult: row.erfNo ? 'NG' : 'OK', operator: row.operator, checkout: row.checkout, erfNo: row.erfNo, total: false, reasons: row.defects, batchCount: 0 }))
   return [...details, group.total]
 }))
@@ -76,6 +79,9 @@ function runQuery() {
   const end = new Date(endText.value)
   if (!startText.value || !endText.value || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) { queryRows.value = []; error.value = '請輸入完整的起訖時間。'; return }
   if (start.getTime() >= end.getTime()) { queryRows.value = []; error.value = '起始時間必須早於結束時間。'; return }
+  appliedShowType.value = showType.value
+  appliedStartText.value = startText.value
+  appliedEndText.value = endText.value
   queryRows.value = selectedSourceRows()
 }
 
@@ -103,18 +109,18 @@ function closePreview() { chartOpen.value = false; emit('close') }
         <div class="actions"><button class="primary" type="button" @click="runQuery">查詢</button><button class="secondary" type="button" :disabled="!chartGroups.length" @click="openChart">不良原因 Pareto</button></div>
       </div>
       <p class="filter-note">時間條件套用 CheckOut／EndTime，採不包含起點與終點；預設本月 00:00:01 至現在。OP 未選時查所有 IPQC OP。</p>
-      <p v-if="error" class="notice error">{{ error }}</p><p v-else-if="queried && !queryRows.length" class="notice">此條件查無檢驗批。</p><p v-else-if="queried" class="notice success">{{ startText.replace('T', ' ') }} ～ {{ endText.replace('T', ' ') }}　·　{{ queryRows.length }} 批</p>
+      <p v-if="error" class="notice error">{{ error }}</p><p v-else-if="queried && !queryRows.length" class="notice">此條件查無檢驗批。</p><p v-else-if="queried" class="notice success">{{ appliedStartText.replace('T', ' ') }} ～ {{ appliedEndText.replace('T', ' ') }}　·　{{ queryRows.length }} 批</p>
     </section>
 
     <section v-if="queried && queryRows.length" class="summary-grid"><article><span>檢驗批數</span><strong>{{ formatNumber(totalCounts.lots) }}</strong></article><article><span>檢驗投入</span><strong>{{ formatNumber(totalCounts.input) }}</strong></article><article><span>不良數</span><strong>{{ formatNumber(totalCounts.errors) }}</strong></article><article><span>ERF 張數</span><strong>{{ formatNumber(totalCounts.erfs) }}</strong></article></section>
 
     <section v-if="queried" class="panel results-panel"><div class="section-head"><div><p class="eyebrow">RESULT</p><h2>檢驗批與作業站總計</h2></div><span>{{ resultLines.length }} 列</span></div>
-      <div v-if="resultLines.length" class="table-wrap"><table><thead><tr><th v-if="showType === 'total'">作業站</th><th>OP No</th><th>Lot No</th><th class="num">投入數</th><th class="num">不良數</th><th>結果</th><th>作業人員</th><th>CheckOut 時間</th><th>ERF No</th><th>不良原因</th></tr></thead><tbody>
-        <template v-for="line in resultLines" :key="line.id"><tr :class="line.total ? 'total-row' : line.opNo ? 'first-row' : 'lot-row'" @click="line.total && toggleExpanded(line.opName)"><td v-if="showType === 'total'">{{ line.opName }}</td><td>{{ line.opNo }}</td><td>{{ line.total ? `${line.batchCount} 批` : line.lotNo }}</td><td class="num">{{ formatNumber(line.inputQty) }}</td><td class="num">{{ formatNumber(line.errorQty) }}</td><td><span v-if="line.qcResult" class="result-pill" :class="line.qcResult === 'NG' ? 'ng' : 'ok'">{{ line.qcResult }}</span><span v-else>—</span></td><td>{{ line.total ? `${line.operator} 筆` : line.operator }}</td><td>{{ formatTime(line.checkout) }}</td><td>{{ line.total ? `${line.erfNo} 張` : line.erfNo || '—' }}</td><td>{{ line.errorNos || '—' }}</td></tr><tr v-if="line.total && expandedOps.includes(line.opName)" class="detail-row"><td :colspan="showType === 'total' ? 10 : 9"><div class="reason-list"><strong>{{ line.opName }} ErrorDetail</strong><span v-for="reason in line.reasons" :key="reason.errorNo">{{ reason.errorNo }} · {{ formatNumber(reason.qty) }}</span><span v-if="!line.reasons.length">無不良原因列</span></div></td></tr></template>
+      <div v-if="resultLines.length" class="table-wrap"><table><thead><tr><th v-if="appliedShowType === 'total'">作業站</th><th>OP No</th><th>Lot No</th><th class="num">投入數</th><th class="num">不良數</th><th>結果</th><th>作業人員</th><th>CheckOut 時間</th><th>ERF No</th><th>不良原因</th></tr></thead><tbody>
+        <template v-for="line in resultLines" :key="line.id"><tr :class="line.total ? 'total-row' : line.opNo ? 'first-row' : 'lot-row'" @click="line.total && toggleExpanded(line.opName)"><td v-if="appliedShowType === 'total'">{{ line.opName }}</td><td>{{ line.opNo }}</td><td>{{ line.total ? `${line.batchCount} 批` : line.lotNo }}</td><td class="num">{{ formatNumber(line.inputQty) }}</td><td class="num">{{ formatNumber(line.errorQty) }}</td><td><span v-if="line.qcResult" class="result-pill" :class="line.qcResult === 'NG' ? 'ng' : 'ok'">{{ line.qcResult }}</span><span v-else>—</span></td><td>{{ line.total ? `${line.operator} 筆` : line.operator }}</td><td>{{ formatTime(line.checkout) }}</td><td>{{ line.total ? `${line.erfNo} 張` : line.erfNo || '—' }}</td><td>{{ line.errorNos || '—' }}</td></tr><tr v-if="line.total && expandedOps.includes(line.opName)" class="detail-row"><td :colspan="appliedShowType === 'total' ? 10 : 9"><div class="reason-list"><strong>{{ line.opName }} ErrorDetail</strong><span v-for="reason in line.reasons" :key="reason.errorNo">{{ reason.errorNo }} · {{ formatNumber(reason.qty) }}</span><span v-if="!line.reasons.length">無不良原因列</span></div></td></tr></template>
       </tbody></table></div><p v-else class="empty">無結果資料。</p><p class="table-hint">點選粉紅色 Total 列展開 ErrorDetail。DEV 合成資料；不良原因代碼僅供操作示範。</p>
     </section>
 
-    <div v-if="chartOpen" class="modal-backdrop" @click.self="chartOpen = false"><section class="pareto-modal" role="dialog" aria-modal="true" aria-labelledby="pareto-title"><header><div><p class="eyebrow">QC GATE</p><h2 id="pareto-title">不良原因 Pareto</h2><p>{{ startText.replace('T', ' ') }} ～ {{ endText.replace('T', ' ') }}</p></div><button class="quiet" type="button" @click="chartOpen = false">關閉</button></header><div class="pareto-list"><article v-for="group in chartGroups" :key="group.opNo" class="pareto-card"><div class="pareto-title"><strong>{{ group.opNo }}</strong><span>不良總數 {{ formatNumber(group.total) }}</span></div><div v-for="(reason, index) in group.reasons" :key="reason.errorNo" class="bar-row"><button type="button" class="bar-label" @click="selectedReason = reason">{{ reason.errorNo }}</button><button type="button" class="bar-track" @click="selectedReason = reason"><span class="bar-fill" :style="{ width: `${Math.max(3, reason.qty / group.reasons[0].qty * 100)}%`, background: index % 2 ? '#dcbd57' : '#6cb98c' }"/><span class="bar-value">{{ formatNumber(reason.qty) }}</span></button><span class="cumulative">累積 {{ cumulativePercent(group.reasons, index).toFixed(1) }}%</span></div></article></div><p v-if="selectedReason" class="chart-selection">{{ selectedReason.errorNo }}：{{ formatNumber(selectedReason.qty) }} 件不良</p><p class="chart-note">舊圖表每站依 ErrorQty 由大至小顯示最多 16 個項目，點選長條會顯示代碼及數量。</p></section></div>
+    <div v-if="chartOpen" class="modal-backdrop" @click.self="chartOpen = false"><section class="pareto-modal" role="dialog" aria-modal="true" aria-labelledby="pareto-title"><header><div><p class="eyebrow">QC GATE</p><h2 id="pareto-title">不良原因 Pareto</h2><p>{{ appliedStartText.replace('T', ' ') }} ～ {{ appliedEndText.replace('T', ' ') }}</p></div><button class="quiet" type="button" @click="chartOpen = false">關閉</button></header><div class="pareto-list"><article v-for="group in chartGroups" :key="group.opNo" class="pareto-card"><div class="pareto-title"><strong>{{ group.opNo }}</strong><span>不良總數 {{ formatNumber(group.total) }}</span></div><div v-for="(reason, index) in group.reasons" :key="reason.errorNo" class="bar-row"><button type="button" class="bar-label" @click="selectedReason = reason">{{ reason.errorNo }}</button><button type="button" class="bar-track" @click="selectedReason = reason"><span class="bar-fill" :style="{ width: `${Math.max(3, reason.qty / group.reasons[0].qty * 100)}%`, background: index % 2 ? '#dcbd57' : '#6cb98c' }"/><span class="bar-value">{{ formatNumber(reason.qty) }}</span></button><span class="cumulative">累積 {{ cumulativePercent(group.reasons, index).toFixed(1) }}%</span></div></article></div><p v-if="selectedReason" class="chart-selection">{{ selectedReason.errorNo }}：{{ formatNumber(selectedReason.qty) }} 件不良</p><p class="chart-note">舊圖表每站依 ErrorQty 由大至小顯示最多 16 個項目，點選長條會顯示代碼及數量。</p></section></div>
     <footer class="dev-note">唯讀 DEV 預覽 · 合成資料 · 未連接正式 API</footer>
   </main>
 </template>

@@ -10,8 +10,13 @@ public sealed class QcDispositionGroupCandidateRepository(NpgsqlDataSource dataS
 {
     private const int Limit = 500;
 
-    public async Task<IReadOnlyList<QcDispositionGroupRow>> ListAsync(QcDispositionGroupKind kind, CancellationToken token)
+    public Task<IReadOnlyList<QcDispositionGroupRow>> ListAsync(QcDispositionGroupKind kind, CancellationToken token) =>
+        ListAsync(kind, null, token);
+
+    public async Task<IReadOnlyList<QcDispositionGroupRow>> ListAsync(QcDispositionGroupKind kind, int? issueState, CancellationToken token)
     {
+        if(issueState is not null and not (-1 or 0 or 1 or 2))
+            throw new ArgumentOutOfRangeException(nameof(issueState));
         // The table name is selected solely from this closed server-side whitelist.
         var table = kind switch
         {
@@ -23,6 +28,7 @@ public sealed class QcDispositionGroupCandidateRepository(NpgsqlDataSource dataS
             SELECT mclassno,opno,groupno,description,creator,createdate,
                    issuestate::int,datastamp,reviser,revisedate
             FROM {table}
+            WHERE (@issueState IS NULL OR issuestate=@issueState)
             ORDER BY mclassno COLLATE "C",opno COLLATE "C"
             LIMIT @take;
             """;
@@ -32,6 +38,7 @@ public sealed class QcDispositionGroupCandidateRepository(NpgsqlDataSource dataS
         await using (var command = NewCommand(sql, connection, transaction))
         {
             command.Parameters.AddWithValue("take", NpgsqlDbType.Integer, Limit + 1);
+            command.Parameters.Add(new NpgsqlParameter("issueState",NpgsqlDbType.Integer) {Value=(object?)issueState ?? DBNull.Value});
             await using var reader = await command.ExecuteReaderAsync(token);
             while (await reader.ReadAsync(token))
                 rows.Add(new(reader.GetString(0), reader.GetString(1), reader.GetString(2),

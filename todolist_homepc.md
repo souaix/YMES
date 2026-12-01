@@ -9,7 +9,7 @@
 
 ## HOME RT408 品管產量日報查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步的 `TBLOPBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPERFBASIS`、`TBLWIPCONT_EMPLOYEE`、`TBLOPBUSINESSRULEBASIS`、`TBLWIPCONT_ATTRIB`、`TBLWIPCONT_ERROR`；桌機規格已列各表可信 DDL refs，先核 live 欄位、PK/index 與 `ymes_app` SELECT，不重建共用表。
+- [x] 唯讀盤點 RT408 七張表：六張存在，`TBLOPBUSINESSRULEBASIS` 缺表但已有 OP102 來源 DDL／CREATE-only；兩張存在表 `ymes_app` 無 SELECT。索引、欄位及限制詳 [RT408 模組](docs/modules/RPT/品管產量日報查詢_RT408.md)，ReportMode 同步與缺表 BYTE／CHAR、trigger metadata 待公司確認；沒有讀取業務列或變更正式庫。
 - [ ] 核實 `QC DAILY OUTPUT` Function ACL 與 ReportMode 資料範圍；實作登入保護、參數化、有界唯讀查詢，ShowType 只允許 all／hold／total，必填 CheckOut 起訖且 `startAt < endAt`，沿用嚴格 `EndTime > startAt AND EndTime < endAt`。OP filter 僅接受有效 `OPClass=1` 清單。
 - [ ] 回傳 per-OP 明細與 Total，保持 InputQty NULL 時用 GoodQty+FailQty、SampleQty、ERF 判定及 ErrorQty group；ErrorNo 使用結構化陣列，修正 Core 對同一 LogGroupSerial 多 ErrorNo 的字串轉 Decimal 疑點。ShowType hold 的 ERFSource=0 一對多須定義去重／ERF 數量語意；Total 的 Operator 與 ERF 數不是 distinct，裁定是否相容或改善。
 - [ ] Pareto 以 OP／ErrorNo 彙總、ErrorQty 降冪及穩定 tie-break，保留舊 Chart 每站最多 16 項並明確回傳 truncation；對日期跨度、總列數、timeout 加上限，批次讀取 Employee／Attrib／ERF／Error，避免逐列 N+1 查詢。只讀，不新增寫入 endpoint。
