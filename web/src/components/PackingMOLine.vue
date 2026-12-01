@@ -23,7 +23,7 @@ type ApiLotState = { lotNo: string; baseLotNo: string; logGroupSerial: string | 
 type ApiReadKey = 'packages' | 'contents' | 'hierarchy' | 'relations' | 'rule' | 'productAccessories' | 'ruleAccessories' | 'lot'
 
 const props = defineProps<{ currentUserNo?: string; developmentPreview?: boolean; inventoryMode?: boolean; apiBaseUrl?: string }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; openLabelReprint: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
 const inventoryMode = computed(() => props.inventoryMode === true)
 const isWp601Production = computed(() => !dev.value && !inventoryMode.value)
@@ -748,7 +748,7 @@ function changeApiPackagePage(page: number): void {
   <section class="packing-page">
     <header class="page-heading">
       <div><span class="function-code">{{ inventoryMode ? 'WP629 · PACKING_MOLINE_INV' : 'WP601 · PACKING_MOLINE' }}</span><h1>{{ inventoryMode ? '在製品庫包裝作業' : '包裝作業' }}</h1></div>
-      <div class="heading-context"><span>設備 {{ state.computerName || '未設定' }}</span><span>線別 {{ state.pdLineNo || '—' }}</span><span>狀態 {{ dev ? 'DEV 假資料' : (apiAvailable ? 'Production 唯讀 API' : 'Production 唯讀模式') }}</span></div>
+      <div class="heading-context"><span>設備 {{ state.computerName || '未設定' }}</span><span>線別 {{ state.pdLineNo || '—' }}</span><span>狀態 {{ dev ? 'DEV 假資料' : (apiAvailable ? 'Production 唯讀 API' : 'Production 唯讀模式') }}</span><button v-if="dev && !inventoryMode" type="button" @click="emit('openLabelReprint')">WP602 標籤補印</button></div>
     </header>
 
     <fieldset v-if="dev" class="barcode-panel form-panel">

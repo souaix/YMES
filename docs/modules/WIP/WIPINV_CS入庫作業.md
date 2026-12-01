@@ -23,6 +23,12 @@ Designer 的主視窗標題為 `WIP INV`。`INV ITEM` 下拉為 `Normal`、`Lite
 - Good／Bad DEV 明細以 key/value 方式展示，欄位內容僅為合成 fixture；原服務回傳欄位未知。正式環境目前顯示未接入狀態，不會送交易。
 - 未 build、未測試、未使用瀏覽器驗收。
 
+## 2026-12-01 實際 server source 搜尋結果
+
+- 已確認規格所指客製樹存在：`D:\TP-iMes\iMES_THEIL_TP\Customer\Production\MESWin\WIP\WP_INV_THEIL`，內有 Form、Designer 與 `WEBAPI.vb` consumer。對 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production` 搜尋 `.cs`／`.vb`／`.aspx`／`.asmx`／`.cshtml`，`api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 僅出現在 WinForms consumer；未找到 endpoint controller、Service／Core、SQL 或 SAP transaction 實作。也在 `D:\iMES\CSiMES` 與 YMES `src/`、`web/` 搜尋相同 endpoint，沒有 server implementation。
+- Client 的 `API_BASE_URL` 從 `wsSYS` parameter `API_BASE_URL` 讀取；consumer 內 fallback `https://localhost:44361/` 不能代表實際部署端，repo 未提供 runtime 參數值，所以部署 host／版本目前無法確認。沒有 server SQL 證據可證明用到哪張 MES 表；不查 Oracle DDL，也不產生猜測 CREATE-only。
+- 家用端待取得實際部署 server repository／版本或對應 endpoint 程式及受支持 SAP provider／設定契約；收到後再核對授權、查詢／寫入、交易、冪等、逾時及逐筆部分成功。公司端沒有呼叫 endpoint、SAP 或資料庫。
+
 ## 家用端 API／資料交接
 
 舊 WinForms client 使用 `ApiExecResult`（Success、Message、FunctionName、RowCount、Data）及 dictionary row list，採 POST 呼叫下列相對路徑：

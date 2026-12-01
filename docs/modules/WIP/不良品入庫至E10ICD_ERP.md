@@ -23,7 +23,7 @@
 來源明確使用 `TBLINVWIP_SCRAP`、`TBLINVWIP_COMPONENTSCRAP`、`TBLINVWIP_FAILBIN`、`TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINFAILBIN`、`TBLWIPREVERSEHISTORY`、`TBLWIPCONT_ERROR`、`TBLQCREASONBASIS`、`TBLWIPCONT_RESOURCE`、`TBLWIPLOTLOG_REPORT`、`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`／Property、`TBLSYSBIN`、`TBLOEMOBASIS`、`TBLOPGROUPDETAIL`、Inventory／Locator basis 等。
 
 - 既有 Oracle DDL／CREATE-only 沿用 WP201（Lot Scrap、LotLog Report）、WP603（Component Scrap、FailBin、SCRIN Basis／Detail／Component／FailBin、WIP Error）、WP215（Reverse History）、QC Reason、WP403（Resource）、WP101、OE、PRD、OP、SMD 與 PRD Bin references；本項不重複產生既有表的 CREATE-only。
-- Core 還明確寫入／更新以下三張目的表，但 repository 沒有其 Oracle DDL／metadata：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`。公司桌機目前無可用受保護 Oracle profile，筆電 attachment 也不在本機；因此未連 Oracle、未猜欄位、未建立 CREATE-only。取得桌機安全 profile 後，只讀查三表 DDL、欄位、索引、約束及 trigger，再補交接。
+- 2026-12-01 已以 Windows PowerShell 5.1＋ODP.NET 唯讀取得三張目的表的 MESTEST DDL／欄位／PK／索引／trigger metadata。共用 source DDL、metadata、CREATE-only 參考見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`；只查結構，未讀業務資料列或執行 DDL／DML。
 - FailBin 表與目的 SCRIN FailBin 的 Bin 欄依 `TBLSYSBIN.BinNo`／`BinOrder` 動態讀寫；不可把當前假 Bin 集當固定 schema。
 - `MOStockIn_Scrap_TP` 組 `FinalCollectionSQL` 後呼叫 `ExecuteSQLNoneQuery_UPD`；transaction 範例已註解。是否原子涵蓋 SCRIN、數量累加、來源刪除、Component／Bin 移轉、反悔歷程與結批，需家用端查 helper 實作後確認。
 
@@ -36,7 +36,7 @@
 
 ## 家用端 API／資料 handoff
 
-- 先對照 PostgreSQL live schema、migration 與 YMES 擴充欄，沿用 WP201／WP603、WP215、QC／OE／PRD／OP references。三張目的表 `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 尚缺 Oracle metadata；取得後再比對 live 欄位，不能直接套 Oracle DDL或猜 Bin 欄。
+- 先對照 PostgreSQL live schema、migration 與 YMES 擴充欄，沿用 WP201／WP603、WP215、QC／OE／PRD／OP references。已取得三張目的表 Oracle metadata；以此核對 live 欄位，只為確定缺少的物件建立 forward migration。`BIN1`–`BIN8` 對應仍須按 `TBLSYSBIN` 規則處理，不可直接套 Oracle DDL。
 - 建議讀取 API 提供符合 MES state／FromERP／可用不良 Lot／Serial、原因、Component、FailBin、產品／MO、ERP Doc Type 與 Inventory／Locator 資料；Create command 接收 MO、Inventory、Locator、ERP Doc Type、所選 Serial、Source、BoxNo／DateCode 及 idempotency key。伺服器需重查 Qty／Source／BookingFlag／LotSerial／MO／庫別型別、ERP 品號與所有動態 Bin，不能信任瀏覽器傳入量或 Bin 數。
 - 交易需預約所選 Serial 對應的原來源列，並確保只鎖／解鎖命令實際持有的來源；目前舊 Core 會以 LotSerial 跨查 Source 0／1／2 並傳 `AllIn=True`，應以來源 row version／明確來源鍵修正並記錄相容差異。
 - ERP 呼叫要防止重送及 timeout unknown outcome；僅 code=0 可以進 MES，MES 失敗要記錄 ERP 取消結果，取消失敗需保留可恢復人工處理狀態。以交易或可靠補償維持 SCRIN basis/detail、目的 Scrap Inventory、Component／FailBin、原 WIP rows、BookingFlag、ReverseHistory 與 Lot 結批一致。

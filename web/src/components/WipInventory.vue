@@ -210,11 +210,16 @@ const operationForm = reactive({ destinationInventoryNo: '', destinationLocatorN
 
 function localDateTimeInput(date: Date): string {
   const two = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`
 }
 function defaultStartDate(): string { const date = new Date(); date.setDate(date.getDate() - 7); date.setHours(0, 0, 0, 0); return localDateTimeInput(date) }
-function defaultEndDate(): string { const date = new Date(); date.setHours(23, 59, 0, 0); return localDateTimeInput(date) }
-function normalizeDateInput(value: string): string { return value.replaceAll('/', '-').replace(' ', 'T').slice(0, 16) }
+function defaultEndDate(): string { const date = new Date(); date.setHours(23, 59, 59, 999); return localDateTimeInput(date) }
+function normalizeDateInput(value: string): string {
+  const normalized = value.replaceAll('/', '-').replace(' ', 'T')
+  if (!normalized) return normalized
+  if (normalized.length === 16) return `${normalized}:00`
+  return normalized.slice(0, 19)
+}
 function rowKey(row: GridRow): string { return row.rowId }
 function rowsFor(tab: TabKey): GridRow[] {
   switch (tab) {
@@ -237,9 +242,18 @@ const visibleRows = computed(() => {
     .filter(row => {
       if (!dateFilterEnabled.value) return true
       const dateTime = normalizeDateInput(String(row.inputDate ?? ''))
-      return dateTime >= startDate.value.slice(0, 16) && dateTime <= endDate.value.slice(0, 16)
+      return dateTime >= startDate.value && dateTime <= endDate.value
     })
-    .sort((a, b) => String(a.materialNo ?? a.lotNo ?? '').localeCompare(String(b.materialNo ?? b.lotNo ?? '')) || String(a.materialLotNo ?? a.locatorNo ?? '').localeCompare(String(b.materialLotNo ?? b.locatorNo ?? '')))
+    .sort((a, b) => {
+      const keys = activeTab.value === 'raw' || activeTab.value === 'rawComp'
+        ? ['materialNo', 'materialLotNo', 'locatorNo']
+        : ['lotNo', 'locatorNo']
+      for (const key of keys) {
+        const comparison = String(a[key] ?? '').localeCompare(String(b[key] ?? ''))
+        if (comparison !== 0) return comparison
+      }
+      return 0
+    })
 })
 const activeRow = computed(() => visibleRows.value.find(row => row.rowId === activeRowId.value) ?? null)
 const selectedRows = computed(() => rowsFor(activeTab.value).filter(row => selectedRowIds.value.includes(row.rowId)))
@@ -399,8 +413,8 @@ function closePage(): void { emit('close') }
         <label class="check-field"><input v-model="lotFilterEnabled" type="checkbox" :disabled="!dev"><span>Lot No</span></label>
         <input v-model="lotFilter" class="filter-input" :disabled="!dev || !lotFilterEnabled" aria-label="Lot No filter" @keydown.enter.prevent="queryInventory">
         <label class="check-field"><input v-model="dateFilterEnabled" type="checkbox" :disabled="!dev"><span>INVDate</span></label>
-        <label class="date-field"><span>From</span><input v-model="startDate" type="datetime-local" :disabled="!dev || !dateFilterEnabled"></label>
-        <label class="date-field"><span>To</span><input v-model="endDate" type="datetime-local" :disabled="!dev || !dateFilterEnabled"></label>
+        <label class="date-field"><span>From</span><input v-model="startDate" type="datetime-local" step="1" :disabled="!dev || !dateFilterEnabled"></label>
+        <label class="date-field"><span>To</span><input v-model="endDate" type="datetime-local" step="1" :disabled="!dev || !dateFilterEnabled"></label>
         <button class="query-button" type="button" :disabled="!dev" @click="queryInventory">Query</button>
       </div>
     </section>
@@ -465,7 +479,7 @@ function closePage(): void { emit('close') }
             <label><span>LocatorNo</span><input v-model="form.locatorNo"></label>
             <label><span>Qty</span><input v-model="form.qty" inputmode="decimal"></label>
             <label><span>UnitNo</span><input v-model="form.unitNo"></label>
-            <label><span>InputDate</span><input v-model="form.inputDate" type="datetime-local"></label>
+            <label><span>InputDate</span><input v-model="form.inputDate" type="datetime-local" step="1"></label>
           </div>
         </template>
         <template v-else-if="modal === 'delete'"><p>確定刪除選取的 {{ selectedRows.length }} 筆資料？DEV 預覽會直接移除假資料。</p></template>

@@ -27,7 +27,7 @@
 - 查詢與取消沒有區分 ERP 來源。把其他 ERP 的 ERPNo 送給 WorkFlow `ReferenceCase=4` 會取消錯誤系統中的單據；DEV 會顯示混合來源候選並阻擋非 WorkFlow 文件。正式 API 必須驗證可信 ERP source 並路由或拒絕。
 - 單據狀態更新沒有 compare-and-set 條件；先前查詢／重查不能阻止兩個操作者同時取消。需以授權、State 條件更新、冪等 key 與 ERP 對帳記錄重新設計。
 - 回復直接使用 FGD／SCRIN basis、detail、inventory、Component、WIP Semi／Scrap／Component Scrap／FailBin、Lot State、release log 等既有表。重用 WP201／WP603／WP605 references；不產生新的 CREATE-only。
-- WP619 會刪改 `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`；這三張 Oracle DDL／metadata 在 WP622 已列缺項。桌機沒有可用的受保護 Oracle profile，本次未連 Oracle、未猜欄位或 DDL。公司端未連 YMES PostgreSQL，未實作 API/schema。
+- WP619 會刪改三張 SCR inventory 表；其 MESTEST DDL／metadata 已於 2026-12-01 以 Windows PowerShell 5.1＋ODP.NET 唯讀取得，詳見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`／`mestest_wip_wp626_wp627_wp628_metadata.txt`，CREATE-only 參考見 `mestest_wip_wp626_wp627_wp628_create.sql`。公司端只查結構，未讀業務列或執行 DDL／DML；未連 YMES PostgreSQL，未實作 API/schema。
 
 ## Vue DEV 頁
 

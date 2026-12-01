@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## 2026-12-01 WP ERP inventory Oracle metadata 補件
+
+- [x] 公司端以 PowerShell 5.1＋ODP.NET 唯讀取得 `MESTEST.TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` DDL／欄位／約束／索引／trigger metadata；沒有讀業務資料列或執行 Oracle DDL／DML。
+- [x] References：Oracle source DDL `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、metadata `database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`、PostgreSQL CREATE-only `database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。適用 WP611／618／619／621／622／623／626／627／628；取代較早 TODO 中對這五張表的「Oracle DDL 尚缺」描述。
+- [ ] 逐表核對 YMES PostgreSQL live schema／migration；只有物件確實不存在時才建立 forward migration，不可在家用正式環境直接執行 CREATE-only。確認 PostgreSQL 欄位、PK 與 application 查詢契約相符。
+- [ ] 另外核實 GoodBin `BIN1`–`BIN8` 與 `TBLSYSBIN.BinNo/BinOrder` 的映射、超過八欄／缺列行為，以及 WP626 TipTopICD active Core 對完整 GoodBin Lot 的轉移副作用；Oracle DDL 已取得，但交易邏輯仍待核實。
+
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
 - [x] 使用者同意清理舊日誌後，執行 `journalctl --vacuum-size=512M`，刪除三個最舊封存日誌，釋放 280 MiB；journal 由 768.1 降至 488.1 MiB，根分割區可用空間由約 670 增至 1008 MiB，仍顯示 99%。journald active，YMES Web／API 與 yakuyama-web healthy、ymes-master-web 運作中。沒有更改 journald 設定、資料庫或容器；部署前仍須重新確認空間。
@@ -69,7 +76,8 @@
 ## HOME WP213 等級併批資料表（2026-12-01）
 
 - [x] 核對公司端 Oracle 來源與正式復刻庫，完成 `0138` 建表／回復腳本及隔離 PostgreSQL 測試；備份後在正式 YMES 建立空的 `tblwipmergecontent_bin`，確認 22 欄、主鍵、0 筆資料，未授予應用程式權限。詳細驗證與備份紀錄見 [WP213 模組文件](docs/modules/WIP/併批處理_等級.md)。
-- [ ] 待公司端確認 Oracle 字串長度 BYTE／CHAR 語意與相關交易來源，再繼續 WP213 API、授權及畫面作業；目前未開放寫入。
+- [x] 公司端以 Oracle MESTEST `ALL_TAB_COLUMNS` 唯讀確認 `FROMLOTSERIAL`／`TOLOTSERIAL` 都是 `VARCHAR2(55 BYTE)`，並補齊 `BR_Manual_LotMerge_Bin`、`SHR_Merge_Inherit`、可選登入狀態繼承及 BR `TransferLot` 的來源呼叫鏈／副作用；詳見 WP213 規格與 `mestest_wip_wp213_metadata.txt`。CREATE-only 加入 BYTE 長度檢查參考。
+- [ ] 併批寫入仍未開放。家用端需重查 live schema／0138 migration 與 PostgreSQL encoding，評估從現有空表補 byte-length constraint 的 forward migration；Oracle 空字串視為 NULL 的差異要在 writer 正規化。Core executor 的 atomicity 未能從目前公司 checkout 證明，正式 API 自行提供鎖、原子交易、row-count 與冪等保護。
 
 ## HOME 整合 Web 與 API 候選（2026-12-01）
 
@@ -83,11 +91,11 @@
 - [x] 使用獨立 QA PostgreSQL fixture 及由現行 RT413 Controller／Repository 原始碼編譯的 loopback host，完成 13 項 HTTP 驗證：跨月故障計算、Chamber 父設備區域、篩選、空月份及輸入驗證；公式數值與隔離範圍見 [RT413 模組文件](docs/modules/RPT/設備MTTR統計表_以月份匯總_RT413.md)。未修改正式資料。
 - [x] 隔離 app-browser Demo 驗證主設備／Chamber 正向報表數字、空月份、Availability 趨勢、清除及 Close；已停止專用 Web／API／tunnel，核對隔離 cluster 後清除專用 DB／角色並回查均為 0。正式狀態設定及歷程來源仍待公司端。
 
-## HOME WP208 Core／helper schema 複核（2026-11-30）
+## HOME WP208 Core／helper schema 複核（2026-11-30；2026-12-01 更新）
 
 - [x] PPK／SSH 以唯讀交易及 DB／port／data directory／system ID 守衛複核：27 張 Core 直接表均在 `YMES`；文件所列其他七張 helper 表中四張缺少。指定 Lot／Component 初步查詢所需的 Lot、元件、載具、Inventory_Component、SystemParameter 均有 `ymes_app` SELECT；未讀業務列或變更資料庫。明細見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
-- [ ] 公司端補 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 的可信原生 DDL／完整 metadata；`TBLWIPSMSTATELOG` 現有 WP916 dictionary 與 CREATE-only，尚需核對原始 DDL、default、trigger、BYTE 語意。收到後只為實際缺表準備 forward migration，參照 [公司端待辦](todolist_officepc.md)。
-- [ ] 續核指定 Lot／Component 查詢的實際欄位、範圍與授權，以及 `objReverse`／`objLotLog`／`objUnit`／`BRTransferLot` 等 helper 間接讀寫與交易邊界；不可由表存在推定拆批交易完成。
+- [ ] MESTEST object probe 已確認四表都存在，但公司端受保護 DPAPI profile 無法完成欄位／DDL 擷取：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 的可信 DDL／完整 metadata 待補；`TBLWIPSMSTATELOG` 沿用 WP916 18 欄 dictionary／CREATE-only，仍待原始 DDL、default、trigger、BYTE 語意。收到後只為 live schema 真正缺表準備 forward migration，參照 [公司端待辦](todolist_officepc.md)。
+- [x] 公司端已追 `SHR_Split_Inherit` 的讀寫／分支、`udReverse` 與單位轉換來源、`objLotLog` 呼叫點及主要／WIP Inventory 第二批 SQL；[WP208 規格](docs/modules/WIP/分批處理_元件.md) 記錄 source line。`objLotLog` 實作與 `ExecuteSQLNoneQuery_UPD` transaction executor 尚不可見，故原子／rollback 邊界未證實；`BRTransferLot` 不在標準 WP208 呼叫鏈，Core 註明人工轉站。API 實作仍須核 deployment branch、權限與 transaction。
 
 ## HOME 最新整合進度（2026-11-30）
 
@@ -113,12 +121,13 @@
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
-- [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema；11 張已存在，六張缺少但有可信來源，`TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
+- [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema（2026-11-29 snapshot）；11 張已存在，六張缺少但有可信來源，當時 `TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。
 - [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
 - [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [ ] 公司端仍需交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata。未收到前不建立該表、不實作會漏 RawLog side-effect 的 writer API；詳 [公司待辦](todolist_officepc.md)。
+- [x] 公司端已於 2026-12-01 交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata／CREATE-only，見 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端核 PostgreSQL live schema／encoding／同步及 migration history，再決定是否建立 RawLog 表；正式 writer API 仍須涵蓋 RawLog side-effect 和原子交易。
 - [x] 完成並部署登入保護的唯讀 API：設備查找、工單查找、設備目前上料狀態及巢狀元件明細。正式來源表與 ymes_app SELECT 權限已存在，本次沒有新增 migration／ACL，也沒有寫入正式資料。
-- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog 同版 DDL／metadata 到位前，不實作會漏 RawLog side-effect 的正式 writer。
+- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog source DDL／metadata 已交付，待 live schema 比對並完成正式 writer 的 RawLog side-effect、交易及併發處理。
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
 - [x] app-browser Demo 驗收正式設備／工單 sentinel 空集合、未知設備 404、pageSize 超限 400；WP301 頁仍 fail-closed、寫入操作 disabled、Close 返回主選單、console 無錯誤。隔離 QA clone 正向資料及分頁／元件巢狀查詢通過並已刪除。
 - [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。
@@ -149,7 +158,7 @@
 - [x] 交易內演練 0131／0132 forward→rollback；套用前完整備份 `/opt/ymes/backups/ymes-before-wp603-0131-0132-20261129.dump`：1,009,458 bytes、SHA-256 `d754daad8c9b306b72241101033a6617948bd0655219b96ad434591f393a7b5d`、2,724 entries、root:root／0600。
 - [x] 正式套用 0131 建立六張來源空表及兩個 `TBLWIPCONT_ERROR` 非唯一索引；0132 補回既有 Component Inventory 來源唯一索引。六張新增表維持空白，`ymes_app` 僅授 SELECT、沒有 DML。完整 hash／回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] app-browser 正式站回歸：八個頁籤可見，Production guard 保留，查詢及異動 controls disabled、沒有 DEV 假資料、console 無錯誤。本次沒有 API／Web 部署。
-- [ ] 公司端提供 `frmInventory_WIP_THEIL_BU1` 實際分支差異，以及八個可見頁籤的查詢 SQL／helper、lookup、日期／Lot 篩選、排序與 Bin 欄位來源；詳 [公司待辦](todolist_officepc.md)。收到之前不猜正式查詢或移植 THEIL 客製行為。
+- [x] 公司端已於 2026-12-01 找到並比對 `frmInventory_WIP_THEIL_BU1`；八個可見頁籤的標準 Service／Core 查詢、SQL joins／filters、lookup、日期／Lot 篩選、排序、Component／Good Bin／Scrap Error 明細及 BinOrder 欄位來源已寫入 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)。另記錄 THEIL Scrap／SEMI_Lot ReRun 的 status gate；Scrap EX_LOTSTATE null 判斷有重複檢查欄位的疑似 typo，正式規則先釐清再實作。
 - [ ] 完成以參數化、有界分頁的登入保護唯讀 API：InventoryType=6 lookup、八個可見分頁、Component／Good Bin／Scrap Error 明細；只有依據可信 SQL 與 schema 完成後才接 Production UI/API，先不開任何寫入權限。
 - [ ] 依來源逐項完成 Raw／Scrap／Component Scrap／Fail Bin／SEMI Lot、Component、Bin 的 Add/Edit/Delete、Scrap／ReRun／Merge／Split／Turn Inv 與 Scr In 副作用。每個 command 需交易／鎖／冪等與明確結果；THEIL 外掛、標籤列印及隱藏頁籤依 module spec 保持封閉，直到取得正式契約。
 
@@ -284,7 +293,8 @@
 ## 公司端 RT612 膠類歷程資料查詢 handoff（2026-11-28）
 
 - [x] 已接回 GitHub `main` `32ea6e5` 的公司端 handoff：DEV parent／TIME child 查詢完成；正式 PostgreSQL 表／DDL 尚未到位。詳 [RT612 規格](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
-- [ ] 公司端尚缺 `TBLINVWIPINVENTORY_RAWLOG` 的 MESTEST source DDL／metadata；RawLog live schema、同步資料、複合鍵、日期型別與狀態代碼需以可信來源確認，不能從 SELECT／JOIN 推測 CREATE SQL。
+- [x] 公司端已於 2026-12-01 交付 `TBLINVWIPINVENTORY_RAWLOG` MESTEST source DDL／metadata／CREATE-only，含複合 PK、日期及狀態型別、VARCHAR2 BYTE 限制；詳 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端核 RawLog live schema／encoding、來源同步與 migration history，再決定 CREATE-only 是否需要轉為 forward migration；不可直接將 reference 當正式 migration 執行。
 - [ ] 正式 RT612 查詢要登入保護，至少一項有效條件、參數化、日期跨度與筆數限制、穩定 parent 排序及 EventTime 降冪 child 排序；核實 GumTypeStatus、GumMaterialType 與日期 To 語意後再接 API。
 
 ## 公司端 RT611 取消報工單_E10ICD handoff（2026-11-27）
@@ -335,8 +345,8 @@
 
 ## 公司端最新 WIP 交接（2026-11-27）
 
-- [ ] WIPINV_CS「入庫作業」公司端已完成 `/YMES/WIP/InvInbound` DEV 假資料與規格。WinForms client 呼叫 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound`；目前可讀樹只有 Form／Designer／WEBAPI client，缺 endpoint server、Service/Core、SQL 與 SAP 交易實作。先取得可信 server contract，核對授權、SAP runtime config、交易、重試／冪等、逾時及部分成功對帳，再設計 YMES API；不得直接把舊 endpoint 或 SAP 設定暴露到瀏覽器。
-- [ ] UI client 沒有直接指出 Oracle table，現階段不建立 guessed schema／CREATE-only SQL。若 server/Core 確認 MES 表名，請公司端再唯讀交付 MESTEST DDL／metadata。
+- [ ] WIPINV_CS「入庫作業」公司端已完成 `/YMES/WIP/InvInbound` DEV 假資料與規格。2026-12-01 公司端在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production`、`D:\iMES\CSiMES`、YMES `src/`／`web/` 搜尋，只有 Form／Designer／`WEBAPI.vb` consumer；未找到 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 的 server controller、Service/Core、SQL 或 SAP transaction。`API_BASE_URL` 是 runtime system parameter，source fallback 不代表部署 host；需取得實際 server repo／版本後核對授權、SAP runtime config、交易、重試／冪等、逾時及部分成功對帳，再設計 YMES API；不得直接把舊 endpoint 或 SAP 設定暴露到瀏覽器。
+- [ ] Client 沒有指出直接 Oracle table，且尚無 server/Core 證據證明所用 MES 表；現階段不查 DDL、不建立 guessed schema／CREATE-only SQL。若取得 server source 證實 MES 表名，再請公司端唯讀交付 MESTEST DDL／metadata。
 - [x] WP803 公司端正式 UI 已接家用端 8D Close API，DEV 假資料模式與流程已驗收；家用端於 2026-11-28 部署正式 Web，並以 Demo/app-browser 驗證選單路徑、空清單、QRSNo 篩選、日期防呆及返回主選單。Approve 保持停用，詳 [公司端待辦](todolist_officepc.md) 與 [WP803 規格](docs/modules/WIP/8D矯正單結案作業.md)。
 
 ## 公司端 RT504 生產批執行法則查詢 handoff（2026-11-27）
@@ -1056,8 +1066,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 - [x] 公司端已完成 IV212 `/YMES/INV/RawAcclimation` DEV 查詢、批次 Warm Up／Cool Down 假互動與 WinForms／Service／Core 規格；詳見 [IV212 規格](docs/modules/INV/回溫回冰作業_IV212.md) 及 [公司端交接檔](docs/CODEX_HANDOFF_OFFICEPC.md)。
 - [x] 已核對 GumMaterialType／MATERIALMULTITIMECTRL、核准物料類別、FROZENMIN、設備上料 QTY、REFROZENFLAG／回冰上限及 Raw／RawLog 更新行為；DEV 操作只更新頁面記憶體。
-- [x] Raw／Gum 設定／Equipment State 沿用 WP201／MTL master／WP301 references。`TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata 缺失；桌機上筆電受保護 attachment 路徑不存在，未猜 CREATE SQL。
-- [ ] 家用端 pull 後核 PostgreSQL live schema／migration 與 RawLog 欄位、PK／index；以登入及 Function ACL 保護 query／操作，採完整 `(InventoryNo, MaterialNo, MaterialLotNo, LocatorNo)`、參數化查詢、狀態版本及 operation ID，在單一交易寫 Raw／RawLog 並回傳逐列結果。
+- [x] Raw／Gum 設定／Equipment State 沿用 WP201／MTL master／WP301 references；`TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata 已於 2026-12-01 由 MESTEST 唯讀取得，見 `database/reference/mestest_wip_wp301_rawlog_*`。
+- [ ] 家用端 pull 後核 PostgreSQL live schema／encoding／migration 與 RawLog 欄位、PK／index；以登入及 Function ACL 保護 query／操作，採完整 `(InventoryNo, MaterialNo, MaterialLotNo, LocatorNo)`、參數化查詢、狀態版本及 operation ID，在單一交易寫 Raw／RawLog 並回傳逐列結果。
 - [ ] 定義 MaterialNo 專屬 TBLMTLTYPEACCLIMATION 設定優先於 `'*'` 通用設定；操作前在 server 重讀物料核准、凍結時數、設備剩餘 QTY 與回冰限制。API 不可沿用舊 Core 缺 LocatorNo、無版本檢查的更新。
 - [ ] 桌機恢復 `.git` 寫入及 auto-review 後，fetch origin/main、比較 remote 並保留家用端工作，再接收 IV503／IV212 正常 commit/push。
 - [x] 公司端未連 PostgreSQL、未新增 schema／migration、未實作正式 API、未部署、未執行 build/test/browser。IV204 已接續完成，目前公司端下一項依清冊為 IV209「庫存調整單記錄」。
@@ -1851,8 +1861,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依 THEIL 主／Update 子 Form、IC_CP_PKG.wsWIP、clsLot 完成 [WPP05 DEV 頁](docs/modules/WIP/Golden_MAP檔案管理.md)，fallback /YMES/WIP/GoldenMapFileManage。WinForms 請求組字串會以 ProductNo 覆蓋 DeviceNo；DEV 依勾選條件呈現預期 DeviceNo／ProductNo／UploadTime 查詢、State／History、多檔 Org File Update、指定產品單檔 Assign Product Info、檔名驗證、備份、Scrap 及下載；不讀寫本機檔案，不呼叫 API／Service／File Service，不連 Oracle／YMES PostgreSQL。
 
-- [ ] WPP05 專屬 TBL_PWIPGoldenMAPFileState／TBL_PWIPGoldenMAPFileLog 同版 Oracle DDL／metadata 缺項，桌機受保護 profile 不存在，未猜 CREATE-only。共享 TBLPRDPRODUCTBASIS 參考沿既有 DDL／metadata。
-- [ ] 家用端比對 Golden MAP State／History live schema／migration，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。
+- [x] WPP05 `TBL_PWIPGOLDENMAPFILESTATE`／`TBL_PWIPGOLDENMAPFILELOG` 同版 Oracle MESTEST DDL／metadata 均已交付；Log CREATE-only 在 `database/reference/mestest_wip_wpp05_golden_map_log_create.sql`。家用端依目前部署版本重查 live schema／migration，確認 PostgreSQL encoding 後再評估 byte-length 限制。
+- [ ] 家用端比對 Golden MAP State／History live schema／migration 與 encoding，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。Log row identity 要包含 UploadDate（或新增 id），避免舊更新 SQL 多列命中；追加時也要處理同產品／版本同秒寫入的 composite PK 衝突。
 - [ ] CP 清冊 WPP02、WPP04、WPP08 已交付，原始 FunctionOrder 待有安全 Oracle profile 後核實。
 
 ## 公司端交接：WPP03 設備設置單維護_晶片測試（2026-11-22）
@@ -1881,7 +1891,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
 
 - [x] 家用端只讀核對 YMES catalog：`TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL` 均不存在；repo 未找到此模組的資料表 DDL 或正式 File Service API。未讀業務資料、未執行 DDL/DML。
-- [ ] 等公司端提供四表同版 Oracle source DDL／metadata，並確認正式 File Service provider 後，才設計 migration 與登入保護 API；未核 Oracle 型別、PK／index/default 前不照 WinForms INSERT 欄位自造結構。
+- [x] 公司端已提供 WPP06 四張表的 Oracle source DDL／metadata 與 PostgreSQL CREATE-only，見 `database/reference/mestest_wip_wpp07_bump_map_*`；先前 2026-11-22 catalog 結果只是當時快照，請重查 live schema／migration 後處理缺表。
 - [ ] 建立登入保護的 State／History 查詢、template lookup、逐檔 upload／archive／Scrap／download API。File root 與 FTP credential 只由 server 受保護設定解析，不接受 browser 傳任意 server path 或 credential；Lot／日期條件參數化，空 Lot prefix 不可退化成無界查詢。
 - [ ] 保持 MAP encoding、template detail parser、header／X/Y row-size 驗證相容；明確規範多檔部分成功、State／Log 和 file provider 一致性、冪等／重送與逾時 reconciliation，並提供人工修復紀錄。
 - [x] 後續清冊 WPP01「P_CREATE LOT_CP／生產批開立_晶片測試」已由公司端交付；公司端現在接續 WPP03。
@@ -1940,7 +1950,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 - [ ] 正式 API 重新確認 ACL、ERP source、ERPNo、FGD／SCRIN 同號明細及 State=2，使用 CAS／冪等 intent；`LoadFGDInNoUnionSCRInNo` 舊查詢只有 `ERPNo IS NOT NULL`，把其他 ERP 單據也列入 WorkFlow 取消清單。
 - [ ] WorkFlow `ReferenceCase=4` Undo timeout／例外不可當明確失敗後直接復原 State=2；先查 ERP 或排 reconciliation。MES 回復失敗需保留 State=-2 並提供可恢復交易及 audit；舊 Core 多表更新未包有效 transaction，Form `UpdINVInfo` 亦不比對 OriginState。
-- [ ] 先對照 PostgreSQL live schema／migrations。`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle source DDL／metadata 沿 WP622 缺項，待公司端取得受保護 Oracle profile 後唯讀補查。家用端負責正式 API、migration、部署與驗收；公司端未連 Oracle／PostgreSQL或部署。
+- [ ] 先對照 PostgreSQL live schema／migrations。`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle source DDL／metadata 已於 2026-12-01 唯讀補查，引用 `database/reference/mestest_wip_wp626_wp627_wp628_*`。家用端核 live schema，再負責正式 API、migration、部署與驗收；公司端未連 PostgreSQL或部署。
 
 ## 公司端交接：FGDSTOCKIN_WF 入庫至 WorkFlow ERP（WP614，2026-11-22）
 
@@ -1958,7 +1968,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [ ] 正式取消命令需重新查 State=2、ERPNo、ERP source、INVType、每筆 MOState、ACL 與庫存前置條件；依 ERP source 路由或拒絕，不可把其他 ERP 入庫單送往 TipTop。
 - [ ] 持久化 `UndoCreateStockInData` intent／response；ERP timeout／unknown outcome 先查 TipTop 或排對帳。ERP 確認成功後，在單一本地交易回復 FGD／WIP／Component／Good Bin／Lot Qty／reservation／release log 並寫最終狀態。
 - [ ] ERP 已取消但 MES 回復失敗時保留可恢復狀態與人工／自動對帳；補建 State=-2 恢復流程與冪等 key。比較舊 `UpdINVInfo` 對 `OrgState` 的逐步覆寫與既有 schema。
-- [ ] `TBLINVFGDINBIN` Oracle DDL／metadata 沿 WP621／WP623 缺項；需桌機有受保護 Oracle profile 後唯讀補查。本次公司端未連 Oracle/PostgreSQL，未做 API/schema 或部署；家用端比對 live schema／migration 後實作。
+- [ ] `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 已於 2026-12-01 唯讀補查，見 `database/reference/mestest_wip_wp626_wp627_wp628_*`。家用端比對 live schema／migration 後實作；公司端未連 PostgreSQL，未做 API/schema 或部署。
 
 ## 公司端交接：FGDSTOCKIN_TP 入庫至 TipTop ERP（WP609，2026-11-21）
 
@@ -1977,7 +1987,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [ ] 實作時重新查核 ERP source、State=2、ERPNo、單據版本／明細與 ACL；避免把 E10ICD 等其他 ERP 單送往 T100。採單據鎖及 idempotency key。
 - [ ] T100 FGD 使用 RequestType=0，SCRIN 使用 RequestType=1；僅 code=0 後回復 MES。timeout／unknown outcome 先查 ERP 或進對帳佇列，不盲目重送。
 - [ ] 將 ERP 結果及 MES 庫存／Lot／Component／動態 Bin／BookingFlag 回復協調成可恢復流程。ERP 成功、MES 失敗時保留待恢復狀態；比對 live schema 後在本地交易完成回復與最終狀態。
-- [ ] `TBLINVFGDINBIN` Oracle metadata 沿 WP621／WP623 待公司端使用安全 profile 唯讀補查；缺項確認前不猜 CREATE-only SQL／migration。
+- [ ] `TBLINVFGDINBIN` Oracle metadata 已唯讀補查並有 CREATE-only handoff；家用端先比對 live schema／migration，GoodBin rollback 依 `TBLSYSBIN` mapping 驗證。
 
 ## 公司端交接：FGDSTOCKIN_T100 入庫至 T100 ERP（WP616，2026-11-21）
 
@@ -1993,7 +2003,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依取消 Form／inline Designer、`wsINV`、`wsERP_E10ICD`、`clsInventory` 完成良品 FGD 與不良品 SCRIN 整張取消的 DEV 假資料流程及[WP623 規格](docs/modules/WIP/取消入庫E10ICD_ERP.md)。Fallback 路由為 `/YMES/WIP/FgdStockInE10IcdCancel`；原 Function 未掛正式 `MenuItem`。DEV 模擬 State=2 且 ERPNo 非空守門、ERP RequestType 0／1、ERP 失敗還原、ERP code=0 後 MES 回復與 State=-2 失敗待恢復；不呼叫 ERP／MES 或資料庫。
 
-- [ ] 比對 PostgreSQL live schema／migration 及 WP201／WP603／WP605／WP215 已有 refs；`TBLINVFGDINBIN` Oracle metadata 沿 WP621 缺項，需安全公司端 profile 唯讀補查後再確認 FGD 動態 Bin 回復欄位，不猜 CREATE-only。
+- [ ] 比對 PostgreSQL live schema／migration 及 WP201／WP603／WP605／WP215 refs；`TBLINVFGDINBIN` Oracle metadata 已補查。再依 `TBLSYSBIN` 確認 FGD 動態 Bin 回復欄位映射，不從 CREATE-only 推測應用邏輯。
 - [ ] 設計帶 idempotency key／期望版本的單據級取消命令，重查權限、State=2、ERPNo、單據種類與明細並鎖單；ERP 良品 RequestType=0、不良品=1，僅 code=0 才執行 MES 回復。
 - [ ] ERP timeout／unknown outcome 必須先對帳，不能盲重送或重新開放；ERP 成功而 MES 失敗時保留可恢復狀態，補償良品／不良品庫存、Component／動態 Bin、線邊來源庫、BookingFlag、Lot Qty／Log 與最終 State。
 - [ ] 修正舊 `UpdINVInfo` 每步覆寫 `OrgState` 的問題；家用端保存原始狀態與取消操作歷程。公司端未連 PostgreSQL、未實作正式 API／schema、未 SSH 部署。
@@ -2011,7 +2021,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 Scrap Stock In Form／inline Designer、`wsERP_E10ICD`、`wsMES`、`clsERP`／`clsWIP`／`clsINV` 完成 Source 0 Lot Scrap、Source 1 Component Scrap、Source 2 Fail Bin 的 DEV 假資料流程及[WP622 規格](docs/modules/WIP/不良品入庫至E10ICD_ERP.md)。本機 fallback DEV 路由為 `/YMES/WIP/ScrapStockInE10Icd`；原 Function `SCRAPSTOCKIN_E10ICD` 未掛正式 `MenuItem`。DEV 模擬 ERP→MES、ERP W 非成功及 MES 失敗 ERP 取消，不連 E10ICD、MES Service 或資料庫。
 
 - [ ] 比對 YMES PostgreSQL live schema、migration 與 YMES 擴充欄；重用 WP201／WP603／WP215、QC／PRD／OE／OP references。
-- [ ] `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 為 Core 明確寫入的目的表，但 repository 尚無 Oracle DDL／metadata。桌機沒有可用受保護 Oracle profile；待安全 profile 後由公司端只讀查 DDL／欄位／索引／約束／trigger，查前不猜欄、不產 CREATE-only、不做 migration。
+- [ ] 三張 SCR inventory 目的表的 MESTEST Oracle DDL／metadata 已唯讀補查；家用端先核 live PostgreSQL schema／migration，確認欄位／PK 對應，必要時才新增 forward migration。`BIN1`–`BIN8` 實際用途按 `TBLSYSBIN` mapping 判斷。
 - [ ] 確認 `ExecuteSQLNoneQuery_UPD` 的原子性；正式交易需同步 SCRIN Basis／Detail、目的 Scrap Inventory、Component／FailBin 搬移、來源刪除、ReverseHistory、BookingFlag 與 Lot 結批。
 - [ ] 實作授權保護的 MO／LotSerial／Error／Component／FailBin／Inventory／Locator／ERP Doc Type 查詢與 idempotent Create／Cancel 命令。服務端重查 Source、Qty、狀態、MO ERP eligibility、BookingFlag、庫別型別、BoxNo／DateCode 及動態 Bin；來源可依 Source 0／1／2 不同，保留明確來源鍵及 row version。
 - [ ] 以來源列預約鎖防止重複入庫。舊 Core 會跨 Source 0／1／2 用 LotSerial 查核並對多種表設 BookingFlag，且前端傳 `AllIn=True`；測清楚來源副作用後再設計相容或修正。ERP 必須 code=0 才進 MES；MES 失敗須可追蹤 ERP 取消是否成功與 timeout unknown outcome。
@@ -2022,7 +2032,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 `frmInventory_FGDStockIN_E10ICD`／Designer、E10ICD ERP Service、`wsMES`、`clsERP`／`clsWIP`／`clsINV` 完成 DEV 假資料流程與[WP621 規格](docs/modules/WIP/入庫至E10ICD_ERP.md)。本機 fallback DEV 頁為 `/YMES/WIP/FgdStockInE10Icd`；原 Function `FGDSTOCKIN_E10ICD` 未掛正式 `MenuItem`。DEV 只模擬 ERP 建單→MES 入庫、ERP W 警告續行及失敗補償，不連 E10ICD、MES Service 或資料庫。
 
 - [ ] 比對 YMES PostgreSQL live schema、migration 與現有擴充欄，重用 WP605 的 `TBLINVFGDINBASIS`／Detail／Component、WP201 的 FGD/WIP Semi Inventory、WP603 Component 及既有 Lot／MO／Product／OP／Locator references。
-- [ ] `TBLINVFGDINBIN` 為 Core 明確讀寫的 Bin 入庫表，但 repository 尚無 Oracle DDL／metadata；公司桌機目前沒有可用受保護 Oracle profile。待取得安全 profile 後由公司端只讀補查 DDL／欄位／索引／約束／trigger；未查前不猜欄、不產 CREATE-only、不做 migration。
+- [ ] `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 與 CREATE-only 已唯讀交付；家用端先核 live schema／migration，再完成必要 schema/API。`BIN1`–`BIN8` 對應規則另按 `TBLSYSBIN` 核實。
 - [ ] 確認 `ExecuteSQLNoneQuery_UPD` 的原子性；`clsINV.MOStockIn_E10` 的 transaction 範例已註解。正式命令須同時維持 ERP 建單、MES 入庫單、FGD／WIP Qty、LotState CurQty／SysQty、Component／Bin、結批、操作／下線歷程及包裝清除的一致性。
 - [ ] 提供授權保護 MO／Lot／Inventory／Locator／ERP 單別查詢與具 idempotency／預約鎖的建立命令。伺服器重查 Qty、Lot status、BookingFlag、MO ERP/state／廠區、庫房類別、BoxNo／DateCode、包裝成員及 Bin／Component，不信任瀏覽器數量或狀態；保留 ERP `W` 可續行，MES 失敗時可靠取消 ERP 單，處理取消失敗與 timeout unknown outcome。
 - [ ] 確認 `FGDSTOCKIN_E10ICD` 的正式 ACL／選單是否開放；未確認前不要將 fallback DEV 可見視為正式授權。
@@ -2032,8 +2042,9 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 IC/CP `frmMergeStandardMAP`／MAP Viewer、`wsWIP`／`wsPRD`／`wsSYS` 及 `clsLot`／`clsProduct`／`clsSYSEng` 完成 DEV 假資料互動與[WPP07 規格](docs/modules/WIP/Bump_MAP疊圖作業.md)。Form 涵蓋 Lot/Component/Wafer、Golden/Bump MAP、核准規則與模板、Merge、UndoFrozen、UFMAP 檢視。DEV 不處理真實 MAP binary／FTP、不呼叫 API。
 
 - [ ] Pull 最新 `main` 並比對 live schema；既有 `TBL_BPRDMERGEMAPRULE`／Detail／Sub、`TBLWIPCOMPONENTSTATE`、`TBLWIPCOMPONENTBASIS` 依現有 references 核實與保留 YMES 擴充欄位。
-- [ ] 公司端尚缺 Oracle metadata 的六張表是 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`；收到唯讀 Oracle metadata／CREATE-only handoff 前，不替這六表建 migration 或推測欄位。
-- [ ] 核實 CP 檔案服務與正式 MAP engine 的部署／呼叫介面，再做授權保護的 Lot/component/file/rule/template 查詢及 Merge／UndoFrozen commands。Merge 需涵蓋檔案下載、WaferLot／ID／方向／座標驗證、輸出 checksum／上傳確認、原子 current/log/component 更新與可恢復失敗；不可把公司端 DEV 假流程當正式疊圖 API。
+- [x] 公司端已交付 8 張共用 MAP/template 表 MESTEST DDL／metadata 與 CREATE-only，包含 WPP07 六張主要表及 WPP06 共用 File Log／Template Basis；見 `database/reference/mestest_wip_wpp07_bump_map_*`。家用端需先重查 live schema／migration，保留 YMES 擴充欄位，勿盲目執行 reference。
+- [x] 公司端已核實 `COM_WaferMAPLib.clsMergeMAPHandler` 與 `COM_FileAccessLib` FTP／SFTP provider 呼叫鏈，來源及方法見 WPP07 規格；實際部署契約、檔案服務設定與 endpoint 仍須家用端設計／驗證，桌機未連 File Service。
+- [ ] 核實並提供授權保護的 Lot/component/file/rule/template 查詢及 Merge／UndoFrozen commands。Merge 需涵蓋檔案下載、WaferLot／ID／方向／座標驗證、輸出 checksum／上傳確認、原子 current/log/component 更新與可恢復失敗；不可把公司端 DEV 假流程當正式疊圖 API。
 - [ ] `clsLot.LoadBumpMapMergeState` 有 BumpMergeSerial／WaferId 條件拼接錯誤且使用字串 SQL；新 API 用參數化條件及穩定排序。Service 的 EventLog 在 Core 狀態寫入後另呼叫；確認 `ExecuteSQLNoneQuery_UPD` 交易行為並避免假設跨檔案服務與 DB 原子。
 
 ## 公司端交接：Skip Inspection Setting 免檢批設定（2026-11-21）
@@ -2630,13 +2641,13 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [x] 建立登入者授權唯讀 API：ComputerName 的 PackConfig、LabelPrinter、產品／包裝規則配件與精確 LotState；已部署 production API。L1–L6 清單／Detail／Relation／hierarchy、產品／工單 packing rule 亦已部署；參數化查詢、結果上限與錯誤回應見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)。
 - [ ] POST command 實作 Pack Lot、Pack closed package、Pack Close、Delete、Combine、Unboxing；伺服器重驗 MO/PDLine/ProductVersion、LotStamp/狀態/OP/BR、重複關係、Status=11 庫存分流、Component、可用數量、上下層 CloseFlag 與各層容量。保留 `CloseFlag=1` 自動封箱／`2` 強制封箱、Lot split、L1–L6 主/明細、Relation、PackState/Log、WIP Lot State、FGD In 關聯及 merge/dismantle log side effects。
 - [ ] 所有相關表更新必須在明確交易與適當鎖定/CAS 下原子提交；定義重送 idempotency、防止重複掃碼扣量與並發超容量。不能用 CRUD 或只寫包裝明細取代 `clsLot.ExePacking*` domain 行為。失敗需明確回滾或留下可重試交易狀態。
-- [ ] `ObjectFileHandler("INVMOPackingCombineDismantle")`、CodeSoft／BarTender 本機 COM 與標籤範本是外部相依；設計授權的 server-side label job／列印代理與補印契約。不可由 browser 任選 server path/printer，也不能假設 WP602（未掛選單的補印 Form）已完成。
+- [ ] `ObjectFileHandler("INVMOPackingCombineDismantle")`、CodeSoft／BarTender 本機 COM 與標籤範本是外部相依；設計授權的 server-side label job／列印代理與補印契約。WP602 公司端 DEV 已完成，但正式列印／補印 API 與實體列印代理尚未完成；不可由 browser 任選 server path/printer。
 - [x] WP601 唯讀第一階段 Migration 0129／0133–0136、正式 PostgreSQL 套用、API-only releases、隔離 QA 與正式 app-browser 驗證已完成；正式頁面仍 fail closed，交易 command 與列印仍待開發。公司端 Vue DEV 假資料與 Oracle 唯讀，Production UI 接線列於公司待辦。
 
 ## 新交接公司端 WP301 設備上料（2026-11-20）
 
 - [x] Pull 最新 `main` `39a5d60`，閱讀 [WP301 規格](docs/modules/WIP/設備上料.md)、WP301 DDL／metadata 與 shared OE／Operation CREATE references。
-- [x] 核對 18 張直接相依於 YMES live schema／migrations；0130 只建立缺少的六張可信來源表，`TBLINVWIPINVENTORY_RAWLOG` 因缺可信 DDL 暫不建立。
+- [x] 核對 18 張直接相依於 YMES live schema／migrations（2026-11-29 snapshot）；0130 只建立缺少的六張可信來源表，當時 `TBLINVWIPINVENTORY_RAWLOG` 因缺可信 DDL 暫不建立；公司端已於 2026-12-01 交付 DDL／metadata，後續 live schema 比對仍待辦。
 - [x] 回讀六張新表欄位數／來源 PK／空表狀態與 `ymes_app` ACL；僅授 SELECT，沒有 DML。
 - [x] 建登入授權 GET 查詢：已核准且非 VIRTUAL 設備、狀態 0/1/2/3/6 工單、設備上料階層與元件明細。保持 WinForms NewType=1 語意：指定 MO 時現況 Grid 仍載入該設備全部已上料；指定 MO 影響 mount 投料點與 BOM 主物料。正式 a1 已部署，契約與驗收見 [WP301 模組文件](docs/modules/WIP/設備上料.md)與 [部署設定](DEPLOYMENT_PROFILES.md)。
 - [ ] 建 POST `mount`、`unmount`、`sequence-change` commands；不得以 GET 修改。Server 重查設備 IssueState/Class、MO state/BOM、物料／產品有效狀態、CheckLotNo、庫存可用量、投料點、MaterialLevel、半成品批號、元件／基板／晶圓映射、效期／解凍／上料順序。不可信任 client 傳入 CheckLotNo、PutInPlaceType、MaterialLevel、庫存量或 Seq 結果。
@@ -4689,10 +4700,10 @@ API 工作：
 - [x] Pull 最新 `main`，閱讀 [WP208 規格](docs/modules/WIP/分批處理_元件.md)、[WP207 共用拆批規格](docs/modules/WIP/分批處理.md) 與資料庫交接。公司端 `web/src/components/WipLotSplitComponent.vue` 僅 DEV 假資料。
 - [x] 檢查公司端提供的 `TBLSYSPARAMETER` MESTEST DDL、metadata 與 CREATE-only。正式 YMES 已有 25 欄、`PARAMETERNO` PK、來源 default 對齊；`ymes_app` 僅 SELECT，不重建共用參數表。
 - [x] 以正式 PostgreSQL catalog 核對 WP208 handoff 列出的 26 張直接依賴表；9 張原先在所有 schema 均缺少，完成 0110 空表 migration 與備份／live 回讀。未讀／匯入業務資料，九表無 FK／trigger，未授予 `ymes_app` 新表權限。詳細結果見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
-- [x] 公司端按原始 `BR_Manual_LotSplit_Component` Core literal 確認 27 個直接表名與讀寫用途；另查 `SHR_Split_Inherit` 及標準 `udWIP` helper。`TBLWIPCONT_COMPONENT` 不在標準 WP208 Core 或這兩個 helper 中，來源不支持把它加入直接依賴清單；外部 `objLotLog`／`objReverse` 間接 SQL 仍由家用端完整移植時核實，不能以 direct-list 關閉這項查核。逐表來源行號見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。
+- [x] 公司端按原始 `BR_Manual_LotSplit_Component` Core literal 確認 27 個直接表名與讀寫用途；另追 `SHR_Split_Inherit`、`udReverse`、`objUnit` 及 `objLotLog` 呼叫點。`TBLWIPCONT_COMPONENT` 不在標準 WP208 Core 或 helper 中，來源不支持把它加入依賴清單；`udReverse` 源碼可讀，`objLotLog` 實作待來源，`BRTransferLot` 不在 WP208 呼叫鏈。主要 SQL collection 與 WIP Inventory 後續第二批的邊界、來源行號見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。
 - [ ] 建登入保護的指定 Lot 與 Component 查詢，限制 Status、HaveComponent、LotState、非 Partial／Stocker、載具／庫存範圍與使用者權限；產品和路由 lookup 依真實 `AllowLotProductChange`、ECN／流程設定回傳。WIP Inventory／BR 宿主模式只由可信 server 上下文設定。
 - [ ] 實作拆批 POST command：在交易內重讀／鎖定 LotStamp、ComponentState、Inventory 和序號，驗證每列數量、元件完整／唯一分配、未被其他子批／庫房占用、Action／ReturnType／NodeID、產品／路由；產生並保留批號，執行 `BR_Manual_LotSplit_Component` 對應的 Lot、Component、Temp、報工、庫存、派工及歷程副作用。不要信任 DEV 預覽號、localStorage 或瀏覽器提交的 SplitType=1。
-- [ ] 公司端已在 [WP208 規格](docs/modules/WIP/分批處理_元件.md)補 `SHR_Split_Inherit` 的讀寫表與 standard `udWIP` helper 的參數讀取。家用端實作時仍須核對這些 helper 在正式環境的分支、`objReverse`／`objLotLog`／`objUnit` 副作用與可復用 references，並處理 BR 模式成功後 TransferLot、SEMI_Wafer `S_BatchID`／`LC_CI` 的後續轉站。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
+- [ ] 公司端 helper trace 已完成；家用 API 仍須確認實際部署分支、`objLotLog` class 與 `ExecuteSQLNoneQuery_UPD` transaction executor，並重新核對可沿用 references。WP208 標準 Core 不會在 Confirm 後自動呼叫 `BRTransferLot`，也沒有以此分支佐證 BR 模式成功後自動 Transfer；SEMI_Wafer `S_BatchID`／`LC_CI` 特殊轉站仍須依實際 host trace。若不能與拆批同一交易，提供可觀察且冪等的第二階段，避免已拆成功後重按 Confirm。WP208 不呼叫 WP207 的 THEIL `UPD_SplitLot`，不可把兩者誤併成同一輸入／SAP 規格。
 
 ## WIP WP209 分批處理_等級家用端 handoff（2026-11-20）
 
@@ -4742,10 +4753,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## WIP WP213 併批處理_等級家用端 handoff（2026-11-20）
 
 - [ ] Pull 最新 `main`，閱讀 [WP213 規格](docs/modules/WIP/併批處理_等級.md) 和 `docs/DATABASE_CONNECTION.md` WP213 段落。Vue `web/src/components/WipLotMergeBin.vue` 僅是 DEV 假資料；正式環境不得讀 `ymes-dev-mock:wip-lot-merge-bin:records:v1` 或使用固定三 Bin fixture。
-- [ ] `TBLWIPMERGECONTENT_BIN` 已由公司端 Oracle MESTEST 唯讀取得 source DDL、index DDL、metadata：`database/reference/mestest_wip_wp213_source_ddl.sql`、`mestest_wip_wp213_source_indexes.sql`、`mestest_wip_wp213_metadata.txt`；PG CREATE-only 為 `mestest_wip_wp213_create.sql`。22 欄、PK `FROMLOTSERIAL`、無 FK／trigger／額外 index。先核對 YMES PostgreSQL live schema/migration history，確實缺表才建 forward migration；其餘七張直接表沿既有 refs，helper 間接表另查。
+- [x] `TBLWIPMERGECONTENT_BIN` 已由公司端 Oracle MESTEST 唯讀取得 source DDL、index DDL、metadata：`database/reference/mestest_wip_wp213_source_ddl.sql`、`mestest_wip_wp213_source_indexes.sql`、`mestest_wip_wp213_metadata.txt`；PG CREATE-only 為 `mestest_wip_wp213_create.sql`。22 欄、PK `FROMLOTSERIAL`、無 FK／trigger／額外 index；另確認兩個 lot-serial 為 BYTE 55。先核 live schema/migration history；helper 間接表來源與副作用已補在模組規格，包括 Scrap／ComponentScrap／FailBin、SMState／Log、Sum_MaterialState、LotLoginState、Reverse 和 release history。
 - [ ] 提供有權限的 Reference Lot／候選、SysBin 動態目錄、GoodBinState、Routing、`IC_FT_PKG` 查詢。參考批 `Status=0|1|4`、`HaveComponent=0`、`HaveContainGoobinState=True`、`LotState=1`、非 Partial／Stocker；候選同 OP／Product／BR／Status／CurUnit、`HaveLevel=1`，`AllowDiffMOMerge=0` 才限同工單。WIP Inventory 宿主另有 `_INV` 查詢與隱藏 Go／Assign，正式規則需依 source/部署核對。
-- [ ] 併批 POST 在同一交易鎖定來源 Lot、LotStamp、GoodBinState、SysBin／Bin 餘量、輸出批號、庫房半成品與派工狀態；至少兩批含參考批、CurQty 非零、Action/Assign NodeID 合法。同 OP 不同 NodeID 要明確確認。對每個動態 Bin 的數量、精度與歸屬做 server 重查，合併後 Bin／Pass／Fail 快照寫入 MergeContent；不信任瀏覽器傳來的 Bin、LotSerial、actor、模式或 `AllowDiffMOMerge`。原 Form 未明定每筆 Bin 總量必等 CurQty，應先追 Core helper/真資料再訂正式硬規則。
-- [ ] 把 LotBasis／State、Reverse／LotLog、GoodBin、`TBLWIPMERGECONTENT_BIN`、Dispatch／AutoMerge／Cont Employee 與 Inventory 副作用放在一致交易；失敗回滾且防重。BR 宿主 Go 之後另做 TransferLot，若不能同交易，須可查、可重試、冪等；Eletricbox 入口須串真服務及權限。Production API／PostgreSQL／部署驗收由家用端負責；公司端未連 PG、未建正式 API/migration、未執行 build/test/browser。
+- [ ] 併批 POST 在同一交易鎖定來源 Lot、LotStamp、GoodBinState、SysBin／Bin 餘量、輸出批號、庫房半成品與派工狀態；至少兩批含參考批、CurQty 非零、Action/Assign NodeID 合法。同 OP 不同 NodeID 要明確確認。對每個動態 Bin 的數量、精度與歸屬做 server 重查，合併後 Bin／Pass／Fail 快照寫入 MergeContent；不信任瀏覽器傳來的 Bin、LotSerial、actor、模式或 `AllowDiffMOMerge`。來源 Form 驗證 `CurQty` 非零，但 Core 未找到 Bin 負值、Bin 合計等於 CurQty 或來源歸屬的完整 server 守門；正式 API 需按重查資料定義硬規則。
+- [ ] 把 LotBasis／State、Reverse／LotLog、GoodBin、`TBLWIPMERGECONTENT_BIN`、Dispatch／AutoMerge／Cont Employee、helper 間接表及 Inventory 副作用放在一致交易；失敗回滾且防重。BR Go 併批已先返回成功並設新批 Status=4／LinkName，Form 關閉後另呼叫 TransferLot；wrapper 失敗回 -1 但原 Form 丟棄回傳值。若不能同交易，須可查、可重試、冪等並呈現「併批成功、轉站待辦」狀態；Eletricbox 入口須串真服務及權限。Production API／PostgreSQL／部署驗收由家用端負責；公司端未連 PG、未建正式 API/migration、未執行 build/test/browser。
 
 ## WIP WP214 併批處理_載具家用端 handoff（2026-11-20）
 
@@ -4848,7 +4859,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## WIP WP801 廠內 8D 矯正單家用端 handoff（2026-11-20）
 
-- [ ] 2026-12-01 唯讀查詢前置核對：來源 DDL 可確認主表 43 欄，畫面規格可確認四狀態、40 欄及 QRSNo 升序；現有登入票證只有身分等資訊，未提供 WP801 功能權限或可信資料範圍。原生 `Load8DBasisFactory` 的實際查詢條件亦未在 repo 找到；公司補件見 `todolist_officepc.md`「WP801 唯讀查詢及權限來源補件」。待來源與 server 授權機制確認，再實作受限查詢及隔離 API／app-browser 驗收；正式頁維持既有停用防護，不將一般登入當作功能授權，也不讀 DEV 假資料。
+- [x] 2026-12-01 公司端以桌機 `D:\iMES\CSiMES` main `02df645b` 補交 WinForms／Service／Core 查詢來源與 `ExeGroupControlPriv` 呼叫鏈。Core 有 `QRSNo IS NOT NULL`、直接 QRSNo／QRSSummary contains、QRSClass IN、狀態條件及無 SQL ORDER BY；Form generic SearchFieldName/Value helper 實作與部署版本對照仍缺。WinForms UI control ACL 不等於 Web API ACL；現有查詢路徑未看到 server Function ACL 或資料範圍限制，詳 [WP801 規格](docs/modules/WIP/廠內8D矯正單.md)。
+- [ ] 實作前仍需由家用端定義並以 server-side 強制 WP801 Function ACL／row scope；確認部署端 authentication／權限 policy、live schema/history 後提供受限查詢及隔離 API／app-browser 驗收。不得把一般登入、資料庫 SELECT 或 WinForms 控制項權限直接當成 API 授權；正式頁保持停用防護，不讀 DEV 假資料。
 - [ ] Pull 最新 `main`，閱讀 [WP801 規格](docs/modules/WIP/廠內8D矯正單.md)。公司 `/YMES/WIP/8DBasisFactory` 與 WP508→WP801 連動使用 `ymes-dev-mock:wip-8d-basis-factory:state:v1`、`ymes-dev-mock:wip-8d-erf-links:v1`；正式環境禁止讀這些 key，DEV Issue Job 下拉僅測兩個畫面分支，正式由 server 的 Issue Job Map 決定。
 - [ ] 先核 YMES PostgreSQL live schema/history。8D 主表 `TBLWIP8DBASIS_FACTORY` Oracle source/PG CREATE-only 沿 WP508；ERF Basis 沿 QC409/WP501。新補 `database/reference/mestest_wip_wp801_serial_source_ddl.sql`、`_source_indexes.sql`、`_metadata.txt` 與 `mestest_wip_wp801_serial_create.sql`。既有 `mestest_first_phase_create_tables.sql` 已建 SerialRuleBasis/Detail 欄位及 PK，但少五個 Oracle default：Basis ENABLE=0、SERIALTYPENO='DEFAULT'、DATASTAMP=0，Detail SERIALTYPENO='DEFAULT'、GETDATA=0。只對 live 缺項做 forward migration；`CREATE IF NOT EXISTS` 不會修現有 default。
 - [ ] 提供登入/`WP801` Function ACL 的四狀態＋QRSNo 查詢，分頁/上限與 40 欄清單；單筆詳情、查找（Lot/產品/工序/設備/工廠/區域/部門/經理/ERF）由 server 授權，禁止把 Core 的可拼接 SQL 條件直接帶入。
@@ -4926,7 +4938,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## HOME RT612 膠類歷程 live schema audit（2026-11-28）
 
 - [x] 以 PPK／SSH 只讀核對正式 YMES catalog：`TBLINVWIPINVENTORY_RAWLOG` 不存在於 YMES，沒有欄位／鍵／索引可讀回；既有 `TBLINVWIPINVENTORY_RAW`、`TBLINVWIPINVENTORY_SEMI`、`TBLINVINVENTORYBASIS`、`TBLMTLMATERIALBASIS`、`TBLSYSPARAMETER` 存在。未查任何業務資料列、未新增 migration，也未授權資料表。
-- [ ] 公司端尚缺 RawLog 的 MESTEST source DDL／metadata；取得可信欄位、複合鍵、日期型別與狀態代碼後，才補 CREATE-only、核對來源同步並設計 RT612 登入保護唯讀 API。不可從 Core SELECT／JOIN 字串反推正式 DDL。
+- [x] 公司端已於 2026-12-01 交付 RawLog MESTEST source DDL／metadata／CREATE-only；含 20 欄、複合 PK、DATE／NUMBER 型別與 AL32UTF8 BYTE 語意。
+- [ ] 家用端核對 RawLog live schema／encoding／來源同步後，設計 RT612 登入保護唯讀 API；至少一項有效條件、參數化、日期跨度與筆數限制、穩定 parent 排序及 EventTime 降冪 child 排序。不可從 Core SELECT／JOIN 字串反推正式 DDL。
 
 
 本版限定GUI的獨立證據peer `c21d7e7e220a09f64d320cc9eff0309e9be8df0a21088cceece0eecbbcc08d52` 無阻擋；Root接受回條 `69b38e831ac1a469bea728665bee2e97c05414a48b13527ab0fcc4f587cfc172`，保留90raw／83通過／7原false及復驗，非全系統驗收。程式提交 X `aa3be9528880d03f74370b22ac979dff4227570d` 已通過461來源綁定 `032ea499e39664af8558b6d148ed25fe74face9b462a9f7af7e8a77f5d88b555`，正常推送功能分支並直接讀回同ref（`30e5dd7e1b5832e3f3c4fbb08cb5956bcab15a26730af6fc164cc35890dca2cb`）。接續本份純文件status提交與main正常快轉；原checkpoint33保持至新metadata真結案，不預填已完成。
@@ -4981,4 +4994,78 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## HOME 2026-12-01 WP208 指定批唯讀核對
 
 - [x] 全 repo 搜尋原生查詢／既有 API，並以 PPK／SSH 只讀查核正式 YMES catalog、欄位、PK 與 `ymes_app` SELECT；未讀業務列、改資料庫或擴權。證據及未完成原因見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
-- [ ] 收到 [公司端待辦](todolist_officepc.md) 的 `LoadLotBasisJoinState`、元件／載具查詢與權限／宿主來源後，先逐欄比對 live schema、補必要最小 SELECT，再實作登入保護的指定 Lot／Component 查詢並於隔離資料庫驗證。核對 Status、多 OP／Status、部分過帳、貨架、載具、Inventory 範圍及權限；未收到前不猜查詢或開放不完整 provider。
+- [x] 公司端已交付 `LoadLotBasisJoinState`、ComponentState、InventoryNo、CarrierState／Detail 的 WinForms／Service／Core 來源條件及功能權限邊界，見 [WP208 指定批查詢與宿主範圍](docs/modules/WIP/分批處理_元件.md#指定批查詢與宿主範圍2026-12-01)。原生 Component／Carrier 查詢沒有排序／分頁；Lot 查詢也沒有固定多 OP／Status 選列規則。
+- [ ] 家用端先逐欄比對正式 YMES live schema 與最小 SELECT，依既有登入／功能授權政策定義 Lot／Area／Factory／Inventory 可讀範圍；來源僅證明 Form 控制項權限，未證實資料列授權或 Inventory 宿主信任契約。完成授權前不開放通用 provider；明確處理 Status 4、部分批、貨架、載具與無排序結果，再於隔離資料庫驗證唯讀查詢。
+
+## HOME 2026-12-01 WP602 包裝標籤列印／補印 handoff
+
+- [ ] 先以正式 YMES PostgreSQL catalog 核對 `tblwiplabelprintlog_pkg`、`tblwiplabelreprintlog_pkg` 與 WP601 L1–L6 的 `LabelPrintID` 欄位。公司桌機缺少受保護 Oracle profile，尚未交付兩張歷程表的可信 Oracle DDL／metadata；在收到 DDL 前不按 fixture 或 Core INSERT 欄位臆造 schema。見 [WP602 規格](docs/modules/WIP/包裝工單標籤補印_WP602.md)。
+- [ ] 取得可信 DDL 後，比對 live columns／keys／indexes／LOB，僅建立缺少的來源空表並授最小權限；再按 Form／Service／Core 契約評估登入保護讀取及首次列印／補印 log command，將 LabelPrintID、快照與補印稽核置於可追蹤的交易／補償設計中。
+- [ ] 實體 CodeSoft／BarTender COM 列印不能由瀏覽器 API 假裝成功；在提供授權的本機列印代理、標籤範本解析、身分／冪等／錯誤補償設計前，不開放 Production 列印寫入。公司端 WP602 頁目前只在 DEV 以假資料模擬。
+
+## HOME 2026-12-01 WP611 不良品入庫至 TipTop handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與已交付的可信 Oracle DDL；三張 SCR inventory 表的 MESTEST DDL／metadata 及 CREATE-only 在 `database/reference/mestest_wip_wp626_wp627_wp628_*`。先核 live 欄位／PK／migration，再判斷必要的 forward migration。見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
+- [ ] 確認 MO／Source 0、1、2 的 live keys、動態 FailBin、Inventory／Locator／ERPInventoryNo 對照；設計權限保護讀取與具冪等性的 ERP→MES command，伺服器重查完整 LotSerial／Qty／BookingFlag。
+- [ ] 明定 ERP Create、MES 庫存／SCRIN／ReverseHistory、ERP Undo 的狀態、timeout unknown outcome 與可恢復補償；避免 Undo 失敗後只釋放 booking，並裁定舊 Core CloseLot 註解與可執行程式碼不一致的正式語義。家用端負責正式 API/schema 與驗收；公司端未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP612 工單退料至 TipTop ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；`TBLOEMOMATERIALTOERPLOG` 的桌機 Oracle DDL／metadata 缺失，尚不能確認欄位、鍵、索引及 trigger；取得來源前不按 Core INSERT 或 DEV fixture 臆造 schema。見 [WP612 規格](docs/modules/WIP/工單退料至TipTop_ERP_WP612.md)。
+- [ ] 核對 MO Material State 的物料／批號／替代料複合鍵、ERPNo／ERPUnitNo 映射、OPNo 排序、InventoryNo 無實際 Core 用途及 live 權限；伺服器須於交易內重查最新可退 Qty，明訂 ERP 與 MES 共用的唯一退料量與 affected-row 條件。
+- [ ] 設計具冪等 ID 的 TipTop→MES 狀態流程：MES 寫入 log 與 Material State 必須原子；ERP 建單成功後 MES 失敗／timeout 要持久化單號及恢復狀態，提供安全 Undo／重試／對帳，不得只清畫面。原生未掛入 MenuItem，Production API／UI 應受 Function ACL 保護並先確認開放策略。
+- [ ] 家用端負責 live schema、正式 API、交易／補償及驗收；公司端僅提供 DEV 假資料與來源 handoff，未連 PostgreSQL 或實作正式 API。
+
+## HOME 2026-12-01 WP615 工單退料至 WorkFlow ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；桌機缺 `TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` DDL／metadata，無法確認鍵、LOB／RequestXML、trigger 等細節，取得可信來源前不以 Core SQL 或 DEV fixture 猜 schema。詳見 [WP615 規格](docs/modules/WIP/工單退料至WorkFlow_ERP_WP615.md)。
+- [ ] 設計具冪等鍵的 MES 預扣與狀態機：Status=2 扣料、ERP 逾時 Status=3／Type=2 ticket、成功 Status=0 綁 ERPNo、明確失敗還原 Status=1。Material State 與退料 log 寫入／補償須原子，於 server 重查複合鍵與最新 Qty；拒絕 0／負數／超額退料。
+- [ ] WorkFlow 原始 RequestXML 必須受整合服務專用權限保護，不向一般畫面或日誌輸出；重拋只能使用已保存且核准的票券，不可由使用者任意提交 XML。支援外部 timeout unknown outcome、ERP 已成功但 MES ConfirmState 失敗、Cancel 失敗之人工／自動對帳及可恢復重試。
+- [ ] 核實序號器 `TBLSYSSERIALNO` 的 live key／併發唯一性、Type=2 filter、ERP 單別／MO 拆碼／OPNo `****` 契約與 Function ACL；家用端負責正式 API、schema、交易／補償及驗收，公司端未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP617 工單退料至 T100 ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；`TBLOEMOMATERIALTOERPLOG` 的 Oracle DDL／metadata 缺失，桌機受保護 Oracle profile 不存在，尚不能確認欄位、鍵、索引及 trigger。取得可信來源前不依 Core INSERT 或 DEV fixture 臆造 schema；見 [WP617 規格](docs/modules/WIP/工單退料至T100_ERP_WP617.md)。
+- [ ] 核實 MO／料號／料批複合鍵與替代料多列行為、單別 `asft323`、日期格式、ERPUnitNo null fallback、MaterialNo／ERPNo 映射及 InventoryNo 不被 Core 使用的差異；server 交易內重查最新 Qty，定義冪等 operation ID 並檢查 affected rows。
+- [ ] T100 Create 與 MES `MOIssueReturn` 需持久化狀態與外部單號；MES log／Material State 更新原子化。MES fail／timeout 後提供安全取消或對帳流程，避免照舊 Form 清空表單造成 ERP/MES 分歧；正式 API 依 Function ACL 保護，不接受 browser 直接提交 T100 XML。
+- [ ] 家用端負責 live schema、正式 API、transaction／compensation 與驗收；公司端只交付 DEV 假資料和規格，未連 PostgreSQL、未建立 schema／migration 或實作 API。
+
+## HOME 2026-12-01 WP618 不良品入庫至 T100 ERP handoff
+
+- [ ] 對照可信 Oracle DDL／metadata 與 PostgreSQL live schema/migration。三張目的 SCR inventory 表的 Oracle DDL／metadata 與 CREATE-only 已交付；其他直接寫入表 `TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINFAILBIN`、`TBLWIPREVERSEHISTORY` 仍依各自可信 refs／live schema 核對。FailBin `BIN1`–`BIN8` 欄按 `TBLSYSBIN` mapping 解讀，勿從 fixture 猜 mapping。見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
+- [ ] Query API 核實 MO、Source 0／1／2、BookingFlag、Error detail、InventoryType=3、ERPInventoryNo 與 Locator。舊 Form 對 `ChkmesStockIn_Lot` 傳 AllIn=True；Core 對找到的三種來源列更新 BookingFlag=1 並以 row-count helper 檢查，但 helper 交易語意未確認。正式 server 仍須對 Source＋InventoryNo＋LotSerial＋Qty 原子預約並確認精確 affected rows。Form 傳入 MES list 不含 Source，Core 依來源表反查；定義同鍵 Component／FailBin 同時存在時的穩定行為。
+- [ ] ERP Create → MES 收料 → T100 Cancel 設計 idempotency key 與持久狀態機，覆蓋 ERP／MES timeout unknown outcome、MES exception 未取消、取消失敗、BookingFlag 釋放後重送風險及人工對帳。MES 寫入須參數化、單一交易、伺服器重查最新來源與 Qty。
+- [ ] 裁定 C# Core 實際 `CloseLot` 與相鄰註解不一致時的產品規則；確認 `ExecuteSQLNoneQuery_UPD` 原子性與 `warehouse_process_t100` 的 reservation 契約。家用端負責正式 API/schema/migration／整合／驗收；公司端未連 PostgreSQL、未實作 API。
+
+## HOME 2026-12-01 WP624 產品列印歷程查詢及補印 handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL／metadata：直接寫入 `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG`，並讀取 `TBLWIPLOTBASIS`、`TBLPRDLABELMAP` 與產品／標籤定義。桌機受保護 Oracle profile 不存在，尚無可信 CREATE-only；不可按 Core SQL 或 DEV fixture 臆造 schema。詳見 [WP624 規格](docs/modules/WIP/產品列印歷程查詢及補印_WP624.md)。
+- [ ] 設計 Function ACL 保護的原列印／補印唯讀查詢，日期必填、穩定排序、有上限分頁；裁定 CustomerNo 正式篩選行為。補印 command 需 server 重查原列／批號／mapping，限制來源列與 `LabelSource=1`，檢查 original PrintLog affected rows，將狀態更新與 RePrintLog insert 放同一交易並採冪等鍵。
+- [ ] 不接受 browser 傳入的 LabelContent、mapping、使用者／電腦／軟體或列印結果作為可信資料。為實體列印與 DB 無法原子化的邊界設計持久化 intent／結果、timeout unknown outcome、log 失敗對帳及人工恢復；檢查 `ComponentNo` 與產品／通用 mapping 的真實選擇契約。
+- [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及授權後再設 production API／UI。公司端只交 DEV 假資料與來源規格，未連 PostgreSQL、未做正式 API/schema／migration。
+
+## HOME 2026-12-01 WP625 物料列印歷程查詢及補印 handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle metadata。直接查詢／更新 `TBLMTLLABELPRINTLOG`、新增 `TBLMTLLABELREPRINTLOG`；另參照 `TBLMTLLABELMAP`、`TBLMTLMATERIALVENDORMAP`／`TBLMTLMATERIALVENDOR`、`TBLINVWIPINVENTORY_RAW` 與 Label Value 來源。`TBLMTLLABELMAP`／`TBLPRDLABELBASIS` 可信 DDL refs 已有；桌機無受保護 Oracle profile，兩張歷程表等其餘 refs 的 DDL／metadata 未取得，禁止由 Core SQL 猜 CREATE。詳見 [WP625 規格](docs/modules/WIP/物料列印歷程查詢及補印_WP625.md)。
+- [ ] 正式 read API 需參數化、日期有界、穩定排序、分頁及 row cap；修正現有 Form／Service 日期參數契約不一致，並保證 MaterialLotNo 條件正確。驗證歷程索引與過濾條件；不得複製舊版日期被忽略的全表讀取及批號 SQL 語法錯誤。
+- [ ] 補印只使用經授權的 PrintProgress 原列；server 重查 PrintLog、LabelSource=5、MaterialNo／Lot／Vendor、目前 LabelValue。以冪等鍵、單一 transaction、affected-row 條件更新原列狀態並新增 RePrintLog；勿信任 browser 傳入的 LabelContent／identity。實體列印與 DB 無法原子化，須對帳列印成功後 log 失敗、unknown outcome 及可恢復重試。
+- [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及 Function ACL。家用端負責 live schema／正式 API／migration／整合／驗收；公司端未連 PostgreSQL、未實作正式 API／schema。
+
+## HOME 2026-12-01 WP626 入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與 WP605／WP201 及新 Oracle DDL refs。`TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` DDL／metadata 已取得；家用端核 live FGD／WIP／Lot／Component 結構、只為缺少物件建立必要 migration，並核實 GoodBin 完整入庫／取消回復副作用。見 [WP626 規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
+- [ ] 建立 Function ACL 保護的 MO／Lot／庫存 query 與冪等 stock-in command；server 重查來源 Qty、BookingFlag、Component／Good Bin、packing `SysQty`、產品及目的庫。將 `CreateStockInData`、MES 本地交易、ERP Undo intent／結果做持久化狀態機；涵蓋 timeout unknown outcome、undo 失敗與人工對帳，禁止舊流程釋放預約後無條件重送。
+- [ ] 核實 `MOStockIn_TP` 在 Good Bin 完整入庫的實際產品規則及 `TBLSYSBIN` mapping；`TBLINVFGDINBIN` schema 已有可信 reference。裁定 ERP 包裝 Qty=`SysQty` 與 MES Qty=`InInvNum` 差異。家用端負責 live schema、migration、正式 API 與整合驗收；公司端未連 PostgreSQL、未做正式 API/schema。
+
+## HOME 2026-12-01 WP627 不良品入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／WP603／WP215、新交付的三張目的 SCR inventory Oracle DDL references。先核 live 表與 PK，再為確實缺少的物件建立 forward migration；`BIN1`–`BIN8` 使用方式依 `TBLSYSBIN`，不從 fixture 猜 mapping。見 [WP627 規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
+- [ ] Query API 依 Function ACL 回傳 MO、Source 0/1/2、LotSerial、錯誤原因、Component、FailBin、來源／目的 Inventory 與 Locator／ERP mapping。Command server 重查來源列／數量／BookingFlag，依 Source＋InventoryNo＋LotSerial 精確預約，拒絕任意部分入庫。
+- [ ] 對 ERP Create → MES 原子寫入 → ERP Undo 設冪等狀態機與 operation ID；持久化 timeout unknown outcome，Undo 失敗需人工對帳，MES 庫存及 ReverseHistory 需單一交易。裁定 `CloseLot` 舊註解與執行碼衝突及跨 Source 同鍵語義；家用端負責 live schema／正式 API／migration／整合驗收，桌機未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP628 取消入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／603／605／215／627 refs。FGD 取消會寫 FGD、WIP SEMI、Lot、Component、Good Bin、reservation 與 release log；SCRIN 回補依 Source 0／1／2 分派。`TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 已交付，家用端先核 live schema 並僅補必要 migration。詳見 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。
+- [ ] Query／command 依 Function ACL 重查單據版本、State=2、ERPNo、可信 ERP source、`INVType`、MOState 及回補前置條件；原始 `LoadFGDInNoUnionSCRInNo` 沒傳 `IsERP=true`，不能只用 ERPNo 將其它來源單送去 TipTopICD。以鎖及 idempotency key 防止重複取消。
+- [ ] 持久化 `UndoCreateStockInData` intent／request／response 與 timeout unknown outcome。只有確認 ERP 取消成功後，在單一本地 transaction 回復各庫存／Lot／reservation／release log 並完成 `State=-1`；ERP 成功但 MES 失敗須保留可恢復狀態、提供對帳與安全重試，不能讓 `State=-2` 永久漏出。
+- [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。

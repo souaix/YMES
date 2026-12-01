@@ -20,7 +20,7 @@
 
 - 良品 `ExeFGDInCancel`：依 FGD Basis／Detail 還原來源 WIP Inventory SEMI、BookingFlag、FGD Inventory Qty、Component／動態 Bin 數量、Lot `CurQty`／`SysQty`，並記錄 Lot 轉移歷程。僅 `Source=1` 會回填線邊庫；有些 FGD 單來源是手動開立。
 - 不良品 `ExeSCRInCancel`：依每列 Detail `Source` 還原 Lot Scrap、Component Scrap 或 Fail Bin 至其來源庫，減少 SCR Inventory，處理 Component／FailBin 明細、來源 Reservation 與 Lot 歷程。Bin 欄依 `TBLSYSBIN` 動態讀寫。
-- FGD `TBLINVFGDINBIN` 是 Core 明確讀取後回加 `TBLWIPGOODBINSTATE`、再刪除的表；目前 repo 沒有其 Oracle DDL／metadata，WP621 已列為缺項。不得推測固定 Bin 欄位。其他已見來源沿用 WP201／WP603／WP605／WP215 references；不新增表。
+- FGD `TBLINVFGDINBIN` 是 Core 明確讀取後回加 `TBLWIPGOODBINSTATE`、再刪除的表。2026-12-01 已以 Windows PowerShell 5.1＋ODP.NET 唯讀取得兩表 DDL／metadata；`TBLINVFGDINBIN` 為 FGDInNo＋LotNo＋BIN1–BIN8，`TBLWIPGOODBINSTATE` 以 LotNo 為 PK。詳細 refs 見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`／`mestest_wip_wp626_wp627_wp628_metadata.txt`，CREATE-only 見 `mestest_wip_wp626_wp627_wp628_create.sql`。不得自行擴充固定 Bin 欄位。
 - `ExeFGDInCancel`／`ExeSCRInCancel` 以 `CollectionSQL`／`ExecuteSQLNoneQuery_UPD` 寫多表，正式端需核查 helper 交易行為。ERP Web Service 與本地 DB 必非單一原子交易，需以冪等命令、外部結果記錄及可恢復狀態協調。
 
 ## 狀態欄位注意事項
@@ -40,4 +40,4 @@
 - 記錄 ERP request／response 與外部操作識別碼。良品 RequestType=0、不良品=1，僅 ERP code=0 進入 MES 回復；timeout／unknown outcome 必須先查 ERP 結果或進待對帳佇列，不能盲目重送或把單據重新開放。
 - ERP 成功、MES 回復失敗時保留「ERP 已取消、MES 待恢復」狀態與可重試／人工對帳工作項。完成後同一命令重送須回傳既有結果，不重複改數量。
 - MES 取消需在單一本地交易內更新 Basis／Detail、良品／不良庫、Component／動態 Bin、線邊來源庫、BookingFlag、Lot Qty／Log 與最後 State。家用端比對 live schema／migration；桌機未連 PostgreSQL、未實作／驗收 API 或 schema。
-- `TBLINVFGDINBIN` Oracle metadata 缺項沿 WP621；需由具安全 MESTEST profile 的公司端用唯讀方式補查，未取得前不可產 CREATE-only 或 migration。
+- 公司端只唯讀查 Oracle metadata，未執行 DDL／DML或連 PostgreSQL；家用端先比對 live schema／migration，再處理正式取消交易及必要 forward migration。

@@ -10,9 +10,9 @@
 
 - 以家用電腦桌面 PPK／SSH 唯讀核對正式 PostgreSQL。設備 basis、MO basis、WP301 equipment state 及 component state 四張來源表皆已存在於 `YMES`，`ymes_app` 均有 SELECT。設備主檔既有額外權限未更動；本版 API 只執行 SELECT，不需要 DML。未查詢或變更正式業務資料列。
 - 完成並部署登入保護 API：equipment lookup、MO state lookup、指定設備 current state 與 component children。沒有新增 migration、DDL、schema grant 或 table grant。實作使用參數化 SQL、Repeatable Read／READ ONLY transaction、5 秒 statement timeout；資料查不到／分頁錯誤都 fail closed。
-- 正式 app-browser Demo 使用唯一 sentinel 查設備及工單，皆為 200 空集合；虛構設備狀態為 404、超限 pageSize=101 為 400。匿名 endpoint 為 401、readiness 200、API container healthy。Production UI 的 WP301 查詢控制與所有 writer 操作維持停用，等待公司端 GET 接線。
+- 正式 app-browser Demo 使用唯一 sentinel 查設備及工單，皆為 200 空集合；虛構設備狀態為 404、超限 pageSize=101 為 400。匿名 endpoint 為 401、readiness 200、API container healthy。公司端已將 Production UI 接上 WP301 唯讀 GET；上料、下料、移序 writer 操作仍停用。
 - 正向設備／工單／父子元件資料只在隔離 schema-only `ymes_wp301_read_qa` clone 內建立；app-browser 驗設備與工單資格、NewType=1 現況、父列分頁及巢狀元件。完成後 clone、synthetic rows、schema-only dump 與 candidate container 已移除。正式 API image、rollback tag 與 Web container 不變紀錄見 [部署設定檔](../DEPLOYMENT_PROFILES.md)。
-- `TBLINVWIPINVENTORY_RAWLOG` 仍缺可信同版 Oracle DDL／metadata；本次 API 是唯讀功能，不消除此 writer 前置條件。公司端 DDL 交接見 [公司待辦](../todolist_officepc.md)，端點與 UI handoff 見 [WP301 模組文件](modules/WIP/設備上料.md)。
+- `TBLINVWIPINVENTORY_RAWLOG` MESTEST DDL／metadata 已於 2026-12-01 由公司端唯讀交付；本次 API 仍是唯讀功能，writer 前置條件尚未完成。家用端需比對 live schema／encoding、決定是否建立 migration；端點與 UI handoff 見 [WP301 模組文件](modules/WIP/設備上料.md)。
 
 ## 最新：WIP WP601 LotState／配件唯讀 API（0136，2026-11-30）
 
@@ -55,11 +55,16 @@
 
 ## 最新：WIP WP301 設備上料來源 schema（0130，2026-11-29）
 
-- 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；`TBLINVWIPINVENTORY_RAWLOG` 也缺少，但 repo 沒有可信 Oracle DDL／metadata，未猜建。沒有讀既有業務列，也沒有同名跨 schema 衝突。
+- 以 PPK／SSH 唯讀盤點 WP301 18 張直接查詢資料表及所有 schema（2026-11-29）：11 張依賴表原已存在；六張缺少但有可信 MESTEST PostgreSQL CREATE reference；當時 `TBLINVWIPINVENTORY_RAWLOG` 也缺少，尚無可信 Oracle DDL／metadata。沒有讀既有業務列，也沒有同名跨 schema 衝突。其 Oracle DDL／metadata 已由公司端於 2026-12-01 後續補交，見本檔最新 RawLog 交接段。
 - Migration `0130_wip_wp301_mount_schema.sql` 依已核來源建立四張 WP301 專用表 `TBLWIPEQPMATERIALSTATE`、`TBLWIPEQPMTLSTATE_COMP`、`TBL_BINKLESSMAPSTATE`、`TBL_BSUBSTRATEMAPSTATE`，以及兩張已供其他模組使用來源結構的缺表 `TBLOEMOMATERIALLIST`、`TBLOPAREA`。沒有重建已存在的 `TBLOEMOMATERIALSTATE` 或其他共享表，沒有新增猜測 FK／索引／trigger。正式套用時 SHA-256 為 `F338961AE78E321F622E3269066C0257AE572372C0DD4ACC9726A663E0A19DCF`；套用後只修正檔頭註解、可執行 SQL 未變，repo 檔案 SHA-256 為 `C134E60B6D37A168DB3D369333D5C510EB8A85238F7396D99C75159F2683F7FD`。Rollback SHA-256 `39CB59F2B361FFD62EEB804A1F7DD547D8214D93818473B54B0F6F0409DDEFF5`。
 - 套用前在正式 PostgreSQL 交易內演練 0130 forward→rollback→forward，再整體 rollback；之後套用前備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、`pg_restore --list` 2,693 entries、root:root／0600。
 - 套用後 catalog 回讀：四張 WP301 專用表為 20／13／18／19 欄，複合 PK 均依來源；MO Material List 70 欄、PK `(MONO,MATERIALNO,OPNO,SUBSTITUTEMATERIALNO)`；OP Area 4 欄、PK `(OPNO,AREANO)`。六張新表及既有 `TBLSMDSMTAREAEQPMAP` 僅授予 `ymes_app` SELECT；六張新表與該 SMD 對照表均無 INSERT／UPDATE／DELETE 權限，`ymes_app` 無 YMES schema CREATE。
-- 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。`TBLINVWIPINVENTORY_RAWLOG` 是唯一仍缺 DDL 的直接相依表，交由公司端提供同版 MESTEST DDL／metadata，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
+- 六張新表的空列檢查全為空。WP301 Production API、writer commands 與部署尚未完成；app-browser 確認正式頁面顯示服務未提供、查詢／選擇／上料／下料／移序控制停用、console 無錯誤，按「關閉」返回主選單。本 migration 不建立上料交易。RawLog DDL／metadata 後由公司端於 2026-12-01 補交；家用端需先比對 live schema／encoding，詳 [公司待辦](../todolist_officepc.md) 與 [WP301 規格](modules/WIP/設備上料.md)。
+
+## 公司端 WP301 RawLog MESTEST source DDL／metadata（2026-12-01）
+
+- 以 Windows PowerShell 5.1、`Oracle.ManagedDataAccess.dll` 和本機受保護 Oracle profile 唯讀取得 `MESTEST.TBLINVWIPINVENTORY_RAWLOG` 的 `DBMS_METADATA.GET_DDL` 與 dictionary metadata。未查業務資料列、未執行 Oracle DDL/DML、未連 YMES PostgreSQL，也未輸出或提交連線秘密。
+- 20 欄、7 個 NOT NULL、無 DEFAULT；複合 PK／唯一索引為 `(INVENTORYNO, MATERIALNO, MATERIALLOTNO, EVENTTIME)`。沒有 FK、額外 unique/check、trigger、table/column comments；未找到該表 synonym 或符合名稱模式的 sequence。字元集 AL32UTF8，8 個 VARCHAR2 欄位均為 BYTE 語意。原始 Oracle DDL、metadata 和 CREATE-only reference 分別為 `database/reference/mestest_wip_wp301_rawlog_source_ddl.sql`、`mestest_wip_wp301_rawlog_metadata.txt`、`mestest_wip_wp301_rawlog_create.sql`。CREATE-only 以 PostgreSQL UTF8 為前提，含 byte 長度檢查；家用端須先核 live schema／encoding 再判斷 migration。
 
 
 ## 最新：WIP WP601 包裝作業來源 schema（0129，2026-11-29）
@@ -1739,3 +1744,27 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - `tblopbasis` 上既有 `ymes_app` DML 權限較本 API 需求寬；RT801 Repository 每次查詢仍明確使用 PostgreSQL READ ONLY transaction，未變更既有 ACL。報工表來源沒有 LotNo index；API 將 LotNo 設為必填等號條件、限制每頁與 statement timeout，並以正式負載監測是否需另外增加支援索引。
 - 本次 schema／ACL audit 沒有讀取、建立或修改任何 MES 業務列。API SQL／排序、欄位映射、authorization limitation 與公司端接線契約見 [RT801 模組文件](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。
 - `.NET 9` Release build 成功，編譯 0 errors；NuGet vulnerability metadata 無法連線，留下 1 個 `NU1900` warning。RT801 API-only release 已部署，只更新 `ymes-api`；readiness=200、匿名 endpoint=401、容器 healthy，Web／master Web／其他服務未重建。正式 app-browser Demo session 驗證 Lot 必填／空白／長度、page/pageSize 上限、虛構 Lot 空結果與無所屬報工序號 404；沒有讀有效 Lot 業務列或寫入正式資料。無有效測試資料，409 歧義與 503 故障分支未在正式站觸發。
+
+### 更新 2026-12-01：WP626–WP628 共用 ERP inventory metadata
+
+- 以 Windows PowerShell 5.1＋ODP.NET 對 Oracle MESTEST 唯讀查 `ALL_TABLES`、`ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`、`ALL_INDEXES`、`ALL_TRIGGERS` 與 `DBMS_METADATA.GET_DDL`；查到 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`。未查任何業務資料列，未執行 Oracle DDL/DML。
+- 來源 DDL 在 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`，字典欄位／約束／索引／trigger metadata 在 `mestest_wip_wp626_wp627_wp628_metadata.txt`，PostgreSQL CREATE-only 翻譯在 `mestest_wip_wp626_wp627_wp628_create.sql`。
+- 五表只有 PK unique index，未發現 FK 或 trigger。`TBLINVFGDINBIN` 與 SCR FailBin 表目前 DDL 顯示 BIN1–BIN8；實際 BinNo／BinOrder 應用邏輯仍依 `TBLSYSBIN` 與 WinForms/Core 核實。家用端先比對 live schema／migration，不要直接執行 CREATE-only。
+- 本次連線使用者在對話提供的 MESTEST 資訊；沒有把憑證存入 repository、檔案或輸出。
+
+### 更新 2026-12-01：WPP05–WPP07 共用 MAP／template metadata
+
+- 使用 Windows PowerShell 5.1＋`Oracle.ManagedDataAccess` 對 Oracle MESTEST 唯讀查詢資料字典與 `DBMS_METADATA.GET_DDL`，取得 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB` 共 8 表／104 欄。未查業務資料列，未執行 Oracle DDL／DML。
+- Oracle DDL、欄位／constraint／index／trigger metadata、PostgreSQL CREATE-only 分別在 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。各表只有 PK unique index，未見 FK／trigger；原始 Oracle DDL 的 `MERGEMAPMODE`、`DATASTAMP` 含 `DEFAULT 0`，CREATE-only 已保留。
+- MESTEST 的 `VARCHAR2` 使用 BYTE 長度語意；CREATE-only 的 PostgreSQL `varchar(n)` 為字元長度，家用端依 live schema 與目標 encoding 核實相容性。WPP05 `TBL_PWIPGOLDENMAPFILELOG` 的 DDL／metadata 已在 2026-12-01 補入 `database/reference/mestest_wip_wpp05_golden_map_log_*`；此前 2026-11-22 的 WPP06 PostgreSQL 缺表查詢是歷史快照，家用端實作前重查目前 catalog／migration。
+- 查詢只使用本對話提供的連線資訊，未把憑證保存至 repo、檔案或輸出。桌機未連 YMES PostgreSQL、未實作 API/schema、未 SSH／部署。
+
+### 更新 2026-12-01：WP213 lot-serial BYTE 長度語意
+
+- 使用 Windows PowerShell 5.1＋ODP.NET 對 Oracle MESTEST 唯讀查 `ALL_TAB_COLUMNS` 與 `NLS_DATABASE_PARAMETERS`，只查 `TBLWIPMERGECONTENT_BIN` 的兩個欄位定義及資料庫字元集；`FROMLOTSERIAL`、`TOLOTSERIAL` 都回 `VARCHAR2`、DATA_LENGTH／CHAR_LENGTH 55、`CHAR_USED=B`，`NLS_CHARACTERSET=AL32UTF8`（`NLS_NCHAR_CHARACTERSET=AL16UTF16`）。沒有查業務資料列或執行 DDL／DML。
+- metadata 記錄已更新於 `database/reference/mestest_wip_wp213_metadata.txt`。PostgreSQL CREATE-only `mestest_wip_wp213_create.sql` 加入 `octet_length(...) <= 55` 參考限制，使用前先確認 YMES PostgreSQL encoding；Oracle 對空字串視為 NULL 的差異由家用端 writer 正規化。公司端未連 YMES PostgreSQL、未建立正式 migration／API。
+
+### 更新 2026-12-01：WPP05 Golden MAP File Log
+
+- PowerShell 5.1＋ODP.NET 唯讀確認 MESTEST owner 下 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPGOLDENMAPFILELOG` 均存在；`ALL_SYNONYMS` 沒有同名 synonym 或指向這兩張表的 synonym。Log 有 8 欄、均 NOT NULL，PK `(PRODUCTNO, PRODUCTVERSION, UPLOADDATE)`，唯一 table index 是 PK index；沒有 FK／trigger／comments／column defaults。六個 `VARCHAR2` 都是 BYTE 語意，資料庫字元集為 AL32UTF8。
+- Oracle Log source DDL／metadata 與 PostgreSQL CREATE-only reference 分別在 `database/reference/mestest_wip_wpp05_golden_map_log_source_ddl.sql`、`mestest_wip_wpp05_golden_map_log_metadata.txt`、`mestest_wip_wpp05_golden_map_log_create.sql`。CREATE-only byte checks 僅在核對目標 UTF-8 encoding 與 live schema 後供家用端評估；公司端未連 YMES PostgreSQL、未建立正式 migration／API，沒有查業務資料或執行 Oracle DDL／DML。

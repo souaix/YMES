@@ -83,10 +83,20 @@ import WipLotBasisCreateCp from './components/WipLotBasisCreateCp.vue'
 import WipEqpSetupBasisCp from './components/WipEqpSetupBasisCp.vue'
 import WipFgdStockInE10Icd from './components/WipFgdStockInE10Icd.vue'
 import WipScrapStockInE10Icd from './components/WipScrapStockInE10Icd.vue'
+import WipScrapStockInT100 from './components/WipScrapStockInT100.vue'
+import WipPrdPrintHistoryReprint from './components/WipPrdPrintHistoryReprint.vue'
+import WipMtlPrintHistoryReprint from './components/WipMtlPrintHistoryReprint.vue'
+import WipScrapStockInTipTop from './components/WipScrapStockInTipTop.vue'
+import WipScrapStockInTipTopIcd from './components/WipScrapStockInTipTopIcd.vue'
+import WipMoMaterialReturnTipTop from './components/WipMoMaterialReturnTipTop.vue'
+import WipMoMaterialReturnWorkflow from './components/WipMoMaterialReturnWorkflow.vue'
+import WipMoMaterialReturnT100 from './components/WipMoMaterialReturnT100.vue'
 import WipFgdStockInE10IcdCancel from './components/WipFgdStockInE10IcdCancel.vue'
 import WipFgdStockInT100 from './components/WipFgdStockInT100.vue'
 import WipFgdStockInT100Cancel from './components/WipFgdStockInT100Cancel.vue'
 import WipFgdStockInTp from './components/WipFgdStockInTp.vue'
+import WipFgdStockInTipTopIcd from './components/WipFgdStockInTipTopIcd.vue'
+import WipFgdStockInTipTopIcdCancel from './components/WipFgdStockInTipTopIcdCancel.vue'
 import WipFgdStockInTpCancel from './components/WipFgdStockInTpCancel.vue'
 import WipFgdStockInWorkFlow from './components/WipFgdStockInWorkFlow.vue'
 import WipFgdStockInWorkFlowCancel from './components/WipFgdStockInWorkFlowCancel.vue'
@@ -182,6 +192,7 @@ import WipEquipmentFavorite from './components/WipEquipmentFavorite.vue'
 import WipFgdInventory from './components/WipFgdInventory.vue'
 import SemiInventory from './components/SemiInventory.vue'
 import PackingMOLine from './components/PackingMOLine.vue'
+import WipPackingMOLineLabelReprint from './components/WipPackingMOLineLabelReprint.vue'
 import WipInventory from './components/WipInventory.vue'
 import ProductQCSpecImport from './components/ProductQCSpecImport.vue'
 import ProductGbomBatchImport from './components/ProductGbomBatchImport.vue'
@@ -795,6 +806,14 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:FGDSTOCKIN_E10ICD', label: '入庫至 E10ICD ERP（DEV）', shortLabel: 'ERP入庫', functionNo: 'FGDSTOCKIN_E10ICD', moduleNo: 'WIP' },
       { id: 'function:WIP:FGDSTOCKIN_E10ICD_CANCEL', label: '取消入庫 E10ICD ERP（DEV）', shortLabel: '取消入庫', functionNo: 'FGDSTOCKIN_E10ICD_CANCEL', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_E10ICD', label: '不良品入庫至 E10ICD ERP（DEV）', shortLabel: '不良入庫', functionNo: 'SCRAPSTOCKIN_E10ICD', moduleNo: 'WIP' },
+      { id: 'function:WIP:SCRAPSTOCKIN_T100', label: '不良品入庫至 T100 ERP（DEV）', shortLabel: 'T100不良入庫', functionNo: 'SCRAPSTOCKIN_T100', moduleNo: 'WIP' },
+      { id: 'function:WIP:SCRAPSTOCKIN_TP', label: '不良品入庫至 TipTop ERP（DEV）', shortLabel: 'TipTop不良入庫', functionNo: 'SCRAPSTOCKIN_TP', moduleNo: 'WIP' },
+      { id: 'function:WIP:FGDSTOCKIN_TTICD', label: '入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD入庫', functionNo: 'FGDSTOCKIN_TTICD', moduleNo: 'WIP' },
+      { id: 'function:WIP:FGDSTOCKIN_TTICD_CANCEL', label: '取消入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD取消', functionNo: 'FGDSTOCKIN_TTICD_CANCEL', moduleNo: 'WIP' },
+      { id: 'function:WIP:SCRAPSTOCKIN_TTICD', label: '不良品入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD不良入庫', functionNo: 'SCRAPSTOCKIN_TTICD', moduleNo: 'WIP' },
+      { id: 'function:WIP:MOMATERIALRETURNERP_TP', label: '工單退料至 TipTop ERP（DEV）', shortLabel: 'TipTop工單退料', functionNo: 'MOMATERIALRETURNERP_TP', moduleNo: 'WIP' },
+      { id: 'function:WIP:MOMATERIALRETURNERP_WF', label: '工單退料至 WorkFlow ERP（DEV）', shortLabel: 'WorkFlow工單退料', functionNo: 'MOMATERIALRETURNERP_WF', moduleNo: 'WIP' },
+      { id: 'function:WIP:MOMATERIALRETURNERP_T100', label: '工單退料至 T100 ERP（DEV）', shortLabel: 'T100工單退料', functionNo: 'MOMATERIALRETURNERP_T100', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT ADJUST', label: '盤點調帳（DEV）', shortLabel: '盤點調帳', functionNo: 'INV COUNT ADJUST', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT PRINT', label: '列印盤點清冊（DEV）', shortLabel: '盤點列印', functionNo: 'INV COUNT PRINT', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT STATE', label: '盤點關／開帳（DEV）', shortLabel: '盤點狀態', functionNo: 'INV COUNT STATE', moduleNo: 'WIP' },
@@ -1063,12 +1082,22 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:FGDSTOCKIN_E10ICD': appBasePath + '/WIP/FgdStockInE10Icd',
   'function:WIP:FGDSTOCKIN_T100': appBasePath + '/WIP/FgdStockInT100',
   'function:WIP:FGDSTOCKIN_TP': appBasePath + '/WIP/FgdStockInTp',
+  'function:WIP:FGDSTOCKIN_TTICD': appBasePath + '/WIP/FgdStockInTipTopIcd',
+  'function:WIP:FGDSTOCKIN_TTICD_CANCEL': appBasePath + '/WIP/FgdStockInTipTopIcdCancel',
   'function:WIP:FGDSTOCKIN_TP_CANCEL': appBasePath + '/WIP/FgdStockInTpCancel',
   'function:WIP:FGDSTOCKIN_WF': appBasePath + '/WIP/FgdStockInWorkFlow',
   'function:WIP:FGDSTOCKIN_WF_CANCEL': appBasePath + '/WIP/FgdStockInWorkFlowCancel',
   'function:WIP:FGDSTOCKIN_T100_CANCEL': appBasePath + '/WIP/FgdStockInT100Cancel',
   'function:WIP:FGDSTOCKIN_E10ICD_CANCEL': appBasePath + '/WIP/FgdStockInE10IcdCancel',
   'function:WIP:SCRAPSTOCKIN_E10ICD': appBasePath + '/WIP/ScrapStockInE10Icd',
+  'function:WIP:SCRAPSTOCKIN_T100': appBasePath + '/WIP/ScrapStockInT100',
+  'function:WIP:PRD PRINT HISTORY AND REPRINT': appBasePath + '/WIP/PrdPrintHistoryReprint',
+  'function:WIP:MTL PRINT HISTORY AND REPRINT': appBasePath + '/WIP/MtlPrintHistoryReprint',
+  'function:WIP:SCRAPSTOCKIN_TP': appBasePath + '/WIP/ScrapStockInTipTop',
+  'function:WIP:SCRAPSTOCKIN_TTICD': appBasePath + '/WIP/ScrapStockInTipTopIcd',
+  'function:WIP:MOMATERIALRETURNERP_TP': appBasePath + '/WIP/MoMaterialReturnTipTop',
+  'function:WIP:MOMATERIALRETURNERP_WF': appBasePath + '/WIP/MoMaterialReturnWorkflow',
+  'function:WIP:MOMATERIALRETURNERP_T100': appBasePath + '/WIP/MoMaterialReturnT100',
   'function:WIP:INV COUNT ADJUST': appBasePath + '/WIP/InvCountStateAdjust',
   'function:WIP:INV COUNT PRINT': appBasePath + '/WIP/InvCountStatePrint',
   'function:WIP:INV COUNT STATE': appBasePath + '/WIP/InvCountState',
@@ -1144,6 +1173,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:CARRIER STATE': appBasePath + '/WIP/CarrierState',
   'function:WIP:CARRIER MANAGEMENT COMP': appBasePath + '/WIP/CarrierManagement',
   'function:WIP:PACKING_MOLINE': appBasePath + '/WIP/PackingMOLine',
+  'function:WIP:PACKING_MOLINE_LABEL_REPRINT': appBasePath + '/WIP/PackingMOLineLabelPrint',
   'function:WIP:PACKING_MOLINE_INV': appBasePath + '/WIP/PackingMOLineInv',
   'function:WIP:WIP INV': appBasePath + '/WIP/WipInventory',
   'function:WIP:SEMI INV': appBasePath + '/WIP/SemiInventory',
@@ -1881,12 +1911,22 @@ const isWipEqpSetupBasisCpPage = computed(() => activeMasterKey.value === 'funct
 const isWipFgdStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_E10ICD')
 const isWipFgdStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_T100')
 const isWipFgdStockInTpPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP')
+const isWipFgdStockInTipTopIcdPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TTICD')
+const isWipFgdStockInTipTopIcdCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TTICD_CANCEL')
 const isWipFgdStockInTpCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP_CANCEL')
 const isWipFgdStockInWorkFlowPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF')
 const isWipFgdStockInWorkFlowCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF_CANCEL')
 const isWipFgdStockInT100CancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_T100_CANCEL')
 const isWipFgdStockInE10IcdCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_E10ICD_CANCEL')
 const isWipScrapStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_E10ICD')
+const isWipScrapStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_T100')
+const isWipPrdPrintHistoryReprintPage = computed(() => activeMasterKey.value === 'function:WIP:PRD PRINT HISTORY AND REPRINT')
+const isWipMtlPrintHistoryReprintPage = computed(() => activeMasterKey.value === 'function:WIP:MTL PRINT HISTORY AND REPRINT')
+const isWipScrapStockInTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_TP')
+const isWipScrapStockInTipTopIcdPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_TTICD')
+const isWipMoMaterialReturnTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_TP')
+const isWipMoMaterialReturnWorkflowPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_WF')
+const isWipMoMaterialReturnT100Page = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_T100')
 const isWipInvCountStateAdjustPage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT ADJUST')
 const isWipInvCountStatePrintPage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT PRINT')
 const isWipInvCountStatePage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT STATE')
@@ -1924,6 +1964,7 @@ const isWipCarrierStatePage = computed(() => activeMasterKey.value === 'function
 const isWipCarrierManagementPage = computed(() => activeMasterKey.value === 'function:WIP:CARRIER MANAGEMENT COMP')
 const isWipFgdInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:FGD INV')
 const isWipPackingMOLinePage = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE')
+const isWp602Page = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE_LABEL_REPRINT')
 const isWipPackingMOLineInvPage = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE_INV')
 const isWipInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:WIP INV')
 const isWipSemiInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:SEMI INV')
@@ -2325,6 +2366,17 @@ function navigateHome(): void {
   pending8dMaintainReadOnly.value = false
   pending8dQueryReturnPath.value = ''
   window.history.pushState({}, '', appHomeRoute)
+  syncRouteState()
+}
+
+function openWp602(): void {
+  if (!isDevelopmentPreview.value) return
+  window.history.pushState({}, '', menuRoutes['function:WIP:PACKING_MOLINE_LABEL_REPRINT'])
+  syncRouteState()
+}
+
+function closeWp602(): void {
+  window.history.pushState({}, '', menuRoutes['function:WIP:PACKING_MOLINE'])
   syncRouteState()
 }
 
@@ -4574,12 +4626,22 @@ async function signOut(): Promise<void> {
         <WipFgdStockInE10Icd v-else-if="isWipFgdStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInT100 v-else-if="isWipFgdStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTp v-else-if="isWipFgdStockInTpPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipFgdStockInTipTopIcd v-else-if="isWipFgdStockInTipTopIcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipFgdStockInTipTopIcdCancel v-else-if="isWipFgdStockInTipTopIcdCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTpCancel v-else-if="isWipFgdStockInTpCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlow v-else-if="isWipFgdStockInWorkFlowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlowCancel v-else-if="isWipFgdStockInWorkFlowCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInT100Cancel v-else-if="isWipFgdStockInT100CancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInE10IcdCancel v-else-if="isWipFgdStockInE10IcdCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInE10Icd v-else-if="isWipScrapStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipScrapStockInT100 v-else-if="isWipScrapStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipPrdPrintHistoryReprint v-else-if="isWipPrdPrintHistoryReprintPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipMtlPrintHistoryReprint v-else-if="isWipMtlPrintHistoryReprintPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipScrapStockInTipTop v-else-if="isWipScrapStockInTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipScrapStockInTipTopIcd v-else-if="isWipScrapStockInTipTopIcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipMoMaterialReturnTipTop v-else-if="isWipMoMaterialReturnTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipMoMaterialReturnWorkflow v-else-if="isWipMoMaterialReturnWorkflowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipMoMaterialReturnT100 v-else-if="isWipMoMaterialReturnT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountStateAdjust v-else-if="isWipInvCountStateAdjustPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountStatePrint v-else-if="isWipInvCountStatePrintPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountState v-else-if="isWipInvCountStatePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
@@ -4646,7 +4708,8 @@ async function signOut(): Promise<void> {
         <WipCarrierManagementReadOnly v-else-if="isWipCarrierManagementPage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
         <WipInventory v-else-if="isWipInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdInventory v-else-if="isWipFgdInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <PackingMOLine v-else-if="isWipPackingMOLinePage" key="wp601" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipPackingMOLineLabelReprint v-else-if="isWp602Page" class="framework-content" :development-preview="isDevelopmentPreview" @close="closeWp602" />
+        <PackingMOLine v-else-if="isWipPackingMOLinePage" key="wp601" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-label-reprint="openWp602" />
         <PackingMOLine v-else-if="isWipPackingMOLineInvPage" key="wp629" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" :inventory-mode="true" @close="navigateHome" />
         <SemiInventory v-else-if="isWipSemiInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <ReceivingOrderMaster

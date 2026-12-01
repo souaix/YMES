@@ -32,7 +32,7 @@
 
 - `clsLot.LoadBumpMAPFileState`／`LoadBumpMAPFileLog` 直接讀 `tbl_PWIPBumpMAPFileState`／`tbl_PWIPBumpMAPFileLog`；`UpdBumpMAPFileState` 以 Lot+Wafer 刪除舊 State 再新增，`AddBumpMAPFileLog` 追加歷程，`UpdBumpMAPFileLog` 依 Lot+Wafer+FileName+舊 FilePath 更新檔名及路徑，`ScrapBumpMAPFile` 刪除 State。查詢／更新 SQL 為 Core 拼接字串，家用端不可照搬未參數化做法。
 - Template Core 讀 `tbl_BSYSMAPTemplateBasis`（MAPType=1）及 `tbl_BSYSMAPTemplateDetail`。File Service 連線設定、正式路徑與 backup path 由既有系統參數供給；不得傳給瀏覽器，也不得由使用者輸入任意 server path。
-- 本桌機可用的受保護 Oracle attachment/profile 不存在；未連 Oracle／YMES PostgreSQL。`TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog` 欠 Oracle DDL／metadata；template tables 的 DDL／metadata 亦未取得（既有 WPP07 handoff 已記其 template detail metadata 缺項）。沒有猜欄位型別、constraint、index 或產生 CREATE-only SQL。
+- 2026-12-01 以 Windows PowerShell 5.1＋ODP.NET 從 Oracle MESTEST 唯讀取得四張來源表 DDL／metadata：`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`。PostgreSQL CREATE-only 在 `database/reference/mestest_wip_wpp07_bump_map_create.sql`，完整原始 DDL／metadata 在同目錄的 `mestest_wip_wpp07_bump_map_source_ddl.sql`／`mestest_wip_wpp07_bump_map_metadata.txt`。四表只有 PK unique index，未見 FK／trigger。家用端重查目前 live schema／migration 後再處理缺表，不盲目執行 reference。
 - 家用端比對四張表的 live schema／migration 及既有查找服務後再規劃 API。服務端從受保護設定取得 file root／憑證，驗證 template 與每份檔案的 MAP 結構、路徑、大小、命名和授權；不可讓 browser 任選遠端路徑。明確規範逐檔成功／失敗、檔案搬移／DB State／Log 原子性、重送防重及 timeout reconciliation。
 
 ## DEV 頁面

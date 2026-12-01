@@ -26,7 +26,7 @@
 ## Oracle metadata 與資料範圍
 
 - 沿用 WP201／WP603／WP605／WP215 已有的庫存、Lot、Component references，沒有新增直接表的 CREATE-only handoff。
-- Core 會讀取／更新 `TBLINVFGDINBIN` 和 `TBLWIPGOODBINSTATE`；`TBLINVFGDINBIN` Oracle DDL／metadata 仍缺，沿 WP621／WP623 記錄。公司桌機目前沒有可用的受保護 Oracle profile，未連 Oracle、未猜欄位或密碼。
+- Core 會讀取／更新 `TBLINVFGDINBIN` 和 `TBLWIPGOODBINSTATE`。兩表的 MESTEST DDL／metadata 已於 2026-12-01 以 Windows PowerShell 5.1＋ODP.NET 唯讀取得，見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`／`mestest_wip_wp626_wp627_wp628_metadata.txt`；CREATE-only 參考見 `mestest_wip_wp626_wp627_wp628_create.sql`。只查結構，未讀業務列或執行 DDL／DML。
 - 公司端沒有連 YMES PostgreSQL、沒有實作正式 API／schema，也沒有呼叫 TipTop 或 MES Service。
 
 ## Vue DEV 頁與差異
@@ -41,4 +41,4 @@
 - 伺服器重新查單據版本、State=2、ERPNo、ERP source、INVType、每筆 MOState、使用者 ACL 與庫存回復前置條件；以單據鎖及 idempotency key 防止重複取消。不可照抄舊查詢將其他 ERP 入庫單送往 TipTop。
 - 持久化 TipTop Undo intent／request／response 和 unknown outcome；timeout 先查 ERP 狀態或排對帳。只有確定 ERP 已取消才進 MES 本地交易。
 - 在單一本地交易回復 FGD／WIP／Component／Good Bin／Lot Qty／預約與 release log，再完成 State=-1；ERP 已取消但 MES 失敗須留可恢復狀態，不重開 State=2。`OrgState` 保存規則應改為保留原始值並另外記錄逐步狀態事件。
-- 對照 YMES live schema／既有 migration 後再補必要 schema；`TBLINVFGDINBIN` 的來源欄位尚待具受保護 Oracle profile 的公司端補查。家用端負責 PostgreSQL migration、正式 API、部署及驗收。
+- 對照 YMES live schema／既有 migration 及上述 Oracle reference 後再補必要 schema；家用端負責 PostgreSQL migration、正式 API、部署及驗收。
