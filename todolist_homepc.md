@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## 2026-12-01 WP ERP inventory Oracle metadata 補件
+
+- [x] 公司端以 PowerShell 5.1＋ODP.NET 唯讀取得 `MESTEST.TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` DDL／欄位／約束／索引／trigger metadata；沒有讀業務資料列或執行 Oracle DDL／DML。
+- [x] References：Oracle source DDL `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、metadata `database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`、PostgreSQL CREATE-only `database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。適用 WP611／618／619／621／622／623／626／627／628；取代較早 TODO 中對這五張表的「Oracle DDL 尚缺」描述。
+- [ ] 逐表核對 YMES PostgreSQL live schema／migration；只有物件確實不存在時才建立 forward migration，不可在家用正式環境直接執行 CREATE-only。確認 PostgreSQL 欄位、PK 與 application 查詢契約相符。
+- [ ] 另外核實 GoodBin `BIN1`–`BIN8` 與 `TBLSYSBIN.BinNo/BinOrder` 的映射、超過八欄／缺列行為，以及 WP626 TipTopICD active Core 對完整 GoodBin Lot 的轉移副作用；Oracle DDL 已取得，但交易邏輯仍待核實。
+
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
 - [ ] **Web-only 發行前提**：2026-12-01 唯讀 SSH 核對正式 Web image／container 仍與部署紀錄相符，但 `/opt/ymes` 所在分割區僅剩 706,900 KiB，使用率 99%；不得直接上傳／建映像／切換，先只讀評估所需空間與可安全保留的回復空間，不清理其他服務資料。正式環境可用空間具時間性，下一次操作前須重查。
@@ -1939,7 +1946,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 - [ ] 正式 API 重新確認 ACL、ERP source、ERPNo、FGD／SCRIN 同號明細及 State=2，使用 CAS／冪等 intent；`LoadFGDInNoUnionSCRInNo` 舊查詢只有 `ERPNo IS NOT NULL`，把其他 ERP 單據也列入 WorkFlow 取消清單。
 - [ ] WorkFlow `ReferenceCase=4` Undo timeout／例外不可當明確失敗後直接復原 State=2；先查 ERP 或排 reconciliation。MES 回復失敗需保留 State=-2 並提供可恢復交易及 audit；舊 Core 多表更新未包有效 transaction，Form `UpdINVInfo` 亦不比對 OriginState。
-- [ ] 先對照 PostgreSQL live schema／migrations。`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle source DDL／metadata 沿 WP622 缺項，待公司端取得受保護 Oracle profile 後唯讀補查。家用端負責正式 API、migration、部署與驗收；公司端未連 Oracle／PostgreSQL或部署。
+- [ ] 先對照 PostgreSQL live schema／migrations。`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle source DDL／metadata 已於 2026-12-01 唯讀補查，引用 `database/reference/mestest_wip_wp626_wp627_wp628_*`。家用端核 live schema，再負責正式 API、migration、部署與驗收；公司端未連 PostgreSQL或部署。
 
 ## 公司端交接：FGDSTOCKIN_WF 入庫至 WorkFlow ERP（WP614，2026-11-22）
 
@@ -1957,7 +1964,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [ ] 正式取消命令需重新查 State=2、ERPNo、ERP source、INVType、每筆 MOState、ACL 與庫存前置條件；依 ERP source 路由或拒絕，不可把其他 ERP 入庫單送往 TipTop。
 - [ ] 持久化 `UndoCreateStockInData` intent／response；ERP timeout／unknown outcome 先查 TipTop 或排對帳。ERP 確認成功後，在單一本地交易回復 FGD／WIP／Component／Good Bin／Lot Qty／reservation／release log 並寫最終狀態。
 - [ ] ERP 已取消但 MES 回復失敗時保留可恢復狀態與人工／自動對帳；補建 State=-2 恢復流程與冪等 key。比較舊 `UpdINVInfo` 對 `OrgState` 的逐步覆寫與既有 schema。
-- [ ] `TBLINVFGDINBIN` Oracle DDL／metadata 沿 WP621／WP623 缺項；需桌機有受保護 Oracle profile 後唯讀補查。本次公司端未連 Oracle/PostgreSQL，未做 API/schema 或部署；家用端比對 live schema／migration 後實作。
+- [ ] `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 已於 2026-12-01 唯讀補查，見 `database/reference/mestest_wip_wp626_wp627_wp628_*`。家用端比對 live schema／migration 後實作；公司端未連 PostgreSQL，未做 API/schema 或部署。
 
 ## 公司端交接：FGDSTOCKIN_TP 入庫至 TipTop ERP（WP609，2026-11-21）
 
@@ -1976,7 +1983,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [ ] 實作時重新查核 ERP source、State=2、ERPNo、單據版本／明細與 ACL；避免把 E10ICD 等其他 ERP 單送往 T100。採單據鎖及 idempotency key。
 - [ ] T100 FGD 使用 RequestType=0，SCRIN 使用 RequestType=1；僅 code=0 後回復 MES。timeout／unknown outcome 先查 ERP 或進對帳佇列，不盲目重送。
 - [ ] 將 ERP 結果及 MES 庫存／Lot／Component／動態 Bin／BookingFlag 回復協調成可恢復流程。ERP 成功、MES 失敗時保留待恢復狀態；比對 live schema 後在本地交易完成回復與最終狀態。
-- [ ] `TBLINVFGDINBIN` Oracle metadata 沿 WP621／WP623 待公司端使用安全 profile 唯讀補查；缺項確認前不猜 CREATE-only SQL／migration。
+- [ ] `TBLINVFGDINBIN` Oracle metadata 已唯讀補查並有 CREATE-only handoff；家用端先比對 live schema／migration，GoodBin rollback 依 `TBLSYSBIN` mapping 驗證。
 
 ## 公司端交接：FGDSTOCKIN_T100 入庫至 T100 ERP（WP616，2026-11-21）
 
@@ -1992,7 +1999,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依取消 Form／inline Designer、`wsINV`、`wsERP_E10ICD`、`clsInventory` 完成良品 FGD 與不良品 SCRIN 整張取消的 DEV 假資料流程及[WP623 規格](docs/modules/WIP/取消入庫E10ICD_ERP.md)。Fallback 路由為 `/YMES/WIP/FgdStockInE10IcdCancel`；原 Function 未掛正式 `MenuItem`。DEV 模擬 State=2 且 ERPNo 非空守門、ERP RequestType 0／1、ERP 失敗還原、ERP code=0 後 MES 回復與 State=-2 失敗待恢復；不呼叫 ERP／MES 或資料庫。
 
-- [ ] 比對 PostgreSQL live schema／migration 及 WP201／WP603／WP605／WP215 已有 refs；`TBLINVFGDINBIN` Oracle metadata 沿 WP621 缺項，需安全公司端 profile 唯讀補查後再確認 FGD 動態 Bin 回復欄位，不猜 CREATE-only。
+- [ ] 比對 PostgreSQL live schema／migration 及 WP201／WP603／WP605／WP215 refs；`TBLINVFGDINBIN` Oracle metadata 已補查。再依 `TBLSYSBIN` 確認 FGD 動態 Bin 回復欄位映射，不從 CREATE-only 推測應用邏輯。
 - [ ] 設計帶 idempotency key／期望版本的單據級取消命令，重查權限、State=2、ERPNo、單據種類與明細並鎖單；ERP 良品 RequestType=0、不良品=1，僅 code=0 才執行 MES 回復。
 - [ ] ERP timeout／unknown outcome 必須先對帳，不能盲重送或重新開放；ERP 成功而 MES 失敗時保留可恢復狀態，補償良品／不良品庫存、Component／動態 Bin、線邊來源庫、BookingFlag、Lot Qty／Log 與最終 State。
 - [ ] 修正舊 `UpdINVInfo` 每步覆寫 `OrgState` 的問題；家用端保存原始狀態與取消操作歷程。公司端未連 PostgreSQL、未實作正式 API／schema、未 SSH 部署。
@@ -2010,7 +2017,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 Scrap Stock In Form／inline Designer、`wsERP_E10ICD`、`wsMES`、`clsERP`／`clsWIP`／`clsINV` 完成 Source 0 Lot Scrap、Source 1 Component Scrap、Source 2 Fail Bin 的 DEV 假資料流程及[WP622 規格](docs/modules/WIP/不良品入庫至E10ICD_ERP.md)。本機 fallback DEV 路由為 `/YMES/WIP/ScrapStockInE10Icd`；原 Function `SCRAPSTOCKIN_E10ICD` 未掛正式 `MenuItem`。DEV 模擬 ERP→MES、ERP W 非成功及 MES 失敗 ERP 取消，不連 E10ICD、MES Service 或資料庫。
 
 - [ ] 比對 YMES PostgreSQL live schema、migration 與 YMES 擴充欄；重用 WP201／WP603／WP215、QC／PRD／OE／OP references。
-- [ ] `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 為 Core 明確寫入的目的表，但 repository 尚無 Oracle DDL／metadata。桌機沒有可用受保護 Oracle profile；待安全 profile 後由公司端只讀查 DDL／欄位／索引／約束／trigger，查前不猜欄、不產 CREATE-only、不做 migration。
+- [ ] 三張 SCR inventory 目的表的 MESTEST Oracle DDL／metadata 已唯讀補查；家用端先核 live PostgreSQL schema／migration，確認欄位／PK 對應，必要時才新增 forward migration。`BIN1`–`BIN8` 實際用途按 `TBLSYSBIN` mapping 判斷。
 - [ ] 確認 `ExecuteSQLNoneQuery_UPD` 的原子性；正式交易需同步 SCRIN Basis／Detail、目的 Scrap Inventory、Component／FailBin 搬移、來源刪除、ReverseHistory、BookingFlag 與 Lot 結批。
 - [ ] 實作授權保護的 MO／LotSerial／Error／Component／FailBin／Inventory／Locator／ERP Doc Type 查詢與 idempotent Create／Cancel 命令。服務端重查 Source、Qty、狀態、MO ERP eligibility、BookingFlag、庫別型別、BoxNo／DateCode 及動態 Bin；來源可依 Source 0／1／2 不同，保留明確來源鍵及 row version。
 - [ ] 以來源列預約鎖防止重複入庫。舊 Core 會跨 Source 0／1／2 用 LotSerial 查核並對多種表設 BookingFlag，且前端傳 `AllIn=True`；測清楚來源副作用後再設計相容或修正。ERP 必須 code=0 才進 MES；MES 失敗須可追蹤 ERP 取消是否成功與 timeout unknown outcome。
@@ -2021,7 +2028,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 `frmInventory_FGDStockIN_E10ICD`／Designer、E10ICD ERP Service、`wsMES`、`clsERP`／`clsWIP`／`clsINV` 完成 DEV 假資料流程與[WP621 規格](docs/modules/WIP/入庫至E10ICD_ERP.md)。本機 fallback DEV 頁為 `/YMES/WIP/FgdStockInE10Icd`；原 Function `FGDSTOCKIN_E10ICD` 未掛正式 `MenuItem`。DEV 只模擬 ERP 建單→MES 入庫、ERP W 警告續行及失敗補償，不連 E10ICD、MES Service 或資料庫。
 
 - [ ] 比對 YMES PostgreSQL live schema、migration 與現有擴充欄，重用 WP605 的 `TBLINVFGDINBASIS`／Detail／Component、WP201 的 FGD/WIP Semi Inventory、WP603 Component 及既有 Lot／MO／Product／OP／Locator references。
-- [ ] `TBLINVFGDINBIN` 為 Core 明確讀寫的 Bin 入庫表，但 repository 尚無 Oracle DDL／metadata；公司桌機目前沒有可用受保護 Oracle profile。待取得安全 profile 後由公司端只讀補查 DDL／欄位／索引／約束／trigger；未查前不猜欄、不產 CREATE-only、不做 migration。
+- [ ] `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 與 CREATE-only 已唯讀交付；家用端先核 live schema／migration，再完成必要 schema/API。`BIN1`–`BIN8` 對應規則另按 `TBLSYSBIN` 核實。
 - [ ] 確認 `ExecuteSQLNoneQuery_UPD` 的原子性；`clsINV.MOStockIn_E10` 的 transaction 範例已註解。正式命令須同時維持 ERP 建單、MES 入庫單、FGD／WIP Qty、LotState CurQty／SysQty、Component／Bin、結批、操作／下線歷程及包裝清除的一致性。
 - [ ] 提供授權保護 MO／Lot／Inventory／Locator／ERP 單別查詢與具 idempotency／預約鎖的建立命令。伺服器重查 Qty、Lot status、BookingFlag、MO ERP/state／廠區、庫房類別、BoxNo／DateCode、包裝成員及 Bin／Component，不信任瀏覽器數量或狀態；保留 ERP `W` 可續行，MES 失敗時可靠取消 ERP 單，處理取消失敗與 timeout unknown outcome。
 - [ ] 確認 `FGDSTOCKIN_E10ICD` 的正式 ACL／選單是否開放；未確認前不要將 fallback DEV 可見視為正式授權。
@@ -4990,7 +4997,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## HOME 2026-12-01 WP611 不良品入庫至 TipTop handoff
 
-- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 的桌機 Oracle DDL／metadata 缺失，沿 WP622／IV601／WP619 共用缺項。在拿到來源 metadata 前不依 DEV fixture 或 Core INSERT 欄位臆造 schema。見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
+- [ ] 對照 PostgreSQL live schema／migration 與已交付的可信 Oracle DDL；三張 SCR inventory 表的 MESTEST DDL／metadata 及 CREATE-only 在 `database/reference/mestest_wip_wp626_wp627_wp628_*`。先核 live 欄位／PK／migration，再判斷必要的 forward migration。見 [WP611 規格](docs/modules/WIP/不良品入庫至TipTop_WP611.md)。
 - [ ] 確認 MO／Source 0、1、2 的 live keys、動態 FailBin、Inventory／Locator／ERPInventoryNo 對照；設計權限保護讀取與具冪等性的 ERP→MES command，伺服器重查完整 LotSerial／Qty／BookingFlag。
 - [ ] 明定 ERP Create、MES 庫存／SCRIN／ReverseHistory、ERP Undo 的狀態、timeout unknown outcome 與可恢復補償；避免 Undo 失敗後只釋放 booking，並裁定舊 Core CloseLot 註解與可執行程式碼不一致的正式語義。家用端負責正式 API/schema 與驗收；公司端未連 PostgreSQL 或實作 API。
 
@@ -5017,7 +5024,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## HOME 2026-12-01 WP618 不良品入庫至 T100 ERP handoff
 
-- [ ] 對照可信 Oracle DDL／metadata 與 PostgreSQL live schema/migration。直接寫入 `TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINVENTORY`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINFAILBIN`、`TBLINVSCRINVENTORYFAILBIN`、`TBLWIPREVERSEHISTORY`；桌機受保護 Oracle profile 不存在，尚無可靠 CREATE-only。FailBin Bin 欄需同版 metadata；不可由 Core SQL／DEV fixture 猜 schema。見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
+- [ ] 對照可信 Oracle DDL／metadata 與 PostgreSQL live schema/migration。三張目的 SCR inventory 表的 Oracle DDL／metadata 與 CREATE-only 已交付；其他直接寫入表 `TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINFAILBIN`、`TBLWIPREVERSEHISTORY` 仍依各自可信 refs／live schema 核對。FailBin `BIN1`–`BIN8` 欄按 `TBLSYSBIN` mapping 解讀，勿從 fixture 猜 mapping。見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
 - [ ] Query API 核實 MO、Source 0／1／2、BookingFlag、Error detail、InventoryType=3、ERPInventoryNo 與 Locator。舊 Form 對 `ChkmesStockIn_Lot` 傳 AllIn=True；Core 對找到的三種來源列更新 BookingFlag=1 並以 row-count helper 檢查，但 helper 交易語意未確認。正式 server 仍須對 Source＋InventoryNo＋LotSerial＋Qty 原子預約並確認精確 affected rows。Form 傳入 MES list 不含 Source，Core 依來源表反查；定義同鍵 Component／FailBin 同時存在時的穩定行為。
 - [ ] ERP Create → MES 收料 → T100 Cancel 設計 idempotency key 與持久狀態機，覆蓋 ERP／MES timeout unknown outcome、MES exception 未取消、取消失敗、BookingFlag 釋放後重送風險及人工對帳。MES 寫入須參數化、單一交易、伺服器重查最新來源與 Qty。
 - [ ] 裁定 C# Core 實際 `CloseLot` 與相鄰註解不一致時的產品規則；確認 `ExecuteSQLNoneQuery_UPD` 原子性與 `warehouse_process_t100` 的 reservation 契約。家用端負責正式 API/schema/migration／整合／驗收；公司端未連 PostgreSQL、未實作 API。
@@ -5038,19 +5045,19 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## HOME 2026-12-01 WP626 入庫至 TipTopICD ERP handoff
 
-- [ ] 對照 PostgreSQL live schema／migration 與既有 WP605／WP201 Oracle DDL references。直接讀寫 FGD 單頭／Lot／Component、FGD inventory、WIP 半成品庫存、Lot state、Component inventory 與 release log；桌機受保護 Oracle profile 不存在，Good Bin 表 `TBLINVFGDINBIN` DDL／metadata 未取得，不可按 Form 或 DEV fixtures 猜欄位。見 [WP626 規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
+- [ ] 對照 PostgreSQL live schema／migration 與 WP605／WP201 及新 Oracle DDL refs。`TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` DDL／metadata 已取得；家用端核 live FGD／WIP／Lot／Component 結構、只為缺少物件建立必要 migration，並核實 GoodBin 完整入庫／取消回復副作用。見 [WP626 規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
 - [ ] 建立 Function ACL 保護的 MO／Lot／庫存 query 與冪等 stock-in command；server 重查來源 Qty、BookingFlag、Component／Good Bin、packing `SysQty`、產品及目的庫。將 `CreateStockInData`、MES 本地交易、ERP Undo intent／結果做持久化狀態機；涵蓋 timeout unknown outcome、undo 失敗與人工對帳，禁止舊流程釋放預約後無條件重送。
-- [ ] 核實 `MOStockIn_TP` 在 Good Bin 完整入庫的實際產品規則及 `TBLINVFGDINBIN` schema；裁定 ERP 包裝 Qty=`SysQty` 與 MES Qty=`InInvNum` 差異。家用端負責 live schema、migration、正式 API 與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未做正式 API/schema。
+- [ ] 核實 `MOStockIn_TP` 在 Good Bin 完整入庫的實際產品規則及 `TBLSYSBIN` mapping；`TBLINVFGDINBIN` schema 已有可信 reference。裁定 ERP 包裝 Qty=`SysQty` 與 MES Qty=`InInvNum` 差異。家用端負責 live schema、migration、正式 API 與整合驗收；公司端未連 PostgreSQL、未做正式 API/schema。
 
 ## HOME 2026-12-01 WP627 不良品入庫至 TipTopICD ERP handoff
 
-- [ ] 對照 PostgreSQL live schema／migration 與 WP201／WP603／WP215 source DDL。直接寫入 SCRIN basis/detail/component/failbin、Scrap Inventory／Component／FailBin Inventory、`TBLWIPREVERSEHISTORY`；三張 `TBLINVSCRINVENTORY*` 目的庫存表 Oracle DDL／metadata 尚缺，Bin 欄位依 `TBLSYSBIN` 動態定義，未取得同版可信來源前不可由 SQL／fixture 猜 CREATE。見 [WP627 規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／WP603／WP215、新交付的三張目的 SCR inventory Oracle DDL references。先核 live 表與 PK，再為確實缺少的物件建立 forward migration；`BIN1`–`BIN8` 使用方式依 `TBLSYSBIN`，不從 fixture 猜 mapping。見 [WP627 規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
 - [ ] Query API 依 Function ACL 回傳 MO、Source 0/1/2、LotSerial、錯誤原因、Component、FailBin、來源／目的 Inventory 與 Locator／ERP mapping。Command server 重查來源列／數量／BookingFlag，依 Source＋InventoryNo＋LotSerial 精確預約，拒絕任意部分入庫。
 - [ ] 對 ERP Create → MES 原子寫入 → ERP Undo 設冪等狀態機與 operation ID；持久化 timeout unknown outcome，Undo 失敗需人工對帳，MES 庫存及 ReverseHistory 需單一交易。裁定 `CloseLot` 舊註解與執行碼衝突及跨 Source 同鍵語義；家用端負責 live schema／正式 API／migration／整合驗收，桌機未連 PostgreSQL 或實作 API。
 
 ## HOME 2026-12-01 WP628 取消入庫至 TipTopICD ERP handoff
 
-- [ ] 對照 PostgreSQL live schema／migration 與 WP201／603／605／215／627 references。FGD 取消會寫 FGD、WIP SEMI、Lot、Component、Good Bin、reservation 與 release log；SCRIN 回補依 Source 0／1／2 分派。`TBLINVFGDINBIN` Oracle DDL／metadata 尚缺可信來源，家用端先核 live schema，不可從 WinForms SQL／DEV fixture 猜 CREATE。詳見 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／603／605／215／627 refs。FGD 取消會寫 FGD、WIP SEMI、Lot、Component、Good Bin、reservation 與 release log；SCRIN 回補依 Source 0／1／2 分派。`TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` Oracle DDL／metadata 已交付，家用端先核 live schema 並僅補必要 migration。詳見 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。
 - [ ] Query／command 依 Function ACL 重查單據版本、State=2、ERPNo、可信 ERP source、`INVType`、MOState 及回補前置條件；原始 `LoadFGDInNoUnionSCRInNo` 沒傳 `IsERP=true`，不能只用 ERPNo 將其它來源單送去 TipTopICD。以鎖及 idempotency key 防止重複取消。
 - [ ] 持久化 `UndoCreateStockInData` intent／request／response 與 timeout unknown outcome。只有確認 ERP 取消成功後，在單一本地 transaction 回復各庫存／Lot／reservation／release log 並完成 `State=-1`；ERP 成功但 MES 失敗須保留可恢復狀態、提供對帳與安全重試，不能讓 `State=-2` 永久漏出。
 - [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。

@@ -23,8 +23,8 @@
 Core 明確引用的主要表包含：`TBLINVFGDINBASIS`、`TBLINVFGDINDETAIL`、`TBLINVFGDINVENTORY`、`TBLINVFGDINCOMPONENT`、`TBLINVFGDINVENTORYCOMPONENT`、`TBLINVWIPINVENTORY_SEMI`、`TBLINVWIPINVENTORY_COMPONENT`、`TBLWIPGOODBINSTATE`、`TBLSYSBIN`、`TBLWIPLOTBASIS`、`TBLWIPLOTSTATE`、`TBLOEMOBASIS`、`TBLOEMOPROPERTY`、`TBLOPGROUPDETAIL`、`TBLPRDPRODUCTBASIS`、`TBLINVINVENTORYBASIS` 及 `TBLINVLOCATORBASIS`。產品、OP、MO、庫房與 Locator 等沿用既有 reference。
 
 - 入庫單主檔、明細、Component、成品庫 Component 沿用 WP605 的 Oracle source DDL／metadata 與 CREATE-only；成品庫存及 WIP Semi 沿用 WP201；WIP Component 沿用 WP603；GoodBin／SYSBin 沿用既有 WP605、QC409、PRD Bin refs；Lot、MO、產品、OP、Locator 沿用 WP101、OE、PRD、OP／SMD refs。本項不重複產生既有表的 CREATE-only。
-- `TBLINVFGDINBIN` 是 `clsINV.MOStockIn_E10` 明確讀寫的 Bin 入庫表，但目前 repository 沒有其 Oracle source DDL／metadata。公司桌機此交接點沒有可用的受保護 Oracle profile，筆電 attachment 也不在本機；因此未連 Oracle，未猜欄位或建立 CREATE-only。取得桌機受保護 Oracle profile 後，只讀查該表 DDL、欄位、索引、約束及 trigger，再補家用端 handoff。
-- Core 會依 `TBLSYSBIN.BinNo` 動態增加 `TBLINVFGDINBIN` 欄位；GoodBin 缺列時不一定走同一更新分支。不要把動態 Bin 欄位名當固定欄位清單。
+- 2026-12-01 已以 Windows PowerShell 5.1＋ODP.NET 唯讀取得 `TBLINVFGDINBIN` DDL／欄位／PK／索引／trigger metadata；欄位為 FGDInNo、LotNo、BIN1–BIN8，完整來源見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`／`mestest_wip_wp626_wp627_wp628_metadata.txt`，CREATE-only 參考見 `mestest_wip_wp626_wp627_wp628_create.sql`。僅查 metadata，未讀業務列或執行 DDL／DML。
+- Core 依 `TBLSYSBIN.BinNo` 選擇 GoodBin 欄位，MESTEST schema 顯示固定 `BIN1`–`BIN8`；仍須核對 TBLSYSBIN 對 BinNo／BinOrder 的映射、超出八欄的處理及 GoodBin 缺列分支，不可自行新增欄位。
 - `MOStockIn_E10` 以 `CollectionSQL` 批次呼叫 `ExecuteSQLNoneQuery_UPD`；同方法內的 transaction／commit 範例已註解。Helper 是否提供等價原子性需由家用端沿執行器確認，不能假定整組 WIP、庫存、Component、Bin、結批與包裝變更必然原子。
 
 ## Vue DEV 頁
@@ -38,7 +38,7 @@ Core 明確引用的主要表包含：`TBLINVFGDINBASIS`、`TBLINVFGDINDETAIL`�
 ## 家用端 API／資料 handoff
 
 - 先核對 YMES PostgreSQL live schema、migration 與資料；保留現存 YMES 擴充欄位。重用 WP605／WP201／WP603 及 OE、PRD、OP、SMD 的表，不因本功能另造重複主檔或 Component 表。
-- 取得並核對 `TBLINVFGDINBIN` Oracle metadata 後，再決定其 live schema 欄位對照；不得直接套 Oracle DDL，也不能猜動態 Bin 欄。
+- 先對照 PostgreSQL live schema／migration 與上述可信 Oracle metadata，再決定是否需要 forward migration；不要直接套 Oracle DDL或猜測 Bin 欄映射。
 - 建議讀取 API 分開提供符合來源條件的 MO 候選、WIP Lot、Component／Bin、ERP 單別及 Inventory／Locator lookup。Command 接收 MO、成品庫、可空儲位、ERP 單別及選取 Lot 的數量、BoxNo、DateCode；伺服器必須重查 Qty、狀態、BookingFlag、同 MO／廠區、包裝完整性、庫房類別及 Component／Bin，不能信任瀏覽器提交的狀態或 Bin 數量。
 - 寫入端應有 idempotency key 與庫存預約／並發鎖，避免重送 ERP 建單；ERP timeout／unknown outcome 不可直接再建單。保留 ERP `W` 警告可繼續 MES 的來源語義；MES 失敗需要可靠補償或可恢復的 saga 記錄，並在 ERP 取消失敗時保留可人工處理的狀態。
 - 在確認 Core SQL batch 的 atomicity 後，讓 MES 庫存、入庫單、Lot Qty／SysQty、Component、Bin、結批、產品操作、下線歷程與包裝資料同步提交／回滾。公司桌機僅提供此 handoff，未連 YMES PostgreSQL、未實作或驗收正式 API/schema。

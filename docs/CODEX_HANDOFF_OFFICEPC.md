@@ -8,18 +8,24 @@
 - 已依 `MES_MENU_FUNCTION_INVENTORY.md` 盤點所有 WP FunctionKey；清冊列出的 WP 功能均已有公司端 DEV／規格交付，且可信來源缺項已具體記錄，沒有下一個待復刻 WP 項目。未取得之 Oracle DDL／metadata 與正式 API/schema handoff 仍由後續可用的受保護 profile／家用端分別處理。
 - WP626、WP627、WP628 已各自 commit/push；最近完成項目為 WP628。公司端不接 PostgreSQL、不做正式 API/schema、不部署。
 
+## WP ERP inventory Oracle metadata 補件（2026-12-01）
+
+- 已使用使用者在本次對話提供的 MESTEST 連線資訊，以 Windows PowerShell 5.1＋ODP.NET 唯讀查得 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 的 DDL／欄位／約束／索引／trigger metadata。未查業務資料列，未執行 Oracle DDL／DML。
+- Oracle source DDL：`database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`；dictionary metadata：`database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`；PostgreSQL CREATE-only handoff：`database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。家用端先比對 PostgreSQL live schema／migrations，勿直接把 CREATE-only 當 migration。
+- 受保護 attachment/profile 仍不是桌機上的必要檔案；本次資料只於連線程序使用，沒有把密碼寫入 repo、檔案或輸出。GoodBin 應用規則仍待家用端按 `TBLSYSBIN` 與 TipTopICD Core 行為核對。
+
 ## WP627 公司端交接（2026-12-01）
 
 - [x] 已核對 TTICD 專用 `frmInventory_ScrapStockIN_TTICD`／Designer、TipTop Create／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/ScrapStockInTipTopIcd` DEV 頁及[規格](modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。Source 0／1／2 對應 Lot Scrap／Component Scrap／Fail Bin，MES list 有傳 Source。
 - [x] 已記錄 LotSerial 全量過帳、跨來源 BookingFlag 檢查、ERP Undo 失敗仍釋放 reservation、TipTop CloseLot 註解與程式差異、單號按鈕誤寫 `success/fail` 等來源風險。
-- [x] WP603／WP215 已提供主要 source DDL references；三張 SCR inventory 目的表仍缺可信 DDL／metadata。桌機受保護 Oracle profile 不存在，本項未連 Oracle／PostgreSQL、未猜 DDL、未做正式 API/schema、未 build／test／browser。
+- [x] WP603／WP215 已提供主要 source DDL references；三張 SCR inventory 目的表的 MESTEST DDL／metadata 已在 2026-12-01 唯讀補查，詳見本文件「WP ERP inventory Oracle metadata 補件」與 CREATE-only reference。WP627 開發提交當時未連 Oracle／PostgreSQL；之後 metadata 只讀補件未查業務列，未做正式 API/schema、未 build／test／browser。
 - [x] WP627 公司端交付完成；WP628 已接續完成並推送，詳見上方 WP 系列公司端完成盤點。
 
 ## WP626 公司端交接（2026-12-01）
 
 - [x] 已核對 `frmInventory_FGDStockIN_TTICD` Form／Designer、TipTop `CreateStockInData`／Undo、EAI `wsMES` 與 `clsWIP`／`clsINV`，完成 `/YMES/WIP/FgdStockInTipTopIcd` DEV 頁及[規格](modules/WIP/入庫至TipTopICD_ERP_WP626.md)。Form 直接呼叫 TipTopICD，MES 成功後才寫入本地 FGD／WIP 資料。
 - [x] 已記錄整批 reservation、部分入庫無 reservation、ERP Undo 失敗仍釋放 BookingFlag、Pack Lot 的 ERP SysQty／MES InInvNum 不同、Good Bin active Core 缺落點，以及 `btnGetStockInNo` 把 `getReferenceNo()` 的 `success/fail` 寫進單號欄等來源風險。
-- [x] FGD 單頭／detail／component DDL 沿 WP605、inventory／WIP／Lot 沿 WP201 references；本機受保護 Oracle profile 不存在，本項未連 Oracle／PostgreSQL、未猜 `TBLINVFGDINBIN` DDL、未實作／驗收正式 API/schema，未 build／test／browser。
+- [x] FGD 單頭／detail／component DDL 沿 WP605、inventory／WIP／Lot 沿 WP201 references；WP626 功能提交當時尚未取得 Good Bin DDL，已於 2026-12-01 唯讀補查 `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE`。未連 PostgreSQL、未猜 DDL、未實作／驗收正式 API/schema，未 build／test／browser。
 - [x] WP626、WP627、WP628 公司端交付完成；WP 系列 FunctionKey 盤點已完成，沒有下一個待復刻 WP 功能。
 
 ## WP624 公司端交接（2026-12-01）

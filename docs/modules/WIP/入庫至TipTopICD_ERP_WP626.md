@@ -22,13 +22,13 @@
 - `MOStockIn_TP` 建立 `TBLINVFGDINBASIS`（State=2、Source=1、ERPNo、FromInventoryNo）及 `TBLINVFGDINDETAIL`；扣減 `TBLINVWIPINVENTORY_SEMI`，更新 `TBLWIPLOTSTATE.CurQty/SysQty`，新增或累加 `TBLINVFGDINVENTORY`。視剩餘數量執行 CloseLot、產品／作業變更及 Lot release log action 13。
 - `MOStockIn_TP_Component` 將可入庫 Component 明細搬至 `TBLINVFGDINCOMPONENT`／`TBLINVFGDINVENTORYCOMPONENT`，並清除相應 WIP Component／State。
 - ERP 成功與 MES 寫入跨兩個系統，無共同交易。Core 將多句 SQL 收集後呼叫 `ExecuteSQLNoneQuery_UPD`；可見 transaction 範例已註解，helper 實際原子性／rowcount 需家用端確認。ERP Undo 失敗時舊 Form 仍可能把 BookingFlag 釋回 0，形成 ERP 留單及重送風險。
-- **Good Bin 缺口：**Form 會查 Good Bin 並禁止部分入庫，但 active `clsINV.MOStockIn_TP`／`MOStockIn_TP_Component` 沒有找到 Good Bin／`TBLINVFGDINBIN` 的入庫更新語句。完整入庫的 Bin 落點不可按其他 ERP 路徑推定；桌機 Oracle protected profile 不存在，該表 DDL／metadata 尚缺可信來源。
+- **Good Bin 缺口：**Form 會查 Good Bin 並禁止部分入庫，但 active `clsINV.MOStockIn_TP`／`MOStockIn_TP_Component` 沒有找到 Good Bin／`TBLINVFGDINBIN` 的入庫更新語句。完整入庫的 Bin 落點不可按其他 ERP 路徑推定。2026-12-01 已用 Windows PowerShell 5.1＋ODP.NET 唯讀取得 `TBLINVFGDINBIN` 與 `TBLWIPGOODBINSTATE` DDL／metadata；來源欄位為 `BIN1`–`BIN8`，Core 實際轉移規則仍需家用端核實。
 - `btnGetStockInNo_Click` 把 `getReferenceNo()` 回傳值寫入單號欄；該函式實際只載入 Sheet Type 並回傳 `success`／`fail`。本次保留此來源行為並在規格記錄，ERP 單號實際取自成功 response 的 `sfu01`。
 
 ## Oracle DDL／CREATE-only 參照
 
 - FGD 單頭／Lot／Component 與庫存 Component 沿用 `database/reference/mestest_wip_wp605_source_ddl.sql`、`mestest_wip_wp605_create.sql`；FGD inventory、WIP 半成品庫存、Lot／Component 參照既有 WP201 references。未新增直接資料表，故不另造 CREATE-only。
-- 本機受保護 Oracle attachment/profile 不存在，沒有以 PowerShell 5.1＋ODP.NET 查 MESTEST；不從 SQL 猜 DDL。Good Bin 檢核／可能轉移所涉 metadata 缺口已明列。未連 YMES PostgreSQL。
+- 本次僅唯讀查 Oracle metadata，未查業務資料列、未執行 Oracle DDL／DML，也未連 YMES PostgreSQL。DDL／metadata 與 CREATE-only handoff：`database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。家用端須先比對 live PostgreSQL schema／migration，不能直接套用 CREATE-only。
 
 ## Vue DEV 頁
 
@@ -40,4 +40,4 @@
 
 - Query API 應依 Function ACL 取得 MO 與可入庫 WIP Lot；server 重查來源庫、Qty、BookingFlag、Component／Good Bin、Pack／SysQty 與產品資料。寫入 command 不信任瀏覽器傳來的身份、數量或庫存狀態。
 - 對外 ERP 單採持久化 intent／冪等 key；Create timeout／unknown outcome 先查 ERP，不能盲目重送。MES 本地單頭、detail、FGD inventory、WIP／Lot／Component／release log 需單一交易與 affected-row 條件；ERP Undo 結果需持久化並有人工對帳／恢復流程。
-- 裁定整批 Good Bin 對 TipTopICD 的實際規則並取得可信 `TBLINVFGDINBIN` metadata；核實包裝批 ERP `SysQty` 與 MES `InInvNum` 的單位差異。公司端沒有實作或驗收正式 API/schema；家用端負責 live schema、migration、正式 API 與整合驗收。
+- 裁定整批 Good Bin 對 TipTopICD 的實際轉移規則；Oracle 欄位 DDL 已交付。核實包裝批 ERP `SysQty` 與 MES `InInvNum` 的單位差異。家用端先比對 live schema／migration，再負責正式 API 與整合驗收；公司端未實作或驗收正式 API/schema。

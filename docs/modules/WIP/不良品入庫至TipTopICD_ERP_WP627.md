@@ -28,7 +28,8 @@
 ## Oracle DDL／metadata handoff
 
 - 已有 WP603 Oracle source DDL／PostgreSQL CREATE-only：`TBLINVWIP_COMPONENTSCRAP`、`TBLINVWIP_FAILBIN`、`TBLWIPCONT_ERROR`、`TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINFAILBIN` 等；`TBLINVWIP_SCRAP` 沿用 WP201 additional references，`TBLWIPREVERSEHISTORY` 沿用 WP215 references。
-- `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 仍沒有可信 Oracle DDL／metadata；Bin 欄依 `TBLSYSBIN` 動態組合。桌機受保護 Oracle profile 不存在，本項沒有以 PowerShell 5.1／ODP.NET 連 MESTEST；未由 Core SQL／DEV fixtures 猜 CREATE-only。未連 YMES PostgreSQL。
+- 2026-12-01 已用 Windows PowerShell 5.1＋ODP.NET 唯讀取得三張目的表的 MESTEST DDL、欄位、PK／索引及 trigger metadata；Bin 欄位為 `BIN1`–`BIN8`，source table `TBLSYSBIN` 仍決定應用的 BinNo／BinOrder 語義。Oracle source DDL／metadata 與 PostgreSQL CREATE-only handoff 見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。僅查結構，未讀業務資料列或執行 DDL／DML；未連 YMES PostgreSQL。
+- 五張表在 Oracle metadata 中只有 primary-key unique index，沒有 foreign key 或 trigger。家用端先核對 live PostgreSQL schema／migration，沿用已有物件，不可把 CREATE-only 當 migration 直接執行。
 
 ## Vue DEV 頁
 
@@ -38,7 +39,7 @@
 
 ## 家用端 API／schema handoff
 
-- 先對照 PostgreSQL live schema／migration 與 WP603／WP215 source DDL；補核三張缺 DDL 的目的庫存表與動態 Bin 欄位。禁止從 Core SQL 或 Vue fixture 推造欄位。
+- 先對照 PostgreSQL live schema／migration 與 WP603／WP215 source DDL，以及本次補交的三張 SCR inventory Oracle source DDL／metadata／CREATE-only；只為 live 缺少的物件新增必要 migration。動態 Bin 欄位的應用映射依 `TBLSYSBIN` 核實，禁止從 Core SQL 或 Vue fixture 推造映射。
 - Read API 依 Function ACL 提供可用 MO、Source 0/1/2 不良列、錯誤原因、Component、FailBin、Inventory／Locator 與 ERP mapping。寫入 command 在 server 重查 Source、Inventory、LotSerial、Qty、BookingFlag 與 destination，不接受 browser 提交的身份或庫存狀態。
 - 建立持久化 operation ID 與 ERP Create／MES transaction／ERP Undo 狀態機；處理 timeout unknown outcome、MES exception、Undo 失敗及人工對帳。MES 多表更新使用交易、參數化 SQL 與精確 affected-row；reservation 依 Source＋InventoryNo＋LotSerial 鎖定。
 - 裁定 TipTopICD `CloseLot` 條件與 Source 同鍵行為；不提供部分 LotSerial 數量。家用端負責 live schema、migration、正式 API 與整合驗收；公司端未連 PostgreSQL、未實作或驗收正式 API/schema。

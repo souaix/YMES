@@ -25,7 +25,7 @@
 ## 資料表與 Oracle metadata
 
 - FGD／WIP／Lot／Component／SCRIN 來源表沿用 WP201、WP603、WP605、WP215、WP627 references；本項沒有新增可安全撰寫的 CREATE-only DDL。
-- `TBLINVFGDINBIN` 仍缺可核實的 MESTEST Oracle DDL／metadata；`TBLWIPGOODBINSTATE` 沿相關 WP 規格引用。桌機沒有可用的受保護 Oracle profile，未連 Oracle、未猜欄位或產生 DDL。
+- 2026-12-01 已用 Windows PowerShell 5.1＋ODP.NET 唯讀取得 `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` 及 WP627 共用三張 SCR inventory 表的 MESTEST DDL／metadata；來源 reference 見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql` 與 `mestest_wip_wp626_wp627_wp628_metadata.txt`，CREATE-only 見 `mestest_wip_wp626_wp627_wp628_create.sql`。只查結構，沒有讀業務列或執行 Oracle DDL／DML。
 - 公司端未連 YMES PostgreSQL、未建立 schema／migration、未實作正式 API，也未呼叫 TipTop／MES Service。
 
 ## Vue DEV 與家用端 handoff
@@ -34,4 +34,4 @@
 - 正式 query／command 必須由 server 重查 Function ACL、單據版本、`State=2`、ERPNo、可信 ERP source、`INVType`、所有 MO 狀態及庫存回復前置條件；以單據鎖／冪等鍵避免重複操作。不得將只有 ERPNo 的其它來源單誤送 TipTopICD。
 - 持久化 TipTop Undo intent／request／response 與 unknown outcome。逾時先查 ERP 狀態或建立對帳；只有確認 ERP 已取消才在單一 PostgreSQL transaction 回復 FGD／WIP／Component／Good Bin／Lot Qty／reservation／release log，最後完成 `State=-1`。
 - ERP 已取消但 MES 失敗時保留可恢復的明確狀態、提供人工／自動對帳及安全重試；不可把 `State=-2` 永久排除，也不可重開 `State=2` 讓使用者再次取消。以獨立事件保存原始 `OrgState` 與每次狀態轉換。
-- 家用端先比對 live PostgreSQL schema／migration，並核實 `TBLINVFGDINBIN` 的可信欄位來源，再完成正式 API、migration、ERP integration、恢復流程與整合驗收。公司端交付只有 DEV 與來源規格。
+- 家用端先比對 live PostgreSQL schema／migration 與上述可信 Oracle references，只為 live 缺少的物件建立 forward migration；再完成正式 API、ERP integration、恢復流程與整合驗收。公司端沒有連 PostgreSQL，也沒有實作正式 API／schema。

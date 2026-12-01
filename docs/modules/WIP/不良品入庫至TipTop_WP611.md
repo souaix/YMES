@@ -26,8 +26,8 @@
 
 ## Oracle DDL／metadata
 
-- `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 的同版 Oracle DDL／欄位、索引、約束與 trigger 在可讀 repository 尚未找到。桌機目前無可用受保護 Oracle profile，因此本次未用 PowerShell 5.1／ODP.NET 查 Oracle，未猜欄位或產生 CREATE-only。
-- 上述三表亦是 IV601、WP622、WP619 handoff 的共用缺項；取得桌機受保護 profile 後唯讀查詢一次，再交給家用端比對 live schema。其他支援表沿用既有模組 references，不重複臆造 DDL。
+- 2026-12-01 已以 Windows PowerShell 5.1＋ODP.NET 唯讀取得 `TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 的 DDL／欄位／PK／索引／trigger metadata。Bin 欄位為 `BIN1`–`BIN8`，使用哪個欄仍由 `TBLSYSBIN` 的設定與來源決定；共用 Oracle source DDL、metadata、PostgreSQL CREATE-only 分別見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。只查結構，未查業務資料列或執行 DDL／DML。
+- 上述三表也供 IV601、WP622、WP619 handoff 共用；2026-12-01 已一併補交，家用端先比對 live schema／migration。其他支援表沿用既有模組 references，不重複臆造 DDL。
 
 ## Vue DEV 頁
 
@@ -38,7 +38,7 @@
 
 ## 家用端 API／schema handoff
 
-- 先依可信 Oracle DDL 對照 PostgreSQL live schema/migration；確認三張報廢庫表、動態 Bin 欄位與 SCRIN 主明細表的 key、欄位及索引。DDL 缺失時不得照假資料建立。
+- 三張 SCR inventory 目的表的 Oracle source DDL／metadata 及 PostgreSQL CREATE-only 已於 2026-12-01 唯讀補交，見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。家用端先對照 PostgreSQL live schema／migration；動態 Bin 欄位仍須依 `TBLSYSBIN` 核實實際 mapping，不得照 Vue 假資料推測。
 - 讀取 API 應回傳具權限的 MO、Source 0／1／2 不良列、Reason、Component、FailBin、Inventory/Locator 與 ERP 對照。寫入 command 由伺服器重查 MO／LotSerial／Source／Qty／BookingFlag／目的庫型別與 ERP mapping，不信任瀏覽器傳量。
 - ERP Create、MES 入庫與取消是跨系統流程，採冪等 request ID、明確狀態機、ERP timeout unknown-outcome 對帳、來源精確預約、原子 MES 庫存／SCRIN／ReverseHistory 更新及可恢復補償紀錄。MES 失敗且 ERP Undo 失敗時不得只釋放鎖後丟失差異。
 - 正式端需決定 CloseLot 的一致規則，並修正舊程式查詢／刷新及跨來源 booking 語義；以整個 LotSerial 為單位，不接受任意部分數量。

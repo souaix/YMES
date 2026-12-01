@@ -17,7 +17,7 @@
 - [ ] SC105／SC106：`TBLSPCIPQCFORMQCITEMMAP`、`TBLSPCOQCFORM`；已有來源的 header／map 不重複交付。
 - [ ] ES104／ES105、ES301／ES302：`TBLEMSVIOLATESTATUSCHANGE`、`TBLEMSVIOLATESTATUSLOG`、`TBLEMSACCVIOLATESTATUSCHANGE`、`TBLEMSACCVIOLATESTATUSLOG`、`TBLWIPCONT_ACCESSORY`；共用表以同版資料一次交付。
 - [ ] WP614：`TBLOEMOMATERIALINBASIS_ERP`、`TBLERPRETHROWTICKET`。`TBLINVWIP_SCRAP` 已有 `database/reference/mestest_wip_wp201_additional_source_ddl.sql` 的 Oracle CREATE，先核對版本及 metadata，不重複索取已交付 DDL。
-- [ ] WP619／WP621／WP622／WP623：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`、`TBLINVFGDINBIN`。
+- [x] WP619／WP621／WP622／WP623 及 WP626–WP628 共用 metadata：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`、`TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE` 已於 2026-12-01 透過 PowerShell 5.1＋ODP.NET 唯讀取得 DDL／欄位／PK／索引／trigger metadata；CREATE-only 已備妥供家用端先核 live schema。
 - [ ] WPP07：`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAILB`；另外三張共享表沿 WPP05／WPP06 既有待辦，不重複索取。
 
 ## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
@@ -3814,7 +3814,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - [x] DEV fallback 新增 SCRAPSTOCKIN_TP 路由；模擬多 MO、ReferenceLotNo→LotState→MO、Source 0／1／2、整列 LotSerial、Inventory Type／Locator、TPERPProcessCost 與 ERP→MES／ERP Undo 結果。未呼叫 TipTop、MES EAI 或資料庫；清冊原生 MenuItem 身份仍維持「未掛入」。
 - [x] 直接核對 frmInventory_ScrapStockIN_TP／Designer、TipTop CreateStockInData／UndoCreateStockInData、wsMES、clsWIP、clsINV。記錄 Source 跨表 BookingFlag、Core CloseLot 註解／可執行程式差異、交易 helper 原子性未確認及成功後空 MONo 刷新疑點。
-- [ ] TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，本次未以 PowerShell 5.1／ODP.NET 查 Oracle，未猜 CREATE-only。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未跑 build/test/browser。
+- [x] WP611 開發交付時尚未取得三張 SCR inventory 表的 Oracle DDL；已於 2026-12-01 以 PowerShell 5.1／ODP.NET 唯讀補查。source DDL、metadata、CREATE-only 分別見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`、`database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。未讀業務列或執行 Oracle DDL／DML；公司端未連 PostgreSQL、未做正式 API/schema、未部署、未跑 build/test/browser。
 - [x] WP611 已交付；下一項 WP612「工單退料至 TipTop ERP」已完成，細節見下方 WP612 交接。接續 WP615、WP617、WP618、WP624–WP628。
 
 ## 公司端 2026-12-01 WP612 工單退料至 TipTop ERP
@@ -3863,19 +3863,26 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - [x] 已核對 `frmInventory_FGDStockIN_TTICD`／Designer、TipTop `CreateStockInData`／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/FgdStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
 - [x] 記錄單別取得與 `btnGetStockInNo` 回傳值誤寫、MO／Lot 選擇、部分入庫限制、整批 BookingFlag、MES Core 寫入與 ERP 補償；Good Bin active Core 路徑缺落點，包裝批 ERP `SysQty` 與 MES `InInvNum` 差異需家用端核實。
-- [x] 單頭／detail／component DDL 沿 WP605，inventory／WIP／Lot DDL 沿 WP201；本機 protected Oracle profile 不存在，未查 Oracle／連 PostgreSQL、未猜 `TBLINVFGDINBIN` DDL、未做正式 API/schema、未 build／test／browser。
+- [x] 單頭／detail／component DDL 沿 WP605，inventory／WIP／Lot DDL 沿 WP201；WP626 開發交付時 Good Bin DDL 尚缺，已於 2026-12-01 唯讀補查 `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE`。未讀業務列或執行 Oracle DDL／DML；未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
 - [x] WP626 公司端交付完成；WP627「不良品入庫至 TipTopICD ERP」亦已完成；下一項 WP628「取消入庫至 TipTopICD ERP」，每項完成後正常 commit/push。
 
 ## 公司端 2026-12-01 WP627 不良品入庫至 TipTopICD ERP
 
 - [x] 已核對 TTICD 專用 Form／Designer、TipTop Create／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/ScrapStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
 - [x] Source 0／1／2、LotSerial 全量、Reason／Component／FailBin、庫房類別、BookingFlag、MES ScrIn writes、TipTop 補償均已記錄；舊 Form 把 `getReferenceNo()` 回傳的 `success/fail` 寫入單號欄。
-- [x] WP201／WP603／WP215 DDL refs 已有；`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle DDL／metadata 缺可信來源。桌機無 protected Oracle profile，未查 Oracle／連 PostgreSQL、未猜 CREATE-only、未實作正式 API/schema、未 build／test／browser。
+- [x] WP201／WP603／WP215 DDL refs 已有；WP627 開發交付時三張 SCR inventory 目的表 DDL 尚缺，已於 2026-12-01 唯讀補查並提供 source DDL／metadata／CREATE-only references。未讀業務列或執行 Oracle DDL／DML；未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
 - [x] WP627 公司端交付完成；WP628 已接續完成並推送，WP FunctionKey 盤點沒有待復刻項目。
 
 ## 公司端 2026-12-01 WP628 取消入庫至 TipTopICD ERP
 
 - [x] 核對 `frmInventory_FGDStockIN_TTICD_Cancel` Form／Designer、`wsINV` 查詢／狀態 Service、`clsInventory` 的 FGD／SCRIN cancel Core；完成 `/YMES/WIP/FgdStockInTipTopIcdCancel` DEV 頁與 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。良品／不良品共用 TipTop `UndoCreateStockInData`，再由 MES `INVType` 分流。
 - [x] 記錄查詢未傳 `IsERP=true`、ERPNo 不足以證明 TipTopICD 來源、MOState=99 阻擋、`UpdINVInfo` 覆寫 `OrgState`、MES 回復失敗停在 `State=-2` 且沒有舊清單恢復入口等問題。DEV 的 source badge 是合成提示，正式來源須由可信資料判定。
-- [ ] `TBLINVFGDINBIN` Oracle DDL／metadata 缺可信來源；桌機受保護 Oracle profile 不存在，未能用 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
+- [x] WP628 開發交付時 `TBLINVFGDINBIN` DDL／metadata 尚缺，已於 2026-12-01 以 PowerShell 5.1／ODP.NET 唯讀補查 `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE`，並交付 source DDL／metadata／CREATE-only。未讀業務列或執行 Oracle DDL／DML；公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
 - [x] WP FunctionKey 清冊已盤點；WP 系列公司端 DEV／規格及家用端交接均已完成，無下一個待復刻 WP 項目。正式 API/schema、資料庫交易及跨系統恢復由家用端 handoff 負責。
+
+## 公司端 2026-12-01 WP ERP inventory Oracle metadata 補件
+
+- [x] 連線資料沿用本次對話中使用者提供的 MESTEST 資訊；直接以 Windows PowerShell 5.1＋`D:\iMES\CSiMES\STD\MES_S_DLL\Oracle.ManagedDataAccess.dll` 唯讀連線。profile／attachment 未複製進 repo，沒有把密碼寫入檔案或輸出。
+- [x] 只查 Oracle `ALL_TABLES`、`ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`、`ALL_INDEXES`、`ALL_TRIGGERS` 及 `DBMS_METADATA.GET_DDL`；確認 `MESTEST` 中 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 存在並取得 DDL。未查業務列，未執行 Oracle DDL／DML或連 PostgreSQL。
+- [x] Oracle source DDL、metadata、PostgreSQL CREATE-only handoff 分別在 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。五表均只有 PK index，未見 FK／trigger。
+- [x] 已更新 WP611、WP618、WP619、WP621、WP622、WP623、WP626、WP627、WP628 模組規格與家用端待辦；ERP DDL 結構缺口解除，正式端仍須先核 live PostgreSQL schema／migration，GoodBin 的 `TBLSYSBIN` mapping 及 TipTopICD active 入庫行為仍待家用端核對。

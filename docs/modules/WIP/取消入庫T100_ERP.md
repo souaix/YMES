@@ -19,7 +19,7 @@
 ## Core 庫存回復與資料缺項
 
 - FGD 回復會處理來源 WIP／線邊 Inventory、BookingFlag、FGD Inventory、Component／動態 Bin、Lot `CurQty`／`SysQty` 與 Lot 歷程；SCRIN 回復會依 Source 還原 Lot Scrap、Component Scrap 或 Fail Bin，處理相關庫存、預約及歷程。共用取消 Core 行為與 WP623。
-- `TBLINVFGDINBIN` Oracle DDL／metadata 尚缺，沿 WP621／WP623 記錄；公司桌機沒有可用的受保護 Oracle profile，所以本項沒有連 Oracle、沒有猜表欄位，也未新增 CREATE-only SQL。其餘資料表沿用 WP201／WP603／WP605／WP215 的既有 references。
+- `TBLINVFGDINBIN`／`TBLWIPGOODBINSTATE` MESTEST DDL／metadata 已於 2026-12-01 以 Windows PowerShell 5.1＋ODP.NET 唯讀取得，見 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`／`mestest_wip_wp626_wp627_wp628_metadata.txt`；CREATE-only 參考見 `mestest_wip_wp626_wp627_wp628_create.sql`。只查結構，未讀業務列或執行 DDL／DML；其餘資料表沿用既有 references。
 - `UpdINVInfo` 每次都以傳入的前一狀態覆寫 `OrgState`；例如成功路徑最後留下 `OrgState=-2`，ERP 失敗路徑留下 `OrgState=1`。正式端應保留穩定的原始狀態及取消操作歷程。
 - ERP Web Service 與 MES 本地多表更新不是單一原子交易；Core 使用 `CollectionSQL`／`ExecuteSQLNoneQuery_UPD`。家用端需核對 PostgreSQL live schema 和本地交易範圍，實作冪等及 unknown-outcome 對帳，不能依賴桌機推測。
 
@@ -35,4 +35,4 @@
 - 取消命令需在伺服器重查單據版本、State=2、ERPNo、`FGDINV`／`SCRAPINV` 種類、ERP source 與使用者權限，並以單據鎖與 idempotency key 防止重複取消；不得只照抄舊 Form 的無 source filter 查詢。
 - 依已確認的 ERP source 才可呼叫對應取消服務。T100 source 對 FGD 使用 RequestType=0、對 SCRIN 使用 RequestType=1；只有 code=0 才回復 MES。timeout／unknown outcome 先查 ERP 結果或進對帳佇列，不可盲目重送。
 - MES 回復與最後狀態更新須在單一本地交易完成，包含來源／目的庫、Component／動態 Bin、BookingFlag、Lot 數量及歷程。ERP 成功而本地失敗時保留可恢復狀態並提供重試／人工對帳；不得重新開放 State=2。
-- `TBLINVFGDINBIN` 的 Oracle metadata 沿 WP621／WP623 待具 profile 的公司端唯讀補查；未取得前不產生 CREATE SQL／migration。家用端負責 live schema、migration、正式 API 與驗收。
+- 家用端先對照 PostgreSQL live schema／migration 與上述 references，再補必要 forward migration；負責正式 API 與驗收。公司端未連 PostgreSQL。
