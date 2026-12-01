@@ -2,7 +2,8 @@
 
 ## HOME RT702 產品生產週期查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL 與索引：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`。Oracle source DDL／CREATE-only 沿用 WP101／QC409／PRD Product／Operation refs，先比對既有 schema，勿重建共用表。
+- [x] RT702 四張直接表均在 YMES、owner postgres 且 app 有 SELECT，Oracle source DDL 與 LotLog PG 參考均存在；索引及 nullable 限制詳 [RT702 模組](docs/modules/RPT/產品生產週期查詢_RT702.md)。RPT 四張設定表缺件沿 RT101／RT102 追蹤；未讀業務列或變更正式庫。
+- [x] DEV 隔離 app-browser 驗 PS 必填及取消、PS-SIC＋OP110 篩選、RO／Item 配對、Start／End 切換；僅合成資料與單元件 vue-tsc，不代表正式 API 驗收。
 - [ ] 核實 `ONLINE CYCLETIME` Function ACL、ReportType／ReportLevel／ReportDBType／FunctionName、ReportMode 實際來源、TableCondition 及可見 OP 欄位。公司端未取得 `ON_CYCLETIME` Report Basis／VisibleField 設定；RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不猜權限或 OP allowlist。
 - [ ] 實作登入保護、參數化唯讀 `POST /api/reports/online-cycle-time/query`。Request／Response 與 source parity 見 [RT702 規格](docs/modules/RPT/產品生產週期查詢_RT702.md)：必填 `psNo`，可選 OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、StartTime／EndTime range；不接收泛用 ReportId／XML／ReportScript／SQL／任意欄名。
 - [ ] 篩選 `Status=1`，按 ProductNo／ProductName／OPNo 累計 `EndTime - StartTime`；依實際資料庫日期型別換算小時，使用兩位小數顯示，明確採累計值而非平均。伺服器以授權 VisibleField 決定 OP columns；設定日期跨度、回傳列數及 timeout 上限。
@@ -389,7 +390,7 @@
 
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
 
-- [x] Production UI 候選修復查詢中修改設備或設備／工單 lookup 關鍵字時的過期回應，選新設備先使舊查詢失效。隔離 app-browser 驗 A→B、兩 lookup 條件變更與 30 秒延遲的工單未選／選 QA-B 交錯；單元件 vue-tsc／獨立靜態複審通過。DEV 測試遇 HMR 重建，未完成回歸；候選未部署，詳 [WP301 模組](docs/modules/WIP/設備上料.md)。
+- [x] Production UI 候選修復查詢中修改設備或設備／工單 lookup 關鍵字時的過期回應，選新設備先使舊查詢失效。隔離 app-browser 驗 A→B、兩 lookup 條件變更與 30 秒延遲的工單未選／選 QA-B 交錯；單元件 vue-tsc／獨立靜態複審通過。穩定版 DEV 查 01、改 02 後重查的回歸已通過；候選未部署，詳 [WP301 模組](docs/modules/WIP/設備上料.md)。
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
 - [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema（2026-11-29 snapshot）；11 張已存在，六張缺少但有可信來源，當時 `TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。

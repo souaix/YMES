@@ -1,5 +1,6 @@
 # 公司端待辦
 ## 2026-12-02 RT702 產品生產週期查詢公司端交付
+- [ ] 家用確認四張直接來源表均存在且 app 有 SELECT，source DDL 已交，不需重建或重交；RPT 設定表缺件沿 RT101／RT102。請補 `ON_CYCLETIME` 去識別化 Report Basis／TableCondition／VisibleField、OP 欄位順序、Function／資料範圍 ACL、ReportMode 同步與日期時區、NULL／跨版本／重複事件的累計週期合成預期。
 - [x] 核對 inline `frmRPT_On_CycleTime`／Designer、`wsReportEngine.Query`、`clsOnlineFunction.ExecuteFunction`／`funRPTCycleTime` 與 `clsRPTBasis` 動態 VisibleField／Report Principle；還原 PS／OP／RO-Item／MO／Product／Customer／BaseLot／Lot 及 Start／EndTime 條件。
 - [x] 完成 `/YMES/RPT/OnlineCycleTime` Vue DEV 合成 lookup、必填 PS、日期條件互動及產品×OP 累計週期矩陣；Status=1，Σ(EndTime−StartTime) 轉小時顯示二位小數，不以平均值替代。新增 [RT702 規格與家用端 handoff](docs/modules/RPT/產品生產週期查詢_RT702.md)，更新索引、清冊、交接及兩端待辦。
 - [x] 直接查詢表沿用 WP101／QC409／PRD Product／Operation DDL refs，無新增直接表 DDL 缺件；`ON_CYCLETIME` Report Basis／VisibleField 設定列缺 repo evidence，桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
