@@ -1,11 +1,18 @@
 # 公司端待辦
+## 2026-12-02 RT402 產品良率查詢公司端交付
+
+- [x] 直接核對 `frmProductYield` Form／inline Designer、`wsRPT.LoadProductYield`／`LoadProductYieldDetail`、`clsReport` 兩個 Core 查詢及 `wsPRD.LoadProduct` lookup；記錄產品多選、主／明細資料集合差異、Top 5 原因、YieldContainDefect、圖表與舊 Form Error 篩選條件缺陷。
+- [x] 完成 Vue DEV 合成入庫資料、產品 lookup、動態產品數量／良率矩陣、Top 5、日明細、Yield／Output 圖表切換、重設及 CSV 匯出；新增 [RT402 規格](docs/modules/RPT/產品良率查詢_RT402.md)，更新索引、交接與家用端唯讀 API/schema handoff。
+- [x] `TBLINVWIPINVENTORY_SEMILog` source DDL／metadata 在 repo refs／SQL／MD／TXT 全 repo 搜尋無命中；公司桌機沒有可用受保護 Oracle profile，未 live 查 MESTEST、未猜欄位或 CREATE。沿用其餘表的可信 refs；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 下一個未完成 FunctionKey 為 RT403「產品入庫月報明細查詢」；核對 `frmProductOutput_Month` Form／Service／Core 後接續 DEV 與 handoff。
+
 ## 2026-12-02 RT401 產品作業站良率查詢公司端交付
 
 - [x] 直接核對 frmYieldReport／frmYieldReportDetail、wsRPT.LoadYieldReport／LoadYieldReportDetail、clsReport 兩個 Core 查詢；記錄流程／客戶／產品／工單／批號篩選、動態 OP 矩陣、YieldContainDefect、fail-bin 及明細參數差異。
 - [x] 完成 DEV 合成資料查詢、lookup、多產品／全產品矩陣、趨勢圖與批次明細；新增 RT401 規格，更新索引、交接與家用端唯讀 API handoff。功能清冊原有正確標題與 FunctionKey，未改動來源清冊列。
 - [x] 沿用 WP101／WP201／WP603、Customer／Product／OP／SystemParameter／PRS／QC Reason DDL refs；桌機沒有受保護 Oracle profile，未 live 重查 MESTEST，無新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
 - [ ] RT401 已交查詢條件、主／明細時間端點、公式及 DDL，不需重交。請從 `clsReport.LoadYieldReport`／`LoadYieldReportDetail` 補精確 SQL／group key、各數量和 fail-bin 為 NULL 的彙總、Product 版本 join、同 OPOrder 或缺 OP 時 CUMYield 的排序與初始化；補 Log／Cont Error／Reason 的完整 join key／型態、重複記錄處理和可區分明細的來源鍵。另核對 `YieldContainDefect` 缺值／非法值、MONo／LotNo LIKE 特殊字元／escape，以及 RT401 FunctionKey 與 PS／客戶資料範圍 ACL（共用群組授權沿 RT101，不需重交）。請附去識別化合成輸入與每站／產品、Total、CUMYield、明細和不良原因預期輸出，不需真實業務資料或憑證。
-- [ ] 下一個未完成 FunctionKey 為 RT402「產品良率查詢」；核對 frmProductYield Form／Service／Core 後接續 DEV 與 handoff。
+- [x] RT402「產品良率查詢」已接續完成公司端 DEV／規格／家用端 handoff；下一項 RT403。
 
 ## 2026-12-02 WPI05 完整來源樹搜尋覆核
 

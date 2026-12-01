@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT402 產品良率查詢唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 依 [RT402 規格](docs/modules/RPT/產品良率查詢_RT402.md)唯讀核 YMES 正式 catalog 的 `TBLINVWIPINVENTORY_SEMILog` 對應 relation、欄位、鍵、索引、owner 與 app SELECT ACL。公司 repo 未找到該表可信 Oracle source DDL／metadata；未有來源前不可猜欄位、建表或 migration。同步核對既有 `TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_ERROR`、`TBLQCREASONBASIS`、`TBLPRDPRODUCTBASIS`、`TBLSYSPARAMETER` refs，不重建共用表。
+- [ ] 建登入保護、參數化、有界 `POST /api/reports/product-yield/query`，`from`／`to` 必填且嚴格 from < to，`productNos[]` 可選；保留主表每 Lot 僅取區間內最大 InputDate，之後套 `StockInStatus <> 1`。回傳 Total 與各產品的 Output、Input、Yield、Top 5 ErrorNo／名稱及數量／損失百分比。
+- [ ] 建 `POST /api/reports/product-yield/detail`；同日期界線，支援單一 ProductNo 或 Total／可選產品清單。明細必須依來源取區間內全部半成品庫存日誌，不使用主查詢 latest-per-lot 過濾；每日回傳 Output、Input、Yield 與 Top 5 reason Qty。
+- [ ] 伺服器端核取 `YieldContainDefect`：0 時投入量加 FailQty + DefectQty，1 時加 FailQty；定義缺值／非法值及零分母，使用 Decimal。前五大排名依區間內候選 semilog lots、FailQty > 0 的 `LogGroupSerial` 關聯 ErrorQty 遞減取五；留意 top-five ranking 與主表 latest-row totals 的資料集合差異。設定最大日期窗、timeout、穩定排序及列數上限，不接收 client SQL／欄名／AdditionalXml。
+- [ ] 確認舊 Form 把 `SerialNo <> 100 Or SerialNo <> 0` 用於 Error 清單，條件恆真；新 API 僅接受實際前五原因，避免複製此 defect。公司端已完成 DEV／WinForms handoff；公司端不連 PostgreSQL、不實作或驗收正式 API/schema。
+
 ## HOME RT401 產品作業站良率查詢唯讀 API handoff（2026-12-02）
 
 - [x] 依 [RT401 規格](docs/modules/RPT/產品作業站良率查詢_RT401.md)唯讀核對正式 PostgreSQL 全 schema／既有 migration／owner／app SELECT ACL：九張相關表均存在、owner postgres、app 有 SELECT；`i_failbinqty numeric(12,4)` 與 SystemParameter key/value 均存在。未讀業務資料或正式設定值，未更動正式庫或重建共用表。
