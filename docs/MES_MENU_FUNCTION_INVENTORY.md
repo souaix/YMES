@@ -15,6 +15,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 ## Vue 復刻追蹤
 
+最新補記（2026-12-02）：RT703「產品良率查詢（ONLINE YIELD）」已核對 inline `frmRPT_On_Yield`、`wsReportEngine.Query`、`clsOnlineFunction.funRPTYield` 及 `YieldContainDefect` 系統參數；完成 `/YMES/RPT/OnlineYield` DEV Good／Scrap／Defect 良率矩陣、0／1 合成設定切換、選取百分比格後按日趨勢圖。固定 Status=1、GoodQty 非 NULL，summary 依 Good−Defect 或 Good 作分子、Good＋Scrap 作分母；日明細按 EndTime。直接表沿用 WP101／QC409／PRD Product／Operation／System DDL refs；`ON_YIELD` 實際 Report Basis／VisibleField 設定不在 repo，桌機無受保護 Oracle profile 未 live 查 MESTEST，未連 PostgreSQL／做正式 API/schema。RT402 `PRODUCT YIELD` 是不同 Function。詳 [RT703 規格](docs/modules/RPT/產品良率查詢_ONLINE_YIELD_RT703.md)。
+
 最新補記（2026-12-02）：RT702「產品生產週期查詢」已核對 inline `frmRPT_On_CycleTime`、`wsReportEngine.Query`、`clsOnlineFunction.funRPTCycleTime`；完成 `/YMES/RPT/OnlineCycleTime` DEV PS／RO-Item／其他報工條件、Start／EndTime 日期模式與產品×OP 累計週期小時矩陣。以 Status=1、Σ(EndTime−StartTime) 換算小時並顯示二位小數，不是平均週期。直接表沿用 WP101／QC409／PRD Product／Operation refs；`ON_CYCLETIME` 報表設定列不在 repo，桌機無受保護 Oracle profile 未 live 查，未連 PostgreSQL／做正式 API/schema。詳 [RT702 規格](docs/modules/RPT/產品生產週期查詢_RT702.md)。
 
 最新補記（2026-12-02）：RT701「產品產能查詢」已核對 inline `frmRPT_On_Production`、`wsReportEngine.Query`、`udOnlineReport.clsOnlineFunction.funRPTProduction` 及 `clsRPTBasis` VisibleField／Report Principle 呼叫；完成 `/YMES/RPT/OnlineProduction` DEV PS 必填、各來源條件與產品×作業站產能矩陣。直接表沿用 WP101／WP201／PRD Product／Operation refs；`ON_PRODUCTION` 的實際 Report Basis／VisibleField 設定不在 repo，桌機無 Oracle profile 未 live 查 MESTEST，未連 PostgreSQL／做正式 API/schema。詳 [RT701 規格](docs/modules/RPT/產品產能查詢_RT701.md)。

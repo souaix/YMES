@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT703 產品良率查詢（ONLINE YIELD）唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL／索引：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、`TBLSYSPARAMETER`。沿用 WP101／QC409／PRD Product／Operation／System refs，先比正式共用 schema，勿重建。
+- [ ] 核實 `ONLINE YIELD` Function ACL、ReportType／ReportLevel／ReportDBType／FunctionName、ReportMode、TableCondition、VisibleField／OP 欄與資料範圍；公司端沒有 `ON_YIELD` 設定列，RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤。
+- [ ] `YieldContainDefect` 由 server 端 trusted `TBLSYSPARAMETER` 設定讀取並記錄有效模式，request 不可覆寫。明確處理 source 的 `Status=1 AND GoodQty IS NOT NULL`、Good／Scrap／Defect 日與總量及 `(Good−Defect)/(Good+Scrap)`（mode 0）／`Good/(Good+Scrap)`（mode 1）。
+- [ ] 實作登入保護、唯讀、參數化 `POST /api/reports/online-yield/query`，固定 PS 必填，其餘 OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、StartTime／EndTime 與 From／To 條件。回傳授權 `operationColumns[]`、`rows[]` 及 `dailyDetails[]` 給選格後的趨勢圖；絕不接受任意 ReportId／FunctionName／VisibleField／SQL／XML／Condition。
+- [ ] 設日期跨度、結果／日明細數與 timeout 上限。去識別合成資料驗 Good NULL／Status 排除、兩種參數、日期分組、跨日彙總、零分母、Defect 大於 Good、產品跨版本、OP 欄 ACL 與選取後趨勢。公司端未連 PostgreSQL、未實作或驗收正式 API。
+
 ## HOME RT702 產品生產週期查詢唯讀 API handoff（2026-12-02）
 
 - [x] RT702 四張直接表均在 YMES、owner postgres 且 app 有 SELECT，Oracle source DDL 與 LotLog PG 參考均存在；索引及 nullable 限制詳 [RT702 模組](docs/modules/RPT/產品生產週期查詢_RT702.md)。RPT 四張設定表缺件沿 RT101／RT102 追蹤；未讀業務列或變更正式庫。
