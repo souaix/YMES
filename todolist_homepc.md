@@ -2,6 +2,7 @@
 
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
+- [x] 使用者同意清理舊日誌後，執行 `journalctl --vacuum-size=512M`，刪除三個最舊封存日誌，釋放 280 MiB；journal 由 768.1 降至 488.1 MiB，根分割區可用空間由約 670 增至 1008 MiB，仍顯示 99%。journald active，YMES Web／API 與 yakuyama-web healthy、ymes-master-web 運作中。沒有更改 journald 設定、資料庫或容器；部署前仍須重新確認空間。
 - [ ] **Web-only 發行前提**：2026-12-01 唯讀 SSH 核對正式 Web image／container 仍與部署紀錄相符，但 `/opt/ymes` 所在分割區僅剩 706,900 KiB，使用率 99%；不得直接上傳／建映像／切換，先只讀評估所需空間與可安全保留的回復空間，不清理其他服務資料。正式環境可用空間具時間性，下一次操作前須重查。
 - [ ] 正式 Web 發行時記錄的 634 份來源 hash 與目前 main 比對，有 5 個既有檔不同：`App.vue`、`QcSamplingPlanMaster.vue`、`WipEquipmentConsumeStatusReadOnly.vue`、`WipEquipmentOnlineQcReadOnly.vue`、`WipFutureWaitRelease.vue`；另新增 `WipCarrierStateReadOnly.vue` 與 `WipCarrierManagementReadOnly.vue`。App 已接上尚未正式部署的 WP302／WP308 API 與 WP507 候選，因此不可把 main 整包當成只改 WP305 發行。
 - [ ] 本機已在 `D:\YMes\.tools\wp305-web-candidate\source\web` 依發行後記錄之 manifest 重建 634/634 個來源檔並核對 SHA，僅覆蓋現行 WP305 元件；`D:\YMes\.tools\wp305-web-candidate\receipt.json` 記錄基底各別 Git 版本、manifest 與覆蓋雜湊。原發行 manifest 是建置後記錄，無建置前來源 hash，且舊 dependency／lock 未由 manifest 綁定，不能宣稱已完整證明舊產物與來源的建置關係。隔離候選 `vue-tsc`／Vite build 成功（1,332 modules，既有大 bundle 提醒），輸出在同目錄 `dist`；建置後再次確認其餘 633 檔及 WP305 覆蓋檔 hash 正確。最終 JS `index-DoyMrnp9.js` SHA-256 `cd990f07bf14ecea9499e750bc8c034b02dcd3ba2e829f1a669b1402dced3207`；CSS 與正式發行版僅 WP305 Vue scope ID 不同。Build 結果由工作階段 stdout 回報，沒有持久 log 檔。
