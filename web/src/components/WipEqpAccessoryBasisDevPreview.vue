@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 
+const emit = defineEmits<{ close: [] }>()
+
 type BasisStatus = '0' | '2' | '99'
 type DialogMode = 'add' | 'edit' | null
 type ConfirmAction = 'close' | 'cancel' | null

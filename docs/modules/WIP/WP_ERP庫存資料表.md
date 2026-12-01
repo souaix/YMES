@@ -24,3 +24,12 @@
 - 專用 PG14 叢集停止並移除、PG17 測試容器已清除，重新確認正式 PostgreSQL active；QA guard 副本保留於本機 `D:\YMes\.tools\erp0142_qa` 供比對。
 - 2026-12-01 正式套用前再次唯讀核對 DB／cluster 身分、四表均不存在、`tblwipgoodbinstate` OID `2468492`、0 列與磁碟空間；只讀 `pg_dump -Fc` 備份保留於 `/opt/ymes/backups/ymes-before-wp-erp-0142-20261201-a1.dump`，1,044,551 bytes、root:root 600，SHA-256 `d8964cbb7ffe65b4da6b776b1407982c4f68cd0582546e22db0d029facb4a448`。備份清單 2,807 項，完整讀取至 `/dev/null` 成功；這不是實際還原測試。
 - 核對 forward SHA 後已在正式庫提交 0142；獨立唯讀確認四表欄位數依序 10／10／8／11，主鍵與來源一致、各 0 筆、owner postgres、`ymes_app` 對 SELECT／INSERT／UPDATE／DELETE／TRUNCATE／REFERENCES／TRIGGER 無權限；既有 `tblwipgoodbinstate` OID／列數不變。PostgreSQL active，YMES Web／API 與 yakuyama-web healthy、ymes-master-web Up；未修改正式 API 或其他專案。
+
+## 欄位與現有應用查詢核對（2026-12-02）
+
+- 家用端以 SSH 唯讀重查五張表，並自動將 live 49 欄的名稱、順序、型別、NOT NULL 與預設值逐欄比對公司來源的 PostgreSQL reference，均一致；五個主鍵亦逐項回讀。比對不代表 Oracle 尚未提供的 VARCHAR2 BYTE／CHAR 語意、空字串與整段業務交易均已確認。
+- `ymes_app` 對四張 0142 新表均無 SELECT 或資料異動等表權限；對既有 `tblwipgoodbinstate` 有 SELECT、無 INSERT／UPDATE／DELETE／TRUNCATE／REFERENCES／TRIGGER。這次沒有讀取庫存業務列或修改正式庫，也沒有給四張新表授權。
+- 目前 repo 中直接查詢這五表的 API 是 `InvFgdInventoryRepository.StockDetails`：在指定庫存列確認存在且無 Component 時，以 LotNo 查 `tblwipgoodbinstate` 的 `lotserial` 與 `bin1`–`bin8`；所需欄位與 PostgreSQL 型別存在，nullable 數值由 `Numeric()` 回傳 null，並另取得 `tblsysbin` 定義。其他四表沒有目前 API 原始碼直接查詢；已有表不能視作入庫／取消 ERP 整段交易完成或獲授權。
+- 現有 IV501 source 的 `Required()` 對 InventoryNo、LotNo、LocatorNo 執行 `Trim()` 後再查詢：如果原始鍵含前後空白，可能查詢到另一個同名但空白不同的庫存列；此處為本機源碼靜態發現，尚未核對正式 DLL 是否同版，亦未讀正式業務列。後續應先確認 API 合約，改成保留原始精確鍵或明確拒絕會改寫的值，再以隔離資料驗證同名空白鍵及 UI round-trip；不可用 trim 轉換後的鍵當作原始身分。
+- 現行 UI 顯示 `bin1`–`bin8` 原欄名，雖 API 回傳 Bin 定義，沒有聲稱已完成 `TBLSYSBIN.BinNo` 動態對應。TipTop 完整入庫 GoodBin 實際搬移與取消回復仍依模組交接待確認，不能以其他 ERP 流程推定。
+- IV501 Trim 風險已以實際 C# `Required()` 與獨立 PG14 合成資料分開重現：四種不同鍵均可能落到無空白鍵；未測正式 DLL／HTTP 或正式資料。完整測試方式與來源契約限制見 [IV501 模組](../INV/成品庫庫房資料_IV501.md)。

@@ -74,8 +74,9 @@ async function loadInventoryOptions(page = 1): Promise<void> {
 }
 
 async function queryStock(page = 1): Promise<void> {
-  const selected = inventoryNo.value.trim()
-  if (!selected) { error.value = '請先選擇成品庫房。'; return }
+  const selected = inventoryNo.value
+  if (!selected.trim()) { error.value = '請先選擇成品庫房。'; return }
+  if (selected !== selected.trim()) { error.value = '庫房代碼前後不可有空白，請確認原始代碼。'; return }
   loading.value = true; error.value = ''; selectedStock.value = null; inventoryDetails.value = null
   try {
     appliedInventoryNo.value = selected

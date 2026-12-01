@@ -96,7 +96,9 @@ function emptyChart(): ChartSettings {
 function blankForm(): ReportForm {
   return { reportId: '', reportName: '', reportType: 0, subscribeType: 0, reportLevel: 0, reportDbType: 0, functionName: '', description: '' }
 }
-function clone<T>(value: T): T { return structuredClone(value) }
+// DEV records contain only JSON-compatible fields; serialization unwraps nested
+// Vue proxies as well as the top-level object, matching localStorage persistence.
+function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 function readRows(): ReportRow[] {
   try {
     const saved = window.localStorage.getItem(storageKey)

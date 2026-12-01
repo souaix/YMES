@@ -17,14 +17,20 @@
 - [ ] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，且 repo 已有來源 DDL；僅核對結構，不重建或重新向公司索取。`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
 ## HOME WPI05 配件領用單維護 handoff（2026-12-02）
 
-- [ ] 先唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與 accessory-state tables，確認是否已存在及現有 migrations；WIP 三張主交易表尚無可信 Oracle DDL，不能從 IL／UI 欄位自行建立正式 schema。
+- [x] 修正 WPI05 DEV Preview 缺少 `close` emit 宣告導致 `vue-tsc` TS2551 與返回無法觸發；實際 wrapper／子元件隔離 app-browser 按「返回」確認事件傳遞，完整 `vue-tsc`（4 GB）exit 0。測試服務已停止並確認 5183 無 listener；詳見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
+
+- [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
+- [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 缺表但已有 Oracle DDL／PK／部分索引與 PG reference；先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
+- [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
 - [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。Form／Service／Core 原始碼仍缺；先確認 live schema／權限，再按 handoff 實作。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
 - [ ] 不要以通用 `TBLEQPACCESSORYBASIS` 配件主檔代替 WIP 領用單；無可信 DDL 時不新增 migration／表。
 
 ## HOME RT102 報表基本資料 API／schema handoff（2026-12-02）
 
-- [ ] 先唯讀盤點正式 PostgreSQL 所有 schema 的 `tblrptreportbasis`、Catch／Script 子表與 `TBLRPTMESCHARTSETTING`，確認現存欄位、鍵、權限及 migration；公司端尚未取得這些表的 Oracle DDL／metadata，未提供推測 CREATE SQL。
+- [x] 已以 PPK／SSH 唯讀盤點正式 PostgreSQL 所有非系統 schema：RT102 主檔、Catch／Script／Chart 及刪除相依的訂閱／版面／欄位／原則共 13 張關聯表均無同名 relation；repo 的 migration／reference 未找到其可信 Oracle DDL。沒有讀取業務資料、修改正式庫或權限，逐表清單見 [RT102 模組](docs/modules/RPT/報表基本資料_RT102.md)。
+- [x] 修復 DEV Preview 對 Vue reactive Proxy 深拷貝造成的 `DataCloneError`；隔離 app-browser 以本機 localStorage 驗證 Script 原有條件、加入／保存／重開，Chart、Catch 與 Relation 保存／重開，主檔新增／修改／複製／刪除及重設假資料。驗收範圍及正式功能界線見 [RT102 模組](docs/modules/RPT/報表基本資料_RT102.md)。
+- [ ] 13 張表所需 Oracle DDL／metadata 已具體列入 [公司端 RT102 待辦](todolist_officepc.md)；收到可信來源後才對照實際名稱／結構、規劃必要 migration 與授權，不從 UI 欄位猜建表。
 - [ ] 公司端已交付 `frmReportBasis`／Def、`wsRPT`／Core contract、DEV 假資料 UI 及欄位／操作規格：[RT102 模組文件](docs/modules/RPT/報表基本資料_RT102.md)。正式建立缺表前需取得可信 DDL；WIP05 DLL／Service／Core DLL 已找到，家用端此輪不代替公司端復刻其 UI。
 - [ ] 確認 RT102 API 權限、DataStamp／併發、參數化查詢及多表刪除交易；報表 Catch／Script 執行需由既有受控引擎處理，限縮可執行來源、授權及資源。
 - [ ] RT707 訂閱管理是獨立功能，不要因 RT102 報表 CRUD 隱式建立訂閱。公司端不連 PostgreSQL、不實作或驗收正式 API／schema。
@@ -43,7 +49,8 @@
 - [x] References：Oracle source DDL `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、metadata `database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`、PostgreSQL CREATE-only `database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。適用 WP611／618／619／621／622／623／626／627／628；取代較早 TODO 中對這五張表的「Oracle DDL 尚缺」描述。
 - [x] 家用端已以 SSH 唯讀確認 `tblwipgoodbinstate` 在 `YMES` 且結構符合交接，另四表尚缺；已準備 0142 forward，只建四空表、不授 app 權限、不修改既有表。獨立 PG14／PG17 測過建立、資料與權限防護及既有表保留；正式 rollback 固定禁止自動執行，回退時須就當時狀態另行審查。測試叢集已清理，範圍、雜湊與限制見 [WP ERP 庫存資料表](docs/modules/WIP/WP_ERP庫存資料表.md)。
 - [x] 0142 已於正式 YMES 套用；套用前重新核對 DB／cluster、物件、磁碟及保留備份，套用後四張表均為 0 列、PK 符合來源、沒有授予 app 權限，原 `tblwipgoodbinstate` OID 與列數不變。備份、hash、清理與回讀證據見 [WP ERP 庫存資料表](docs/modules/WIP/WP_ERP庫存資料表.md)；正式 rollback 固定禁止自動執行。
-- [ ] 核對這些 PostgreSQL 欄位與 application 查詢契約；當前 Oracle metadata 不含 `CHAR_USED`／`CHAR_LENGTH`，BYTE 語意仍須核對。正式 writer、權限及 ERP 交易仍未開放。
+- [x] 核對五表 PostgreSQL 欄位與現有 application 查詢契約：49 欄與來源 PG reference 一致；現行 IV501 查詢使用既有 GoodBin 表，其餘四表無現行 API 查詢或應用權限，詳見 [WP ERP 庫存資料表](docs/modules/WIP/WP_ERP庫存資料表.md)。
+- [ ] Oracle metadata 不含 `CHAR_USED`／`CHAR_LENGTH`，BYTE 語意仍須核對；正式 ERP writer、權限及交易仍未開放。IV501 完整庫存鍵 Trim 風險已完成僅拒絕改寫鍵的唯讀候選，隔離 API／PG 15 項與 app-browser 一般／空白鍵查詢驗證通過；仍待原生精確鍵契約、獨立審查後發行，不代表正式站已修復，詳見 [IV501 模組](docs/modules/INV/成品庫庫房資料_IV501.md)。
 - [ ] 另外核實 GoodBin `BIN1`–`BIN8` 與 `TBLSYSBIN.BinNo/BinOrder` 的映射、超過八欄／缺列行為，以及 WP626 TipTopICD active Core 對完整 GoodBin Lot 的轉移副作用；Oracle DDL 已取得，但交易邏輯仍待核實。
 
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）

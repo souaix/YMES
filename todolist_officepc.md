@@ -31,6 +31,8 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 完成 Vue DEV 假資料查詢、領用單／明細新增編輯、結案及取消模擬；資料只存 localStorage，更新公司／家用 TODO、索引與交接。
 - [x] `git diff --check` 通過；未 build／test／browser，未連 Oracle／PostgreSQL。
 - [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
+- [ ] 對 WPI05 使用且已有 DDL 的 `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE`，只讀補 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫字元集；另核對完整 PK／unique／FK／check、所有 index 欄位／unique／有效狀態與 trigger metadata。既有 `mestest_accessory_basis_source_ddl.sql` 已有 CREATE 與所列索引，**不需重交 DDL**；若某項沒有，請回報查詢範圍及結果。
+- [ ] 原生 Core DLL 提到 `TBLEMSACCVIOLATESTATUSCONTROL`，家用庫無同名物件，repo 尚未找到可信 DDL。請以原生 Oracle／Core 核實實際 owner、名稱及是否為同義詞／其他表；若存在，再唯讀提供 CREATE TABLE、欄位型別／BYTE-CHAR／nullable／default、constraints／indexes／triggers metadata，不要依名稱猜建或交業務列。WIP 三張主表 DDL 已列上一項及 WPP03 共用清單，不重複提交。
 - [ ] 公司端不連 PostgreSQL、不實作正式 API/schema、不部署；下一項依清冊接續 RT103「報表原則設定」。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
@@ -38,7 +40,9 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 核對 `frmReportBasis`／Def Form／Designer、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`；完成 DEV 假資料查詢、複製、刪除及 Catch／Script／Chart 設定互動，訂閱管理保留 RT707 邊界。
 - [x] 更新 [RT102 規格與家用端 handoff](docs/modules/RPT/報表基本資料_RT102.md)、索引、清冊、交接檔及家用端待辦。
 - [x] 靜態檢閱 `git diff --check` 通過；未 build／test／browser，未連 Oracle／PostgreSQL。
-- [ ] RT102 直接涉及的 Oracle DDL／metadata 待公司桌機受保護 Oracle profile 可用後唯讀補查；未猜 CREATE SQL。
+- [ ] **RT102 Oracle 結構補件：**家用端核對 PostgreSQL 所有非系統 schema 與 repo 參照，目前下列 13 張均缺可信來源，正式庫也未找到同名 relation。請在公司端 Oracle MESTEST 受保護 profile 可用後，唯讀核實實際 owner／實體名稱，提供 `CREATE TABLE`、欄位與型別／長度／precision／scale／NULL／default、VARCHAR2 的 BYTE／CHAR、LOB、PK／unique／FK／index／trigger metadata 及來源版本；無法找到者記錄查詢範圍與結果，不要猜建表，也不提供業務資料或憑證。重複模組共用表只需交付一次：
+  - 報表主檔及設定：`TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTCATCHTABLE`、`TBLRPTCATCHTABLERELATION`、`TBLRPTCATCHTABLEXML_CLOB`、`TBLRPTMESCHARTSETTING`。
+  - 刪除相依／共用表：`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD`、`TBLRPTSUBSCRIPTION`、`TBLRPTREPORTLAYOUT`、`TBLRPTTABLECONDITION`、`TBLRPTVISIBLEFIELD`、`TBLRPTREPORTPRINCIPLE`；RT707／RT103 共用時沿同一份來源交付，不重複索取。`TBLRPTREPORTGROUPBASIS` 已列 RT101 待辦，維持原項目。
 - [ ] 下一項依使用者 WIP 優先規則處理 WPI05：已找到 WinForms／Service／Core DLL；原始碼缺口與 IL 可確認的行為需分開記錄。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT101 報表群組基本資料公司端交接

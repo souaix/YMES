@@ -196,10 +196,11 @@ public sealed class InvFgdInventoryRepository(NpgsqlDataSource dataSource)
 
     private static string Required(string? value, string field, int length)
     {
-        var normalized = value?.Trim();
-        if (string.IsNullOrEmpty(normalized)) throw Rule(400, $"{field} 為必填。");
-        if (normalized.Length > length) throw Rule(400, $"{field} 不可超過 {length} 個字元。");
-        return normalized;
+        if (string.IsNullOrWhiteSpace(value)) throw Rule(400, $"{field} 為必填。");
+        if (!string.Equals(value, value.Trim(), StringComparison.Ordinal))
+            throw Rule(400, $"{field} 前後不可有空白，請確認原始代碼。");
+        if (value.Length > length) throw Rule(400, $"{field} 不可超過 {length} 個字元。");
+        return value;
     }
 
     private static void AddText(NpgsqlCommand command, string name, string value, int length) =>
