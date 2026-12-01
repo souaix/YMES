@@ -1,5 +1,9 @@
 # 公司端待辦
 
+## 2026-12-02 SC101 字元長度語意補件（家用端）
+
+- [ ] 請公司端唯讀原生 Oracle metadata，補 `TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 的 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`，以及資料庫字元集；並核對 `SPCSERIAL` 最大長度與索引的使用方式。已提供的 DDL 不必重交，不需業務資料或憑證。家用端的空表先不開放應用程式存取，待語意及 writer 契約核實。
+
 ## 2026-12-02 家用盤點：待公司端補 Oracle 結構
 
 請先核對同版 `database/reference` 與下方各模組既有待辦；同一張表只交付一次，已交付的結構不重複索取。以下是家用端依最新 Git 與 PostgreSQL catalog 整理的待補／待核項目；有些是已存在復刻表但仍需原生來源核對，勿直接重建。請從原生 Oracle **唯讀**提供實際 owner／表名、`CREATE TABLE`／constraint／index DDL、欄位型別／長度／precision／scale／NULL／default、VARCHAR2 的 BYTE／CHAR、PK／unique／FK／index／trigger metadata；可核實時另提供 PostgreSQL CREATE-only。若找不到，記錄查詢範圍與結果，不依名稱猜結構；不提供業務資料、使用者資料或憑證。公司端不需連家用 PostgreSQL、SSH 或部署。
@@ -15,11 +19,11 @@
 - [ ] **WPP03 設備設置單**：`TBLWIPEQPSETUPBASIS`、`TBLWIPEQPSETUPDETAIL`、`TBLWIPEQPSETUPACCESSORY`、`TBLWIPEQPSETUPACCESSORYSTATE`、`TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQUIPMENTLINKSTATE`、`TBLWIPEQUIPMENTLINKLOG`、`TBLPRDACCESSORYGROUP_SUB`。`TBLEMSACCVIOLATESTATUSCHANGE` 沿下方 ES 共用待辦一次提供；`TBLWIPTEMP_EQUIPMENT`、`TBLEMSACCESSORYSTATE` 已存在家用庫，勿按舊快照重建。
 - [ ] **WP208 拆批**：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 依下方 WP208 專節提供；`TBLWIPSMSTATELOG` 已有 dictionary metadata／CREATE-only，只補缺少的原生 DDL、default、trigger 與 BYTE／CHAR，勿重複交已確認內容。
 - [ ] **IV209／IV210**：`TBLINVMATERIALADJUSTBASIS`、`TBLINVMATERIALADJUSTDETAIL`、`TBLINVMATERIALADJUSTCOMPONENT`。其他退料／原料庫存相關表維持下方 IV 待辦，重複表一次交付。
-- [ ] **SC101**：只補 `TBLSPCUSERFACTORVALUE` 原生 DDL／metadata。`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 雖家用尚缺表但 Oracle DDL 已交，由家用端依來源處理；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在且來源已交，不重取、不重建。SC／ES 其他缺件沿下方原生結構補件及分模組待辦。
+- [ ] **SC101**：只補 `TBLSPCUSERFACTORVALUE` 原生 DDL／metadata。`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` Oracle DDL 已交，家用端已建立空表並待核字元長度語意；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在且來源已交，不重取、不重建。SC／ES 其他缺件沿下方原生結構補件及分模組待辦。
 - [ ] **ES 設備能力 mapping**：請由原生 Core 與 Oracle 核對 `TBLEMSEQPCAPMAPPING` 的實際實體名稱及 DDL；舊待辦曾有不同拼法，不要假定名字。
 - [ ] **僅補來源核對，非要求重建**：`TBLINVENGINEERGROUPBASIS` 家用表已存在，但 first-phase 欄位註記為推測，請補原生 Oracle DDL／metadata 比對。`TBLWIPCONT_MATERIAL`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_COMPONENT` 依既有待辦補完整索引定義，不重複索取已有 DDL。
 
-WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；目前家用庫仍缺，屬**家用端建表工作**，不請公司重交。WP301 RawLog、WPP05 Golden MAP Log、WP619／621／622／623／626–628 共用表也已交來源並由家用端依 migration 處理。其餘既有未完成補件仍保留於下方各節，請與本清單去重。
+WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家用端已在正式 YMES 建立，詳見 MAP 模組文件，不請公司重交。WP301 RawLog、WPP05 Golden MAP Log、WP619／621／622／623／626–628 共用表也已交來源並由家用端依 migration 處理。其餘既有未完成補件仍保留於下方各節，請與本清單去重。
 
 ## 2026-12-02 RT101 報表群組基本資料公司端交接
 

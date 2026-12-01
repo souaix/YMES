@@ -40,3 +40,13 @@ Form 還有 `pMergeMAPMode=1` 的自動疊圖入口：由上游傳入 Lot、元�
 - 不把檔案 binary 放在瀏覽器。正式端需由家用端提供受保護的 CP 檔案服務設定及經核准部署的 MAP engine，下載後驗證 WaferLot／WaferID／WaferFlat／X/Y 尺寸，再上傳、確認檔案存在後更新狀態；actor、檔名、檔案 checksum、批次 id 及前後狀態需可追查。公司桌機只讀程式契約，不設定 FTP 憑證或連檔案服務。
 - `clsLot.LoadBumpMapMergeState` 的 BumpMergeSerial 條件誤以 WaferLot 作比較值；WaferId 條件也拼接 WaferLot。該查詢並以字串串接且無排序。正式查詢應用參數、正確欄位與穩定順序。
 - Core 寫入路徑把多條 SQL 收集後交 `ExecuteSQLNoneQuery_UPD`；需在家用端確認實際交易邊界。Service 在 Core 寫入完成後另呼叫 EventLog，不可假設該事件與狀態更新原子。檔案先上傳後 DB 失敗時，正式 API 需有可恢復／清理策略。
+
+## 家用端 PostgreSQL 0145 建表 migration
+
+- `database/migrations/0145_wpp07_bump_map_tables.sql` 依上述 Oracle DDL 與字典建立 8 張表、104 個欄位，只建立空表，不授予應用程式權限；上線前須再次以唯讀方式確認叢集及所有同名物件。整批包在交易內，碰到同名物件、預設權限洩漏或驗證失敗即回滾。
+- Oracle `VARCHAR2` 共 60 欄依 UTF8 byte 數加上 `octet_length` 檢核；三個已確認的 `DEFAULT 0`、PK、欄位型別與可否為 NULL 均依來源保留。Oracle 的空字串與 NULL 行為不同於 PostgreSQL；API 寫入時需依原程式語意另行處理。
+- 自動 rollback `0145_wpp07_bump_map_tables.rollback.sql` 固定拒絕執行，須另行評估資料與相依關係。此 migration 只涵蓋結構，WPP06/WPP07 的正式 API、檔案服務及權限仍須依上述 handoff 完成。
+- 2026-12-02 隔離 PostgreSQL 14 測試：正式叢集識別 guard、同名物件及資料保留、異常預設授權導致整批回滾、8 表完整欄位與 PK/預設值/index 檢核、重複執行及 rollback 拒絕；60 個 BYTE 欄位測試 ASCII 上限與多位元組超限均成功並回滾測試資料。已於正式建表後回讀核對，見下。
+- BYTE 測試前兩次執行器在測試交易已回滾後，分別因 heredoc 結尾與 Windows CR 換行問題回報非零狀態；修正 CR 處理後重新執行，60 欄通過、交易回滾、測試叢集停止與暫存目錄刪除均已確認，最終程序 exit code 0。
+- 2026-12-02 正式套用前重新確認 `ymes`／PG 14.24／UTF8／cluster system ID，8 個同名物件均不存在；根目錄可用 1.9 GB。YMES-only 備份 `/opt/ymes/backups/ymes-before-wpp07-0145-20261202-a1.dump` 共 1,056,652 bytes、root:root／0600、SHA-256 `3b289ad04f44a25358b6091b07aa4882b7f641434c747d0e1d9f56dad150cea8`；已獨立核對 hash 並完整讀取 archive，未進行資料庫還原演練。
+- 核對 forward SHA-256 `6dbcd36656140aa39b04857fdadb871f1c8e48417cf222aad35b167126b86db6`、rollback SHA-256 `c4c6f7facb79f253e4ac2b355428a3b621f4ad21dbbf4b181ad40e023232d32c` 後，只套用 0145 forward。套用後使用唯讀交易重跑完整結構檢核：8 表、104 欄、60 個 BYTE CHECK、8 個 PK 全部符合，均為空表，`ymes_app` 無表權限。PostgreSQL／Nginx 正常、YMES web/API 容器 healthy、入口 HTTP 200；正式業務資料未寫入。

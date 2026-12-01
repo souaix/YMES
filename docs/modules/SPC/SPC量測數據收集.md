@@ -28,7 +28,7 @@
 
 - 已直接核對 Core 寫入／更新的計量表：`TBLSPCVARDETAILONLINE`、`TBLSPCVARDETAILLOG`、`TBLSPCVARSTATISTICLOG`、`TBLSPCVARFACTORONLINE`、`TBLSPCVARFACTORLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCUSERFACTORVALUE`。計數核心至少寫 `TBLSPCATTDETAILLOG`、`TBLSPCATTBASISLOG` 與要因值表；`InitSPCSerial` 使用 `TBLSYSSERIALNO` 或 Oracle sequence。
 - 批號／檢驗單整合可更新 `TBLWIPCONT_QCITEM`、`TBLWIPCONT_SAMPLECOMPONENT`、`TBLWIPERFCREATEDATA`，並依結果呼叫 Lot／ERF／ERP 路徑。所有讀寫表需由家用端沿實際呼叫分支逐表核對，不能只依 DEV fixture 視為完整依賴清單。
-- repo 目前沒有上述 SC101 量測 Online/Log/Statistic/Factor 的同版 MESTEST source DDL／metadata 與 PostgreSQL CREATE-only；現有 QC sampling、QC item、QC factor、rule／limit 的 references 只覆蓋設定表或其他功能，不足以推導 SC101 的執行表鍵、欄位長度、PK、索引與 FK。公司桌機受保護 Oracle profile 不存在，本次未查 Oracle，也未依 Core SQL 猜 CREATE SQL。`TBLSYSSERIALNO` 沿用共用系統序號資料表 references，若家用端需新建 Oracle sequence，須先確認實際部署規則及權限。
+- 2026-11-23 調查當時尚未取得 SC101 量測 Online/Log/Statistic/Factor 的同版 MESTEST source DDL／metadata 與 PostgreSQL CREATE-only；現有 QC sampling、QC item、QC factor、rule／limit 的 references 只覆蓋設定表或其他功能，不足以推導 SC101 的執行表鍵、欄位長度、PK、索引與 FK。公司桌機受保護 Oracle profile 不存在，本次未查 Oracle，也未依 Core SQL 猜 CREATE SQL。`TBLSYSSERIALNO` 沿用共用系統序號資料表 references，若家用端需新建 Oracle sequence，須先確認實際部署規則及權限。
 - Core 有 SQL 字串組合與多表 CollectionSQL；helper 實作及組合交易邊界沒有由本次可讀來源完整確認。另有 SPC Serial／Factor Serial 與 LotStamp 併發條件，家用端須對照實際 MESTEST metadata 及 service helper，不可直接照搬 SQL 字串或假定全流程原子。
 
 ## 家用端 API／schema handoff
@@ -43,4 +43,20 @@
 
 - 本機開發區驗證授權作業站提示、四種 QC 類型、計數／計量／群組／減項視窗、兩個群組品管項目逐頁輸入、樣本數與讀值檢核、規格超限提示、缺點資料及記憶體歷程。計量與計數結果可提交到頁面內歷程；群組與減項分別記錄兩筆。
 - 量測輸入與假 SPC Serial 僅存在 DEV 頁記憶體，沒有連設備、Service、資料庫、Lot、ERP 或 ERF。
-- SC101 目前僅 DEV 頁完成；9 張執行表缺原生 Oracle DDL／metadata 及 PostgreSQL CREATE-only，依公司待辦取得後再開始正式 schema／API，不以 DEV 頁驗收取代正式流程驗收。
+- 2026-11-23 驗收時 SC101 僅 DEV 頁完成；當時待取得 9 張執行表的來源，後續狀態請見下節。DEV 頁驗收不取代正式流程驗收。
+
+## 家用端 SC101 五表遷移準備（2026-12-02）
+
+- 同日透過 SSH 對正式 `ymes` 唯讀查 catalog：`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 均無同名 relation；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，遷移不修改。`TBLSPCUSERFACTORVALUE` 尚無可信來源，不在本遷移內。
+- 準備 `database/migrations/0146_sc101_spc_execution_tables.sql`：前四表比對 `mestest_qc205_variable_dependencies_source_ddl.sql` 與 `mestest_qc210_variable_measurement_log_delete_create.sql`，第五表依 `mestest_qc_item_attributes_source_ddl.sql`；原生欄位、數值精度、預設、NOT NULL、主鍵及來源索引納入。`TBLSPCATTDETAILLOG` 四個 RANK 的非空沿用來源 CHECK（欄位目錄仍呈 nullable），`FACTORONLINE` 雖來源顯示一般同名索引，PK 約束仍要求唯一，PG 主鍵以唯一索引實作。遷移不授應用帳號權限、不加入業務資料；資料庫及系統識別、跨 schema 同名物件、權限與表狀態不符即整筆失敗。固定 rollback 直接停止，須評估現存資料和依賴後另行審查處理。
+- 隔離 PG14 臨時叢集通過：正式叢集識別防護拒絕錯誤目標、其他 schema 同名 relation 拒絕遷移、五表建立、rollback 拒絕直接執行、RANK 非空與多位元字元行為。隔離測試不表示正式 API 可用；正式部署結果見下節。
+- 來源 DDL 未標明 VARCHAR2 的 BYTE/CHAR 語意，未取得 `CHAR_USED`／`CHAR_LENGTH` 與來源 DB 字元集，不臆測為 BYTE。PG `varchar(n)` 限制字元數，測試中 15 個中文字（45 bytes）可置入 `varchar(15)`；Oracle 端若為 BYTE 則行為不同。PostgreSQL 空字串不等於 NULL（本次測試證實），Oracle 則將空字串視為 NULL；未加入觸發器改變行為。正式寫入 API 必須處理上述差異，且補齊來源字元語意、檢查長主鍵的索引限制，再開放寫入。Oracle DATE 的秒精度與 PostgreSQL timestamp 也需於服務層對齊。
+- 0146 審查版 SHA-256：forward `11827fdf7b68de7f5510c307662739d4d8af286f50ff111eff9d23f51fa663c4`；rollback `1eaafba4a4b6a8e2168667b8c8f25d39f74b5afd69aae85fde2b2ac9a4be72a1`。隔離測試另驗證既有預設授權會使遷移交易回滾，並確認未殘留測試表。測試後 SSH 唯讀確認 SC101 臨時叢集目錄與程序已清理。
+- 隔離測試修改複本的叢集身分防護以指向測試叢集；另外以未修改的正式遷移確認防護會拒絕測試叢集。測試沒有執行正式商務 API、端到端收集、Oracle 字元語意比對或任何正式資料庫寫入。
+
+## 家用端正式資料庫建表（2026-12-02）
+
+- 正式 PostgreSQL 14.24 `ymes`／schema `YMES`：套用前確認 0145 八張 MAP 表已存在、0146 五張 SC 表不存在；根分割區可用約 1.9 GB。只執行 `0146_sc101_spc_execution_tables.sql`，交易成功提交，未修改既有表、API 或授予權限。
+- 套用前完整 `ymes` custom-format 備份 `/opt/ymes/backups/ymes-before-sc101-0146-20261202-a1.dump`：1,077,533 bytes，root:root、mode 0600，SHA-256 `e4d745139c5aa664f2891a1d74ba9663912f6925c73d9209d0beea7294e484b0`。另一次獨立 SHA、`pg_restore --file=/dev/null` 完整讀取成功，且目錄含 0145 八表；0145 原備份仍保留。
+- 套用後唯讀 catalog 自動比較五表共 110 欄的名稱、順序、型別、空值屬性與預設值，全部符合 migration；逐項回讀五個 PK、四個 RANK CHECK 及 13 個 valid／ready index。五表各 0 列、owner postgres，`ymes_app` 和 PUBLIC 均無資料表權限。
+- `ymes-web` 和 `ymes-api` 容器狀態 healthy；`/YMES/`、`/YMES/API/health/ready` HTTP 200。這次未變更 API，也沒有在正式資料表插入測試資料；SC101 正式交易流程及來源 VARCHAR2 BYTE/CHAR 尚待後續確認。
