@@ -137,6 +137,14 @@ function pageHeaders(response: Response, requestedPage: number): { page: number;
 }
 
 function clearInspection(): void {
+  // An earlier candidate/list response must not repopulate the newly selected
+  // equipment after the current inspection has been cleared.
+  queryEpoch.value += 1
+  loadingList.value = false
+  if (pickerMode.value === 'candidates') {
+    pickerMode.value = null
+    pickerLoading.value = false
+  }
   selectedCandidate.value = null
   currentQcList.value = null
   details.value = []
@@ -224,7 +232,6 @@ function chooseEquipment(item: Equipment): void {
 }
 
 function onEquipmentChanged(): void {
-  equipmentNo.value = equipmentNo.value.trim().toUpperCase()
   if (equipmentNo.value !== selectedEquipmentNo.value) {
     equipmentType.value = ''
     equipmentName.value = ''
@@ -234,11 +241,26 @@ function onEquipmentChanged(): void {
   errorText.value = ''
 }
 
+// .NET String.Trim also removes U+0085 at the boundary, unlike JS trim().
+// Reject both sets until the API compares the actual identifiers unchanged.
+function hasUnsafeBoundary(value: string): boolean {
+  return value !== value.trim() || value.startsWith('\u0085') || value.endsWith('\u0085')
+}
+
 async function loadCandidates(mode: CandidateMode): Promise<void> {
   onEquipmentChanged()
-  const normalizedEquipment = equipmentNo.value
-  if (!normalizedEquipment) {
+  const originalEquipment = equipmentNo.value
+  if (!originalEquipment.trim()) {
     errorText.value = '請先指定 EquipmentNo。'
+    return
+  }
+  // The current API changes these keys before looking them up. Refuse such a
+  // request until the API can compare the original equipment identifier.
+  // JavaScript and .NET can apply different Unicode casing rules. Until the
+  // server accepts exact identifiers, permit only printable ASCII whose case
+  // is unchanged, so no non-ASCII character can silently map to another key.
+  if (!/^[\x20-\x7e]+$/.test(originalEquipment) || hasUnsafeBoundary(originalEquipment) || originalEquipment !== originalEquipment.toUpperCase()) {
+    errorText.value = '此設備編號含小寫、前後空白或非 ASCII 字元，目前無法安全查詢；請等待服務支援原始編號。'
     return
   }
   const epoch = ++queryEpoch.value
@@ -248,7 +270,7 @@ async function loadCandidates(mode: CandidateMode): Promise<void> {
   pickerError.value = ''
   pickerLoading.value = true
   try {
-    const { value } = await getJson<Candidate[]>(apiUrl('/candidates', { equipmentNo: normalizedEquipment, mode }))
+    const { value } = await getJson<Candidate[]>(apiUrl('/candidates', { equipmentNo: originalEquipment, mode }))
     if (epoch !== queryEpoch.value) return
     if (!Array.isArray(value)) throw new Error('候檢清單回傳格式不符。')
     candidates.value = value
@@ -260,6 +282,14 @@ async function loadCandidates(mode: CandidateMode): Promise<void> {
 }
 
 async function chooseCandidate(item: Candidate): Promise<void> {
+  // QCListNo and QCTaskNo are trimmed by the current API. Do not allow a
+  // displayed candidate to resolve to a different stored identifier.
+  if (hasUnsafeBoundary(item.qcListNo) || (item.qcTaskNo !== null && hasUnsafeBoundary(item.qcTaskNo))) {
+    pickerMode.value = null
+    clearInspection()
+    errorText.value = '此候選的點檢表或任務編號含前後空白，目前無法安全查詢；請等待服務支援原始編號。'
+    return
+  }
   selectedCandidate.value = item
   pickerMode.value = null
   errorText.value = ''
@@ -269,7 +299,7 @@ async function chooseCandidate(item: Candidate): Promise<void> {
   loadingList.value = true
   try {
     const params: Record<string, string | number> = {
-      equipmentNo: equipmentNo.value.trim().toUpperCase(),
+      equipmentNo: equipmentNo.value,
       mode: candidateMode.value,
     }
     if (item.qcTaskNo) params.qcTaskNo = item.qcTaskNo

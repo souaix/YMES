@@ -3,7 +3,8 @@
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
 - [x] 隔離假資料 app-browser 重現舊版選 `qa-eqp` 卻以 `QA-EQP` 查到另一設備候選。本機首版 UI 候選拒絕會被 API 改寫的設備原始鍵與有前後空白的任務／點檢表鍵，並於 production build＋假 API 驗證阻擋、正常查詢及 Confirm 停用；未連正式 DB、沒有測正式資料寫入。
-- [ ] 本機候選之後再加非同步查詢 epoch 失效與 loading 清除；最終完整 `vue-tsc`／Vite build 通過，但 app-browser 啟動在 `service_info` 逾時並重置，延遲候選／明細及 Close 的最終版回歸尚未完成。假資料服務與 Vite 均已停止、專用 fixture 已清理；候選未部署，完成最終瀏覽器驗收前不發行。
+- [x] 本機候選加入非同步查詢 epoch 失效與 loading 清除，最終 `vue-tsc`／Vite build 通過；重新啟動 app-browser 後以本機只讀假 API 完成小寫／U+0085 原鍵拒絕、空白候選拒絕、正常明細、延遲回應與 Close 回歸。假資料服務與專用 fixture 已清理，詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)；本機候選尚未部署。
+- [ ] 目前唯讀頁候選為避免 JS／.NET Unicode 大小寫差異，暫時不查詢非 ASCII 設備編號（包含中文），正式 API 精確鍵修復並驗收後應移除限制；需另依既有發布流程處理候選 Web 發行。
 - [ ] WP305 API 原始碼仍會正規化設備、任務及點檢表鍵；先用隔離資料核實 API 原始鍵及交易競態，修復並完成驗證、安全部署後才重新評估 Production 寫入。UI 的唯讀阻擋不保護直接呼叫 API，不能視為 API 已修復；無證據表示正式資料已發生誤查／誤寫。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
 ## HOME QC103 正式寫入暫時保護（2026-12-01）
@@ -2538,7 +2539,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 核對 YMES PostgreSQL live schema/migrations，重用 `TBLWIPOPERATORSTATE`、`TBLWIPOPERATORLOG`、`TBLWIPLOTLOGINSTATE` 對應資料；無新 Oracle table，不要新增重複 CREATE/migration。
 - [ ] 實作登入保護的 Lot mode=5 資料查詢、簽入／簽出 commands。僅允許 Lot Status 0/1；server 重查 OP MultiOperatorMode=5、使用者有效性／OP 權限及 PreOPEndTime/WIPDate、既有區間與暫存狀態；不接受 browser 指定 LoginPlace、Mode、Creator 或 server time。
 - [ ] 交易中同步 OperatorState/OperatorLog/LotLoginState 及 `funSHR_CI_EMP_ClockIn`／`funSHR_CO_EMP_ClockOut` 等價副作用。保留 Queue 或 MultiOperator 關閉時刪除 mode 5 現況的特殊下工分支，以及 BR CallType=1/2/3 的預登、批次暫存與權限行為。
-- [ ] Company DEV 僅使用假資料，沒有 PostgreSQL/API，也未執行 build/test/browser；正式 FunctionKey 尚待可靠 menu metadata 核實。
+- [ ] Company DEV 僅使用假資料，沒有 PostgreSQL/API，也未執行 build/test/browser；公司端已依原生 menu metadata 核實 FunctionNo `OPERATOR LOGIN_LOT`、FunctionKey `WP111`，交易與 API 仍待完成。
 
 ## 新交接公司端 Lot Operator ClockOut 批次作業員下工（2026-11-20）
 
@@ -2547,6 +2548,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 實作登入授權 `GET /api/wip/lot-operator-clock-outs/lots`，固定 ClockStatus=1（LoginPlaceNo 非空），LotStatus 預設 Running=1，可接受有權範圍內 UserNo/PSNo/OPNo filter；安全分頁與穩定排序。
 - [ ] `POST /api/wip/lot-operator-clock-outs` 僅接選取 LotNo/key。Server 重查登入現況、OP mode/place、group/privilege；operator user 由資料列限定，審計操作者由登入 session 取得，LogoutDate 用 server time。交易內新增 OperatorLog、刪 OperatorState、同步 LotLoginState checkout side effect，加入鎖／冪等／競爭錯誤處理。
 - [ ] WinForms 將 CheckFlag 同步套用到同 UserNo+LoginPlaceNo 的所有列，批次組資料再呼叫一次 Service；檢查 mode/place 衝突或來源去重造成的差異。沒有新 Oracle table/DDL；公司端未連 PG、未執行 build/test/browser。
+- [x] 公司端已依原生 menu metadata 核實 FunctionNo `LOT OPERATOR CLOCKOUT`、FunctionKey `WP108`；不代表正式 API 或交易已完成。
 
 ## 新交接公司端 Lot Operator Clockin 批次作業員上工（2026-11-20）
 
@@ -2555,7 +2557,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 實作登入授權、分頁 `GET /api/wip/lot-operator-clock-ins/lots`。必須按 WinForms/Core 邏輯展開 `MultiOperatorMode`／`PartialMode` 與設備、Area、Group、TempEquipment mapping；LotStatus 預設 Running=1、ClockStatus 預設 All=0、1/2 分別判斷 LoginPlaceNo 非空/空。保留 PSNo/OPNo/LotNo 排序並限制查詢範圍。
 - [ ] 重用 WP104 員工 challenge，實作 `POST /api/wip/lot-operator-clock-ins`。request 只帶 challenge、WorkDay、選取 LotNo；server 重查所選 LotState/OP mode/place，彙整不同 location 後做 OP privilege、Shift、UserLevel、系統參數與現況檢核。
 - [ ] 以一個冪等 command/交易處理 `CLOCKIN_AUTOCLOCKOUT`、OperatorLog/OperatorState、LotLoginState 與 `funSHR_CI_EMP_ClockIn` 同等副作用；AP Server 時間由 server 產生。不可由 Vue 傳任意 OPNo、LoginPlace、MultiOperatorMode、LoginDate、UserLevel、ShiftNo 或 user identity。
-- [ ] 正式 menu 的 FunctionNo/FunctionKey 尚未核實；取得可靠 menu metadata 後再調整路由／Function ACL，不採信公司端標題推導的 fallback 值。公司端沒有執行 build/test/browser，也未連 YMES PostgreSQL。
+- [x] 公司端已依原生 menu metadata 核實 FunctionNo `LOT OPERATOR CLOCKIN`、FunctionKey `WP107`；現有路由已對應 FunctionNo。公司端沒有執行 build/test/browser，也未連 YMES PostgreSQL；正式 API／交易與 Function ACL 仍未完成。
 
 ## 新交接公司端 WP105 使用者登出作業（下工）（2026-11-20）
 
