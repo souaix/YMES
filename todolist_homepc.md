@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT304 產品作業站現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)先唯讀核對 live PostgreSQL schema／migration／ACL；Lot／State、Product、OP、SEMI Inventory、Lot Log 沿既有 WP101／WP201 dependency／OE／OP refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界的 `/api/reports/wip-state/query`、`/details`、`/moves`；分開處理即時 WIP 與有界日期窗 Move，支援 Customer／Product／RO／BaseLot LIKE／MO／PS、Status、HotLot。OP／Product 動態欄使用 allowlist 與正規化 response，不接受任意欄名／SQL。
+- [ ] `TBLWIPCONT_EQUIPMENT` Oracle source DDL／metadata 缺可信 ref；Move 明細如需 EquipmentNo，先核 live schema 並取得可信 Oracle 結構或明確省略。`TBLSYSPARAMETER` 有 WP109 metadata 摘要，仍須確認 EnterpriseNo=UNIDISPLAY 規則和正式環境設定。
+- [ ] 決策是否相容 Core CUMWIP Integer 轉型、總計列 CUMWIP=0、SEMI Inventory Qty 與 Status=11／12 明細不回列行為；限制日期窗、分頁／最大列數、timeout。RT304 沒有寫入或新業務表需求；公司端已交付 DEV／來源 handoff，正式 API／schema／migration／部署／驗收由家用端負責。
+
 ## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
 
 - [x] 已依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)唯讀核對正式 PostgreSQL 全 schema、欄位、PK、索引及 ACL：四張核心表均存在且 app 有 SELECT；四張報表設定表缺失，不重建共用表，未讀業務資料或改正式庫。
