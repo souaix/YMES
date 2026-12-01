@@ -2,6 +2,11 @@
 
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
+- [ ] **Web-only 發行前提**：2026-12-01 唯讀 SSH 核對正式 Web image／container 仍與部署紀錄相符，但 `/opt/ymes` 所在分割區僅剩 706,900 KiB，使用率 99%；不得直接上傳／建映像／切換，先只讀評估所需空間與可安全保留的回復空間，不清理其他服務資料。正式環境可用空間具時間性，下一次操作前須重查。
+- [ ] 正式 Web 發行時記錄的 634 份來源 hash 與目前 main 比對，有 5 個既有檔不同：`App.vue`、`QcSamplingPlanMaster.vue`、`WipEquipmentConsumeStatusReadOnly.vue`、`WipEquipmentOnlineQcReadOnly.vue`、`WipFutureWaitRelease.vue`；另新增 `WipCarrierStateReadOnly.vue` 與 `WipCarrierManagementReadOnly.vue`。App 已接上尚未正式部署的 WP302／WP308 API 與 WP507 候選，因此不可把 main 整包當成只改 WP305 發行。
+- [ ] 本機已在 `D:\YMes\.tools\wp305-web-candidate\source\web` 依發行後記錄之 manifest 重建 634/634 個來源檔並核對 SHA，僅覆蓋現行 WP305 元件；`D:\YMes\.tools\wp305-web-candidate\receipt.json` 記錄基底各別 Git 版本、manifest 與覆蓋雜湊。原發行 manifest 是建置後記錄，無建置前來源 hash，且舊 dependency／lock 未由 manifest 綁定，不能宣稱已完整證明舊產物與來源的建置關係。隔離候選 `vue-tsc`／Vite build 成功（1,332 modules，既有大 bundle 提醒），輸出在同目錄 `dist`；建置後再次確認其餘 633 檔及 WP305 覆蓋檔 hash 正確。最終 JS `index-DoyMrnp9.js` SHA-256 `cd990f07bf14ecea9499e750bc8c034b02dcd3ba2e829f1a669b1402dced3207`；CSS 與正式發行版僅 WP305 Vue scope ID 不同。Build 結果由工作階段 stdout 回報，沒有持久 log 檔。
+- [x] 上述獨立 1,332 modules 產物以 loopback 只讀假 API、5 秒延遲及 app-browser 驗證：小寫／U+0085 設備原值保留且拒絕；空白任務／表及 U+0085 任務拒絕；正常 QA-ITEM 可載入、Confirm 停用；候選載入中 Close 後重查，以及明細載入中 Close、重進與重查均正常。假 API 日誌只有正常設備與表單鍵的請求；服務已停止、5177 無 listener，保留本機候選及測試 log。沒有連正式 DB。
+- [ ] 獨立產物尚未上傳／部署；需釐清 provenance 限制並先處理遠端可用空間及回復容量，再重新核對正式版本與資產、評估安全發行。
 - [x] 隔離假資料 app-browser 重現舊版選 `qa-eqp` 卻以 `QA-EQP` 查到另一設備候選。本機首版 UI 候選拒絕會被 API 改寫的設備原始鍵與有前後空白的任務／點檢表鍵，並於 production build＋假 API 驗證阻擋、正常查詢及 Confirm 停用；未連正式 DB、沒有測正式資料寫入。
 - [x] 本機候選加入非同步查詢 epoch 失效與 loading 清除，最終 `vue-tsc`／Vite build 通過；重新啟動 app-browser 後以本機只讀假 API 完成小寫／U+0085 原鍵拒絕、空白候選拒絕、正常明細、延遲回應與 Close 回歸。假資料服務與專用 fixture 已清理，詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)；本機候選尚未部署。
 - [ ] 目前唯讀頁候選為避免 JS／.NET Unicode 大小寫差異，暫時不查詢非 ASCII 設備編號（包含中文），正式 API 精確鍵修復並驗收後應移除限制；需另依既有發布流程處理候選 Web 發行。
