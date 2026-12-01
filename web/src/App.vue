@@ -170,6 +170,7 @@ import RptYieldReport from './components/RptYieldReport.vue'
 import RptProductYield from './components/RptProductYield.vue'
 import RptProductOutputMonth from './components/RptProductOutputMonth.vue'
 import RptLotHistoryDetail from './components/RptLotHistoryDetail.vue'
+import RptLotHistory from './components/RptLotHistory.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -969,6 +970,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:PRODUCT YIELD', label: '產品良率查詢', shortLabel: '產品良率', functionNo: 'PRODUCT YIELD', moduleNo: 'RPT' },
         { id: 'function:RPT:PRODUCT OUTPUT MONTH', label: '產品入庫月報明細查詢', shortLabel: '入庫月報', functionNo: 'PRODUCT OUTPUT MONTH', moduleNo: 'RPT' },
         { id: 'function:RPT:LOT HISTORY DETAIL', label: '生產批歷程明細查詢', shortLabel: '批歷程明細', functionNo: 'LOT HISTORY DETAIL', moduleNo: 'RPT' },
+        { id: 'function:RPT:LOT HISTORY', label: '生產批歷程及現況查詢', shortLabel: '批歷程現況', functionNo: 'LOT HISTORY', moduleNo: 'RPT' },
       ],
     }],
   },
@@ -1070,6 +1072,7 @@ const menuSource = ref<'loading' | 'api' | 'fallback' | 'error'>('fallback')
 const menuError = ref('')
 
 const menuRoutes: Record<string, string> = {
+  'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
   'function:RPT:LOT HISTORY DETAIL': appBasePath + '/RPT/LotHistoryDetail',
   'function:RPT:PRODUCT OUTPUT MONTH': appBasePath + '/RPT/ProductOutputMonth',
   'function:RPT:PRODUCT YIELD': appBasePath + '/RPT/ProductYield',
@@ -1495,6 +1498,7 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'LOT HISTORY': appBasePath + '/RPT/LotHistory',
   'REPORT BASIS': appBasePath + '/RPT/ReportBasis',
   'LOT HISTORY DETAIL': appBasePath + '/RPT/LotHistoryDetail',
   'PRODUCT OUTPUT MONTH': appBasePath + '/RPT/ProductOutputMonth',
@@ -1899,6 +1903,7 @@ const isRt401YieldReportPage = computed(() => activeMasterKey.value === 'functio
 const isRt402ProductYieldPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT YIELD')
 const isRt403ProductOutputMonthPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT OUTPUT MONTH')
 const isRt404LotHistoryDetailPage = computed(() => activeMasterKey.value === 'function:RPT:LOT HISTORY DETAIL')
+const isRt405LotHistoryPage = computed(() => activeMasterKey.value === 'function:RPT:LOT HISTORY')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4768,6 +4773,7 @@ async function signOut(): Promise<void> {
         <RptProductYield v-else-if="isRt402ProductYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptProductOutputMonth v-else-if="isRt403ProductOutputMonthPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotHistoryDetail v-else-if="isRt404LotHistoryDetailPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptLotHistory v-else-if="isRt405LotHistoryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

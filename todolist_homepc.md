@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT405 生產批歷程及現況查詢唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPLOTSTATE`、`TBLOPBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPCONT_EQUIPMENT`、`TBLWIPCONT_EMPLOYEE` 的欄位、PK／索引、owner、同步狀態與 app SELECT ACL；依 RT405 規格的 Oracle source DDL refs，不重建共用表，也不可由此推定 live PostgreSQL 已存在或可直接查。
+- [ ] 核對 FunctionKey `LOT HISTORY` 權限及 ReportMode 資料來源；對照 Oracle／非 Oracle 歷程 Product join 差異與現況狀態來源。確認 Lookup Service 的 Customer、Product／Version、PS、OP API 可用性與授權。
+- [ ] 若正式 schema／同步資料可支持，實作登入保護、有界 `POST /api/reports/lot-history/query`，固定欄位 allowlist／參數化 LIKE；RO／MO／Org Lot／Lot 任一非空或完整日期起迄才可查。日期只套 `TBLWIPLOTLOG_REPORT.StartTime`；現況固定 `OPStatus=0 AND Status NOT IN (11,12,99)` 且不套日期，需設定 timeout、最大範圍、列數上限與超限回應。
+- [ ] 回傳歷程／現況合併資料，保留 `UNION` 去重、Customer／Version／OP／PS 等值條件、RO／MO／Product／OrgLot／Lot LIKE pattern、日期端點包含、LotNo／StartTime 穩定順序；逐列補 Equipment／Employee 可改成批次查，但 Check In 取最早 EventTime、EndTime 非空時 Check Out 取最後 EventTime。
+- [ ] 本頁無明細 API、不新增 CREATE／migration。家用端負責 YMES PostgreSQL catalog、正式 API／schema 與驗收；公司端只交 DEV／來源規格。
+
 ## HOME RT404 生產批歷程明細查詢唯讀 API／schema handoff（2026-12-02）
 
 - [ ] 唯讀盤點正式 PostgreSQL 全 schema 的 `RPT_LotHistory` 對應 relation 類型、欄位／型態、owner、依賴 View、PK／索引與 app SELECT ACL；若 relation／欄位不存在或不同步，向公司端取得同版 Oracle 原生 View DDL／column metadata。不得由 `A.*` 推測欄位或建立 View／table。
