@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT306 產品作業站現況＆良率報表唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT306 規格](docs/modules/RPT/產品作業站現況良率報表_RT306.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；Lot／State、Lot Log、Product、OP、Customer、PRS、Cont Error、QC Reason 沿 WP101／WP201／WP603 與既有 master refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界 `/api/reports/product-operation-yield-state/query` 與 `/details`；查詢需 PS、from/to，支援 Customer 多值、Product、MO pattern、OP 多值；明細支援 OP、Lot、日期、客戶／產品／工單及分頁。日期最大跨度、穩定排序、timeout 與最大頁數由家用端設定。
+- [ ] 核對正式 `I_FAILBINQTY` 等價欄位／能力、`YieldContainDefect` 的設定來源及 Status=31 語意；API 需明確回傳良率分子口徑與 fail-bin 是否納入，不接受 AdditionalXml／SQL 欄名。
+- [ ] 決定是否修正 Legacy 全產品站別 InputQty 重複加總、OP filter 只作用於 WIP、Form 明細 LotNo 傳成 Status tag 等問題，記錄相容策略；本項無新業務表／CREATE-only SQL 需求。
+- [ ] 公司端已交付 Form／Service／Core 核對、DEV 假資料與 handoff；公司端不連 PostgreSQL、不實作／驗收正式 API/schema、不部署。
+
 ## HOME RT305 客戶產品作業站現況查詢唯讀 API handoff（2026-12-02）
 
 - [x] 依 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)唯讀核對正式 PostgreSQL 全 schema、owner／ACL 與既有 refs：七張核心／查找表存在且 app 有 SELECT，`TBLOEROBASIS` 無同名 relation；未讀業務資料或更動正式庫。

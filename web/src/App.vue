@@ -163,6 +163,7 @@ import RptOnlineLotState from './components/RptOnlineLotState.vue'
 import RptOpLotQty from './components/RptOpLotQty.vue'
 import RptWipState from './components/RptWipState.vue'
 import RptWipStageDaily from './components/RptWipStageDaily.vue'
+import RptProductYieldWipState from './components/RptProductYieldWipState.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1876,6 +1877,7 @@ const isRt302OnlineLotStatePage = computed(() => activeMasterKey.value === 'func
 const isRt303OpLotQtyPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE OP LOTQTY')
 const isRt304WipStatePage = computed(() => activeMasterKey.value === 'function:RPT:WIP STATE')
 const isRt305WipStageDailyPage = computed(() => activeMasterKey.value === 'function:RPT:WIP STAGE DAILY')
+const isRt306ProductYieldWipStatePage = computed(() => activeMasterKey.value === 'function:RPT:PRD WIP STATE AND YIELD REPORT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4738,6 +4740,7 @@ async function signOut(): Promise<void> {
         <RptOpLotQty v-else-if="isRt303OpLotQtyPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptWipState v-else-if="isRt304WipStatePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptWipStageDaily v-else-if="isRt305WipStageDailyPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptProductYieldWipState v-else-if="isRt306ProductYieldWipStatePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
