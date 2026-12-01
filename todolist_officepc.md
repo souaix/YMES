@@ -1,10 +1,16 @@
 # 公司端待辦
+## 2026-12-02 RT701 產品產能查詢公司端交付
+- [x] 核對 inline `frmRPT_On_Production`／Designer、`wsReportEngine.Query`、`clsOnlineFunction.ExecuteFunction`／`funRPTProduction` 及 `clsRPTBasis` 報表權限／欄位設定呼叫；還原 PS、OP、RO／Item、MO、Product、Customer、BaseLot、Lot、Start／EndTime 條件與日期含界。
+- [x] 完成 `/YMES/RPT/OnlineProduction` Vue DEV 合成 lookup、必填 PS、查詢條件與產能矩陣；按來源以 Status=1、GoodQty＋FailQty、產品／作業站彙總。新增 [RT701 規格與家用端 handoff](docs/modules/RPT/產品產能查詢_RT701.md)，更新索引、清冊及兩端待辦。
+- [x] 業務表沿用 WP101／WP201／PRD Product／Operation DDL refs，無新增直接表 DDL 缺件。`ON_PRODUCTION` Report Basis／Report Principle／VisibleField 實際設定列未在 repo；桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
+- [ ] 下一項 RT702「產品生產週期查詢」，跳過 RT703–RT706 中已完成或按清冊後續核實。
+
 ## 2026-12-02 RT409 品管產量週報查詢公司端交付
 - [ ] 家用端已確認九張來源表均存在且 source DDL 已交，不需重交或建表。請補 RT409 ReportMode 同步及 Function／客戶產品資料範圍 ACL、週界／時區與月末週歸屬、同 LogGroupSerial 多 Checkout 的去重與同時間排序、SampleQty／ERF／Error 一對多及 NULL 的確切彙總語意；附去識別化合成案例與每週、客戶產品、Pareto 預期結果，不需業務資料或憑證。
 - [x] 核對 inline `frmQCWeeklyOutput`／Designer、`wsRPT.LoadQCWeeklyOutput`、`clsReport.LoadQCWeeklyOutput`：月份範圍（最多三個月）、IPQC OPClass=1、週四 07:20 切週、CheckOut EventTime 去重、SampleQty、ERF RejLot、ErrorQty、Customer／ProductType 彙總及 Pareto。
 - [x] 完成 `/YMES/RPT/QcWeeklyOutput` Vue DEV：起訖月份、作業站多選、月份差驗證、每週指標矩陣、客戶產品彙總、不良原因累積百分比及三區塊 CSV 匯出；新增 [RT409 規格與家用端 handoff](docs/modules/RPT/品管產量週報查詢_RT409.md)，更新索引及交接。
 - [x] 直接表均沿用可信 repo refs（WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation），無新增 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
-- [ ] 下一項跳過已完成的 RT410–RT417 及 RT501–RT611，從 RT701「產品產能查詢」開始核對來源並完成 DEV handoff。
+- [x] RT701「產品產能查詢」已接續完成；下一項 RT702「產品生產週期查詢」。
 
 ## 2026-12-02 RT408 品管產量日報查詢公司端交付
 - [ ] 家用唯讀確認 YMES 缺 `TBLOPBUSINESSRULEBASIS`；OP102 Oracle source DDL／PostgreSQL CREATE-only 已有，無需重交。請補來源 Oracle 欄位 `CHAR_USED`／BYTE 或 CHAR 語意、defaults、constraint／index 和 trigger dictionary metadata，核對 CREATE-only；不需業務列或憑證。

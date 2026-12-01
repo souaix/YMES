@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT701 產品產能查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀核對正式 YMES catalog、owner／同步及 `ymes_app` SELECT ACL：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`。來源 DDL／CREATE 沿用 WP101／WP201／PRD Product／Operation refs，先比對正式共用表，勿重建。
+- [ ] 核對 `ONLINE PRODUCTION` Function ACL、報表資料來源／ReportMode 與可見資料範圍。公司端查不到 repo 內的 `ON_PRODUCTION` ReportType／ReportLevel／ReportDBType／FunctionName／Report Principle／VisibleField 資料列；取得可信設定依據前，不猜 OP 欄位或報表權限。RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不由通用 Query Engine 猜表。
+- [ ] 實作登入保護、參數化唯讀 `POST /api/reports/online-production/query`。Request／Response、篩選欄位和 source parity 見 [RT701 規格](docs/modules/RPT/產品產能查詢_RT701.md)；`psNo` 必填、RO＋ItemNo 配對、MONo 前綴、Product＋Version、Customer、BaseLot、Lot、OP 及 StartTime／EndTime 含界範圍。API 固定 allowlist，不接收 ReportId／ReportScript／Condition SQL／VisibleField 任意值。
+- [ ] 查詢 `Status=1`，以 `SUM(GoodQty+FailQty)` 依 ProductNo／ProductName／OPNo 彙總；Operation 欄位與排序只由伺服器授權設定決定。設定最大日期跨度、總筆數與 timeout，Response 使用 `operationColumns[]`＋`productionByOperation[]` 結構化陣列。
+- [ ] 用去識別合成案例覆蓋必填 PS、RO／Item 檢核、MONo 前綴、ProductVersion、Start／End 日期模式、含界、Status 過濾、跨批／跨站加總與 VisibleField 權限。公司端未連 PostgreSQL、未實作或驗收正式 API。
+
 ## HOME RT409 品管產量週報查詢唯讀 API handoff（2026-12-02）
 
 - [x] 唯讀盤點九張 RT409 來源表均存在 YMES、owner postgres；七張有 `ymes_app` SELECT，Employee／Attrib 無 SELECT，未讀業務列、未改正式庫。現有 Oracle source DDL 已齊，不重建；欄位／索引／ACL 詳 [RT409 模組](docs/modules/RPT/品管產量週報查詢_RT409.md)。ReportMode 同步與資料授權仍待核。
