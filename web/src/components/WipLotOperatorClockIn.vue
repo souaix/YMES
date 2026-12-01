@@ -89,7 +89,9 @@ function workDayFor(employee: Employee): string {
   const [toHour, toMinute] = employee.toTime.split(':').map(Number)
   const from = fromHour * 60 + fromMinute
   const to = toHour * 60 + toMinute
-  const belongsToday = from < to ? nowMinutes > from && nowMinutes < to : nowMinutes < to || nowMinutes > from
+  // For an overnight shift, the workday is the calendar date on which the
+  // shift started, matching the DEV rule used by the individual clock-in page.
+  const belongsToday = from <= to ? nowMinutes > from && nowMinutes < to : nowMinutes >= from
   if (!belongsToday) now.setDate(now.getDate() - 1)
   return dateInput(now)
 }

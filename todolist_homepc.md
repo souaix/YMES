@@ -2878,6 +2878,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 新交接公司端 Lot Operator Clockin 批次作業員上工（2026-11-20）
 
+- [x] DEV 隔離 app-browser 驗 5 批預設全選、未認證禁止上工及 5 批／4 地點假上工；固定 12/02 02:00 重現夜班 WorkDay 錯誤，對齊 WP104 DEV 後複驗為 12/01，單元件 vue-tsc／邊界合成檢查通過。僅 DEV 假資料、尚未部署，原生 WP107 班別邊界請公司核實；詳 [WP107 模組](docs/modules/WIP/批次作業員上工.md)。
+
 - [ ] 閱讀 [批次上工規格](docs/modules/WIP/批次作業員上工.md)、WP104/WP105 規格與本檔 WP104 交接。公司端完成的是 Vue DEV 假資料頁，不含正式 API。
 - [ ] 先核對 YMES PostgreSQL live schema/migrations，重用 OperatorState/OperatorLog、LotLoginState、LotState、OP、Area/Equipment、Temporary Equipment 與 User/Shift/Privilege；本功能沒有新專用表，不新增重複 migration。
 - [ ] 實作登入授權、分頁 `GET /api/wip/lot-operator-clock-ins/lots`。必須按 WinForms/Core 邏輯展開 `MultiOperatorMode`／`PartialMode` 與設備、Area、Group、TempEquipment mapping；LotStatus 預設 Running=1、ClockStatus 預設 All=0、1/2 分別判斷 LoginPlaceNo 非空/空。保留 PSNo/OPNo/LotNo 排序並限制查詢範圍。
