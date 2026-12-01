@@ -2098,7 +2098,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依 THEIL `frmLotComponentGen`／`frmNewComponent`、CP `wsWIP.UpdComponent`、`clsLot.UpdComponent` 和相關查詢 Service 完成 [WPP08 DEV 頁](docs/modules/WIP/生產批自主產生元件.md)，fallback `/YMES/WIP/LotComponentGen`。DEV 模擬 MOState 3／6、LotState=0、批次查詢、Component State/Basis 重複阻擋、HaveComponent／Enterprise gate、SerialConfig auto/manual、Wafer ID 範圍、Unit conversion、GoodQty 編輯及 SumQty 總量守恆；Confirm 只更新虛構 Component State 記憶體，不呼叫服務或預約正式序號。
 
-- [ ] 三張新增表已存在 repo 先前 Oracle／CREATE-only references：`TBLOEMOCOMPONENT`（OE201）、`TBLWIPCOMPONENTBASIS`（WP215）、`TBLWIPCOMPONENTSTATE`（WP101）。公司端受保護 Oracle profile 不可用，未查新的 MESTEST metadata；家用端先唯讀比對 live schema／migration，不重建共用表。
+- [x] WPP08 三張共用表 `TBLOEMOCOMPONENT`、`TBLWIPCOMPONENTBASIS`、`TBLWIPCOMPONENTSTATE` 在 YMES 均已存在，86 欄 PG 型別／長度精度／nullable／default 與既有 CREATE-only 一致、三主鍵與 Oracle DDL 一致；ComponentBasis 尚無 app SELECT。未讀業務列或變更正式庫，Oracle BYTE／CHAR 與 writer 契約仍待核。詳 [WPP08 模組](docs/modules/WIP/生產批自主產生元件.md)。
 - [ ] 建立授權保護的 MO／Lot／流程／Component Basis／State／Unit／conversion 查詢與 component-generation command。server 端重新檢查 MO／Lot State、流程 HaveComponent／Enterprise、既有 Component State/Basis、每筆 WaferID／GoodQty、Unit conversion、SumQty、ComponentNo 唯一性。
 - [ ] 將 `TBLOEMOCOMPONENT`、`TBLWIPCOMPONENTBASIS`、`TBLWIPCOMPONENTSTATE` 三表寫入納入一筆可恢復交易；使用安全序號預約、idempotency 與併發守門，記錄操作者及結果。Source Core SQL 字串串接，auto serial 呼叫 `ReserveSerialNo=false`，不可照搬為 browser 指定號碼。
 - [ ] WPP02／WPP04／WPP08 公司端 DEV／規格／handoff 均已完成。FunctionOrder 原始值未保存在可讀清冊，日後安全 Oracle profile 可用時再核實精確排序。
