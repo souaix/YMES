@@ -465,7 +465,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 
 - [x] 核對 CSiMES／THEIL／DEV_SILVA 三份相同 `frmRT_RuleLogQuery`（Form／Designer 同檔）；查詢使用 `wsWIP.LoadWIPRuleCheckLog`／`clsLot.LoadWIPRuleCheckLog`，Rule No lookup 使用 `wsPRD.LoadPRDOPRule`／`clsProduct.LoadPRDOPRule`。
 - [x] 完成 `/YMES/RPT/RuleLogQuery` DEV 假資料：Lot No、Component No、Rule No、Rule Action、可選 Event Time 區間、至少一條條件驗證、Rule No lookup、八欄唯讀 Grid 與來源排序。
-- [ ] `TBLWIPRULECHECKLOG` Oracle source DDL／metadata 未在 repo；桌機無受保護 Oracle profile，未查 Oracle／猜 CREATE-only。`TBLPRDOPRULE` lookup source DDL 沿用 `database/reference/mestest_prd_parameter_setup_source_ddl.sql`。
+- [ ] 家用端已確認正式 PostgreSQL 全 schema 無 `TBLWIPRULECHECKLOG`／`TBLPRDOPRULE`。請唯讀提供主表同版 Oracle 原生 DDL、逐欄型別／長度／nullable／default／CHAR_USED／CHAR_LENGTH、PK／unique／FK、完整 index 欄位順序與 trigger 字典及來源版本。Rule lookup 的 `database/reference/mestest_prd_parameter_setup_source_ddl.sql` 已含字典重建 9 欄與 PK，毋須重交該檔；請補其逐欄 BYTE／CHAR 長度、來源字元集／版本及完整 constraint／index／trigger 字典（含有無項目與查詢範圍），GET_DDL 原生結果如可取得一併核對。不需實際業務資料或憑證。
 - [ ] 家用端先核 live PostgreSQL schema／資料同步；若可支持，實作登入及 RPT `RULE LOG QUERY` 授權保護的唯讀 `GET /api/reports/wip-rule-check-logs`，條件需參數化、穩定排序、分頁及筆數上限。至少要求一項條件，包含／前綴搜尋依 Form/Core 語意；不要接受前端 SQL／AdditionalXml。公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
 
 ## 2026-11-27 RT503 等待生產批查詢

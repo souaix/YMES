@@ -536,7 +536,8 @@
 ## 公司端 RT504 生產批執行法則查詢 handoff（2026-11-27）
 
 - [ ] 公司端已完成 `/YMES/RPT/RuleLogQuery` DEV 假資料及 Form／Service／Core 規格。Legacy 讀 `TBLWIPRULECHECKLOG`，條件為 LotNo／ComponentNo 前綴、RuleNo 等值、RuleAction 包含、可選 EventTime 起迄；至少需一項條件。
-- [ ] 先核 YMES PostgreSQL live catalog、`TBLWIPRULECHECKLOG` 同步來源與欄位型別。該表在 repo 缺少可信 Oracle source DDL；不要用 `XX_TBLPRDOPRULELOG_THEIL` 取代。Rule No lookup 的 `TBLPRDOPRULE` source DDL 在 `database/reference/mestest_prd_parameter_setup_source_ddl.sql`。詳 [RT504 規格](docs/modules/RPT/生產批執行法則查詢_RT504.md)。
+- [x] RT504 已唯讀核正式 PostgreSQL 全 schema：主表 `TBLWIPRULECHECKLOG` 與 lookup `TBLPRDOPRULE` 均無同名 relation，未讀業務列或修改正式庫。詳 [RT504 規格](docs/modules/RPT/生產批執行法則查詢_RT504.md)。
+- [ ] 主表需可信同版 Oracle DDL／metadata；lookup 已有 `mestest_prd_parameter_setup_source_ddl.sql` 字典重建及 PG 參照，尚需核逐欄 BYTE／CHAR、來源版本與完整 constraint／index／trigger 字典，不重索現有重建檔。勿以 `XX_TBLPRDOPRULELOG_THEIL` 代替主表或猜建 migration。
 - [ ] 若 live schema 可支持，實作登入及 RPT FunctionNo `RULE LOG QUERY` 授權保護的唯讀 `GET /api/reports/wip-rule-check-logs`，採參數化、穩定排序、分頁和筆數上限；至少要求一項查詢條件，拒絕前端 SQL／AdditionalXml。
 
 ## 公司端 RT503 等待生產批查詢 handoff（2026-11-27）
@@ -3459,6 +3460,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC407 最後處理群組（公司端 2026-11-17 交接）
 
+- [x] 本機修復 reactive 列的修改／複製開窗及 Apply 後快照；隔離假 API 的 Production 分流 app-browser 驗證修改兩次 Apply／確定、複製通用站及新增，目標 vue-tsc exit 0。詳 [QC407 模組](docs/modules/QC/最後處理群組.md)；未部署，正式 API／schema／權限仍待完成。
 - [ ] 閱讀 `docs/modules/QC/最後處理群組.md`、`docs/DATABASE_CONNECTION.md`；公司端已對照 `frmFinalGroup`、`frmFinalGroupDef`、`wsQC`、`clsQCBasis`、`clsBasis_UPD`，完成 QC → 異常設定 → 最後處理群組 Vue DEV 頁與 `/YMES/QC/FinalGroup` 路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes、migrations；來源 CREATE 參考 `database/reference/mestest_qc_final_group_create.sql`，只在缺少時做 forward migration並保留 YMES 擴充欄位。
 - [ ] Oracle 原始 DDL：`database/reference/mestest_qc_final_group_source_ddl.sql`。`tblqcfinalgroup` 複合 PK `(mclassno, opno)`、只有 PK unique index、無 FK；`issuestate NOT NULL DEFAULT 0`、`datastamp nullable DEFAULT 0`。保留 `opno='*'` 通用作業站鍵。
