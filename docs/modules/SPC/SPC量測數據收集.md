@@ -60,3 +60,9 @@
 - 套用前完整 `ymes` custom-format 備份 `/opt/ymes/backups/ymes-before-sc101-0146-20261202-a1.dump`：1,077,533 bytes，root:root、mode 0600，SHA-256 `e4d745139c5aa664f2891a1d74ba9663912f6925c73d9209d0beea7294e484b0`。另一次獨立 SHA、`pg_restore --file=/dev/null` 完整讀取成功，且目錄含 0145 八表；0145 原備份仍保留。
 - 套用後唯讀 catalog 自動比較五表共 110 欄的名稱、順序、型別、空值屬性與預設值，全部符合 migration；逐項回讀五個 PK、四個 RANK CHECK 及 13 個 valid／ready index。五表各 0 列、owner postgres，`ymes_app` 和 PUBLIC 均無資料表權限。
 - `ymes-web` 和 `ymes-api` 容器狀態 healthy；`/YMES/`、`/YMES/API/health/ready` HTTP 200。這次未變更 API，也沒有在正式資料表插入測試資料；SC101 正式交易流程及來源 VARCHAR2 BYTE/CHAR 尚待後續確認。
+
+## 家用端三張既有表結構核對（2026-12-02）
+
+- 以 SSH／唯讀交易比對所有 schema 的正式 PostgreSQL catalog 與來源 Oracle DDL。`TBLSPCATTBASISLOG`、`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG` 各僅在 `YMES` 存在一張，分別 32、27、57 欄；Oracle DDL 映射後的欄名、型別、NULL 與 default 逐欄相符，來源 PK 均相符。來源分別為 `mestest_qc_item_attributes_source_ddl.sql`、`mestest_qc205_theil_custom_source_ddl.sql`、`mestest_qc205_variable_dependencies_source_ddl.sql`。
+- 已交來源索引在三表均可找到對應欄位；`TBLSPCATTBASISLOG` 額外既有 `qcitemno` 索引保留。三表 owner 為 postgres；`ymes_app` 有 SELECT、無 INSERT／UPDATE／DELETE／TRUNCATE／REFERENCES／TRIGGER。此次未查業務資料、未修改資料或結構。
+- 來源 DDL 的 VARCHAR2 未標明 BYTE／CHAR，不能由 PostgreSQL `varchar(n)` 斷定長度語意相同；三表仍需公司端只讀補 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 和來源字元集，無須重交 DDL。Oracle 空字串與 PostgreSQL NULL 差異，以及正式寫入流程仍須另行核實。

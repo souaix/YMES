@@ -3,6 +3,7 @@
 ## 2026-12-02 SC101 字元長度語意補件（家用端）
 
 - [ ] 請公司端唯讀原生 Oracle metadata，補 `TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 的 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`，以及資料庫字元集；並核對 `SPCSERIAL` 最大長度與索引的使用方式。已提供的 DDL 不必重交，不需業務資料或憑證。家用端的空表先不開放應用程式存取，待語意及 writer 契約核實。
+- [ ] 同一輪請補三張家用端既有表 `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 的 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`；沿用上項資料庫字元集。這三表 DDL 已交付、家用端已核對一般結構，**不需重交 DDL**，只需原生字元長度語意 metadata，不需業務資料或憑證。
 
 ## 2026-12-02 家用盤點：待公司端補 Oracle 結構
 
@@ -19,7 +20,7 @@
 - [ ] **WPP03 設備設置單**：`TBLWIPEQPSETUPBASIS`、`TBLWIPEQPSETUPDETAIL`、`TBLWIPEQPSETUPACCESSORY`、`TBLWIPEQPSETUPACCESSORYSTATE`、`TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQUIPMENTLINKSTATE`、`TBLWIPEQUIPMENTLINKLOG`、`TBLPRDACCESSORYGROUP_SUB`。`TBLEMSACCVIOLATESTATUSCHANGE` 沿下方 ES 共用待辦一次提供；`TBLWIPTEMP_EQUIPMENT`、`TBLEMSACCESSORYSTATE` 已存在家用庫，勿按舊快照重建。
 - [ ] **WP208 拆批**：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 依下方 WP208 專節提供；`TBLWIPSMSTATELOG` 已有 dictionary metadata／CREATE-only，只補缺少的原生 DDL、default、trigger 與 BYTE／CHAR，勿重複交已確認內容。
 - [ ] **IV209／IV210**：`TBLINVMATERIALADJUSTBASIS`、`TBLINVMATERIALADJUSTDETAIL`、`TBLINVMATERIALADJUSTCOMPONENT`。其他退料／原料庫存相關表維持下方 IV 待辦，重複表一次交付。
-- [ ] **SC101**：只補 `TBLSPCUSERFACTORVALUE` 原生 DDL／metadata。`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` Oracle DDL 已交，家用端已建立空表並待核字元長度語意；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在且來源已交，不重取、不重建。SC／ES 其他缺件沿下方原生結構補件及分模組待辦。
+- [ ] **SC101**：補 `TBLSPCUSERFACTORVALUE` 原生 DDL／metadata。`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` Oracle DDL 已交，家用端已建立空表並待核字元長度語意；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在且來源 DDL 已交，不重取 DDL、不重建；僅按上方補字元長度語意 metadata。SC／ES 其他缺件沿下方原生結構補件及分模組待辦。
 - [ ] **ES 設備能力 mapping**：請由原生 Core 與 Oracle 核對 `TBLEMSEQPCAPMAPPING` 的實際實體名稱及 DDL；舊待辦曾有不同拼法，不要假定名字。
 - [ ] **僅補來源核對，非要求重建**：`TBLINVENGINEERGROUPBASIS` 家用表已存在，但 first-phase 欄位註記為推測，請補原生 Oracle DDL／metadata 比對。`TBLWIPCONT_MATERIAL`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_COMPONENT` 依既有待辦補完整索引定義，不重複索取已有 DDL。
 
@@ -31,6 +32,8 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 更新 [RT101 規格與家用端 handoff](docs/modules/RPT/報表群組基本資料_RT101.md)、模組索引、清冊及家用端待辦。`tblUSRUserGroup` 重用既有可信 DDL；假資料僅存 localStorage。
 - [x] 靜態檢閱 `git diff --check` 通過；未 build／test／browser。
 - [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
+- [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
+- [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
 - [ ] WIP 優先規則維持：WPI05 缺來源期間接續其他可做功能；RPT 下一項 RT102「報表基本資料」。不連 PostgreSQL、不實作正式 API/schema、不部署；不 build／test／browser。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
