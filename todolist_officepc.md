@@ -1,4 +1,11 @@
 # 公司端待辦
+## 2026-12-02 RT407 分併批歷程圖公司端交付
+- [x] 核對 `frmSplitMerge_Draw` Form／inline Designer、`wsRPT.LoadSplitMerge_DrawByLotNo`／`LoadSplitMerge_DrawByMONo`／`LoadSMComponentAndBin_BySerial`、`clsReport` 查詢／遞迴／明細 Core；記錄 MO 根批向下與 Lot 關聯及後續展開、SMType、報表連線與一般明細連線差異。
+- [x] 完成 `/YMES/RPT/SplitMergeDraw` Vue DEV 工單／批號查詢、查詢驗證、分併事件分組圖、可選節點／結果列與 Component／Bin 明細；新增 [RT407 規格與家用端 handoff](docs/modules/RPT/分併批歷程圖_RT407.md)，更新索引及雙端交接。
+- [x] 沿用 `TBLWIPSMSTATE` WP601 DDL、`TBLWIPSPLITCONTENT_BIN` WP209、`TBLWIPMERGECONTENT_BIN` WP213、`TBLSYSBIN` PRD refs；`TBLWIPSMSTATELOG` 僅有 WP916 初步 metadata／CREATE-only，`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT` 缺可信 DDL／完整 metadata。桌機無受保護 Oracle profile，未 live 查、未猜 CREATE。
+- [x] 公司端未連 PostgreSQL、未建 schema／migration、未實作正式 API、未部署、未 build／test／browser；已完成靜態檢閱。家用端依 RT407 handoff 先核 live catalog，再處理唯讀 API。
+- [ ] 下一項 RT408「品管產量日報查詢」，直接核對 Form／Service／Core 後接續。
+
 ## 2026-12-02 RT406 生產批跨廠區歷程明細查詢公司端交付
 - [x] 直接核對 `frmLotLog_Report_Factory` inline Form／Designer、`wsRPT.LoadLotLog_Report_Factory`／`clsReport.LoadLotLog_Report_Factory`，並追 `wsWIP.LoadCont_Data`、PackList 三種 Service；確認 Component 展開、跨廠區歷程、LOTCREATE MaterialLot 單層回溯及 Legacy 空條件 fallback。
 - [x] 完成 Vue DEV 合成跨廠歷程、Lot／Component 切換、結果選列、八種報工明細、Split／Merge 未接線提示及 General／Component／Bin PackList 優先序；新增 [RT406 規格](docs/modules/RPT/生產批跨廠區歷程明細查詢_RT406.md)，更新索引、公司交接及家用端 API／schema handoff。
