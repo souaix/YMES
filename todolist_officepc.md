@@ -264,6 +264,9 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 
 - [x] 核對 frmGumLogQuery／Designer、wsSMD.LoadInventoryBasis／wsSYS.LoadParameter／wsINV.LoadWIPInventory_RawLog 與 clsInventory.LoadWIPInventory_RawLog；完成 /YMES/RPT/GumLogQuery DEV 庫房／材料假 lookup、查詢條件、分組 parent＋TIME child 展開。詳 [RT612 規格與家用端 API handoff](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
 - [x] 來源差異與風險已記錄：Query 可不設條件、Core SQL 串接且無排序／分頁；From／End 只傳日期，結束值為午夜。RawLog MESTEST source DDL／metadata 已於 2026-12-01 唯讀補查；回溫／回冰 private helpers 沒有 UI event 呼叫，不屬於本查詢操作。
+- [ ] 請從可讀的原生 `ValueListProvider`／資源／設定來源查核 `GumTypeStatus` 的實際代碼、顯示文字與空值行為，並查核 `GumMaterialType` 參數來源、解析規則及其如何限制 Material lookup；記錄來源檔與行號，勿以 DEV 假資料或猜測補值。若來源不可見，記錄缺失範圍，不需提供業務資料或憑證。
+- [ ] 請核對 RT612（`GUM LOG QUERY`）的原生功能／群組權限及庫房、材料等資料可見範圍：追蹤 Form 呼叫的權限檢查、FunctionNo／FunctionKey 與 group／user 關聯、拒絕時行為；提供可見程式／設定的路徑、行號與判斷契約。若只能確認選單權限、找不到 server 或資料範圍權限，請明確註明，不要提供使用者或群組資料。
+- [ ] 請追查原生 `TBLINVWIPINVENTORY_RAWLOG` 的寫入來源及與 RT612 查詢的資料流：涉及的 Service／Core writer、觸發事件、何時寫入、成功／失敗或交易邊界可見處，以及是否存在同步／匯入程序；記錄可見路徑與行號，無法證實的環節明確標示。這項只需來源契約，不索取歷程列、連線資訊或憑證；已交付的 RawLog DDL／metadata 不需重交。
 - [ ] 家用端核 YMES live schema／同步與正向資料；讀 API 加 RT612 ACL、至少一項查詢條件、參數化、日期跨度與 row/page 上限、parent 穩定排序及 child EventTime 降冪排序。公司端不連 PostgreSQL、不做正式 API/schema、未 build／test／browser。
 
 ## 2026-11-27 RT611 取消報工單_E10ICD
