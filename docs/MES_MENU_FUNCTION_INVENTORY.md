@@ -842,4 +842,5 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 - WP611「不良品入庫至 TipTop ERP」已完成公司端 Form／Designer、TipTop Create／Undo、wsMES／clsWIP／clsINV 核對、Vue DEV、規格及家用端 handoff。TBLINVSCRINVENTORY、TBLINVSCRINVENTORYCOMPONENT、TBLINVSCRINVENTORYFAILBIN Oracle DDL／metadata 因桌機 protected profile 缺失尚未取得；未猜 CREATE。原生清冊仍標示未掛入 MenuItem。
 - WP612「工單退料至 TipTop ERP」已完成公司端 Form／Designer、TipTop Create、`wsMES`／`clsOE` 核對、Vue DEV、規格及家用端 handoff；`TBLOEMOMATERIALTOERPLOG` DDL／metadata 因桌機 protected profile 不存在而待補，未猜 CREATE-only。原生清冊仍標示未掛入 MenuItem。
 - WP615「工單退料至 WorkFlow ERP」已完成主／重拋 Form／Designer、WorkFlow XMLAdapter、`wsMES`／`clsOE` 核對、Vue DEV、規格及家用端 handoff；`TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` DDL／metadata 因桌機 protected profile 不存在而待補，未猜 CREATE-only。原生清冊仍標示未掛入 MenuItem。
-- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP617、WP618、WP624、WP625、WP626、WP627、WP628；已完成項目跳過，依序核對原生 Form／Service／Core 後接續。
+- WP617「工單退料至 T100 ERP」已完成公司端 Form／Designer、T100／`wsMES`／`clsOE` 核對、DEV 預覽、規格及兩端 handoff；`TBLOEMOMATERIALTOERPLOG` Oracle metadata 因桌機無受保護 profile 待補，未猜 CREATE-only。
+- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP618、WP624、WP625、WP626、WP627、WP628；已完成項目跳過，依序核對原生 Form／Service／Core 後接續。

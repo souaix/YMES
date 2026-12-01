@@ -5007,3 +5007,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 設計具冪等鍵的 MES 預扣與狀態機：Status=2 扣料、ERP 逾時 Status=3／Type=2 ticket、成功 Status=0 綁 ERPNo、明確失敗還原 Status=1。Material State 與退料 log 寫入／補償須原子，於 server 重查複合鍵與最新 Qty；拒絕 0／負數／超額退料。
 - [ ] WorkFlow 原始 RequestXML 必須受整合服務專用權限保護，不向一般畫面或日誌輸出；重拋只能使用已保存且核准的票券，不可由使用者任意提交 XML。支援外部 timeout unknown outcome、ERP 已成功但 MES ConfirmState 失敗、Cancel 失敗之人工／自動對帳及可恢復重試。
 - [ ] 核實序號器 `TBLSYSSERIALNO` 的 live key／併發唯一性、Type=2 filter、ERP 單別／MO 拆碼／OPNo `****` 契約與 Function ACL；家用端負責正式 API、schema、交易／補償及驗收，公司端未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP617 工單退料至 T100 ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；`TBLOEMOMATERIALTOERPLOG` 的 Oracle DDL／metadata 缺失，桌機受保護 Oracle profile 不存在，尚不能確認欄位、鍵、索引及 trigger。取得可信來源前不依 Core INSERT 或 DEV fixture 臆造 schema；見 [WP617 規格](docs/modules/WIP/工單退料至T100_ERP_WP617.md)。
+- [ ] 核實 MO／料號／料批複合鍵與替代料多列行為、單別 `asft323`、日期格式、ERPUnitNo null fallback、MaterialNo／ERPNo 映射及 InventoryNo 不被 Core 使用的差異；server 交易內重查最新 Qty，定義冪等 operation ID 並檢查 affected rows。
+- [ ] T100 Create 與 MES `MOIssueReturn` 需持久化狀態與外部單號；MES log／Material State 更新原子化。MES fail／timeout 後提供安全取消或對帳流程，避免照舊 Form 清空表單造成 ERP/MES 分歧；正式 API 依 Function ACL 保護，不接受 browser 直接提交 T100 XML。
+- [ ] 家用端負責 live schema、正式 API、transaction／compensation 與驗收；公司端只交付 DEV 假資料和規格，未連 PostgreSQL、未建立 schema／migration 或實作 API。

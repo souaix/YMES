@@ -3830,3 +3830,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 規格詳記 MOState 3|6、RAW／Locator、MOCTC／MOCTE WorkFlow 欄位、WF_MR_ 序號、Status 2／3／0／1、Type=2 重拋流程與 OPNo 摘要來源疑點；見 [WP615 規格](docs/modules/WIP/工單退料至WorkFlow_ERP_WP615.md)。
 - [ ] `TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。家用端需比 live schema，設計交易式狀態機／冪等、原 XML 的嚴格存取、timeout unknown outcome 與失敗補償。
 - [x] WP615 公司端交付完成；下一項依清冊為 WP617「工單退料至 T100 ERP」，完成一項即正常 commit/push，再接續 WP618、WP624–WP628。
+
+## 公司端 2026-12-01 WP617 工單退料至 T100 ERP
+
+- [x] 直接核對 `frmMOMaterialReturnERP_T100`／Designer、T100 `IssueReturnDataCreate` request、`wsMES.LoadMOMaterialState/MOIssueReturn`、`clsOE.loadMOMaterialState/MOIssueReturn`。完成 DEV fallback 頁，提供 MO／單別／RAW／Locator、雙 Grid 分組移動、全量 Qty、T100 request 欄位預覽及 ERP／MES 成敗歷程；未呼叫 ERP、MES EAI 或資料庫，清冊原生 MenuItem 身份仍未掛入。
+- [x] 規格記錄單別 `asft323`、`sfda_t`／`sfdc_t` 欄位映射、Core ReturnQty／State／log 寫入、無 ERP Undo 與失敗清畫面；詳見 [WP617 規格](docs/modules/WIP/工單退料至T100_ERP_WP617.md)。
+- [ ] `TBLOEMOMATERIALTOERPLOG` 缺可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。家用端需核 live schema、MES 原子交易／affected rows、冪等，以及 T100 成功後 MES 失敗的取消／對帳流程。
+- [x] WP617 公司端交付完成；下一項依清冊為 WP618「不良品入庫至 T100 ERP」，之後 WP624–WP628；完成一項即正常 commit/push 並接續。
