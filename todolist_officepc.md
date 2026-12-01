@@ -25,6 +25,21 @@
 - [ ] **僅補來源核對，非要求重建**：`TBLINVENGINEERGROUPBASIS` 家用表已存在，但 first-phase 欄位註記為推測，請補原生 Oracle DDL／metadata 比對。`TBLWIPCONT_MATERIAL`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_COMPONENT` 依既有待辦補完整索引定義，不重複索取已有 DDL。
 
 WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家用端已在正式 YMES 建立，詳見 MAP 模組文件，不請公司重交。WP301 RawLog、WPP05 Golden MAP Log、WP619／621／622／623／626–628 共用表也已交來源並由家用端依 migration 處理。其餘既有未完成補件仍保留於下方各節，請與本清單去重。
+## 2026-12-02 WPI05 配件領用單維護公司端交接
+
+- [x] 在 `D:\iMES\CSiMES` 找到 WPI05 WinForms／Service／Core 編譯 DLL，IL 已核對 Form 事件、Service 呼叫、初始／結案／取消狀態與主要表格；直接 VB／C# 原始碼仍缺，已在 [模組規格](docs/modules/WIP/配件領用單維護作業.md) 分開標示反編譯證據及缺口。
+- [x] 完成 Vue DEV 假資料查詢、領用單／明細新增編輯、結案及取消模擬；資料只存 localStorage，更新公司／家用 TODO、索引與交接。
+- [x] `git diff --check` 通過；未 build／test／browser，未連 Oracle／PostgreSQL。
+- [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
+- [ ] 公司端不連 PostgreSQL、不實作正式 API/schema、不部署；下一項依清冊接續 RT103「報表原則設定」。
+
+## 2026-12-02 RT102 報表基本資料公司端交接
+
+- [x] 核對 `frmReportBasis`／Def Form／Designer、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`；完成 DEV 假資料查詢、複製、刪除及 Catch／Script／Chart 設定互動，訂閱管理保留 RT707 邊界。
+- [x] 更新 [RT102 規格與家用端 handoff](docs/modules/RPT/報表基本資料_RT102.md)、索引、清冊、交接檔及家用端待辦。
+- [x] 靜態檢閱 `git diff --check` 通過；未 build／test／browser，未連 Oracle／PostgreSQL。
+- [ ] RT102 直接涉及的 Oracle DDL／metadata 待公司桌機受保護 Oracle profile 可用後唯讀補查；未猜 CREATE SQL。
+- [ ] 下一項依使用者 WIP 優先規則處理 WPI05：已找到 WinForms／Service／Core DLL；原始碼缺口與 IL 可確認的行為需分開記錄。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT101 報表群組基本資料公司端交接
 
@@ -35,6 +50,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
 - [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
 - [ ] WIP 優先規則維持：WPI05 缺來源期間接續其他可做功能；RPT 下一項 RT102「報表基本資料」。不連 PostgreSQL、不實作正式 API/schema、不部署；不 build／test／browser。
+- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；下一項依 RPT FunctionKey 順序接續 RT103「報表原則設定」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
@@ -253,7 +269,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 家用端已於 2026-11-28 部署 WP803 正式 Web 並以 Demo/app-browser 驗收主選單路徑、空條件／不存在 QRSNo 查詢、日期防呆與返回主選單。正式 8D 表無可用列，故選列後 WP802 明細與編輯無法正向驗收；Approve 仍停用並等待 Issue Job／callback 來源。公司端只需在本機需要時重跑 DEV 驗收，不連 PostgreSQL、不做 SSH／部署。
 - [x] WIPINV_CS「入庫作業」已核對 THEIL Form／Designer／WinForms API client，完成 DEV 假資料畫面與逐筆入庫互動、規格及家用端 handoff；未找到 server Service/Core，未猜資料表 DDL。
 - [x] 依使用者最新指示，WIP 在製品管理優先於其他尚未開始的模組。清冊與 Vue route 差異覆核後，除 WPI05 外，其餘 WIP 選單功能已有對應；WP804 已完成。
-- [ ] WIP 在製品管理維持全案最高優先序。公司端先做可核對來源的 WIP WinForms／DEV／規格；目前唯一缺公司端來源的 WIP 選單項是 WPI05「配件領用單維護作業」，CSiMES、THEIL、DEV_SILVA 均缺指定 Form／Service／Core，不能臆造，來源到位後先完成。缺來源期間可接續其他可做項目，有可做的 WIP 項目即插隊。家用端先處理 [家用端待辦](todolist_homepc.md) 中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目；受來源阻擋時記錄缺項並切換到下一個可做的 WIP 工作。
+- [x] WIP 在製品管理維持全案最高優先序。WPI05 已依 WinForms／Service／Core DLL IL 完成公司端 DEV／規格 handoff；直接原始碼及可信 Oracle DDL 缺口已記錄。WIP 清冊的公司端 DEV／規格工作目前已完成；家用端待辦中可執行的 WIP schema／API／migration／整合／驗收工作仍由家用端處理。
 
 ## 2026-11-27 WP106 使用者登入（上工）資訊來源補件
 

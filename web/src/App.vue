@@ -59,6 +59,7 @@ import WipLotExecution from './components/WipLotExecution.vue'
 import WipLotExecutionByComponent from './components/WipLotExecutionByComponent.vue'
 import WipEquipmentLotState from './components/WipEquipmentLotState.vue'
 import WipEquipmentMaterialLoading from './components/WipEquipmentMaterialLoading.vue'
+import WipEqpAccessoryBasis from './components/WipEqpAccessoryBasis.vue'
 import WipCarrierState from './components/WipCarrierState.vue'
 import WipCarrierStateReadOnly from './components/WipCarrierStateReadOnly.vue'
 import WipCarrierManagement from './components/WipCarrierManagement.vue'
@@ -154,6 +155,7 @@ import RptErfPareto from './components/RptErfPareto.vue'
 import RptEqpOeeSummary from './components/RptEqpOeeSummary.vue'
 import RptLotReleaseLog from './components/RptLotReleaseLog.vue'
 import RptReportGroupBasis from './components/RptReportGroupBasis.vue'
+import RptReportBasis from './components/RptReportBasis.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -748,6 +750,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:OPERATOR ONLINE', label: '使用者登入(上工)資訊', tableName: 'tblwipoperatorstate', shortLabel: '上工資訊', functionNo: 'OPERATOR ONLINE', moduleNo: 'WIP' },
       { id: 'function:WIP:SWR BASIS', label: '特殊生產需求維護', tableName: 'tblwipswrbasis', shortLabel: '特殊需求', functionNo: 'SWR BASIS', moduleNo: 'WIP' },
       { id: 'function:WIP:UNDO DISPATCH', label: '工單撤派工', tableName: 'tblwiplotstate', shortLabel: '撤派工', functionNo: 'UNDO DISPATCH', moduleNo: 'WIP' },
+      { id: 'function:WIP:I_EQP ACCESSORY BASIS', label: '配件領用單維護作業', tableName: 'tblwipeqpaccessorybasis', shortLabel: '配件領用', functionNo: 'I_EQP ACCESSORY BASIS', moduleNo: 'WIP' },
       { id: 'function:WIP:LOT OPERATOR CLOCKIN', label: '批次作業員上工', tableName: 'tblwipoperatorstate', shortLabel: '批次上工', functionNo: 'LOT OPERATOR CLOCKIN', moduleNo: 'WIP' },
       { id: 'function:WIP:LOT OPERATOR CLOCKOUT', label: '批次作業員下工', tableName: 'tblwipoperatorstate', shortLabel: '批次下工', functionNo: 'LOT OPERATOR CLOCKOUT', moduleNo: 'WIP' },
       { id: 'function:WIP:CREATE LOT', label: '生產批開立', tableName: 'tblwiplotbasis', shortLabel: '批', functionNo: 'CREATE LOT', moduleNo: 'WIP' },
@@ -904,6 +907,7 @@ const fallbackMenuTree: MenuNode[] = [
   {
     id: 'module:RPT', label: '報表管理', shortLabel: '報表', moduleNo: 'RPT', children: [{
       id: 'menu:RPT:SETTING', label: '報表設定', shortLabel: '設定', children: [
+        { id: 'function:RPT:REPORT BASIS', label: '報表基本資料', shortLabel: '報表基本資料', functionNo: 'REPORT BASIS', moduleNo: 'RPT' },
         { id: 'function:RPT:RPT REPORT GROUP', label: '報表群組基本資料', shortLabel: '報表群組', functionNo: 'RPT REPORT GROUP', moduleNo: 'RPT' },
       ],
     }, {
@@ -1114,6 +1118,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:EQP QCLIST LOG': appBasePath + '/WIP/EquipmentQcListLog',
   'function:WIP:PRODUCTION STATE BY AREA': appBasePath + '/WIP/AreaShow',
   'function:WIP:OPERATOR LOGIN': appBasePath + '/WIP/OperatorLogin',
+  'function:WIP:I_EQP ACCESSORY BASIS': appBasePath + '/WIP/EqpAccessoryBasis',
   'function:WIP:OPERATOR LOGIN_LOT': appBasePath + '/WIP/OperatorLoginLot',
   'function:WIP:OPERATOR CLOCKIN': appBasePath + '/WIP/OperatorClockIn',
   'function:WIP:OPERATOR CLOCKOUT': appBasePath + '/WIP/OperatorClockOut',
@@ -1468,6 +1473,7 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'REPORT BASIS': appBasePath + '/RPT/ReportBasis',
   'RPT REPORT GROUP': appBasePath + '/RPT/ReportGroupBasis',
   'B_ELECTRICAL TEST DATA QUERY': appBasePath + '/RPT/ElectricalTestData',
   'B_WAFER EDC NORMALITY CHART': appBasePath + '/RPT/WaferEDCNormalityChart',
@@ -1486,6 +1492,7 @@ const functionRoutes: Record<string, string> = {
   'SUBSTITUTION BASIS': appBasePath + '/PM/SubstitutionBasis',
   'SUBSTITUTION GROUP': appBasePath + '/PM/SubstitutionGroup',
   'OPERATOR LOGIN': appBasePath + '/WIP/OperatorLogin',
+  'I_EQP ACCESSORY BASIS': appBasePath + '/WIP/EqpAccessoryBasis',
   'OPERATOR LOGIN_LOT': appBasePath + '/WIP/OperatorLoginLot',
   'OPERATOR CLOCKIN': appBasePath + '/WIP/OperatorClockIn',
   'OPERATOR CLOCKOUT': appBasePath + '/WIP/OperatorClockOut',
@@ -1756,6 +1763,7 @@ const isEmsEquipmentStateControlSettingPage = computed(() => activeMasterKey.val
 const isEmsEquipmentStateStatisticsPage = computed(() => activeMasterKey.value === 'function:EMS:EQP STATE STATISTICS_EMS')
 const isEmsEquipmentReasonBasisPage = computed(() => activeMasterKey.value === 'function:EMS:EQUIPMENT REASON BASIS')
 const isWipLotBasisCreatePage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT')
+const isWpi05EqpAccessoryBasisPage = computed(() => activeMasterKey.value === 'function:WIP:I_EQP ACCESSORY BASIS')
 const isWipLotBasisBatchPage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT_BATCH')
 const isWipLotExecutionPage = computed(() => activeMasterKey.value === 'function:WIP:EXECUTE LOT')
 const isWipLotExecutionByComponentPage = computed(() => activeMasterKey.value === 'function:WIP:EXECUTE LOT_COMP')
@@ -1849,6 +1857,7 @@ const isRt202OpStateProductTypePage = computed(() => activeMasterKey.value === '
 const isRt203OpStateProductNoPage = computed(() => activeMasterKey.value === 'function:RPT:BILLBOARD OPSTATE_PRODUCTNO')
 const isRt204TimeStepBasisPage = computed(() => activeMasterKey.value === 'function:RPT:BILLBOARD TIME_STEP BASIS')
 const isRt101ReportGroupBasisPage = computed(() => activeMasterKey.value === 'function:RPT:RPT REPORT GROUP')
+const isRt102ReportBasisPage = computed(() => activeMasterKey.value === 'function:RPT:REPORT BASIS')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4578,6 +4587,7 @@ async function signOut(): Promise<void> {
           @close="navigateHome"
         />
         <WipLotBasisCreate v-else-if="isWipLotBasisCreatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipEqpAccessoryBasis v-else-if="isWpi05EqpAccessoryBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotBasisBatch v-else-if="isWipLotBasisBatchPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotExecution v-else-if="isWipLotExecutionPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotExecutionByComponent v-else-if="isWipLotExecutionByComponentPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
@@ -4702,6 +4712,7 @@ async function signOut(): Promise<void> {
         <EmsEquipmentStateControlSetting v-else-if="isEmsEquipmentStateControlSettingPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentStateStatistics v-else-if="isEmsEquipmentStateStatisticsPage || isRt414EqpStateStatisticsPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptReportGroupBasis v-else-if="isRt101ReportGroupBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptReportBasis v-else-if="isRt102ReportBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
