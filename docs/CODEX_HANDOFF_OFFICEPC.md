@@ -1,6 +1,12 @@
 # Codex handoff：公司端接續資料
 
-更新：2026-12-01。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
+更新：2026-12-02。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
+
+## 目前接續點（2026-12-02）
+
+- RT101「報表群組基本資料」已完成公司端 Form／Designer／Service／Core 核對、Vue DEV 假資料與家用端規格 handoff；commit/push 狀態以 GitHub `main` 最新提交為準。詳見 [RT101 規格](modules/RPT/報表群組基本資料_RT101.md)。
+- WIP 的可取得來源功能已完成；WPI05「配件領用單維護」仍缺 Form／Service／Core，來源補到時優先插隊。缺來源期間接續總清冊下一項 RT102「報表基本資料」。
+- RT101 的 `tblRPTReportGroupBasis` MESTEST DDL／metadata 尚未取得：筆電 attachment 與桌機受保護 Oracle profile 在本桌機皆不可用，未猜 DDL。`tblUSRUserGroup` 沿用既有可信 reference。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
 
 ## WP 系列公司端完成盤點（2026-12-01）
 

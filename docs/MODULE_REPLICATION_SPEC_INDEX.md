@@ -8,6 +8,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
+- RT101「報表群組基本資料」：[功能規格與家用端 API／schema handoff](modules/RPT/報表群組基本資料_RT101.md)。已核對 Form／Designer、`wsRPT`、`clsRPTBasis`／`clsBasis_UPD`，完成 DEV 假資料主檔 CRUD／複製／群組成員勾選。`tblUSRUserGroup` 沿用既有可信 DDL；`tblRPTReportGroupBasis` 的 Oracle DDL／metadata 尚缺，桌機受保護 Oracle profile 不存在，未猜 CREATE。家用端先核 live schema，缺表時待可信 DDL 再處理；RT101 寫入 API 需伺服器端權限及原子更新成員／代理關聯。依清冊下一項 RT102。
+
 - RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 已接線，瀏覽器往返驗收待後續登入操作。
 
 - RT801「生產批作業站製程特性值調整記錄」：[功能規格與家用端 API handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。核對 `frmCont_Attrib_AdjustLogQuery`、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog` 及 `clsWIP` Core；完成 DEV 假 LotNo 查詢與 Production 登入保護唯讀報工／批／元件異動分頁 UI。正式 API 已部署；公司端尚未 app-browser 驗收。記錄 LogGroupSerial optional 導致 API 可全表讀取、舊 SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串／PostgreSQL NULL 差異。

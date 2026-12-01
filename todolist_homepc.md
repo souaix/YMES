@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT101 報表群組基本資料 API／schema handoff（2026-12-02）
+
+- [ ] 先以唯讀方式盤點正式 PostgreSQL 所有 schema 的 `tblrptreportgroupbasis` 與 `tblusrusergroup` 欄位、鍵、權限及現存 migration；不要從 WinForms 可見欄位推測缺表 CREATE。
+- [ ] 公司端已交付 `frmReportGroupBasis`／`wsRPT`／Core contract、RT101 DEV 假資料 UI 及規格：[RT101 模組文件](docs/modules/RPT/報表群組基本資料_RT101.md)。`tblUSRUserGroup` 有既有 MESTEST DDL／CREATE-only references；`tblRPTReportGroupBasis` 原始 Oracle DDL／metadata 尚缺，待來源到位再建立缺表 migration。
+- [ ] 正式實作前確認伺服器端 RT101 權限來源；`ExeGroupControlPriv` 是舊畫面權限線索，單純登入不可直接開啟主檔或 GroupType=4 成員寫入。未有權限 contract 時寫入端點 fail closed。
+- [ ] 寫入需 DataStamp 樂觀鎖；群組主檔與直接成員／代理關聯更新需一致、參數化且原子化。Legacy 先刪後逐筆新增可能部分成功；直接勾選只對應 `AgentOf='NA'`。
+- [ ] 完成唯讀 API／schema 及授權驗證後，再由家用端依既有流程整合與驗收。公司端不連 PostgreSQL、不做正式 API/schema。
+
 ## 2026-12-01 WP ERP inventory Oracle metadata 補件
 
 - [x] 公司端以 PowerShell 5.1＋ODP.NET 唯讀取得 `MESTEST.TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` DDL／欄位／約束／索引／trigger metadata；沒有讀業務資料列或執行 Oracle DDL／DML。

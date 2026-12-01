@@ -153,6 +153,7 @@ import EmsEquipmentStateStatistics from './components/EmsEquipmentStateStatistic
 import RptErfPareto from './components/RptErfPareto.vue'
 import RptEqpOeeSummary from './components/RptEqpOeeSummary.vue'
 import RptLotReleaseLog from './components/RptLotReleaseLog.vue'
+import RptReportGroupBasis from './components/RptReportGroupBasis.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -902,6 +903,10 @@ const fallbackMenuTree: MenuNode[] = [
   },
   {
     id: 'module:RPT', label: '報表管理', shortLabel: '報表', moduleNo: 'RPT', children: [{
+      id: 'menu:RPT:SETTING', label: '報表設定', shortLabel: '設定', children: [
+        { id: 'function:RPT:RPT REPORT GROUP', label: '報表群組基本資料', shortLabel: '報表群組', functionNo: 'RPT REPORT GROUP', moduleNo: 'RPT' },
+      ],
+    }, {
       id: 'menu:RPT:INDUSTRY', label: '行業包', shortLabel: '行', children: [
         { id: 'function:RPT:B_ELECTRICAL TEST DATA QUERY', label: '電性測試資料查詢', shortLabel: '電性測試', functionNo: 'B_ELECTRICAL TEST DATA QUERY', moduleNo: 'RPT' },
         { id: 'function:RPT:B_WAFER EDC NORMALITY CHART', label: 'Wafer 電性數據常態分析圖', shortLabel: '常態分析', functionNo: 'B_WAFER EDC NORMALITY CHART', moduleNo: 'RPT' },
@@ -1463,6 +1468,7 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'RPT REPORT GROUP': appBasePath + '/RPT/ReportGroupBasis',
   'B_ELECTRICAL TEST DATA QUERY': appBasePath + '/RPT/ElectricalTestData',
   'B_WAFER EDC NORMALITY CHART': appBasePath + '/RPT/WaferEDCNormalityChart',
   'B_WAFER EDC RUUNING CHART': appBasePath + '/RPT/WaferEDCRunningChart',
@@ -1842,6 +1848,7 @@ const isRt201OpStateBoardPage = computed(() => activeMasterKey.value === 'functi
 const isRt202OpStateProductTypePage = computed(() => activeMasterKey.value === 'function:RPT:BILLBOARD OPSTATE_PRDTYPE')
 const isRt203OpStateProductNoPage = computed(() => activeMasterKey.value === 'function:RPT:BILLBOARD OPSTATE_PRODUCTNO')
 const isRt204TimeStepBasisPage = computed(() => activeMasterKey.value === 'function:RPT:BILLBOARD TIME_STEP BASIS')
+const isRt101ReportGroupBasisPage = computed(() => activeMasterKey.value === 'function:RPT:RPT REPORT GROUP')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4694,6 +4701,7 @@ async function signOut(): Promise<void> {
         <EmsEquipmentStateLog v-else-if="isEmsEquipmentStateLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentStateControlSetting v-else-if="isEmsEquipmentStateControlSettingPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentStateStatistics v-else-if="isEmsEquipmentStateStatisticsPage || isRt414EqpStateStatisticsPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptReportGroupBasis v-else-if="isRt101ReportGroupBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

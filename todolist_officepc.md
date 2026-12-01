@@ -1,5 +1,13 @@
 # 公司端待辦
 
+## 2026-12-02 RT101 報表群組基本資料公司端交接
+
+- [x] 核對 `frmReportGroupBasis`／Def Form／Designer、`wsRPT` Add／Edit／Delete／Load／Group Detail、`wsUSR.LoadUserSecurity(IssueState=2)`、`clsRPTBasis` 與 `clsBasis_UPD`；完成 Vue DEV 假資料主檔 CRUD／複製／多選刪除／使用者直接成員勾選與確認。
+- [x] 更新 [RT101 規格與家用端 handoff](docs/modules/RPT/報表群組基本資料_RT101.md)、模組索引、清冊及家用端待辦。`tblUSRUserGroup` 重用既有可信 DDL；假資料僅存 localStorage。
+- [x] 靜態檢閱 `git diff --check` 通過；未 build／test／browser。
+- [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
+- [ ] WIP 優先規則維持：WPI05 缺來源期間接續其他可做功能；RPT 下一項 RT102「報表基本資料」。不連 PostgreSQL、不實作正式 API/schema、不部署；不 build／test／browser。
+
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
 - [x] WIPINV_CS 入庫作業 server source 搜尋：已在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production` 搜尋 `.cs`／`.vb`／`.aspx`／`.asmx`／`.cshtml`，在 `D:\iMES\CSiMES` 與 YMES `src/`、`web/` 搜尋相同 endpoint。只找到 `WP_INV_THEIL\WEBAPI.vb` client 的 endpoint strings，未找到 GetLotList／GetGoodDetail／GetBadDetail／Inbound controller、Service／Core、SQL 或 SAP transaction。`API_BASE_URL` 由 runtime `wsSYS` parameter 取得，source fallback localhost 不是部署證據；repo 沒有 server runtime host。詳見 [WIPINV_CS 規格](docs/modules/WIP/WIPINV_CS入庫作業.md)。目前沒有 MES table 證據，因此不查 Oracle DDL、不猜 CREATE SQL；待家用端取得實際 server repo／版本後續查。
