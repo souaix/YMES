@@ -7,6 +7,14 @@
 - [x] WP112 DEV 確認操作的 Vue Proxy 快照失敗已修復；隔離 app-browser 驗兩筆撤派、單筆取消及 reload 後狀態，單元件 vue-tsc 通過。詳細範圍見 [WP112 模組](docs/modules/WIP/工單撤派工.md)；只使用本機假資料，未部署或完成正式 SAP／MES 交易。
 - [x] QC406／407 未註冊唯讀候選加入狀態白名單過濾，先篩選再限制筆數；隔離 PostgreSQL 合成測試 21／21、獨立靜態複審通過，測試環境已清理。正式 UI 未帶該參數，功能／資料 ACL、缺表 metadata、搜尋與 lookup 契約仍未完成，候選未註冊或部署。詳 [第一處理群組](docs/modules/QC/第一處理群組.md)與[最後處理群組](docs/modules/QC/最後處理群組.md)。
 
+## HOME RT408 品管產量日報查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步的 `TBLOPBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPERFBASIS`、`TBLWIPCONT_EMPLOYEE`、`TBLOPBUSINESSRULEBASIS`、`TBLWIPCONT_ATTRIB`、`TBLWIPCONT_ERROR`；桌機規格已列各表可信 DDL refs，先核 live 欄位、PK/index 與 `ymes_app` SELECT，不重建共用表。
+- [ ] 核實 `QC DAILY OUTPUT` Function ACL 與 ReportMode 資料範圍；實作登入保護、參數化、有界唯讀查詢，ShowType 只允許 all／hold／total，必填 CheckOut 起訖且 `startAt < endAt`，沿用嚴格 `EndTime > startAt AND EndTime < endAt`。OP filter 僅接受有效 `OPClass=1` 清單。
+- [ ] 回傳 per-OP 明細與 Total，保持 InputQty NULL 時用 GoodQty+FailQty、SampleQty、ERF 判定及 ErrorQty group；ErrorNo 使用結構化陣列，修正 Core 對同一 LogGroupSerial 多 ErrorNo 的字串轉 Decimal 疑點。ShowType hold 的 ERFSource=0 一對多須定義去重／ERF 數量語意；Total 的 Operator 與 ERF 數不是 distinct，裁定是否相容或改善。
+- [ ] Pareto 以 OP／ErrorNo 彙總、ErrorQty 降冪及穩定 tie-break，保留舊 Chart 每站最多 16 項並明確回傳 truncation；對日期跨度、總列數、timeout 加上限，批次讀取 Employee／Attrib／ERF／Error，避免逐列 N+1 查詢。只讀，不新增寫入 endpoint。
+- [ ] 家用端負責 YMES PostgreSQL、API／授權、整合驗收；公司端僅交付 DEV 與來源規格，未連 PostgreSQL。
+
 ## HOME RT407 分併批歷程圖唯讀 API／schema handoff（2026-12-02）
 
 - [x] 唯讀盤點 RT407 十張直接表的 YMES catalog／owner／ACL 並核對現有來源及 migration；五張存在、五張缺少，詳 [RT407 模組](docs/modules/RPT/分併批歷程圖_RT407.md)。ReportMode／明細資料同步契約仍待確認；主表與 Component 子表不能從 Service SQL 推造。
