@@ -5035,3 +5035,9 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 正式 read API 需參數化、日期有界、穩定排序、分頁及 row cap；修正現有 Form／Service 日期參數契約不一致，並保證 MaterialLotNo 條件正確。驗證歷程索引與過濾條件；不得複製舊版日期被忽略的全表讀取及批號 SQL 語法錯誤。
 - [ ] 補印只使用經授權的 PrintProgress 原列；server 重查 PrintLog、LabelSource=5、MaterialNo／Lot／Vendor、目前 LabelValue。以冪等鍵、單一 transaction、affected-row 條件更新原列狀態並新增 RePrintLog；勿信任 browser 傳入的 LabelContent／identity。實體列印與 DB 無法原子化，須對帳列印成功後 log 失敗、unknown outcome 及可恢復重試。
 - [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及 Function ACL。家用端負責 live schema／正式 API／migration／整合／驗收；公司端未連 PostgreSQL、未實作正式 API／schema。
+
+## HOME 2026-12-01 WP626 入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與既有 WP605／WP201 Oracle DDL references。直接讀寫 FGD 單頭／Lot／Component、FGD inventory、WIP 半成品庫存、Lot state、Component inventory 與 release log；桌機受保護 Oracle profile 不存在，Good Bin 表 `TBLINVFGDINBIN` DDL／metadata 未取得，不可按 Form 或 DEV fixtures 猜欄位。見 [WP626 規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
+- [ ] 建立 Function ACL 保護的 MO／Lot／庫存 query 與冪等 stock-in command；server 重查來源 Qty、BookingFlag、Component／Good Bin、packing `SysQty`、產品及目的庫。將 `CreateStockInData`、MES 本地交易、ERP Undo intent／結果做持久化狀態機；涵蓋 timeout unknown outcome、undo 失敗與人工對帳，禁止舊流程釋放預約後無條件重送。
+- [ ] 核實 `MOStockIn_TP` 在 Good Bin 完整入庫的實際產品規則及 `TBLINVFGDINBIN` schema；裁定 ERP 包裝 Qty=`SysQty` 與 MES Qty=`InInvNum` 差異。家用端負責 live schema、migration、正式 API 與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未做正式 API/schema。

@@ -94,6 +94,7 @@ import WipFgdStockInE10IcdCancel from './components/WipFgdStockInE10IcdCancel.vu
 import WipFgdStockInT100 from './components/WipFgdStockInT100.vue'
 import WipFgdStockInT100Cancel from './components/WipFgdStockInT100Cancel.vue'
 import WipFgdStockInTp from './components/WipFgdStockInTp.vue'
+import WipFgdStockInTipTopIcd from './components/WipFgdStockInTipTopIcd.vue'
 import WipFgdStockInTpCancel from './components/WipFgdStockInTpCancel.vue'
 import WipFgdStockInWorkFlow from './components/WipFgdStockInWorkFlow.vue'
 import WipFgdStockInWorkFlowCancel from './components/WipFgdStockInWorkFlowCancel.vue'
@@ -1076,6 +1077,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:FGDSTOCKIN_E10ICD': appBasePath + '/WIP/FgdStockInE10Icd',
   'function:WIP:FGDSTOCKIN_T100': appBasePath + '/WIP/FgdStockInT100',
   'function:WIP:FGDSTOCKIN_TP': appBasePath + '/WIP/FgdStockInTp',
+  'function:WIP:FGDSTOCKIN_TTICD': appBasePath + '/WIP/FgdStockInTipTopIcd',
   'function:WIP:FGDSTOCKIN_TP_CANCEL': appBasePath + '/WIP/FgdStockInTpCancel',
   'function:WIP:FGDSTOCKIN_WF': appBasePath + '/WIP/FgdStockInWorkFlow',
   'function:WIP:FGDSTOCKIN_WF_CANCEL': appBasePath + '/WIP/FgdStockInWorkFlowCancel',
@@ -1902,6 +1904,7 @@ const isWipEqpSetupBasisCpPage = computed(() => activeMasterKey.value === 'funct
 const isWipFgdStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_E10ICD')
 const isWipFgdStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_T100')
 const isWipFgdStockInTpPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP')
+const isWipFgdStockInTipTopIcdPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TTICD')
 const isWipFgdStockInTpCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP_CANCEL')
 const isWipFgdStockInWorkFlowPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF')
 const isWipFgdStockInWorkFlowCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF_CANCEL')
@@ -4614,6 +4617,7 @@ async function signOut(): Promise<void> {
         <WipFgdStockInE10Icd v-else-if="isWipFgdStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInT100 v-else-if="isWipFgdStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTp v-else-if="isWipFgdStockInTpPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipFgdStockInTipTopIcd v-else-if="isWipFgdStockInTipTopIcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTpCancel v-else-if="isWipFgdStockInTpCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlow v-else-if="isWipFgdStockInWorkFlowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlowCancel v-else-if="isWipFgdStockInWorkFlowCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

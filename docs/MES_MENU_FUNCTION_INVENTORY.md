@@ -845,4 +845,5 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 - WP617「工單退料至 T100 ERP」已完成公司端 Form／Designer、T100／`wsMES`／`clsOE` 核對、DEV 預覽、規格及兩端 handoff；`TBLOEMOMATERIALTOERPLOG` Oracle metadata 因桌機無受保護 profile 待補，未猜 CREATE-only。
 - WP624「產品列印歷程查詢及補印作業」已完成公司端 Form／inline Designer、補印子 Form、`wsWIP`／`clsLot` 核對、DEV 頁及規格；`TBLWIPLABELPRINTLOG`／`TBLWIPLABELREPRINTLOG`／mapping DDL metadata 因桌機 protected Oracle profile 不存在而待可信來源，未猜 CREATE-only。
 - WP625「物料列印歷程查詢及補印作業」已完成公司端 Form／inline Designer、補印 Form、`wsMTL`／`wsWIP`／`wsPRD` Service、`clsMTL`／`clsLot`／`clsWIP` Core 核對及 DEV handoff。歷程表 DDL／metadata 缺可信來源；既有 `TBLMTLLABELMAP`／`TBLPRDLABELBASIS` DDL references 不代表歷程表結構已確認。
-- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP626、WP627、WP628；WP618、WP624、WP625 已完成公司端交付，已完成項目跳過，依序核對原生 Form／Service／Core 後接續。
+- WP626「入庫至 TipTopICD ERP」已完成公司端 Form／Designer、TipTop Create／Undo、`wsMES`／`clsWIP`／`clsINV` 核對、Vue DEV、規格與 home handoff；FGD 表 DDL 沿 WP605／WP201 references。Good Bin active Core 落點與 `TBLINVFGDINBIN` metadata 仍缺可信來源，未猜 DDL。
+- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP627、WP628；WP618、WP624–WP626 已完成公司端交付，依序核對原生 Form／Service／Core 後接續。

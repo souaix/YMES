@@ -3857,4 +3857,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 核對主 Form／inline Designer `frmMTLPrtHisAndRePrt`、補印 `frmMTLLabelRePrint`、`wsMTL`／`wsWIP`／`wsPRD` 及 `clsMTL`／`clsLot`／`clsWIP`。完成 DEV 兩種歷程、Material 條件、18 欄 Grid、補印 Form／目前 LabelValue 與成功／列印失敗／log 失敗互動；未呼叫外部印表程式、Service 或資料庫。
 - [x] 規格記錄日期 request key 不匹配造成原查詢未套日期、MaterialLotNo SQL 缺左引號、補印從原 PrintLog 重載而 RePrintProgress ID 可能找不到、只接受「列印完成!」才寫 log、RePrintLog 新增前更新原 PrintLog 及 helper transaction 未證實；詳見 [WP625 規格](docs/modules/WIP/物料列印歷程查詢及補印_WP625.md)。
 - [ ] `TBLMTLLABELPRINTLOG`／`TBLMTLLABELREPRINTLOG` DDL／metadata 缺可信來源；桌機 protected Oracle profile 不存在，未以 PowerShell 5.1＋ODP.NET 查 MESTEST／猜 CREATE-only。既有 `TBLMTLLABELMAP`／`TBLPRDLABELBASIS` DDL refs 見 MTL 規格。公司端未連 PostgreSQL、未做 API/schema、未 build／test／browser。
-- [x] WP625 公司端交付完成；下一項 WP626「入庫至 TipTopICD ERP」，後續 WP627、WP628；依序完成並正常 commit/push。
+- [x] WP625 公司端交付完成；WP626「入庫至 TipTopICD ERP」亦已完成；下一項 WP627「不良品入庫至 TipTopICD ERP」，後續 WP628；依序完成並正常 commit/push。
+
+## 公司端 2026-12-01 WP626 入庫至 TipTopICD ERP
+
+- [x] 已核對 `frmInventory_FGDStockIN_TTICD`／Designer、TipTop `CreateStockInData`／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/FgdStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
+- [x] 記錄單別取得與 `btnGetStockInNo` 回傳值誤寫、MO／Lot 選擇、部分入庫限制、整批 BookingFlag、MES Core 寫入與 ERP 補償；Good Bin active Core 路徑缺落點，包裝批 ERP `SysQty` 與 MES `InInvNum` 差異需家用端核實。
+- [x] 單頭／detail／component DDL 沿 WP605，inventory／WIP／Lot DDL 沿 WP201；本機 protected Oracle profile 不存在，未查 Oracle／連 PostgreSQL、未猜 `TBLINVFGDINBIN` DDL、未做正式 API/schema、未 build／test／browser。
+- [x] WP626 公司端交付完成；下一項 WP627「不良品入庫至 TipTopICD ERP」，再 WP628；每項完成後正常 commit/push。
