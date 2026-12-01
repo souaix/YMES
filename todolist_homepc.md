@@ -128,7 +128,9 @@
 - [x] 交易內演練 0130 forward→rollback→forward 並整體 rollback；套用前保存完整 custom-format 備份 `/opt/ymes/backups/ymes-before-wp301-0130-20261129.dump`：993,021 bytes、SHA-256 `4480e7a20b0ed6280317ce8a3c6a839dfc5c76e78bb160f307965bc677dbc90f`、2,693 entries、root:root／0600。
 - [x] 正式套用 `0130_wip_wp301_mount_schema.sql` 建立四張 WP301 專用表、MO Material List、OP Area；六張與已存在 SMD Equipment-Area map 僅授 `ymes_app` SELECT，沒有 DML。六張新表分別為 20／13／18／19／70／4 欄、來源 PK 正確且全空。migration／rollback SHA 與完整回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] 公司端已於 2026-12-01 交付可信 `TBLINVWIPINVENTORY_RAWLOG` Oracle DDL／metadata／CREATE-only，見 `database/reference/mestest_wip_wp301_rawlog_*`。
-- [ ] 家用端核 PostgreSQL live schema／encoding／同步及 migration history，再決定是否建立 RawLog 表；正式 writer API 仍須涵蓋 RawLog side-effect 和原子交易。
+- [x] 家用端以 SSH 唯讀確認正式 YMES 為 UTF8、RawLog 無同名 relation，已準備 0143 空表 forward／固定 fail-closed rollback；獨立 PG14 QA 驗 8 欄中文 BYTE 邊界、PK、ACL、同名物件／預設權限、CHECK 漂移與安全保護，測試叢集已清理；詳 [WP301 模組](docs/modules/WIP/設備上料.md)。
+- [x] 0143 已於正式 YMES 套用；事前重新核對 DB／cluster、無同名物件，保存並讀回備份，核 forward／rollback SHA；事後確認 RawLog 20 欄／7 NOT NULL／8 BYTE CHECK／4 欄 PK、0 列及 app 無權限，既有 Raw OID／36 欄不變。備份、驗證與失敗前的保護見 [WP301 模組](docs/modules/WIP/設備上料.md)；正式 rollback 固定禁止自動執行。
+- [ ] 日後 WP301 writer 須處理 Oracle 空字串為 NULL、DATE 秒精度、NUMBER 不接受 PG NaN，並涵蓋 RawLog side-effect、原子交易與並發；現階段不授予 app 權限、不開 writer。
 - [x] 完成並部署登入保護的唯讀 API：設備查找、工單查找、設備目前上料狀態及巢狀元件明細。正式來源表與 ymes_app SELECT 權限已存在，本次沒有新增 migration／ACL，也沒有寫入正式資料。
 - [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog source DDL／metadata 已交付，待 live schema 比對並完成正式 writer 的 RawLog side-effect、交易及併發處理。
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
