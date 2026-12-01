@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT305 客戶產品作業站現況查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；`TBLWIPLOTBASIS`／`TBLWIPLOTSTATE`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`、Customer、RO、Production Segment 沿既有 WP101／Product／OP／Customer／OE／PRS refs，不重建共用表。
+- [ ] 實作登入保護、參數化、有界 `POST /api/reports/wip-stage-daily/query`；支援必填 PS、Customer 多選、Product 單選、RO 多選、BaseLot／MO LIKE、Status 0–4 與可選 HotLot。客戶或產品至少一個；Status 至少一項。回傳已核准 OP metadata、WIP／Hold、客戶小計及總計；不新增寫入 endpoint。
+- [ ] Product join 舊 Core 僅以 ProductNo 關聯、沒有 ProductVersion 條件；核對 live 多版本資料並明確決定相容行為。若保留 `EnterpriseNo=UNIDISPLAY`，沿 WP208 已有 `TBLSYSPARAMETER` 參考核正式設定與 LotState=1 限制；不可接受任意 AdditionalXml／SQL。
+- [ ] RT305 沒有新業務表／schema DDL 需求；公司端已交付 DEV／來源核對，正式 PostgreSQL schema、API、整合／部署／驗收由家用端負責。
+
 ## HOME RT304 產品作業站現況查詢唯讀 API handoff（2026-12-02）
 
 - [x] 依 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)唯讀核對正式 PostgreSQL 全 schema／欄位／鍵／索引／ACL 與 migration；相關九表均已存在且 app 有 SELECT，未讀業務資料或更動正式庫。

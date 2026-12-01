@@ -1,5 +1,12 @@
 # 公司端待辦
 
+## 2026-12-02 RT305 客戶產品作業站現況查詢公司端交付
+
+- [x] 直接核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`；確認 PS／Customer／Product／RO／MO／BaseLot／Status／HotLot 條件、核准 OP 動態欄、WIP／Hold、小計／總計及沒有明細事件。
+- [x] 完成 DEV 合成資料查詢、可搜尋 lookup、彙總矩陣、客戶小計／總計；新增 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)，更新索引、清冊、交接及家用端唯讀 API handoff。
+- [x] Lot／State、Product、OP、Production Segment、Customer、RO 有既有 Oracle source DDL／CREATE-only refs；`TBLSYSPARAMETER` 沿用 WP208 source DDL／metadata，不重複產生 CREATE。本桌機無受保護 Oracle profile，未 live 重查。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser。
+- [ ] 下一個未完成現況 FunctionKey 為 RT306「產品作業站現況&良率報表」，先依來源核對後接續 DEV／規格與家用 handoff。
+
 ## 2026-12-02 RT304 產品作業站現況查詢公司端交付
 
 - [x] 核對主 Form／inline Designer、Detail／Out Form、`wsRPT.LoadWipStateReport*`、`clsReport.LoadWipStateReport*`；完成篩選、預設日期、Status／HotLot、動態 Product 指標欄、總計／累計及明細行為查核。
@@ -7,7 +14,7 @@
 - [x] 共用表沿用 WP101／WP201 dependency／OE／OP MESTEST source DDL refs；家用端後續確認明細 Out 的 `TBLWIPCONT_EQUIPMENT` Oracle DDL／metadata／索引及 PG CREATE-only 已在 WP305 references，正式表也存在，不需重交或重建。桌機本輪未連 Oracle。
 - [ ] 已交 Form／Service／Core 摘要，無需重交整套；請從 `clsReport.LoadWipStateReport`／`Detail`／`Out` 精確補 WIP LotState+LotBasis+SEMI 的 JOIN 條件、各 group key 與同 Lot 多狀態／多庫位是否重複計數；補 Move Log_Report 與 Lot Basis／設備表的 JOIN key、INNER／LEFT、多筆對應和重複處理，以及 `GoodQty`／`FailQty` 為 NULL 時的表達式、彙總與顯示行為。另標明 CUMWIP integer 轉換與捨入方法、總計列規則及 UNIDISPLAY 條件適用查詢。請引用現有方法或提供去識別化合成案例，不需私有業務資料或憑證。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；完成靜態 diff 檢閱。
-- [ ] 下一項依 FunctionKey 接 RT305「客戶產品作業站現況查詢」，核對 WinForms／Service／Core 後持續 DEV／規格與家用 handoff。
+- [x] RT305「客戶產品作業站現況查詢」已完成公司端 DEV／規格／家用 handoff；下一項 RT306。
 
 ## 2026-12-02 RT303 作業站生產現況查詢公司端交付
 
