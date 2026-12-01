@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME 已有來源、待建立的資料表（2026-12-02）
+
+- [ ] **WPP06／WPP07／WPP05 共用 MAP：**本次以 PPK／SSH 唯讀查正式 `ymes` PostgreSQL catalog，以下八張表在非系統 schema 均不存在：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`。公司端已交付 Oracle 原生 DDL [`mestest_wip_wpp07_bump_map_source_ddl.sql`](database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql)、[metadata](database/reference/mestest_wip_wpp07_bump_map_metadata.txt) 與 [PostgreSQL CREATE-only](database/reference/mestest_wip_wpp07_bump_map_create.sql)；由家用端核對並建立缺表，不重複向公司索取已交付 DDL。
+- [ ] **SC101 共用品管執行表：**同次唯讀 catalog 核對，`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` 五表均不存在。前四表 Oracle 原生 DDL 位於 [`mestest_qc205_variable_dependencies_source_ddl.sql`](database/reference/mestest_qc205_variable_dependencies_source_ddl.sql)，PostgreSQL 參照位於 [`mestest_qc210_variable_measurement_log_delete_create.sql`](database/reference/mestest_qc210_variable_measurement_log_delete_create.sql)；最後一表 Oracle 原生 DDL 位於 [`mestest_qc_item_attributes_source_ddl.sql`](database/reference/mestest_qc_item_attributes_source_ddl.sql)，尚須依來源整理 PostgreSQL migration。由家用端先核實同版結構與實際需要，再建立真正缺少的表。
+- [ ] 建表前重新唯讀確認目標資料庫／schema、各表與同名物件、migration、既有欄位／索引及權限；逐表比對 Oracle 來源版本、型別／長度語意、NULL／default、PK／unique／FK／index／trigger 與 PostgreSQL CREATE-only，保留既有物件。參照檔不是可直接套用的 migration；備份後準備安全的 forward migration，先在隔離環境測試結構、權限與既有物件保留，再依實際功能需求處理授權並驗證。不得覆蓋現有資料或直接執行整份參照檔。
+- [ ] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，且 repo 已有來源 DDL；僅核對結構，不重建或重新向公司索取。`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
+
 ## HOME RT101 報表群組基本資料 API／schema handoff（2026-12-02）
 
 - [ ] 先以唯讀方式盤點正式 PostgreSQL 所有 schema 的 `tblrptreportgroupbasis` 與 `tblusrusergroup` 欄位、鍵、權限及現存 migration；不要從 WinForms 可見欄位推測缺表 CREATE。
