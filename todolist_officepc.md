@@ -3710,10 +3710,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [ ] 對齊 lookup 行為：目前家用端四種 lookup 從符合 `LotState=1`、Status 0–5 的候選 Lot 派生值；原 WinForms 呼叫 RO／Area／OP／Product 主檔服務。若原功能應列出不在候選批中的主檔值，請依來源程式補明確篩選／排序規則交家用端調整 API。
 - [ ] 用 DEV mock 驗 UI 六欄查詢、lookup、分頁、全選／取消、Lot 掃描勾選、HotLot／Priority 驗證、Set 成功／409 衝突／冪等重送、Close 與三層選單重進；不要在正式庫建立 Lot 測試資料。家用端已完成正式空資料與防護驗收。
 - [x] WP501「立即異常設定」已核 `frmImmediateHoldSet`／共用 `frmBRERFCreate`、Service/Core，完成六欄查詢、14 欄 Grid、Set／異常單主次分類、HoldItem／HoldReason、元件／Area 與 Confirm 的 Vue DEV 假交易。MESTEST 唯讀取得三張新源表 DDL／metadata，沿用 QC409 三表 source DDL，六表 PG CREATE-only 與 API handoff 已備；附件僅檔名、PDF／通知／設備多 Lot 守門與完整 Core 副作用待家用端。未連 PostgreSQL、未執行 build/test/browser。
-- [x] WP502「立即等待設定」已核主 Form／Wait Description 彈窗／Service／Core，完成七欄查詢、15 欄勾選 Grid、Select All/UnSelect All/掃描、逐批假 Wait 與 BatchWaitNo 的 Vue DEV、規格及家用端 API handoff。原 Form 包裝預檢把逗號 LotNo 當單值、逐批中途失敗會部分完成；七張 Core 直接表均已有 source/CREATE refs，無新 SQL。未連 PostgreSQL、未執行 build/test/browser。
+- [x] WP502「立即等待設定」已核主 Form／Wait Description 彈窗／Service／Core，完成七欄查詢、15 欄勾選 Grid、Select All/UnSelect All/掃描、逐批假 Wait 與 BatchWaitNo 的 Vue DEV、規格及家用端 API handoff。2026-12-01 補交 WaitNo 隨機產生器、候選查詢欄位映射、Partial Running 規則、CheckLotPackage 多值拆分與逐筆非批次呼叫證據；七張 Core 直接表沿用 source/CREATE refs，未新增 SQL。Base ReleaseLog DLL 實作與單筆 executor／plugin 交易仍待來源證明。未連 PostgreSQL、未執行 build/test/browser。
 - [x] WP503「批次立即異常設定」已核主 Form、專屬 Batch ERF 彈窗、Service／Core，完成十欄＋CheckInTime 查詢、16 欄多選 Grid、Hold Set、0 一單多批／1 一單一批的 Vue DEV、規格及家用端 API handoff。`TBLWIPERFBATCHLOT` 源 DDL 沿用 QC409，新增 PG CREATE-only；Future Hold 兩表屬 ERFType3，不列 WP503 migration。未連 PostgreSQL、未執行 build/test/browser。
-- [x] WP504「預先異常設定」已核 WinForms／Service／Core，完成六欄 Query、八欄 Lot Grid、Selected Lot/掃描、PS→多 OP、HoldTime Start/End、分類/原因的 Vue DEV 和規格。來源 `TBLWIPFUTUREHOLDREASON` 八欄 PK、`TBLWIPFUTUREHOLDLOG` 十欄無 PK 已以受保護 Oracle profile 唯讀取得，source/metadata/index/PG CREATE-only 與家用端交接已備。Set 僅替換主/原因資料；原 Form 多批包裝預檢有逗號單值缺陷。未連 PostgreSQL、未執行 build/test/browser。
-- [x] WP505「預先等待設定」已核 WinForms／Service／Core，完成六欄 Query、六欄 Lot Grid、Selected Lot/掃描、PS→多 OP、WaitTime Start/End、可空說明的 Vue DEV 與規格。`TBLWIPFUTUREWAIT` 七欄/三鍵 PK 的 Oracle source 與 PG CREATE-only 沿用 WP201，無新缺表；原 Form 多批包裝預檢的逗號單值缺陷已交家用端。未連 PostgreSQL、未執行 build/test/browser。
+- [x] WP504「預先異常設定」已核 WinForms／Service／Core，完成六欄 Query、八欄 Lot Grid、Selected Lot/掃描、PS→多 OP、HoldTime Start/End、分類/原因的 Vue DEV 和規格。來源 `TBLWIPFUTUREHOLDREASON` 八欄 PK、`TBLWIPFUTUREHOLDLOG` 十欄無 PK 已以受保護 Oracle profile 唯讀取得，source/metadata/index/PG CREATE-only 與家用端交接已備。Set 僅替換主/原因資料；原 Form 的 CheckLotPackage 逗號清單由 Core 拆分，但預檢仍在 ERF 寫入交易外。未連 PostgreSQL、未執行 build/test/browser。
+- [x] WP505「預先等待設定」已核 WinForms／Service／Core，完成六欄 Query、六欄 Lot Grid、Selected Lot/掃描、PS→多 OP、WaitTime Start/End、可空說明的 Vue DEV 與規格。`TBLWIPFUTUREWAIT` 七欄/三鍵 PK 的 Oracle source 與 PG CREATE-only 沿用 WP201，無新缺表；CheckLotPackage 逗號清單由 Core 拆分，交易外預檢競態已交家用端。未連 PostgreSQL、未執行 build/test/browser。
 - [x] WP506「預先異常解除」已核 Form／Service／Core，完成四種勾選過濾、九欄單列 Grid、Release/Close、WP504 共享 DEV 假資料的 Vue 與規格。來源只檢選取列 LockFlag，Core 三鍵刪主表/原因可波及同鍵其他 Module/Serial/鎖定列；DEV 檢整個刪除範圍，正式 API 交家用端先決策。主/原因表 Oracle source／PG CREATE-only 沿用 WP201/WP504，無新表。未連 PostgreSQL、未執行 build/test/browser。
 - [x] WP507「預先等待解除」已核 Form／Service／Core，完成 Lot/OP/WaitTime 勾選查詢、六欄單列 Grid、Release/Close、WP505 共享 DEV 假資料的 Vue 與規格。來源三鍵剛好是 FutureWait PK；Core 通用缺鍵 DELETE 風險已交家用端。Oracle source/PG CREATE-only 沿用 WP201，無新表；未連 PostgreSQL、未執行 build/test/browser。
 - [ ] WP507 原生事件／生命週期：請提供實際部署版 `wsWIP.DelFutureWait` 到 `clsLot.DelFutureWait` 的完整程式、EventLog 欄位／描述／key 的實際值、事件與刪除交易邊界，以及 `ChkFutureWait` 與 WP505 Set 併發時的鎖定／失敗語意。家用先以 YMES 自有原子事件與重送紀錄處理，不宣稱與原生事件逐欄一致；不要提供憑證或業務資料。
@@ -3772,11 +3772,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 家用端已按 repo 的可信 Oracle DDL／PostgreSQL CREATE-only 建立缺少的空 `YMES.tblwipwaitbasis`（migration 0119），沒有讀取／修改 Oracle 或 YMES 業務資料。正式 API 尚未實作。請公司端只讀原生 Oracle/Core/Service 來源並提交以下資訊，不連家用端 PostgreSQL、不執行正式 DDL/DML：
 
-- [ ] 提供 `funInitWaitNo()` 完整實作與呼叫參數，追出序號設定表／欄位、產號 SQL、transaction/鎖、並發唯一性、重試與 rollback 行為；不能只提供範例號碼。
-- [ ] 提供 `wsWIP.LoadLotBasisJoinState` 完整 SQL/呼叫鏈與回傳欄位映射，特別指出 `PartialMode`、`PartialType`、Status、LotStamp、CurQty、LotState 與 LinkName 的來源、過濾順序及 Running partial 的真實規則。
-- [ ] 提供 `wsWIP.CheckLotPackage` 完整實作與下游呼叫，列出 package/container 關聯的原生表、鍵、有效狀態和逐 Lot 檢核方式；一併指出目前版本把逗號 LotNo 當單一值的具體程式碼位置。
-- [ ] 提供 `SetLotStateToWait` 實際部署呼叫的 `ReleaseLog` helper／`iMESWIPReleaseLogHandler.dll` 版本、入口簽章、SQL/資料表/外部副作用，以及 `udWIP.clsWIP` adapter 實作與加入 SQL 的時機。列出全成功/失敗是否能在同一資料庫 transaction rollback。
-- [ ] 若有資料庫 trigger、package、序號器或 helper 仍未被上述程式碼涵蓋，請補上唯讀取得的 metadata/DDL 或完整呼叫來源；不得提供推測表名代替來源證據。
+- [x] 已核 `funInitWaitNo()`：無參數、無設定表／sequence／鎖或重試；以時間字串加亂數插入產 WaitNo。細節見 [WP502 來源補件](docs/modules/WIP/立即等待設定.md#wp502-原生來源補件-2026-12-01)。
+- [x] 已交付 `LoadLotBasisJoinState` Form／Service／Core 參數、欄位來源與過濾順序；PartialMode=1、PartialType 0/1 可選 Running，Form 排除 Complete WAIT/HOLD 與 LotState=0。
+- [x] 已交付 `CheckLotPackage` 呼叫鏈：Service 單元素 List 會由 Core 拆逗號清單，查 `TBLINVPackState` 所有非空 LotNo，沒有狀態條件；Form 僅在逐筆 Set 前做一次預檢，不是 Set 交易內重查。
+- [x] 已交付 Set 呼叫順序、WaitBasis／LotState／LotLog／Reverse／Component ReleaseLog 輸入與逐 Lot 呼叫造成的跨批部分完成可能性；本機 ReleaseLog DLL 副本版本 6.0.0.0、SHA-256 已記規格。此路徑沒有 `udWIP.clsWIP` adapter，實際呼叫的是 `iMESPlugIn.Adapter.AdapterCom.AddNoneQueryStatement`。
+- [ ] 尚缺可驗證的 base `iMESWIPReleaseLogHandler.clsLotReleaseLogHandle.funCreateSQL` 實作／目前服務主機載入版本、特定 `SetLotStateToWait` plugin Adapter 實作，以及 `ExecuteSQLNoneQuery_ChkRowCount` executor 交易實作；本機 `_C` handler 只有 `NotImplementedException` stub，不能據此推測表或 rollback。`TBLWIPWAITBASIS` source DDL 註記 Triggers=0，Core 未呼叫 sequence；其他資料表 trigger 依既有 source metadata，不宣稱全無。
 
 ## WIP WP503 批次立即異常設定：家用端待確認原生來源契約（2026-11-28）
 
