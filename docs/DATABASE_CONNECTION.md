@@ -1751,10 +1751,15 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 - 使用 Windows PowerShell 5.1＋`Oracle.ManagedDataAccess` 對 Oracle MESTEST 唯讀查詢資料字典與 `DBMS_METADATA.GET_DDL`，取得 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB` 共 8 表／104 欄。未查業務資料列，未執行 Oracle DDL／DML。
 - Oracle DDL、欄位／constraint／index／trigger metadata、PostgreSQL CREATE-only 分別在 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。各表只有 PK unique index，未見 FK／trigger；原始 Oracle DDL 的 `MERGEMAPMODE`、`DATASTAMP` 含 `DEFAULT 0`，CREATE-only 已保留。
-- MESTEST 的 `VARCHAR2` 使用 BYTE 長度語意；CREATE-only 的 PostgreSQL `varchar(n)` 為字元長度，家用端依 live schema 與目標 encoding 核實相容性。WPP05 `TBL_PWIPGOLDENMAPFILELOG` 不在本次清單，仍待 Oracle DDL／metadata；此前 2026-11-22 的 WPP06 PostgreSQL 缺表查詢是歷史快照，家用端實作前重查目前 catalog／migration。
+- MESTEST 的 `VARCHAR2` 使用 BYTE 長度語意；CREATE-only 的 PostgreSQL `varchar(n)` 為字元長度，家用端依 live schema 與目標 encoding 核實相容性。WPP05 `TBL_PWIPGOLDENMAPFILELOG` 的 DDL／metadata 已在 2026-12-01 補入 `database/reference/mestest_wip_wpp05_golden_map_log_*`；此前 2026-11-22 的 WPP06 PostgreSQL 缺表查詢是歷史快照，家用端實作前重查目前 catalog／migration。
 - 查詢只使用本對話提供的連線資訊，未把憑證保存至 repo、檔案或輸出。桌機未連 YMES PostgreSQL、未實作 API/schema、未 SSH／部署。
 
 ### 更新 2026-12-01：WP213 lot-serial BYTE 長度語意
 
 - 使用 Windows PowerShell 5.1＋ODP.NET 對 Oracle MESTEST 唯讀查 `ALL_TAB_COLUMNS` 與 `NLS_DATABASE_PARAMETERS`，只查 `TBLWIPMERGECONTENT_BIN` 的兩個欄位定義及資料庫字元集；`FROMLOTSERIAL`、`TOLOTSERIAL` 都回 `VARCHAR2`、DATA_LENGTH／CHAR_LENGTH 55、`CHAR_USED=B`，`NLS_CHARACTERSET=AL32UTF8`（`NLS_NCHAR_CHARACTERSET=AL16UTF16`）。沒有查業務資料列或執行 DDL／DML。
 - metadata 記錄已更新於 `database/reference/mestest_wip_wp213_metadata.txt`。PostgreSQL CREATE-only `mestest_wip_wp213_create.sql` 加入 `octet_length(...) <= 55` 參考限制，使用前先確認 YMES PostgreSQL encoding；Oracle 對空字串視為 NULL 的差異由家用端 writer 正規化。公司端未連 YMES PostgreSQL、未建立正式 migration／API。
+
+### 更新 2026-12-01：WPP05 Golden MAP File Log
+
+- PowerShell 5.1＋ODP.NET 唯讀確認 MESTEST owner 下 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPGOLDENMAPFILELOG` 均存在；`ALL_SYNONYMS` 沒有同名 synonym 或指向這兩張表的 synonym。Log 有 8 欄、均 NOT NULL，PK `(PRODUCTNO, PRODUCTVERSION, UPLOADDATE)`，唯一 table index 是 PK index；沒有 FK／trigger／comments／column defaults。六個 `VARCHAR2` 都是 BYTE 語意，資料庫字元集為 AL32UTF8。
+- Oracle Log source DDL／metadata 與 PostgreSQL CREATE-only reference 分別在 `database/reference/mestest_wip_wpp05_golden_map_log_source_ddl.sql`、`mestest_wip_wpp05_golden_map_log_metadata.txt`、`mestest_wip_wpp05_golden_map_log_create.sql`。CREATE-only byte checks 僅在核對目標 UTF-8 encoding 與 live schema 後供家用端評估；公司端未連 YMES PostgreSQL、未建立正式 migration／API，沒有查業務資料或執行 Oracle DDL／DML。

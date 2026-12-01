@@ -12,8 +12,14 @@
 
 - WPP07 實際 MAP engine 位於 `D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\COM\COM_WaferMAPLib\clsMergeMAPHandler.vb`，Form 使用 `RenderTextWaferMAP`、`RotateWaferMAP`、`MergeTextWaferMAP_To_TSKMAP`。檔案服務 provider 為 `D:\iMES\CSiMES\STD\MESWin\COM\COM_FileAccessLib\FTP\clsFileProvider.vb`，Factory 建 FTP／SFTP handler；Form 的 `wsSYS.LoadParameter` 提供 CP File Service 設定，敏感值沒有抄錄或連線。
 - 已以 PowerShell 5.1＋ODP.NET 唯讀取得 8 張共用 MAP/template 表 MESTEST DDL／metadata；共 104 欄，只有 PK unique index，未發現 FK／trigger。檔案為 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。本次沒有查業務資料或執行 Oracle DDL／DML。
-- WPP07 原六張表已齊；WPP06 四張表的 DDL 已齊；WPP05 的 Golden MAP State 已齊，但 `TBL_PWIPGOLDENMAPFILELOG` 仍待查。家用端先核 live PostgreSQL schema／migration，負責正式 API、正式 MAP engine／CP File Service 執行、檔案及資料庫失敗復原；公司端不連 PostgreSQL、不驗收正式 API、不設定 File Service 憑證。
+- WPP07 原六張表已齊；WPP06 四張表的 DDL 已齊；WPP05 Golden MAP State／Log 同版 MESTEST DDL／metadata 均已齊。家用端先核 live PostgreSQL schema／migration，負責正式 API、正式 MAP engine／CP File Service 執行、檔案及資料庫失敗復原；公司端不連 PostgreSQL、不驗收正式 API、不設定 File Service 憑證。
 - `ExecuteSQLNoneQuery_UPD` 的實作在目前可讀 checkout 未找到，因此 Core 多 SQL 寫入的 transaction／row-count／rollback 邊界仍未知。WPP07 Form 的 `LoadBumpMapMergeState` 仍有 serial／wafer 條件拼接錯誤；修正與可恢復交易需求已列在模組規格及家用端待辦。
+
+## WPP05 Golden MAP Log 原生結構／Service 補件（2026-12-01）
+
+- MESTEST 唯讀確認 State／Log 都由 `MESTEST` 擁有且存在；未查到同名或指向它們的 synonym。`TBL_PWIPGOLDENMAPFILELOG` DDL／metadata／CREATE-only 在 `database/reference/mestest_wip_wpp05_golden_map_log_*`；8 欄全 NOT NULL、PK `(ProductNo, ProductVersion, UploadDate)`、只有 PK index，無 FK／trigger/default/comment。Oracle DB charset 為 AL32UTF8，CREATE-only 加 `octet_length` byte 上限參考。
+- 已補 Form→Service→Core 的 State 替換、Log append／update、Scrap 與遠端 FTP/SFTP 檔案操作順序；`UpdGoldenMAPFileLog` 條件沒有帶 UploadDate，可能更新多筆歷程。檔案及各 DB 請求分開，Form 未檢查部分 Service function 回傳；交易 executor 的 rollback／row-count 仍無法由現有 checkout 證明。完整 source refs 及 .NET Framework 4.6.2 `IFileManager` 限制見 [WPP05 規格](modules/WIP/Golden_MAP檔案管理.md)。
+- 實際 File Service host、username、password、port 與遠端 path 都是 `wsSYS.LoadParameter` 讀出的系統設定，本次沒有記錄值或連線；WinForms 使用 FTP／SFTP provider，未在 WPP05 API Service／Core 中找到可直接作為 .NET 9 API provider 的引用。家用端需自行核查或提供受保護 server-side provider 與失敗復原。
 
 ## WP213 併批 helper／BYTE 長度補件（2026-12-01）
 

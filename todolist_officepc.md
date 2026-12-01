@@ -18,7 +18,7 @@
 - [ ] ES104／ES105、ES301／ES302：`TBLEMSVIOLATESTATUSCHANGE`、`TBLEMSVIOLATESTATUSLOG`、`TBLEMSACCVIOLATESTATUSCHANGE`、`TBLEMSACCVIOLATESTATUSLOG`、`TBLWIPCONT_ACCESSORY`；共用表以同版資料一次交付。
 - [ ] WP614：`TBLOEMOMATERIALINBASIS_ERP`、`TBLERPRETHROWTICKET`。`TBLINVWIP_SCRAP` 已有 `database/reference/mestest_wip_wp201_additional_source_ddl.sql` 的 Oracle CREATE，先核對版本及 metadata，不重複索取已交付 DDL。
 - [x] WP619／WP621／WP622／WP623 及 WP626–WP628 共用 metadata：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`、`TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE` 已於 2026-12-01 透過 PowerShell 5.1＋ODP.NET 唯讀取得 DDL／欄位／PK／索引／trigger metadata；CREATE-only 已備妥供家用端先核 live schema。
-- [ ] WPP05：`TBL_PWIPGOLDENMAPFILELOG`；同一批次已取得 `TBL_PWIPGOLDENMAPFILESTATE`，不要重複查。
+- [x] WPP05：`TBL_PWIPGOLDENMAPFILELOG` 的 MESTEST DDL／metadata／PostgreSQL CREATE-only 已補；State reference 已存在，不重複查。詳見 WPP05 規格與 `database/reference/mestest_wip_wpp05_golden_map_log_*`。
 - [x] WPP06／WPP07 MAP 共用表：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB` 已於 2026-12-01 透過 PowerShell 5.1＋ODP.NET 唯讀取得 DDL／欄位／PK／索引／trigger metadata；8 表 PostgreSQL CREATE-only 已備妥，家用端先核 live schema。沒有查業務資料或執行 Oracle DDL／DML。
 
 ## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
@@ -1645,19 +1645,19 @@
 
 ## 家用端補件：WPP05 Golden MAP 原生資料與 File Service 契約（2026-11-23）
 
-- [ ] 以受保護的 Oracle profile 唯讀確認權威 MES owner／schema 與 synonym，並查 `TBL_PWIPGoldenMAPFileState`、`TBL_PWIPGoldenMAPFileLog` 是否存在；如不存在，記錄查詢範圍與結果，不從 INSERT／SELECT 欄位推測表結構。
-- [ ] 對上述兩表提供同一 MESTEST／MES 版本的 Oracle `DBMS_METADATA` CREATE DDL，以及欄位 metadata（型別、BYTE／CHAR 長度、nullable、default、comment）、PK／UK／FK、index、trigger 與 sequence（若有）。需確認 State 的 `(ProductNo, ProductVersion)` 唯一性、Log 的識別鍵與 `UpdGoldenMAPFileLog` 更新條件；不得帶回業務資料列或把 secrets 寫進 repo。
-- [ ] 補 `wsWIP.LoadGoldenMAPFileState`／`LoadGoldenMAPFileLog`／`UpdGoldenMAPFileState`／`AddGoldenMAPFileLog`／`ScrapGoldenMAPFile`／`UpdGoldenMAPFileLog` 的實際 SQL／交易邊界與各步驟回傳語意；特別說明 State 刪後重建、Log 追加／更新及失敗時是否 rollback。
-- [ ] 補 `wsSYS.LoadParameter` 的 File Service 設定參數編號／名稱、解析型別及缺值／錯誤行為（File Service type、host、port、user、password、Golden MAP state path、backup path）。只交參數定義與讀取流程，不交實際 credential／secret 值。
-- [ ] 找出可供正式 API 使用的受支援 File Service/provider 介面：上傳、下載、存在檢查、刪除、移動／備份、overwrite 與錯誤／timeout 回應格式；補服務端實際部署位置／相依元件及設定來源，不提供明文連線密碼。若沒有可重用 provider，明確註明需新建的服務端元件與安全設定位置。
-- [ ] 確認並記錄來源 Form 將 DeviceNo XML 參數下一行覆蓋成 ProductNo 的缺陷；由家用 API 按規格實作 DeviceNo→ProductNo 查詢，不需公司端改原型或重交假資料。
+- [x] 以 Oracle MESTEST 唯讀確認 State／Log 都存在於 MESTEST owner；`ALL_SYNONYMS` 未見同名 synonym 或指向兩表的 synonym。沒有查業務資料列。
+- [x] 對 State／Log 提供同一 MESTEST 來源的 Oracle DDL／欄位、BYTE／CHAR、nullable/default/comment、PK／FK／index／trigger metadata；Log PK 為 `(ProductNo, ProductVersion, UploadDate)`。Log 的 `UpdGoldenMAPFileLog` 更新條件未帶 UploadDate，可能命中多列；DDL／metadata／CREATE-only 位於 `database/reference/mestest_wip_wpp05_golden_map_log_*` 與既有 WPP07 State reference。
+- [x] 已追 `wsWIP.LoadGoldenMAPFileState`／`LoadGoldenMAPFileLog`／State delete+insert／Log append／update／Scrap SQL、Form 遠端檔案步驟及各 API 回傳路徑；Form 不檢查部分 service return，File 與 DB 步驟分離。`ExecuteSQLNoneQuery_UPD` 未在 checkout，rollback／row-count atomicity 無法確認，已留給家用端依可恢復交易設計。
+- [x] 已記錄 `wsSYS.LoadParameter` 的七個 CP 參數名稱、型別轉換、port 預設值及缺值檢查；未抄實際參數值或憑證。
+- [x] 已找到 WinForms `COM_FileAccessLib` FTP/SFTP `IFileManager` provider 的 upload／download／exists／delete／move/copy 介面及 Boolean／exception 回報；library 目標 .NET Framework 4.6.2，WPP05 Service／Core 未找到該 provider 的引用，沒有可證明的 API 部署或 normalized timeout contract。家用端須確認相依性或另建 server-side provider，憑證及路徑由 protected server config 管理。
+- [x] DeviceNo XML 值被下一行 ProductNo 覆蓋的 Form 缺陷及家用端 API 的 DeviceNo→ProductNo 需求已記錄於 WPP05 規格。
 
 ## 公司端最新交付：WPP05 P_GOLDENMAP FILE MANAGEMENT／Golden MAP檔案管理（2026-11-23）
 
 - [x] 依 THEIL 主／Update 子 Form、IC_CP_PKG.wsWIP、clsLot 核對 DeviceNo 參數被 ProductNo 覆蓋的來源缺陷、Product／UploadTime 現況與歷程查詢、Org File Update／Assign Product Info、逐檔上傳、backup／Scrap／下載及其檔案服務參數。
 - [x] 完成 DEV fallback /YMES/WIP/GoldenMapFileManage：假資料 State／History、多選、產品 fixture 選擇、DeviceNo／ProductNo checkbox 預期查詢、檔名／副檔名驗證、更新替換／歷程、Scrap、下載模擬；新增 Golden_MAP檔案管理.md 並更新索引。
 - [x] 僅操作固定 DEV fixtures 與 localStorage；不讀／寫本機檔案、不呼叫 legacy Service、Oracle／YMES PostgreSQL、FTP 或正式 File Service。未執行 build、test 或 browser。
-- [ ] WPP05 專屬 TBL_PWIPGoldenMAPFileState／TBL_PWIPGoldenMAPFileLog 同版 Oracle DDL／metadata 缺項；桌機受保護 Oracle profile 不存在，未猜欄位或 CREATE-only。共享 TBLPRDPRODUCTBASIS 參考 DDL／metadata 沿既有 references。
+- [x] WPP05 專屬 `TBL_PWIPGoldenMAPFileState`／`TBL_PWIPGoldenMAPFileLog` 同版 Oracle DDL／metadata 已齊；Log PostgreSQL CREATE-only 已新增。共享 `TBLPRDPRODUCTBASIS` 參考沿既有 references。
 - [ ] 家用端先核對兩張 Golden MAP 表的 PostgreSQL live schema／migration，再設計登入保護、參數化的 State／History／Product lookup 與逐檔 upload／scrap／download API。File Service 路徑／憑證由 server 受保護設定管理，逐檔補冪等、部分成功回報及 file／DB 對帳。
 - [ ] CP 清冊 WPP02、WPP04、WPP08 已交付，原始 FunctionOrder 尚待有安全 Oracle profile 後核實。
 

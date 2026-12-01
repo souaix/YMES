@@ -1858,9 +1858,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依 THEIL 主／Update 子 Form、IC_CP_PKG.wsWIP、clsLot 完成 [WPP05 DEV 頁](docs/modules/WIP/Golden_MAP檔案管理.md)，fallback /YMES/WIP/GoldenMapFileManage。WinForms 請求組字串會以 ProductNo 覆蓋 DeviceNo；DEV 依勾選條件呈現預期 DeviceNo／ProductNo／UploadTime 查詢、State／History、多檔 Org File Update、指定產品單檔 Assign Product Info、檔名驗證、備份、Scrap 及下載；不讀寫本機檔案，不呼叫 API／Service／File Service，不連 Oracle／YMES PostgreSQL。
 
-- [x] WPP05 `TBL_PWIPGOLDENMAPFILESTATE` Oracle MESTEST DDL／metadata 已於 2026-12-01 收到，見 `database/reference/mestest_wip_wpp07_bump_map_*`；家用端請依目前部署版本重查 live schema／migration。
-- [ ] WPP05 `TBL_PWIPGOLDENMAPFILELOG` 仍缺可信 Oracle DDL／metadata；公司端取得後再補 schema reference。共享 TBLPRDPRODUCTBASIS 參考沿既有 DDL／metadata。
-- [ ] 家用端比對 Golden MAP State／History live schema／migration，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。
+- [x] WPP05 `TBL_PWIPGOLDENMAPFILESTATE`／`TBL_PWIPGOLDENMAPFILELOG` 同版 Oracle MESTEST DDL／metadata 均已交付；Log CREATE-only 在 `database/reference/mestest_wip_wpp05_golden_map_log_create.sql`。家用端依目前部署版本重查 live schema／migration，確認 PostgreSQL encoding 後再評估 byte-length 限制。
+- [ ] 家用端比對 Golden MAP State／History live schema／migration 與 encoding，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。Log row identity 要包含 UploadDate（或新增 id），避免舊更新 SQL 多列命中；追加時也要處理同產品／版本同秒寫入的 composite PK 衝突。
 - [ ] CP 清冊 WPP02、WPP04、WPP08 已交付，原始 FunctionOrder 待有安全 Oracle profile 後核實。
 
 ## 公司端交接：WPP03 設備設置單維護_晶片測試（2026-11-22）
