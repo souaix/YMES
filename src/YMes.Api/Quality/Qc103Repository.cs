@@ -87,8 +87,8 @@ public sealed class Qc103Repository(NpgsqlDataSource dataSource)
         // request must carry its namespace and never fall through by PlanNo.
         QcSamplingPlanReference.RequireGeneral(componentCollect ?? 0, Rule, invalidStatus: 400);
         using var connection = dataSource.OpenConnection();
-        using var transaction = connection.BeginTransaction();
-        var row = QcSamplingPlanReference.ReadGeneral(connection, transaction, Key(planNo), componentCollect ?? 0, issueState, Rule, stateMismatchStatus: 409, missingStatus: 404);
+        using var transaction = connection.BeginTransaction(IsolationLevel.RepeatableRead);
+        var row = QcSamplingPlanReference.ReadGeneral(connection, transaction, Identity(planNo), componentCollect ?? 0, issueState, Rule, stateMismatchStatus: 409, missingStatus: 404, preservePlanNo: true);
         var specs = ParameterSpecs(row.PlanType);
         // Preserve existing QC301 lookup's empty-string parameter contract.
         var result = row.Parameters.Select(value => new Qc103ParameterDto(value.ParameterNo, value.ParameterValue ?? "",

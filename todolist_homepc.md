@@ -14,6 +14,8 @@
 
 ## HOME QC103 正式寫入暫時保護（2026-12-01）
 
+- [x] 本機隔離 C# 證實 `Parameters(" PLAN ")` 先前可能取得另一筆 `PLAN`；局部候選現保留原始 PlanNo，以 ordinal 檢查實際父鍵並用 Repeatable Read 載入參數。隔離 PostgreSQL 與實際 controller 的 7 項 HTTP 檢查通過，含前後空白／大小寫／Unicode、歧義 409、單父異大小寫 legacy 子列；兩連線 snapshot 測試僅驗讀取一致性。app-browser 實際 Vue＋隔離 API/PG 驗 Spaced／Plain／Legacy 明細 2／1／3、寫入停用與 Close，並直接驗 `/parameters` 空白／無空白回 2／1。完整 API Release build 成功 0 warning／0 error，該 build 含其他未完成候選，不能作為發行產物；測試服務、tunnel、資料庫容器及網路已清理回查，詳 [QC103 模組](docs/modules/QC/抽樣計劃.md)。
+- [ ] 此次只修正 QC103 參數讀取入口；QC201／212／214／215／301／302 仍可能在呼叫共用 helper 前正規化鍵，且同鍵重建 ABA、跨模組明細並發及其他 writer 一致性未解。局部候選尚未部署，正式 QC103 的對外寫入防護維持，伺服器本機直連仍不受 gateway 防護。
 - [x] 查明正式 API 以大小寫不敏感的 PlanNo 條件替換明細，隔離資料重現整組刪除；正式主檔與參數表查核當下均空，不能推論歷史。正式 Nginx 暫時只放行 QC103 GET／HEAD，其他方法包含 POST Simulation、OPTIONS 均擋下；既有 WP303／WP913／WP914 保護保留。正式 UI 目前仍可能開啟新增，提交由 gateway 阻擋；伺服器本機直連 API 或資料庫不受此保護。備份、SHA、讀取回歸及撤除方式見 [部署設定](DEPLOYMENT_PROFILES.md)。
 - [x] 本機部分候選採主檔原始鍵定位，大小寫不同的父項獨立處理；單一父項的 legacy 異大小寫子列仍可讀，歧義及孤兒異動拒絕。候選 controller 新增／修改／刪除／核准回 503，候選正式模式 UI 停用寫入；候選尚未部署。隔離 repository／controller 合成資料共 26 項通過。完整 Web production build 成功；app-browser 使用 production dist 與隔離假 API 驗證查詢 3 筆、case／CASE 明細分別為 2／1、AMBIG 歸屬不明提示、停用寫入及 Close。正式 app-browser 僅驗三層選單、空查詢、指定不存在編號及 Close，未寫正式資料。詳 [QC103 模組](docs/modules/QC/抽樣計劃.md)。
 - [ ] 完成同鍵同值刪後重建 ABA、明細並發與其他 writer／`QcSamplingPlanReference.ReadGeneral`（QC201／301／302）的共同一致性，兼容已核實 legacy，並完成隔離並發及跨模組回歸。經允許安全部署、確認正式 API 修正版與瀏覽器驗證後才能單獨撤除 QC103 防護，保留其他規則；既有正式 API 發行自動審查限制不得繞過。

@@ -28,11 +28,11 @@ internal static class QcSamplingPlanReference
     // same parent, so approved status and parameter rows stay aligned to commit.
     internal static GeneralPlan ReadGeneral(NpgsqlConnection connection, NpgsqlTransaction transaction,
         string planNo, int? componentCollect, int? expectedState, Func<int, string, Exception> error,
-        int stateMismatchStatus = 422, int missingStatus = 422)
+        int stateMismatchStatus = 422, int missingStatus = 422, bool preservePlanNo = false)
     {
         RequireGeneral(componentCollect, error);
-        var no = planNo.Trim();
-        if (no.Length is < 1 or > 25 || no.Any(char.IsControl)) throw error(400, "PlanNo 必填、最多 25 字元，且不可含控制字元。");
+        var no = preservePlanNo ? planNo : planNo.Trim();
+        if (string.IsNullOrWhiteSpace(no) || no.Length > 25 || no.Any(char.IsControl)) throw error(400, "PlanNo 必填、最多 25 字元，且不可含控制字元。");
         EnsureTable(connection, transaction, "tblqcsamplingplan", error);
         EnsureTable(connection, transaction, "tblqcsamplingparameter", error);
         string canonical;
@@ -47,6 +47,10 @@ internal static class QcSamplingPlanReference
             type = reader.GetInt32(1); state = reader.GetInt32(2);
             if (reader.Read()) throw error(409, "一般 PlanNo 存在僅大小寫不同的重複主檔，請先整理。");
         }
+        // An exact lookup must not fall back to another parent merely because
+        // the database's case folding considers its identifier equivalent.
+        if (preservePlanNo && !string.Equals(canonical, no, StringComparison.Ordinal))
+            throw error(missingStatus, "找不到指定的原始抽樣計劃編號，請重新查詢。");
         if (expectedState.HasValue && state != expectedState.Value)
             throw error(stateMismatchStatus, $"一般抽樣計劃 {canonical} 狀態不符，請重新載入已核准計劃。");
         var parameters = new List<Parameter>();
