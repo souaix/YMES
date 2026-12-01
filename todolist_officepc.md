@@ -1,5 +1,6 @@
 # 公司端待辦
 ## 2026-12-02 RT701 產品產能查詢公司端交付
+- [ ] 家用端已確認四張業務來源表存在且 app 有 SELECT，現有 Oracle DDL 不需重交；缺的四張 RPT 設定表依 RT101／RT102 共用待辦。請提供 `ON_PRODUCTION` 的去識別化 Report Basis／Principle／VisibleField 設定與 OP 欄位排序、Function／資料範圍 ACL 和 ReportMode 同步契約；另確認 GoodQty／FailQty NULL、產品版本 join、日期及重複事件語意並附合成預期結果。
 - [x] 核對 inline `frmRPT_On_Production`／Designer、`wsReportEngine.Query`、`clsOnlineFunction.ExecuteFunction`／`funRPTProduction` 及 `clsRPTBasis` 報表權限／欄位設定呼叫；還原 PS、OP、RO／Item、MO、Product、Customer、BaseLot、Lot、Start／EndTime 條件與日期含界。
 - [x] 完成 `/YMES/RPT/OnlineProduction` Vue DEV 合成 lookup、必填 PS、查詢條件與產能矩陣；按來源以 Status=1、GoodQty＋FailQty、產品／作業站彙總。新增 [RT701 規格與家用端 handoff](docs/modules/RPT/產品產能查詢_RT701.md)，更新索引、清冊及兩端待辦。
 - [x] 業務表沿用 WP101／WP201／PRD Product／Operation DDL refs，無新增直接表 DDL 缺件。`ON_PRODUCTION` Report Basis／Report Principle／VisibleField 實際設定列未在 repo；桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。

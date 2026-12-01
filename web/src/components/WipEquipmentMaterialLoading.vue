@@ -260,6 +260,28 @@ function resetDev(): void {
   persist()
   showMessage('已還原 WP301 DEV 假資料。')
 }
+function onEquipmentInputChanged(): void {
+  if (dev.value) return
+  stateRequestId += 1
+  stateLoading.value = false
+  currentEquipmentNo.value = ''
+  selectedEquipment.value = null
+  productionRows.value = []
+  statePage.value = 1
+  stateHasMore.value = false
+  selection.value = null
+  clearMessage()
+}
+function onLookupSearchChanged(target: 'equipment' | 'mo'): void {
+  if (dev.value || lookup.value !== target) return
+  lookupRequestId += 1
+  lookupLoading.value = false
+  lookupError.value = ''
+  lookupPage.value = 1
+  lookupHasMore.value = false
+  if (target === 'equipment') equipmentOptions.value = []
+  else workOrderOptions.value = []
+}
 async function queryEquipment(): Promise<void> {
   clearMessage()
   const equipmentNo = equipmentInput.value.trim().toUpperCase()
@@ -316,7 +338,8 @@ async function openLookup(target: 'equipment' | 'mo'): Promise<void> {
 }
 function chooseEquipment(item: Equipment): void {
   equipmentInput.value = item.equipmentNo
-  selectedEquipment.value = item
+  if (dev.value) selectedEquipment.value = item
+  else onEquipmentInputChanged()
   lookup.value = null
   void queryEquipment()
 }
@@ -591,7 +614,7 @@ const lookupMORows = computed(() => allowedWorkOrders.value.filter(item => (item
     <p v-if="!dev" class="feedback" role="status">{{ canReadApi ? productionUnavailable : '目前環境尚未設定 YMES API 位址，正式查詢維持停用。' }}</p>
     <section class="equipment-box" aria-label="設備條件">
       <label for="wp301-equipment">設備編號</label>
-      <input id="wp301-equipment" v-model="equipmentInput" class="kd-input" :disabled="!dev && !canReadApi" autocomplete="off" placeholder="輸入設備編號" @keydown.enter.prevent="queryEquipment">
+      <input id="wp301-equipment" v-model="equipmentInput" class="kd-input" :disabled="!dev && !canReadApi" autocomplete="off" placeholder="輸入設備編號" @input="onEquipmentInputChanged" @keydown.enter.prevent="queryEquipment">
       <button v-if="!props.equipmentNo" class="lookup-button" type="button" :disabled="!dev && !canReadApi" title="選擇設備" @click="openLookup('equipment')">…</button>
       <button class="query-button" type="button" :disabled="stateLoading || (!dev && !canReadApi)" @click="queryEquipment">查詢</button>
       <span class="equipment-caption">{{ currentEquipment ? [currentEquipment.equipmentName, currentEquipment.equipmentClass || currentEquipment.equipmentType].filter(Boolean).join('／') || '設備已選取' : '按 Enter 或查詢載入設備上料現況' }}</span>
@@ -704,7 +727,7 @@ const lookupMORows = computed(() => allowedWorkOrders.value.filter(item => (item
     <div v-if="lookup === 'equipment'" class="modal-backdrop" @click.self="lookup = null">
       <section class="lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="wp301-equipment-lookup-title">
         <header><h2 id="wp301-equipment-lookup-title">選擇設備</h2><button type="button" @click="lookup = null">×</button></header>
-        <div class="lookup-filter"><label for="wp301-eqp-filter">設備編號／名稱</label><input id="wp301-eqp-filter" v-model="equipSearch" class="kd-input" @keydown.enter.prevent="!dev && loadLookupPage(1)"><button v-if="!dev" type="button" :disabled="lookupLoading" @click="loadLookupPage(1)">查詢</button></div>
+        <div class="lookup-filter"><label for="wp301-eqp-filter">設備編號／名稱</label><input id="wp301-eqp-filter" v-model="equipSearch" class="kd-input" @input="onLookupSearchChanged('equipment')" @keydown.enter.prevent="!dev && loadLookupPage(1)"><button v-if="!dev" type="button" :disabled="lookupLoading" @click="loadLookupPage(1)">查詢</button></div>
         <p v-if="lookupError" class="feedback error" role="alert">{{ lookupError }}</p>
         <div class="lookup-table-wrap"><table class="lookup-table"><thead><tr><th>設備編號</th><th>設備名稱</th><th>設備分類</th><th>狀態</th><th>操作</th></tr></thead>
           <tbody><tr v-for="item in lookupEquipmentRows" :key="item.equipmentNo" @dblclick="!lookupLoading && chooseEquipment(item)"><td>{{ item.equipmentNo }}</td><td>{{ item.equipmentName || '—' }}</td><td>{{ item.equipmentClass || item.equipmentType || '—' }}</td><td>可上料</td><td><button type="button" :disabled="lookupLoading" @click="chooseEquipment(item)">選取</button></td></tr>
@@ -716,7 +739,7 @@ const lookupMORows = computed(() => allowedWorkOrders.value.filter(item => (item
     <div v-if="lookup === 'mo'" class="modal-backdrop" @click.self="lookup = null">
       <section class="lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="wp301-mo-lookup-title">
         <header><h2 id="wp301-mo-lookup-title">選擇工單</h2><button type="button" @click="lookup = null">×</button></header>
-        <div class="lookup-filter"><label for="wp301-mo-filter">工單／產品編號</label><input id="wp301-mo-filter" v-model="moSearch" class="kd-input" @keydown.enter.prevent="!dev && loadLookupPage(1)"><button v-if="!dev" type="button" :disabled="lookupLoading" @click="loadLookupPage(1)">查詢</button></div>
+        <div class="lookup-filter"><label for="wp301-mo-filter">工單／產品編號</label><input id="wp301-mo-filter" v-model="moSearch" class="kd-input" @input="onLookupSearchChanged('mo')" @keydown.enter.prevent="!dev && loadLookupPage(1)"><button v-if="!dev" type="button" :disabled="lookupLoading" @click="loadLookupPage(1)">查詢</button></div>
         <p v-if="lookupError" class="feedback error" role="alert">{{ lookupError }}</p>
         <div class="lookup-table-wrap"><table class="lookup-table"><thead><tr><th>工單編號</th><th>產品編號</th><th>工單狀態</th><th>操作</th></tr></thead>
           <tbody><tr v-for="item in lookupMORows" :key="item.moNo" @dblclick="!lookupLoading && chooseWorkOrder(item)"><td>{{ item.moNo }}</td><td>{{ item.productNo }}{{ item.productVersion ? ' / ' + item.productVersion : '' }}</td><td>{{ item.state }}</td><td><button type="button" :disabled="lookupLoading" @click="chooseWorkOrder(item)">選取</button></td></tr>

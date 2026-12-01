@@ -2,7 +2,8 @@
 
 ## HOME RT701 產品產能查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 唯讀核對正式 YMES catalog、owner／同步及 `ymes_app` SELECT ACL：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`。來源 DDL／CREATE 沿用 WP101／WP201／PRD Product／Operation refs，先比對正式共用表，勿重建。
+- [x] 唯讀核對 RT701 四張直接表與 SysParameter 在 YMES 均存在且 app 可 SELECT，Oracle DDL 已有；RPT 四張設定表仍缺，沿 RT101／RT102 公司待辦追蹤。未讀業務列、未改正式庫，ReportMode 同步與 ACL 待核；詳 [RT701 模組](docs/modules/RPT/產品產能查詢_RT701.md)。
+- [x] DEV 隔離 app-browser 重現並修正 PS 必填但可取消套用導致跨 PS 查詢；複驗 PS 空值、PS-SIC 與 OP110 篩選。單元件 vue-tsc 通過，僅假資料，尚未部署或驗正式 API。
 - [ ] 核對 `ONLINE PRODUCTION` Function ACL、報表資料來源／ReportMode 與可見資料範圍。公司端查不到 repo 內的 `ON_PRODUCTION` ReportType／ReportLevel／ReportDBType／FunctionName／Report Principle／VisibleField 資料列；取得可信設定依據前，不猜 OP 欄位或報表權限。RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不由通用 Query Engine 猜表。
 - [ ] 實作登入保護、參數化唯讀 `POST /api/reports/online-production/query`。Request／Response、篩選欄位和 source parity 見 [RT701 規格](docs/modules/RPT/產品產能查詢_RT701.md)；`psNo` 必填、RO＋ItemNo 配對、MONo 前綴、Product＋Version、Customer、BaseLot、Lot、OP 及 StartTime／EndTime 含界範圍。API 固定 allowlist，不接收 ReportId／ReportScript／Condition SQL／VisibleField 任意值。
 - [ ] 查詢 `Status=1`，以 `SUM(GoodQty+FailQty)` 依 ProductNo／ProductName／OPNo 彙總；Operation 欄位與排序只由伺服器授權設定決定。設定最大日期跨度、總筆數與 timeout，Response 使用 `operationColumns[]`＋`productionByOperation[]` 結構化陣列。
@@ -379,6 +380,8 @@
 - [ ] 完成驗收後更新文件，安全同步 GitHub 並檢查最新家用交接。此段為目前進度；下方較早時點的 QA 連線及 writer 待辦屬歷史紀錄。
 
 ## HOME WIP WP301 設備上料 schema 0130／唯讀 API a1（2026-11-30）
+
+- [x] Production UI 候選修復查詢中修改設備或設備／工單 lookup 關鍵字時的過期回應，選新設備先使舊查詢失效。隔離 app-browser 驗 A→B、兩 lookup 條件變更與 30 秒延遲的工單未選／選 QA-B 交錯；單元件 vue-tsc／獨立靜態複審通過。DEV 測試遇 HMR 重建，未完成回歸；候選未部署，詳 [WP301 模組](docs/modules/WIP/設備上料.md)。
 
 - [x] 從最新 `main` 讀 WP301 模組規格、四張專用表 MESTEST source DDL／metadata，以及 MO Material List、OP Area 的現有 CREATE references；補查 `TBLEQPEQUIPMENTBASIS` 並修正直接相依清冊為 18 張。
 - [x] 以 PPK／SSH 只讀比對 18 張直接相依於所有 schema（2026-11-29 snapshot）；11 張已存在，六張缺少但有可信來源，當時 `TBLINVWIPINVENTORY_RAWLOG` 缺少且沒有可信 DDL，沒有跨 schema 同名衝突。`ymes_app` 既有相依表僅 `TBLSMDSMTAREAEQPMAP` 缺 SELECT。

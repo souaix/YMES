@@ -170,7 +170,7 @@ function runQuery() {
   const startFilter = timeField.value === 'StartTime'
   const selectedRows = fixtureRows.filter((row) => {
     if (row.status !== 1) return false
-    if (enabled.psNo && !prefixMatches(row.psNo, criteria.psNo)) return false
+    if (!prefixMatches(row.psNo, criteria.psNo)) return false
     if (enabled.opNo && !prefixMatches(row.opNo, criteria.opNo)) return false
     if (enabled.roNo && criteria.roNo.trim() && !prefixMatches(row.roNo, criteria.roNo)) return false
     if (enabled.roNo && criteria.itemNo.trim() && row.itemNo !== criteria.itemNo.trim()) return false
@@ -213,7 +213,7 @@ function closePreview() { emit('close') }
 
     <section class="panel query-panel">
       <div class="filters-grid">
-        <div class="field required-field"><span>PS No <b>必填</b></span><div class="input-pair"><input v-model="criteria.psNo" type="text" placeholder="選擇 Production Segment" @input="onInput('psNo')"><button type="button" aria-label="選擇 PS No" @click="openLookup('psNo')">…</button><label class="enabled-toggle"><input v-model="enabled.psNo" type="checkbox">套用</label></div></div>
+        <div class="field required-field"><span>PS No <b>必填</b></span><div class="input-pair"><input v-model="criteria.psNo" type="text" placeholder="選擇 Production Segment" @input="onInput('psNo')"><button type="button" aria-label="選擇 PS No" @click="openLookup('psNo')">…</button></div></div>
         <div class="field"><span>OP No</span><div class="input-pair"><input v-model="criteria.opNo" type="text" placeholder="作業站前綴" @input="onInput('opNo')"><button type="button" aria-label="選擇 OP No" @click="openLookup('opNo')">…</button><label class="enabled-toggle"><input v-model="enabled.opNo" type="checkbox">套用</label></div></div>
         <div class="field"><span>RO No / Item No</span><div class="pair-inputs"><input v-model="criteria.roNo" type="text" placeholder="RO No" @input="onInput('roNo')"><input v-model="criteria.itemNo" type="text" placeholder="Item No" @input="onInput('itemNo')"><button type="button" aria-label="選擇 RO No 與 Item No" @click="openLookup('ro')">…</button><label class="enabled-toggle"><input v-model="enabled.roNo" type="checkbox">套用</label></div></div>
         <div class="field"><span>MO No</span><div class="input-pair"><input v-model="criteria.moNo" type="text" placeholder="工單前綴" @input="onInput('moNo')"><button type="button" aria-label="選擇 MO No" @click="openLookup('moNo')">…</button><label class="enabled-toggle"><input v-model="enabled.moNo" type="checkbox">套用</label></div></div>
