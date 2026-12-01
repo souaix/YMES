@@ -1,12 +1,20 @@
 # 公司端待辦
 
+## 2026-12-02 RT301 工單現況資訊查詢公司端交付
+
+- [x] 已找到並核對本機 `frmMOStateReport`／Designer、`wsRPT.LoadMOCompleteState*`、`kcRPT.clsReport.LoadMOCompleteState*`；完成摘要／未完工批明細、日期、Lookup、篩選與排序行為查核。
+- [x] 完成 Vue DEV 假資料查詢頁、摘要選列連動明細、規格及家用端唯讀 API handoff：[RT301 規格](docs/modules/RPT/工單現況資訊查詢_RT301.md)。記錄 Form 選產品版次但未傳 `ProductVersion` 的落差與 Core SQL 字串拼接。
+- [x] 直接查詢表既有 Oracle MESTEST DDL 與 PostgreSQL CREATE-only refs：OE Work Order、PRD Product Basis、WIP WP101 Lot Basis／Lot State、Operation/System OP Basis。本輪桌機沒有受保護 Oracle attachment，未重新連 Oracle；家用端先核 live schema，不新增 RT301 專用表。
+- [x] 更新規格索引、選單清冊、兩端待辦及桌機 handoff；公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署，未 build／test／browser。
+- [ ] 接續 RT302「生產現況查詢」，先核對 Form／Designer／Service／Core 後完成 DEV 與 handoff。
+
 ## 2026-12-02 RT103 報表原則設定公司端交付
 
 - [x] 已找到並核對本機 `frmReportPrinciple`／Def、`wsRPT` Service、`clsRPTBasis` Core；完成 RT103 DEV 假資料清單及 Catch／Online／Script 欄位與條件互動、規格、家用端 API/schema handoff。
 - [x] 已記錄來源查詢權限為 `tblUSRUserGroup.GroupType=4`；原則直接表為 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`。可信 Oracle DDL／metadata 未在 repo refs 找到，桌機受保護 profile 不可用，未猜 CREATE。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema，未部署；未 build／test／browser。已提交及同步 GitHub main（同步狀態以最新遠端為準）。
 - [x] 後續 RT104 已完成公司端 DEV／規格 handoff。
-- [ ] 下一個尚無規格 handoff 的 RPT 數字 FunctionKey 為 RT301「工單現況資訊查詢」；核對本機 Form／Designer／Service／Core，完成 DEV 假資料 UI 與規格 handoff。
+- [x] RT301「工單現況資訊查詢」已完成公司端 DEV／規格 handoff；下一項接 RT302「生產現況查詢」。
 
 ## 2026-12-02 RT104 使用者定義報表公司端交付
 
@@ -14,7 +22,7 @@
 - [x] 記錄內嵌 Runcard、ReportContext XML、資料來源元件、`RPT.Run()`／RDF export、Reset 寫入固定 Runcard layout、`tblRPTReport` 及 Service/Core 拼字／SQL 風險；DEV 不解析或執行 XML。
 - [x] `tblRPTReport` Oracle DDL／metadata 可信來源缺失；桌機受保護 profile 不可用，未猜 CREATE。公司端未連 PostgreSQL、未實作正式 API/schema、未部署；未 build／test／browser。
 - [ ] RT104 家用端已查正式 PostgreSQL 無 `TBLRPTREPORT` 同名表，請於受保護 Oracle profile 可用時唯讀補此一表同版 `CREATE TABLE`／完整 metadata，含 CLOB、SID 產生方式、ReportName 唯一性、實際 `ModuleName`／`ModueName` 欄名、型別／長度、NULL／default、VARCHAR2 BYTE／CHAR、PK／unique／FK／index／trigger；不需業務資料或憑證。其他模組若共用此表，沿同一份來源交付一次，不重複索取。
-- [ ] 下一項接續 RT301「工單現況資訊查詢」；依同一來源核對與 DEV handoff 流程持續執行。
+- [x] RT301「工單現況資訊查詢」已完成公司端 DEV／規格 handoff；下一項接 RT302「生產現況查詢」。
 
 ## 2026-12-02 SC101 字元長度語意補件（家用端）
 
@@ -49,7 +57,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
 - [ ] 對 WPI05 使用且已有 DDL 的 `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE`，只讀補 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫字元集；另核對完整 PK／unique／FK／check、所有 index 欄位／unique／有效狀態與 trigger metadata。既有 `mestest_accessory_basis_source_ddl.sql` 已有 CREATE 與所列索引，**不需重交 DDL**；若某項沒有，請回報查詢範圍及結果。
 - [ ] 原生 Core DLL 提到 `TBLEMSACCVIOLATESTATUSCONTROL`，家用庫無同名物件，repo 尚未找到可信 DDL。請以原生 Oracle／Core 核實實際 owner、名稱及是否為同義詞／其他表；若存在，再唯讀提供 CREATE TABLE、欄位型別／BYTE-CHAR／nullable／default、constraints／indexes／triggers metadata，不要依名稱猜建或交業務列。WIP 三張主表 DDL 已列上一項及 WPP03 共用清單，不重複提交。
-- [x] WPI05 公司端交付後已接續完成 RT103、RT104；目前接續點已更新為 RT301。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 公司端交付後已接續完成 RT103、RT104、RT301；目前接續點已更新為 RT302。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
 
@@ -69,7 +77,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
 - [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
 - [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
-- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104 也已完成。下一項依 RPT FunctionKey 順序接續 RT301「工單現況資訊查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104、RT301 也已完成。下一項依 RPT FunctionKey 順序接續 RT302「生產現況查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
