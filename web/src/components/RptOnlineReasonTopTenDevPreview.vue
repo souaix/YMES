@@ -83,6 +83,7 @@ const queriedReasonType = ref<ReasonType>(0)
 const chartType = ref<ChartType>('pareto')
 const queryError = ref('')
 const queriedAt = ref<Date | null>(null)
+const queriedDate = ref<{ label: string; from: string | null; to: string | null } | null>(null)
 const queryCount = ref(0)
 const lookupKey = ref<LookupKey | null>(null)
 const lookupSearch = ref('')
@@ -216,12 +217,16 @@ function filterFixture() {
 }
 function runQuery() {
   queryError.value = ''
-  if (enabled.roNo && criteria.roNo.trim() && !criteria.itemNo.trim()) {
-    queryError.value = '輸入 RO No 時，請一併填入 Item No。'
+  if (enabled.roNo && Boolean(criteria.roNo.trim()) !== Boolean(criteria.itemNo.trim())) {
+    queryError.value = 'RO No 與 Item No 必須一起輸入。'
     return
   }
-  if (enabled.productNo && criteria.productNo.trim() && !criteria.productVersion.trim()) {
-    queryError.value = '輸入 Product No 時，請一併填入 Version。'
+  if (enabled.roNo && criteria.itemNo.trim() && !/^\d+$/.test(criteria.itemNo.trim())) {
+    queryError.value = 'Item No 必須是數字。'
+    return
+  }
+  if (enabled.productNo && Boolean(criteria.productNo.trim()) !== Boolean(criteria.productVersion.trim())) {
+    queryError.value = 'Product No 與 Version 必須一起輸入。'
     return
   }
   if (fromEnabled.value && toEnabled.value && activeDateFrom.value && activeDateTo.value && new Date(activeDateFrom.value) > new Date(activeDateTo.value)) {
@@ -246,6 +251,7 @@ function runQuery() {
   })
   rows.value = output
   queriedReasonType.value = reasonType.value
+  queriedDate.value = { label: visibleDateLabel.value, from: fromEnabled.value ? activeDateFrom.value : null, to: toEnabled.value ? activeDateTo.value : null }
   queriedAt.value = new Date()
   queryCount.value += 1
 }
@@ -255,7 +261,7 @@ function resetFilters() {
   setDateMode('start')
   startFrom.value = dateInput(startDefault); startTo.value = dateInput(endDefault)
   endFrom.value = dateInput(startDefault); endTo.value = dateInput(endDefault)
-  reasonType.value = 0; queriedReasonType.value = 0; chartType.value = 'pareto'; rows.value = []; inputTotal.value = 0; queriedAt.value = null; queryError.value = ''
+  reasonType.value = 0; queriedReasonType.value = 0; chartType.value = 'pareto'; rows.value = []; inputTotal.value = 0; queriedAt.value = null; queriedDate.value = null; queryError.value = ''
 }
 </script>
 
@@ -271,7 +277,7 @@ function resetFilters() {
       <div class="filter-grid">
         <div class="filter-field"><label><input :checked="enabled.roNo" type="checkbox" @change="setFilterEnabled('roNo', $event)"> RO No / Item No</label><div class="field-pair"><input :value="criteria.roNo" placeholder="RO No" @input="setInputFromEvent('roNo', $event)" @blur="normalizeFilter('roNo')"><input v-model="criteria.itemNo" placeholder="Item No" @input="enabled.roNo = true" @blur="criteria.itemNo = criteria.itemNo.toUpperCase()"><button type="button" aria-label="選擇 RO" @click="openLookup('ro')">⋯</button></div></div>
         <div class="filter-field"><label><input :checked="enabled.moNo" type="checkbox" @change="setFilterEnabled('moNo', $event)"> MO No</label><div class="field-pair"><input :value="criteria.moNo" placeholder="輸入製令" @input="setInputFromEvent('moNo', $event)" @blur="normalizeFilter('moNo')"><button type="button" aria-label="選擇 MO" @click="openLookup('moNo')">⋯</button></div></div>
-        <div class="filter-field"><label><input :checked="enabled.productNo" type="checkbox" @change="setFilterEnabled('productNo', $event)"> Product No / Version</label><div class="field-pair"><input :value="criteria.productNo" placeholder="Product No" @input="setInputFromEvent('productNo', $event)" @blur="normalizeFilter('productNo')"><input v-model="criteria.productVersion" placeholder="Version" @blur="criteria.productVersion = criteria.productVersion.toUpperCase()"><button type="button" aria-label="選擇產品" @click="openLookup('productNo')">⋯</button></div></div>
+        <div class="filter-field"><label><input :checked="enabled.productNo" type="checkbox" @change="setFilterEnabled('productNo', $event)"> Product No / Version</label><div class="field-pair"><input :value="criteria.productNo" placeholder="Product No" @input="setInputFromEvent('productNo', $event)" @blur="normalizeFilter('productNo')"><input v-model="criteria.productVersion" placeholder="Version" @input="enabled.productNo = Boolean(criteria.productNo.trim() || criteria.productVersion.trim())" @blur="criteria.productVersion = criteria.productVersion.toUpperCase()"><button type="button" aria-label="選擇產品" @click="openLookup('productNo')">⋯</button></div></div>
         <div class="filter-field"><label><input :checked="enabled.customerNo" type="checkbox" @change="setFilterEnabled('customerNo', $event)"> Customer No</label><div class="field-pair"><input :value="criteria.customerNo" placeholder="輸入客戶代碼" @input="setInputFromEvent('customerNo', $event)" @blur="normalizeFilter('customerNo')"><button type="button" aria-label="選擇客戶" @click="openLookup('customerNo')">⋯</button></div></div>
         <div class="filter-field"><label><input :checked="enabled.baseLotNo" type="checkbox" @change="setFilterEnabled('baseLotNo', $event)"> Base Lot No</label><div class="field-pair"><input :value="criteria.baseLotNo" placeholder="輸入母批號" @input="setInputFromEvent('baseLotNo', $event)" @blur="normalizeFilter('baseLotNo')"><button type="button" aria-label="選擇母批" @click="openLookup('baseLotNo')">⋯</button></div></div>
         <div class="filter-field"><label><input :checked="enabled.lotNo" type="checkbox" @change="setFilterEnabled('lotNo', $event)"> Lot No</label><div class="field-pair"><input :value="criteria.lotNo" placeholder="輸入批號" @input="setInputFromEvent('lotNo', $event)" @blur="normalizeFilter('lotNo')"><button type="button" aria-label="選擇批號" @click="openLookup('lotNo')">⋯</button></div></div>
@@ -283,14 +289,14 @@ function resetFilters() {
     </section>
 
     <section class="result-section">
-      <div class="result-heading"><div><p class="eyebrow">QUERY RESULT</p><h2>{{ reasonTypes[queriedReasonType] }} 不良原因排行</h2><p class="muted">{{ visibleDateLabel }}：{{ fromEnabled ? activeDateFrom.replace('T', ' ') : '不限' }} 至 {{ toEnabled ? activeDateTo.replace('T', ' ') : '不限' }}</p></div><div class="result-stats"><div><span>投入總數</span><strong>{{ formatQty(inputTotal) }}</strong></div><div><span>原因數量</span><strong>{{ formatQty(currentTotalQty) }}</strong></div><div><span>不良率合計</span><strong>{{ formatRate(averageRate) }}</strong></div></div></div>
+      <div class="result-heading"><div><p class="eyebrow">QUERY RESULT</p><h2>{{ reasonTypes[queriedReasonType] }} 不良原因排行</h2><p class="muted">{{ queriedDate ? queriedDate.label : '尚未查詢' }}：{{ queriedDate?.from?.replace('T', ' ') || '不限' }} 至 {{ queriedDate?.to?.replace('T', ' ') || '不限' }}</p></div><div class="result-stats"><div><span>投入總數</span><strong>{{ formatQty(inputTotal) }}</strong></div><div><span>原因數量</span><strong>{{ formatQty(currentTotalQty) }}</strong></div><div><span>不良率合計</span><strong>{{ formatRate(averageRate) }}</strong></div></div></div>
       <div v-if="!queriedAt" class="empty-state"><span class="empty-icon">⌕</span><strong>設定條件後查詢</strong><span>起始畫面依原視窗使用 Scrap 與 Start Time，可切換圖型檢視結果。</span></div>
       <template v-else>
         <div class="result-toolbar"><div class="chart-switch" role="tablist" aria-label="圖表類型"><button v-for="chart in chartOptions" :key="chart.key" type="button" :class="{ active: chartType === chart.key }" @click="chartType = chart.key">{{ chart.label }}</button></div><span class="queried-at">第 {{ queryCount }} 次查詢 · {{ queryLabel }}</span></div>
         <div class="visual-card">
-          <div v-if="currentRows.length === 0" class="no-data">沒有符合條件的 {{ reasonTypes[reasonType] }} 原因資料。</div>
+          <div v-if="currentRows.length === 0" class="no-data">沒有符合條件的 {{ reasonTypes[queriedReasonType] }} 原因資料。</div>
           <template v-else-if="chartType === 'pie'"><div class="pie-layout"><div class="pie" :style="{ background: pieGradient }"><span>{{ formatQty(currentTotalQty) }}<small>不良數量</small></span></div><ul class="legend-list"><li v-for="(row, index) in currentRows" :key="row.errorNo"><i :style="{ background: paletteFor(index) }"></i><span>{{ shorten(row.errorNo) }} · {{ row.errorName }}</span><b>{{ formatQty(row.qty) }} <small>{{ formatRate(currentTotalQty ? row.qty / currentTotalQty : 0) }}</small></b></li></ul></div></template>
-          <template v-else><div class="chart-legend"><span><i class="qty-dot"></i>不良數量</span><span v-if="chartType === 'pareto'"><i class="pareto-dot"></i>累積百分比 · {{ cumulativePercent }}%</span><span v-if="chartType === 'combo'"><i class="rate-dot"></i>不良率</span><small>目前顯示 {{ currentRows.length }} 項</small></div><div class="chart-scroll"><svg class="rank-chart" viewBox="0 0 900 340" role="img" :aria-label="`${reasonTypes[reasonType]} 不良原因 ${chartType} 圖`"><line v-for="step in [0, 1, 2, 3, 4]" :key="step" x1="65" :y1="260 - step * 51.25" x2="835" :y2="260 - step * 51.25" class="grid-line"/><text v-for="step in [0, 1, 2, 3, 4]" :key="`qty-${step}`" x="55" :y="264 - step * 51.25" text-anchor="end" class="axis-text">{{ Math.round(Math.max(1, ...currentRows.map((row) => row.qty)) * step / 4) }}</text><line x1="65" y1="260" x2="835" y2="260" class="axis-line"/><g v-for="point in chartPoints" :key="`${point.reasonType}:${point.errorNo}`"><rect :x="point.x - Math.min(26, 320 / Math.max(1, chartPoints.length))" :y="point.barY" :width="Math.min(52, 640 / Math.max(1, chartPoints.length))" :height="Math.max(point.barHeight, 1)" rx="4" :fill="point.color" class="chart-bar"><title>{{ point.errorNo }} {{ point.errorName }}：{{ formatQty(point.qty) }}</title></rect><text :x="point.x" :y="Math.max(18, point.barY - 7)" text-anchor="middle" class="value-text">{{ formatQty(point.qty) }}</text><text :x="point.x" y="284" text-anchor="middle" class="axis-text">{{ shorten(point.errorNo) }}</text><circle v-if="chartType === 'pareto'" :cx="point.x" :cy="point.cumulativeY" r="3.5" class="pareto-point"/><text v-if="chartType === 'pareto'" :x="point.x" :y="point.cumulativeY - 8" text-anchor="middle" style="fill:#bc7227;font-size:9px;font-weight:700">{{ point.cumulativePercent.toFixed(0) }}%</text><circle v-if="chartType === 'combo'" :cx="point.x" :cy="point.rateY" r="3.5" class="rate-point"/></g><path v-if="chartType === 'pareto'" :d="paretoPath" class="pareto-line"/><path v-if="chartType === 'combo'" :d="ratePath" class="rate-line"/><text v-if="chartType === 'pareto'" x="840" y="55" class="axis-text">100%</text><text v-if="chartType === 'combo'" x="840" y="55" class="axis-text">{{ formatRate(chartRateMaximum) }}</text><text v-if="chartType !== 'column'" x="840" y="260" class="axis-text">0%</text><text x="450" y="326" text-anchor="middle" class="axis-caption">不良原因編號</text></svg></div></template>
+          <template v-else><div class="chart-legend"><span><i class="qty-dot"></i>不良數量</span><span v-if="chartType === 'pareto'"><i class="pareto-dot"></i>累積百分比 · {{ cumulativePercent }}%</span><span v-if="chartType === 'combo'"><i class="rate-dot"></i>不良率</span><small>目前顯示 {{ currentRows.length }} 項</small></div><div class="chart-scroll"><svg class="rank-chart" viewBox="0 0 900 340" role="img" :aria-label="`${reasonTypes[queriedReasonType]} 不良原因 ${chartType} 圖`"><line v-for="step in [0, 1, 2, 3, 4]" :key="step" x1="65" :y1="260 - step * 51.25" x2="835" :y2="260 - step * 51.25" class="grid-line"/><text v-for="step in [0, 1, 2, 3, 4]" :key="`qty-${step}`" x="55" :y="264 - step * 51.25" text-anchor="end" class="axis-text">{{ Math.round(Math.max(1, ...currentRows.map((row) => row.qty)) * step / 4) }}</text><line x1="65" y1="260" x2="835" y2="260" class="axis-line"/><g v-for="point in chartPoints" :key="`${point.reasonType}:${point.errorNo}`"><rect :x="point.x - Math.min(26, 320 / Math.max(1, chartPoints.length))" :y="point.barY" :width="Math.min(52, 640 / Math.max(1, chartPoints.length))" :height="Math.max(point.barHeight, 1)" rx="4" :fill="point.color" class="chart-bar"><title>{{ point.errorNo }} {{ point.errorName }}：{{ formatQty(point.qty) }}</title></rect><text :x="point.x" :y="Math.max(18, point.barY - 7)" text-anchor="middle" class="value-text">{{ formatQty(point.qty) }}</text><text :x="point.x" y="284" text-anchor="middle" class="axis-text">{{ shorten(point.errorNo) }}</text><circle v-if="chartType === 'pareto'" :cx="point.x" :cy="point.cumulativeY" r="3.5" class="pareto-point"/><text v-if="chartType === 'pareto'" :x="point.x" :y="point.cumulativeY - 8" text-anchor="middle" style="fill:#bc7227;font-size:9px;font-weight:700">{{ point.cumulativePercent.toFixed(0) }}%</text><circle v-if="chartType === 'combo'" :cx="point.x" :cy="point.rateY" r="3.5" class="rate-point"/></g><path v-if="chartType === 'pareto'" :d="paretoPath" class="pareto-line"/><path v-if="chartType === 'combo'" :d="ratePath" class="rate-line"/><text v-if="chartType === 'pareto'" x="840" y="55" class="axis-text">100%</text><text v-if="chartType === 'combo'" x="840" y="55" class="axis-text">{{ formatRate(chartRateMaximum) }}</text><text v-if="chartType !== 'column'" x="840" y="260" class="axis-text">0%</text><text x="450" y="326" text-anchor="middle" class="axis-caption">不良原因編號</text></svg></div></template>
         </div>
         <div class="table-card"><div class="table-heading"><h3>原因明細</h3><span>來源排序：不良數量由高至低 · Top 9 + Others</span></div><div class="table-scroll"><table><thead><tr><th>排名</th><th>Reason No</th><th>Reason Name</th><th>不良數量</th><th>投入數量</th><th>不良率</th></tr></thead><tbody><tr v-for="row in currentRows" :key="`${row.reasonType}:${row.errorNo}`"><td>{{ String(row.order).padStart(2, '0') }}</td><td><span class="reason-code">{{ row.errorNo === '-999' ? 'OTHERS' : row.errorNo }}</span></td><td>{{ row.errorName }}</td><td class="numeric">{{ formatQty(row.qty) }}</td><td class="numeric">{{ formatQty(row.inputQty) }}</td><td class="numeric"><strong>{{ formatRate(row.rate) }}</strong></td></tr><tr v-if="!currentRows.length"><td colspan="6" class="no-data-cell">沒有結果</td></tr></tbody></table></div></div>
         <p class="result-note">資料來源預覽為合成事件。投入量排除 OPNo = LOTCREATE；Reason Type 0 為 Scrap，1 為 Defect。查詢時間：{{ queryLabel }}</p>

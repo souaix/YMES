@@ -1,5 +1,6 @@
 # 公司端待辦
 ## 2026-12-02 RT705 十大不良原因查詢公司端交付
+- [ ] 家用已確認四張直接業務表存在且 app 可 SELECT，來源 DDL 已交；報表設定表沿 RT101／RT102 共用待辦。請補 `ON_REASONTOPTEN` 的去識別化報表設定與 Function／資料 ACL、ReportMode 同步、同原因／同量排序、零分母、NULL 與 Top 9＋Others 邊界的合成預期；不需業務資料或憑證。
 - [x] 核對 inline `frmRPT_On_ReasonTopTen`／Designer、RO／Item、MO、Product／Version、Customer、BaseLot、Lot、OP lookup、`wsReportEngine.Query` 報表設定 dispatch，以及 `clsOnlineFunction.funRPTReasonTopTen`。
 - [x] 完成 `/YMES/RPT/OnlineReasonTopTen` Vue DEV：精確條件、Start／EndTime 日期模式與起訖 checkbox、合成 lookup、Scrap／Defect 分類、各自 Top 9＋可選 Others、原因表格與 Pareto／直條／圓餅／數量＋比率圖。新增 [RT705 規格與家用端 handoff](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)，更新索引、清冊及兩端待辦。
 - [x] LotBasis／LotLog_Report／Cont_Error／QCReasonBasis source DDL 與 CREATE-only 沿 WP101／WP201／WP603／QC218 refs，無直接業務表 DDL 缺件。RPT 設定表 DDL／實際 `ON_REASONTOPTEN` 設定列缺 repo evidence；桌機無受保護 Oracle profile，未 live 查 MESTEST／猜設定。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
