@@ -4993,7 +4993,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## HOME 2026-12-01 WP208 指定批唯讀核對
 
 - [x] 全 repo 搜尋原生查詢／既有 API，並以 PPK／SSH 只讀查核正式 YMES catalog、欄位、PK 與 `ymes_app` SELECT；未讀業務列、改資料庫或擴權。證據及未完成原因見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
-- [ ] 收到 [公司端待辦](todolist_officepc.md) 的 `LoadLotBasisJoinState`、元件／載具查詢與權限／宿主來源後，先逐欄比對 live schema、補必要最小 SELECT，再實作登入保護的指定 Lot／Component 查詢並於隔離資料庫驗證。核對 Status、多 OP／Status、部分過帳、貨架、載具、Inventory 範圍及權限；未收到前不猜查詢或開放不完整 provider。
+- [x] 公司端已交付 `LoadLotBasisJoinState`、ComponentState、InventoryNo、CarrierState／Detail 的 WinForms／Service／Core 來源條件及功能權限邊界，見 [WP208 指定批查詢與宿主範圍](docs/modules/WIP/分批處理_元件.md#指定批查詢與宿主範圍2026-12-01)。原生 Component／Carrier 查詢沒有排序／分頁；Lot 查詢也沒有固定多 OP／Status 選列規則。
+- [ ] 家用端先逐欄比對正式 YMES live schema 與最小 SELECT，依既有登入／功能授權政策定義 Lot／Area／Factory／Inventory 可讀範圍；來源僅證明 Form 控制項權限，未證實資料列授權或 Inventory 宿主信任契約。完成授權前不開放通用 provider；明確處理 Status 4、部分批、貨架、載具與無排序結果，再於隔離資料庫驗證唯讀查詢。
 
 ## HOME 2026-12-01 WP602 包裝標籤列印／補印 handoff
 

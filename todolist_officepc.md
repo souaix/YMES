@@ -3804,9 +3804,9 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### WP208 指定 Lot／Component 查詢來源補件（家用端 2026-12-01）
 
-- [ ] 請提供 `wsWIP.LoadLotBasisJoinState` 至 `kcWIP.clsLot.LoadLotBasisJoinState` 的完整 Service／Core 程式、動態 SQL、helper 及 WP208 `funLoadLotState` 實際參數。請指出 `ShowPartialLot=False`／`StockerLot=False` 的完整 WHERE／JOIN、PartialMode／PartialType 的版本關聯與 NULL 規則、LotBasis 與 LotState JOIN 鍵、同一 Lot 多 OP／Status 的選取與排序，區分查詢 Status 4 與 Form 後續拒絕。
-- [ ] 提供 `funLoadComponentState`／`LoadComponentState` 與 Inventory 宿主分支完整 SQL，列出 InventoryNo、Lot、Component、Locator 的關聯與篩選；提供載具檢查所呼叫 Service／SQL、CarrierState／Detail 的過濾條件與發生時點。
-- [ ] 說明 WP208 功能授權、可讀 Lot／Area／Factory／Inventory 範圍的來源及空權限行為，以及 Inventory／BR 宿主可信呼叫契約。若原生讀取沒有行範圍限制，請明確說明。提供可重現的唯讀 SQL 或程式摘錄及版本，不要提供憑證或業務資料。
+- [x] 已依本機 `D:\iMES\CSiMES` `main` `02df645b` 交付 `LoadLotBasisJoinState` Form／Service／Core SQL、JOIN 鍵、狀態／部分批／貨架條件、前綴查詢與無排序／分頁事實；Form 對 Status 4 的後續拒絕另列於 [WP208 規格](docs/modules/WIP/分批處理_元件.md#指定批查詢與宿主範圍2026-12-01)。
+- [x] 已交付 ComponentState 與 InventoryNo Component 子查詢，以及 CarrierState／CarrierStateDetail 兩個拆批前阻擋查詢的參數、Core 表與時點；原生沒有 Locator 篩選。
+- [x] 權限證據界線已記錄：Form 有控制項級 `ExeGroupControlPriv`；這段 Service/Core 查詢未見登入者 Lot／Area／Factory 行範圍，InventoryNo 來自宿主但未證實跨宿主授權契約。家用端不得由此推定通用 API 可安全開放，需由 YMES 身分／授權政策界定可讀範圍。未提供任何憑證或業務資料。
 
 ## 公司端 2026-12-01 WP602 包裝工單標籤補印
 
