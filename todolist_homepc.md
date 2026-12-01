@@ -7,7 +7,9 @@
 
 ## HOME RT406 生產批跨廠區歷程明細查詢唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPCOMPONENTSTATE`、`TBLWIPLOTLOG_REPORT`、`TBLOPBASIS`、`TBLWIPCONT_MATERIALLOT`、Attrib／ComponentAttrib／Material／Equipment／Error／Reason、`TBLWIPCARRIERSTATEDETAILLOG`、`TBLWIPCONT_ACCESSORY`、`TBLWIPCONT_LOTRECORD` 及 General／Component／Bin Packing List 來源的 relation、欄位、PK／索引、owner、同步狀態與 app SELECT ACL。Accessory／LotRecord 在公司端 repo refs 缺 Oracle source DDL／metadata，須以正式 catalog 確認，不可猜 schema。
+- [x] 正式 PG14 全 schema 只讀 catalog 已核：11 張已識別主查詢／明細來源存在；Attrib、ComponentAttrib、CarrierDetailLog 沒有 app 表級或任一欄 SELECT，其他八表有表級 SELECT。Accessory／LotRecord 全 schema 無主要 relation；名稱含 packinglist 的主要 relation 未找到，尚不能推定三個 loader 的實際來源。ComponentNo／LotNo／StartTime 查詢未見對應前導索引。未讀業務列或改 ACL，詳 [RT406 模組](docs/modules/RPT/生產批跨廠區歷程明細查詢_RT406.md)。
+- [ ] 同源 ReportMode／跨廠同步與廠區 ACL、LOTCREATE 精確判定、LotRecord／PackList loader 物件、join 和 NULL／重複／穩定排序等補件列公司 RT406；Accessory 來源沿 ES104 共用待辦，不重索。等來源明確再考慮 migration、權限或 API；目前不猜表。
+- [ ] 待公司確認 LotRecord 和三種 Packing List loader 的實際來源後，再核對其 relation、欄位、索引、同步狀態與 app SELECT ACL；已識別表的 catalog 結果見上，不可猜 schema。
 - [ ] 核 FunctionKey `LOT HISTORY_FACTORY` 登入權限、使用者可讀 FactoryNo 與 ReportMode 資料範圍。跨廠區只可回傳登入身分有權看到的資料；不可讓 caller 自行指定 FactoryNo 取代伺服器 ACL。確認 component expansion 與共用報表資料來源可用性。
 - [ ] 若 catalog／同步資料支持，實作登入保護、有界 `POST /api/reports/lot-history-factory/query`：LotNo／ComponentNo 必須恰好一個非空、參數化精確比對、限制 Component 展開 Lot 數／結果列數、timeout；Component 無命中回空集合，不重現舊 Core 對空條件／無命中的 `LogGroupSerial IS NULL AND Status=1` 無界 fallback。
 - [ ] 保留 Status=1、以 Component State 展開 Lot、只對目標批 `LOTCREATE` LogGroupSerial 查 MaterialLot，MaterialLotNo 僅作一層上游 Lot 查詢、主／上游歷程 `UNION` distinct 及 StartTime 排序。主表回傳 FactoryNo、LotNo、OPNo、PSNo、數量、StartTime／EndTime、BaseLotNo 與內部 LogGroupSerial；跨廠結果須符合既定資料範圍 ACL。
@@ -16,7 +18,9 @@
 
 ## HOME RT405 生產批歷程及現況查詢唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPLOTSTATE`、`TBLOPBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPCONT_EQUIPMENT`、`TBLWIPCONT_EMPLOYEE` 的欄位、PK／索引、owner、同步狀態與 app SELECT ACL；依 RT405 規格的 Oracle source DDL refs，不重建共用表，也不可由此推定 live PostgreSQL 已存在或可直接查。
+- [x] 正式 PG14 全 schema 只讀 catalog：七張共用表均在 YMES、owner postgres；除 `tblwipcont_employee` 無 app 表級或任何欄位 SELECT 外其餘六表可 SELECT。Log Report、Equipment、Employee 無 PK；Log Report 未見 LotNo／StartTime 前導索引。未讀業務列或修改權限，詳 [RT405 模組](docs/modules/RPT/生產批歷程及現況查詢_RT405.md)。
+- [ ] ReportMode 來源／刷新、Function／資料 ACL、Oracle Product 外連差異、設備排序與員工同 EventTime tie-break 的來源證據及合成例列公司 RT405；本機存在 lookup 路由不等同正式 API／授權可用。現況不套日期，須評估查詢成本與明確上限。
+- [ ] 七張共用表的 catalog／app SELECT 結果見上；仍需核實 ReportMode 資料同步狀態及授權，不能僅依表存在推定報表可直接使用。
 - [ ] 核對 FunctionKey `LOT HISTORY` 權限及 ReportMode 資料來源；對照 Oracle／非 Oracle 歷程 Product join 差異與現況狀態來源。確認 Lookup Service 的 Customer、Product／Version、PS、OP API 可用性與授權。
 - [ ] 若正式 schema／同步資料可支持，實作登入保護、有界 `POST /api/reports/lot-history/query`，固定欄位 allowlist／參數化 LIKE；RO／MO／Org Lot／Lot 任一非空或完整日期起迄才可查。日期只套 `TBLWIPLOTLOG_REPORT.StartTime`；現況固定 `OPStatus=0 AND Status NOT IN (11,12,99)` 且不套日期，需設定 timeout、最大範圍、列數上限與超限回應。
 - [ ] 回傳歷程／現況合併資料，保留 `UNION` 去重、Customer／Version／OP／PS 等值條件、RO／MO／Product／OrgLot／Lot LIKE pattern、日期端點包含、LotNo／StartTime 穩定順序；逐列補 Equipment／Employee 可改成批次查，但 Check In 取最早 EventTime、EndTime 非空時 Check Out 取最後 EventTime。
@@ -3380,6 +3384,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC106 品質原因基本資料（公司端 2026-11-17 交接）
 
+- [x] QC106 實際 repo 候選另經 app-browser 的本機 loopback 測試頁及合成 PG 驗證：limited 僅見 VISIBLE、full 見 VISIBLE/HIDDEN、denied 403；limited 修改 VISIBLE 200、舊版本 409、修改隱藏 HIDDEN 404。policy 為測試替身，非正式 UI/API 或實際權限驗收；QA 叢集已核對 identity、停止並清除，5200/15510 無 listener。詳 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 - [x] 已將經獨立複審的 API 候選保存至 `src/YMes.Api/Quality/Qc106CandidateRepository.cs`，SHA-256 `97be6fe5491e60d197b6e2a05656c8f769ae406a6a57777a07a`；無 DI／controller 接線、無測試用假 policy，尚未部署。整個 API Release build 通過（0 警告、0 錯誤），專用隔離 PostgreSQL 合成資料測試 30/30，測試 SHA-256 `cf0a364fe992bb3f667170747470b5cb6ae7068b056941f866ea7cc595200b53`；叢集和測試資料已清理。真實資料範圍與跨 writer 協定、ValueList、簽核、刪除引用、UI rowVersion 與效能仍待實作驗證，不能視為正式 CRUD 完成；細節見 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 - [x] 2026-12-02 家用端唯讀 catalog：`YMES.tblqcreasonbasis` 12 欄、PK(reasonno)、僅 PK index；`ymes_app` 有 SELECT，無表級 INSERT／UPDATE／DELETE，`reasonno` 欄級 UPDATE=true。全 schema 未見 QC105 子類別表及 SYSVALUELIST；未改正式庫。QC105 原生 DDL／PG CREATE 已交，不重索。
 - [ ] QC105／106 文字欄的 BYTE/CHAR 逐欄 metadata、SYSVALUELIST 同版 DDL／QC105/106 ReasonType provider、IssueControl／Job、刪除引用與 FunctionKey／資料 ACL 差異已列 [公司端 QC106 待辦](todolist_officepc.md)；完整實作前不可拿 DEV ValueList 或假簽核替代。

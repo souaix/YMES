@@ -1,11 +1,16 @@
 # 公司端待辦
 ## 2026-12-02 RT406 生產批跨廠區歷程明細查詢公司端交付
+- [ ] 家用已唯讀確認正式 PG 缺 `TBLWIPCONT_LOTRECORD`，請先核 `LoadCont_Data` LotRecord 的實際 relation／連線；若來源確為該表，提供同版 Oracle DDL、逐欄型別／nullable／default／BYTE/CHAR、PK／index／trigger metadata。Accessory 的 DDL 已列 ES104 共用待辦，不重索；已交來源表不要重交。
+- [ ] 已交主查詢、單層回溯與八類明細摘要，請補 `LOTCREATE` 的精確欄位／join、`LoadCont_Data` 各集合實際 relation 與 key／基數、NULL／重複處理及可唯一排序鍵；提供三個 `LoadPackingList_General`／`Component`／`Bin` 實際 relation／join、回傳欄位及優先序的去識別合成輸入／預期輸出。家用僅確認名稱含 packinglist 的主要 relation 未找到，不能以名稱推定缺表。
+- [ ] 請釐清 `CreateConnection_Report`／`ReportMode=True` 的來源連線、刷新與跨廠資料同步方式，以及 RT406 FunctionKey／使用者可讀 FactoryNo 和明細／PackList 資料範圍 ACL；提供無敏感連線值的契約、時間／時區、同 StartTime 與多明細去重／分頁合成案例。不要提供真實業務資料或憑證。
 - [x] 直接核對 `frmLotLog_Report_Factory` inline Form／Designer、`wsRPT.LoadLotLog_Report_Factory`／`clsReport.LoadLotLog_Report_Factory`，並追 `wsWIP.LoadCont_Data`、PackList 三種 Service；確認 Component 展開、跨廠區歷程、LOTCREATE MaterialLot 單層回溯及 Legacy 空條件 fallback。
 - [x] 完成 Vue DEV 合成跨廠歷程、Lot／Component 切換、結果選列、八種報工明細、Split／Merge 未接線提示及 General／Component／Bin PackList 優先序；新增 [RT406 規格](docs/modules/RPT/生產批跨廠區歷程明細查詢_RT406.md)，更新索引、公司交接及家用端 API／schema handoff。
 - [x] 主查詢及多數明細沿用 WP101／WP112／WP201／WP302／WP305／WP603／Operation refs；`TBLWIPCONT_ACCESSORY` 與 `TBLWIPCONT_LOTRECORD` source DDL／metadata 在 repo refs 未找到。桌機無受保護 Oracle profile，未 live 查 MESTEST 或猜 CREATE；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
 - [ ] 下一項 RT407「分併批歷程圖」；核對 Form／Service／Core 後依序接續。
 
 ## 2026-12-02 RT405 生產批歷程及現況查詢公司端交付
+- [ ] 已交歷程／現況 UNION、日期及設備／人員補欄摘要，不需重交；請補 `LoadLotHistoryInfo` Oracle Product 外連與非 Oracle inner join 的精確條件、NULL／重複處理、設備多筆串接順序及員工相同 EventTime 時首／末取值與穩定 tie-break，附去識別化歷程／現況合成資料與預期列。
+- [ ] 請釐清 `CreateConnection_Report` 的來源連線／刷新／同步範圍、RT405 FunctionKey 與使用者／廠區／客戶可讀資料 ACL、查詢日期／時區及 LIKE escape；來源表 DDL refs 已有不重交。家用 PostgreSQL 的員工表目前無 app SELECT，需待授權契約確定後再處理。
 - [x] 核對 `frmRPTLotHistory` inline Form／Designer、`wsRPT.LoadLotHistoryInfo`／`clsReport.LoadLotHistoryInfo`；確認歷程／現況 UNION、查詢條件、日期、lookup 與 LogGroupSerial 補設備／人員規則。
 - [x] 完成 Vue DEV 歷程＋現況合成查詢、Customer／Product／PS／OP lookup、條件驗證、Lot 分組／時間排序與人員／設備欄；新增 [RT405 規格](docs/modules/RPT/生產批歷程及現況查詢_RT405.md)，更新索引、交接及家用端唯讀 API/schema handoff。
 - [x] 直接表沿用 WP101 Lot Basis、WP201 LotLog Report、QC409 LotState、Operation／Product、WP305 Equipment、WP207 Employee Oracle refs；桌機無受保護 Oracle profile，未 live 重查 MESTEST、未猜 DDL／CREATE。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
