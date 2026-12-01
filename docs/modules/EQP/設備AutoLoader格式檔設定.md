@@ -108,3 +108,12 @@ DataStart=>>[DataOrder]
 - 讀 root `todolist_homepc.md` 的 `EQP B_EQP AUTOLOADER SETUP` 區塊；先比較 YMES 現有 4 張表與既有 migrations，再決定是否新增 forward migration。
 - 完成 API 交易、CAS、測試配方來源、設備 lookup、複製和 Default 套用。部署後更新 API/migration/DDL 索引及本規格，通知公司端 pull，再逐欄對接 Production。
 - 公司端未執行 build、test 或瀏覽器驗收；不可把 DEV localStorage 假資料視為 Production 完成。
+
+## 家用端表單複製修復（2026-12-02）
+
+- 隔離 Vite／本機記憶體假 API 的 Production 分流，app-browser 重現查詢並選擇 `QA-EQP1` 修改時，對 Vue reactive 主列呼叫 `structuredClone` 造成 `DataCloneError`；同類複製亦用於設備選擇器、子資料陣列、保存與預設套用。這是程式及隔離資料結果，不推論正式資料受影響。
+- 已對主列及五類只含 scalar 欄位的子資料逐列建立獨立快照，涵蓋開窗、查找、保存與預設複製；靜態 seed 的複製方式不變。單元件 `vue-tsc --noEmit` 通過。
+- 隔離 app-browser 已驗修改 `QA-EQP1`、Test Recipe 改為 `QA_FORMULA` 後保存／重開、透過設備選擇器新增 `QA-EQP2` 新格式、複製開窗保留巢狀配方，以及預設套用至 `QA-EQP2` 顯示成功 1 台；假 API 僅模擬上述互動，不代表原生驗證、交易、CAS 或實體資料同步已驗收。
+- 此修復尚未部署正式網站，未連正式 API 或修改正式資料庫；正式 API 權限與服務依上列 handoff 處理。
+
+- 2026-12-02 02:51–02:55 +08:00 以 4 GB heap 執行完整 `vue-tsc --noEmit`，exit 0；此元件檢查前後 SHA-256 均為 `86169f1daa7408ce3ffb9e9f9aabdcc6e27357ad02cf2b851b5b0cad056f5e90`。

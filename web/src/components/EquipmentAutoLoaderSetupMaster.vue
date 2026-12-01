@@ -113,6 +113,12 @@ function blankEditor(): EditorValue {
 }
 function keyOf(row: Pick<ScriptRow, 'equipmentNo' | 'fileNameFormat'>): string { return `${row.equipmentNo}\u0000${row.fileNameFormat}` }
 function now(): string { return new Date().toISOString() }
+// Nested detail rows contain scalar fields; copy each out of Vue's reactive proxies.
+function copyDetails<T extends object>(items: T[]): T[] { return items.map(item => ({ ...item })) }
+function copyScriptRow(row: ScriptRow): ScriptRow {
+  return { ...row, testRecipes: copyDetails(row.testRecipes), unNumericFields: copyDetails(row.unNumericFields),
+    coordInfo: copyDetails(row.coordInfo), dynamicParameters: copyDetails(row.dynamicParameters), rawValues: copyDetails(row.rawValues) }
+}
 function readMock(): ScriptRow[] {
   try { const saved = localStorage.getItem(storageKey); return saved ? JSON.parse(saved) as ScriptRow[] : structuredClone(seedRows) }
   catch { return structuredClone(seedRows) }
@@ -146,12 +152,12 @@ function parseEditor(row: ScriptRow): EditorValue {
     columnsOrder: map.get('ColumnsStart') ?? 0, dataOrder: map.get('DataStart') ?? 0, lotNoRowOrder: map.get('D_LotNo') ?? 0, componentNoRowOrder: map.get('D_ComponentNo') ?? 0,
     haveCoordInfo: row.haveCoordInfo === 1, xCoordFieldIndex: row.coordInfo.find(item => item.coordAxisType === 0)?.fieldIndex ?? 0,
     yCoordFieldIndex: row.coordInfo.find(item => item.coordAxisType === 1)?.fieldIndex ?? 0, isCoordinateY: row.isCoordinateY === 1, sendMail: row.sendMail === 1,
-    dynamicParameters: structuredClone(row.dynamicParameters), rawValues: structuredClone(row.rawValues), testRecipes: structuredClone(row.testRecipes),
-    unNumericFields: structuredClone(row.unNumericFields), testFileName: '', testFileText: '' }
+    dynamicParameters: copyDetails(row.dynamicParameters), rawValues: copyDetails(row.rawValues), testRecipes: copyDetails(row.testRecipes),
+    unNumericFields: copyDetails(row.unNumericFields), testFileName: '', testFileText: '' }
 }
 function begin(mode: Exclude<EditorMode, null>): void {
   errorMessage.value = ''; editorError.value = ''; editorNotice.value = ''; activeTab.value = 'basic';
-  sourceRow.value = activeRow.value ? structuredClone(activeRow.value) : null
+  sourceRow.value = activeRow.value ? copyScriptRow(activeRow.value) : null
   if (mode === 'add') { editor.value = blankEditor(); audit.value = { creator: props.currentUserNo || 'DEV001', createDate: now(), reviser: '', reviseDate: '' } }
   else if (sourceRow.value) {
     editor.value = parseEditor(sourceRow.value)
@@ -165,7 +171,7 @@ async function openEquipmentPicker(): Promise<void> {
   equipmentPickerQuery.value = ''; errorMessage.value = ''
   try {
     equipmentPickerRows.value = mock.value ? structuredClone(demoEquipmentOptions) : await request<EquipmentOption[]>('api/eqp/auto-loader-scripts/options/equipment')
-    equipmentOptions.value = structuredClone(equipmentPickerRows.value); equipmentPickerOpen.value = true
+    equipmentOptions.value = copyDetails(equipmentPickerRows.value); equipmentPickerOpen.value = true
   } catch (error) { errorMessage.value = error instanceof Error ? error.message : '載入設備清單失敗' }
 }
 function chooseEquipment(equipmentNo: string): void { editor.value.equipmentNo = equipmentNo; equipmentPickerOpen.value = false }
@@ -207,8 +213,8 @@ function buildRow(existing?: ScriptRow): ScriptRow {
     reviseDate: existing ? now() : null, masterSeparateSign: editor.value.masterSeparateSign, detailCloumnSeparateSign: editor.value.detailCloumnSeparateSign,
     storeRawData: editor.value.allowSaveRowData ? 1 : 0, sendMail: editor.value.sendMail ? 1 : 0, isCoordinateY: editor.value.isCoordinateY ? 1 : 0, multiWafer: script.multiWafer, batchFormat: script.batchFormat,
     haveCoordInfo: editor.value.haveCoordInfo ? 1 : 0, withHeader: editor.value.withHeader ? 1 : 0, fileType: fileTypeLabel,
-    formatScript: script.formatScript, rawDataFormatScript: script.rawDataFormatScript, dataStamp: stamp + 1, testRecipes: structuredClone(editor.value.testRecipes),
-    unNumericFields: structuredClone(editor.value.unNumericFields), coordInfo: script.coordInfo, dynamicParameters: structuredClone(editor.value.dynamicParameters), rawValues: structuredClone(editor.value.rawValues) }
+    formatScript: script.formatScript, rawDataFormatScript: script.rawDataFormatScript, dataStamp: stamp + 1, testRecipes: copyDetails(editor.value.testRecipes),
+    unNumericFields: copyDetails(editor.value.unNumericFields), coordInfo: script.coordInfo, dynamicParameters: copyDetails(editor.value.dynamicParameters), rawValues: copyDetails(editor.value.rawValues) }
 }
 function toApiPayload(row: ScriptRow): Record<string, unknown> {
   return {
@@ -258,7 +264,7 @@ async function removeSelected(): Promise<void> {
 }
 async function openDefault(): Promise<void> {
   if (!activeRow.value) { errorMessage.value = '請先選取一筆來源設備格式檔。'; return }
-  sourceRow.value = structuredClone(activeRow.value); defaultPrefix.value = ''; defaultSelected.value = []; defaultError.value = ''
+  sourceRow.value = copyScriptRow(activeRow.value); defaultPrefix.value = ''; defaultSelected.value = []; defaultError.value = ''
   try {
     if (mock.value) equipmentOptions.value = structuredClone(demoEquipmentOptions).map(item => ({ ...item, hasMatchingFormat: readMock().some(row => row.equipmentNo === item.equipmentNo && row.fileNameFormat === sourceRow.value?.fileNameFormat) }))
     else equipmentOptions.value = await request<EquipmentOption[]>(`${endpoint}/options/equipment?${new URLSearchParams({ fileNameFormat: sourceRow.value.fileNameFormat })}`)
@@ -275,7 +281,7 @@ async function applyDefault(): Promise<void> {
       for (const equipmentNo of defaultSelected.value) {
         if (all.some(row => row.equipmentNo === equipmentNo && row.fileNameFormat === src.fileNameFormat)) continue
         const target = equipmentOptions.value.find(item => item.equipmentNo === equipmentNo); if (!target) continue
-        const clone = structuredClone(src); clone.equipmentNo = equipmentNo; clone.equipmentType = target.equipmentType; clone.equipmentName = target.equipmentName
+        const clone = copyScriptRow(src); clone.equipmentNo = equipmentNo; clone.equipmentType = target.equipmentType; clone.equipmentName = target.equipmentName
         clone.creator = props.currentUserNo || 'DEV001'; clone.createDate = now(); clone.reviser = null; clone.reviseDate = null; clone.dataStamp = 0
         all.push(clone); count++
       }

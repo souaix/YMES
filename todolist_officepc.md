@@ -4,7 +4,8 @@
 
 - [x] 核對主 Form／inline Designer、Detail／Out Form、`wsRPT.LoadWipStateReport*`、`clsReport.LoadWipStateReport*`；完成篩選、預設日期、Status／HotLot、動態 Product 指標欄、總計／累計及明細行為查核。
 - [x] 完成 Vue DEV 假資料動態矩陣、WIP／CUMWIP／Move／Hold、查詢篩選、多選 Lookup 與 WIP／Move drilldown；更新 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)、索引、清冊、交接與家用端 handoff。
-- [x] 共用表沿用 WP101／WP201 dependency／OE／OP MESTEST source DDL refs；明細 Out 關聯 `TBLWIPCONT_EQUIPMENT` DDL／metadata 未在 repo refs 找到。桌機沒有可用受保護 Oracle profile，未用 PowerShell 5.1／ODP.NET live 查詢或猜 DDL；已記錄家用端確認點。
+- [x] 共用表沿用 WP101／WP201 dependency／OE／OP MESTEST source DDL refs；家用端後續確認明細 Out 的 `TBLWIPCONT_EQUIPMENT` Oracle DDL／metadata／索引及 PG CREATE-only 已在 WP305 references，正式表也存在，不需重交或重建。桌機本輪未連 Oracle。
+- [ ] 已交 Form／Service／Core 摘要，無需重交整套；請從 `clsReport.LoadWipStateReport`／`Detail`／`Out` 精確補 WIP LotState+LotBasis+SEMI 的 JOIN 條件、各 group key 與同 Lot 多狀態／多庫位是否重複計數；補 Move Log_Report 與 Lot Basis／設備表的 JOIN key、INNER／LEFT、多筆對應和重複處理，以及 `GoodQty`／`FailQty` 為 NULL 時的表達式、彙總與顯示行為。另標明 CUMWIP integer 轉換與捨入方法、總計列規則及 UNIDISPLAY 條件適用查詢。請引用現有方法或提供去識別化合成案例，不需私有業務資料或憑證。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；完成靜態 diff 檢閱。
 - [ ] 下一項依 FunctionKey 接 RT305「客戶產品作業站現況查詢」，核對 WinForms／Service／Core 後持續 DEV／規格與家用 handoff。
 

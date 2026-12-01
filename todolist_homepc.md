@@ -2,9 +2,9 @@
 
 ## HOME RT304 產品作業站現況查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)先唯讀核對 live PostgreSQL schema／migration／ACL；Lot／State、Product、OP、SEMI Inventory、Lot Log 沿既有 WP101／WP201 dependency／OE／OP refs，不重建共用表。
+- [x] 依 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)唯讀核對正式 PostgreSQL 全 schema／欄位／鍵／索引／ACL 與 migration；相關九表均已存在且 app 有 SELECT，未讀業務資料或更動正式庫。
 - [ ] 實作登入保護、參數化、有界的 `/api/reports/wip-state/query`、`/details`、`/moves`；分開處理即時 WIP 與有界日期窗 Move，支援 Customer／Product／RO／BaseLot LIKE／MO／PS、Status、HotLot。OP／Product 動態欄使用 allowlist 與正規化 response，不接受任意欄名／SQL。
-- [ ] `TBLWIPCONT_EQUIPMENT` Oracle source DDL／metadata 缺可信 ref；Move 明細如需 EquipmentNo，先核 live schema 並取得可信 Oracle 結構或明確省略。`TBLSYSPARAMETER` 有 WP109 metadata 摘要，仍須確認 EnterpriseNo=UNIDISPLAY 規則和正式環境設定。
+- [ ] `TBLWIPCONT_EQUIPMENT` 正式表已存在，WP305 已有 Oracle DDL／metadata／索引及 PG CREATE-only，不需重索或建表；Move 與 Equipment 的實際 join／多列語意待核。`TBLSYSPARAMETER` 已存在，EnterpriseNo=UNIDISPLAY 規則與正式配置來源仍須確認。
 - [ ] 決策是否相容 Core CUMWIP Integer 轉型、總計列 CUMWIP=0、SEMI Inventory Qty 與 Status=11／12 明細不回列行為；限制日期窗、分頁／最大列數、timeout。RT304 沒有寫入或新業務表需求；公司端已交付 DEV／來源 handoff，正式 API／schema／migration／部署／驗收由家用端負責。
 
 ## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
@@ -40,9 +40,9 @@
 - [x] SD103 `LocatorBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開表單與保存後的 reactive baseline。已驗修改、Apply、髒資料關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD103 模組](docs/modules/SMD/儲位基本資料.md)。
 - [x] SD107 `ProductionLineBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開啟與 Apply 後的 reactive baseline。已驗修改、Apply、未儲存關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD107 模組](docs/modules/SMD/生產線別基本資料.md)。
 - [x] QC403 `QcHoldItemBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復修改／複製開窗及修改 Apply 後的 reactive row 快照；已驗修改、Apply 後再修改／Confirm、複製及主／次分類 lookup 新增。尚未部署正式網站，詳 [QC403 模組](docs/modules/QC/異常原因基本資料.md)。
+- [x] `EquipmentAutoLoaderSetupMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復主列、picker 與巢狀 scalar 子列快照；已驗修改、巢狀配方保存／重開、新增選設備、複製與預設套用，單元件 vue-tsc 通過。未部署正式網站；詳 [設備 AutoLoader 模組](docs/modules/EQP/設備AutoLoader格式檔設定.md)。
 - [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
 - [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
-- [ ] 共用 Master 頁候選：`QcSamplingPlanWaferMaster.vue` 的來源 row；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
 - [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaBasisMaster.vue` 的 `layoutNodes.value`、`AreaShowMaster.vue` 的 `operatorRows.value`、`QcHoldDispGroupMaster.vue` 的 `activeRow.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
@@ -3249,6 +3249,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] FunctionKey/登入權限套用於目錄、讀取、preview 與更新 endpoints。完成後更新 API/schema/migration 文件、本待辦並 push GitHub，通知公司端 pull。若舊 Condition 字串無法安全轉換，設計可稽核的伺服器端固定 predicate 對照並記錄環境差異；不得任意執行目錄中的 SQL。
 
 ### QC104 Wafer 抽樣計劃（公司端 2026-11-17 交接）
+
+- [x] 本機修復 `QcSamplingPlanWaferMaster.vue` 開啟修改／複製及 Apply 後對 reactive row 的 DataCloneError，以純量 row 快照保留獨立來源。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-PLAN 修改與 12／13 連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5189 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC104 模組](docs/modules/QC/Wafer抽樣計劃.md)。
 
 - [ ] 閱讀 `docs/modules/QC/Wafer抽樣計劃.md`、本檔 QC104 區段、公司端 QC104 區段與 `docs/DATABASE_CONNECTION.md`。
 - [ ] 對照 Oracle source DDL `database/reference/mestest_qc_sampling_plan_wafer_source_ddl.sql`、PostgreSQL CREATE 參考 `database/reference/mestest_qc_sampling_plan_wafer_create.sql`，核對 YMES live schema/migrations。特別先查 `tblqcsamplingrange`：WinForms QC103/QC104 都以相同 PlanNo 表名讀寫，Oracle 沒有 FK/PK/index；核對 QC103 已建表/程式/API及其他既有使用，決定兼容的共用儲存策略，再新增必要 forward migration。不可 drop/recreate、清空既有資料或在 MES Oracle 執行 CREATE。

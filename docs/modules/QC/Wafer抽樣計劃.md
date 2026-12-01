@@ -92,3 +92,11 @@
 
 - 2026-11-17 使用 Windows PowerShell 5.1 + Oracle.ManagedDataAccess，透過本機既有受保護設定直接唯讀取回三張表的 DBMS_METADATA table/index DDL、ALL_CONSTRAINTS；沒有讀 MES 業務列，沒有在 Oracle 執行 CREATE/UPDATE/DELETE。
 - 主檔及 Area 表各有 PK unique index；Range 表沒有索引或主鍵。三表都沒有 FK。連線資訊不輸出、不寫入 Git。
+
+## 家用端 QC104 reactive row 修正候選（2026-12-02）
+
+- `QcSamplingPlanWaferMaster.vue` 修改／複製開窗與 Apply 後，原本對 Vue reactive row 呼叫 `structuredClone`，可能產生 DataCloneError 並阻止編輯視窗開啟。PlanRow 的欄位皆為純量，改用物件展開建立獨立來源快照；未改 API、抽樣、欄位授權或狀態規則。
+- 以實際元件 `developmentPreview=false` 執行 Production API 分流，隔離頁 fetch 僅允許記憶體假 API 並拒絕其他外部請求。主工作 app-browser 重現 QA-PLAN 修改無視窗及 DataCloneError，修正後驗證修改載入、12／13 連續兩次 Apply、複製 QA-COPY、新增 QA-NEW。單元件 vue-tsc 通過；隔離服務已停止，TCP 5189 無 listener。
+- 此次沒有呼叫正式 API 或資料庫，候選尚未部署；假 API 操作不代表正式 CRUD、Issue Control 或核准流程驗收。
+
+- 2026-12-02 02:51–02:55 +08:00 以 4 GB heap 執行完整 `vue-tsc --noEmit`，exit 0；此元件檢查前後 SHA-256 均為 `c12279794c518e591aca6634ca8a743f36c134d303bc75a6884f6e7b8ad9b189`。

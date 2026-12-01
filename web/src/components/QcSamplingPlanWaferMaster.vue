@@ -189,7 +189,7 @@ function onSampleTypeChange(): void {
   if (isAql.value) void loadAqlOptions()
 }
 async function openForm(mode: Exclude<FormMode, null>, row: PlanRow | null = null): Promise<void> {
-  source.value = row ? clone(row) : null
+  source.value = row ? { ...row } : null
   form.value = row ? {
     planNo: mode === 'copy' ? '' : row.planNo, sampleType: row.sampleType, sampleRate: String(row.sampleRate ?? 0),
     everyNum: String(row.everyNum ?? 0), samplePieceNum: String(row.samplePieceNum ?? 0), samplePointNum: String(row.samplePointNum ?? 0),
@@ -311,7 +311,7 @@ async function save(keepOpen: boolean): Promise<void> {
     } else await request('api/qc/sampling-plans/wafer', { method: 'POST', body: JSON.stringify({ planNo: record.planNo, ...payload }) })
     await refresh(keyOf(record)); dirty.value = false
     if (keepOpen) {
-      formMode.value = 'edit'; source.value = activeRow.value ? clone(activeRow.value) : null
+      formMode.value = 'edit'; source.value = activeRow.value ? { ...activeRow.value } : null
       if (activeRow.value) { revisedBy.value = activeRow.value.reviser ?? ''; revisedAt.value = activeRow.value.reviseDate ?? '' }
       notice.value = '資料已套用。'
     } else closeForm()
