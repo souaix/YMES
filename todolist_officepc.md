@@ -2,7 +2,7 @@
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
-- [ ] WIPINV_CS 入庫作業：既有 Form／Designer、WinForms API client、DEV 頁及規格已交付；請尋找實際部署版 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 對應的 server／Service／Core 程式與 SQL，確認授權、SAP 呼叫與設定來源、交易邊界、重試／冪等、逾時及部分成功對帳。若 server 確認使用 MES 資料表，再唯讀提供該版 Oracle DDL／metadata；若無法取得，明確記錄缺件與查找範圍，不猜表結構。不要重交既有 client／DEV 內容。
+- [x] WIPINV_CS 入庫作業 server source 搜尋：已在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production` 搜尋 `.cs`／`.vb`／`.aspx`／`.asmx`／`.cshtml`，在 `D:\iMES\CSiMES` 與 YMES `src/`、`web/` 搜尋相同 endpoint。只找到 `WP_INV_THEIL\WEBAPI.vb` client 的 endpoint strings，未找到 GetLotList／GetGoodDetail／GetBadDetail／Inbound controller、Service／Core、SQL 或 SAP transaction。`API_BASE_URL` 由 runtime `wsSYS` parameter 取得，source fallback localhost 不是部署證據；repo 沒有 server runtime host。詳見 [WIPINV_CS 規格](docs/modules/WIP/WIPINV_CS入庫作業.md)。目前沒有 MES table 證據，因此不查 Oracle DDL、不猜 CREATE SQL；待家用端取得實際 server repo／版本後續查。
 - [x] WP213 併批處理_等級：已補 `BR_Manual_LotMerge_Bin`→`SHR_Merge_Inherit`／`SHR_Merge_Inherit_LoginState` 的呼叫與間接讀寫表、Form→Service→Core→`BRTransferLot` 分開呼叫和錯誤回傳路徑；來源、行號及服務端 Bin guard 缺口見 [WP213 規格](docs/modules/WIP/併批處理_等級.md)。2026-12-01 MESTEST `ALL_TAB_COLUMNS` 已確認 `FROMLOTSERIAL`／`TOLOTSERIAL` 均為 `VARCHAR2(55 BYTE)`，PostgreSQL CREATE-only 增 BYTE 長度參考檢查。`ExecuteSQLNoneQuery_UPD` 實作不在目前 checkout，無法確認交易／row-count／rollback；部署版來源與 transaction 仍需家用端按可恢復交易設計。
 - [x] WPP07 Bump MAP 疊圖：已找到實際 `COM_WaferMAPLib.clsMergeMAPHandler` 與 `COM_FileAccessLib` FTP／SFTP provider，並追 Form 的參數、下載／解析／旋轉／binary merge／上傳確認及 Service/Core 狀態歷程更新呼叫鏈；來源路徑與例外邊界記於模組規格。`ExecuteSQLNoneQuery_UPD` 實作未在此 checkout 找到，DB transaction／row-count／rollback 仍未知；不因此阻擋交付，家用端依可恢復交易設計。公司端未連 CP File Service。
 

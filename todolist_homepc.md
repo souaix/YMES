@@ -342,8 +342,8 @@
 
 ## 公司端最新 WIP 交接（2026-11-27）
 
-- [ ] WIPINV_CS「入庫作業」公司端已完成 `/YMES/WIP/InvInbound` DEV 假資料與規格。WinForms client 呼叫 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound`；目前可讀樹只有 Form／Designer／WEBAPI client，缺 endpoint server、Service/Core、SQL 與 SAP 交易實作。先取得可信 server contract，核對授權、SAP runtime config、交易、重試／冪等、逾時及部分成功對帳，再設計 YMES API；不得直接把舊 endpoint 或 SAP 設定暴露到瀏覽器。
-- [ ] UI client 沒有直接指出 Oracle table，現階段不建立 guessed schema／CREATE-only SQL。若 server/Core 確認 MES 表名，請公司端再唯讀交付 MESTEST DDL／metadata。
+- [ ] WIPINV_CS「入庫作業」公司端已完成 `/YMES/WIP/InvInbound` DEV 假資料與規格。2026-12-01 公司端在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production`、`D:\iMES\CSiMES`、YMES `src/`／`web/` 搜尋，只有 Form／Designer／`WEBAPI.vb` consumer；未找到 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 的 server controller、Service/Core、SQL 或 SAP transaction。`API_BASE_URL` 是 runtime system parameter，source fallback 不代表部署 host；需取得實際 server repo／版本後核對授權、SAP runtime config、交易、重試／冪等、逾時及部分成功對帳，再設計 YMES API；不得直接把舊 endpoint 或 SAP 設定暴露到瀏覽器。
+- [ ] Client 沒有指出直接 Oracle table，且尚無 server/Core 證據證明所用 MES 表；現階段不查 DDL、不建立 guessed schema／CREATE-only SQL。若取得 server source 證實 MES 表名，再請公司端唯讀交付 MESTEST DDL／metadata。
 - [x] WP803 公司端正式 UI 已接家用端 8D Close API，DEV 假資料模式與流程已驗收；家用端於 2026-11-28 部署正式 Web，並以 Demo/app-browser 驗證選單路徑、空清單、QRSNo 篩選、日期防呆及返回主選單。Approve 保持停用，詳 [公司端待辦](todolist_officepc.md) 與 [WP803 規格](docs/modules/WIP/8D矯正單結案作業.md)。
 
 ## 公司端 RT504 生產批執行法則查詢 handoff（2026-11-27）
