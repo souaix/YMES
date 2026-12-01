@@ -1,12 +1,19 @@
 # 公司端待辦
 
+## 2026-12-02 RT305 客戶產品作業站現況查詢公司端交付
+
+- [x] 直接核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`；確認 PS／Customer／Product／RO／MO／BaseLot／Status／HotLot 條件、核准 OP 動態欄、WIP／Hold、小計／總計及沒有明細事件。
+- [x] 完成 DEV 合成資料查詢、可搜尋 lookup、彙總矩陣、客戶小計／總計；新增 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)，更新索引、清冊、交接及家用端唯讀 API handoff。
+- [x] Lot／State、Product、OP、Production Segment、Customer、RO 有既有 Oracle source DDL／CREATE-only refs；`TBLSYSPARAMETER` 沿用 WP208 source DDL／metadata，不重複產生 CREATE。本桌機無受保護 Oracle profile，未 live 重查。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser。
+- [ ] 下一個未完成現況 FunctionKey 為 RT306「產品作業站現況&良率報表」，先依來源核對後接續 DEV／規格與家用 handoff。
+
 ## 2026-12-02 RT304 產品作業站現況查詢公司端交付
 
 - [x] 核對主 Form／inline Designer、Detail／Out Form、`wsRPT.LoadWipStateReport*`、`clsReport.LoadWipStateReport*`；完成篩選、預設日期、Status／HotLot、動態 Product 指標欄、總計／累計及明細行為查核。
 - [x] 完成 Vue DEV 假資料動態矩陣、WIP／CUMWIP／Move／Hold、查詢篩選、多選 Lookup 與 WIP／Move drilldown；更新 [RT304 規格](docs/modules/RPT/產品作業站現況查詢_RT304.md)、索引、清冊、交接與家用端 handoff。
 - [x] 共用表沿用 WP101／WP201 dependency／OE／OP MESTEST source DDL refs；明細 Out 關聯 `TBLWIPCONT_EQUIPMENT` DDL／metadata 未在 repo refs 找到。桌機沒有可用受保護 Oracle profile，未用 PowerShell 5.1／ODP.NET live 查詢或猜 DDL；已記錄家用端確認點。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；完成靜態 diff 檢閱。
-- [ ] 下一項依 FunctionKey 接 RT305「客戶產品作業站現況查詢」，核對 WinForms／Service／Core 後持續 DEV／規格與家用 handoff。
+- [x] RT305「客戶產品作業站現況查詢」已完成公司端 DEV／規格／家用 handoff；下一項 RT306。
 
 ## 2026-12-02 RT303 作業站生產現況查詢公司端交付
 
