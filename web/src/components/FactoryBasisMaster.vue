@@ -142,7 +142,7 @@ function openForm(mode: Exclude<FormMode, null>): void {
   form.value = mode === 'add' ? { factoryNo: '', factoryName: '', fabCode: '', description: '' } : {
     factoryNo: source?.factoryNo ?? '', factoryName: source?.factoryName ?? '', fabCode: source?.fabCode ?? '', description: source?.description ?? '',
   }
-  formBaseline.value = structuredClone(form.value)
+  formBaseline.value = { ...form.value }
   dataStamp.value = mode === 'edit' ? source?.dataStamp ?? 0 : null
   const now = new Date().toISOString()
   audit.value = mode === 'edit' && source
@@ -197,7 +197,7 @@ async function saveForm(closeAfterSave: boolean): Promise<void> {
     dataStamp.value = saved.dataStamp ?? 0
     form.value.factoryNo = saved.factoryNo
     if (mode !== 'edit') { formMode.value = 'edit'; issueStateFilter.value = 0 }
-    formBaseline.value = structuredClone(form.value)
+    formBaseline.value = { ...form.value }
     if (closeAfterSave) formMode.value = null
     await loadRows()
     if (!closeAfterSave) successMessage.value = '資料已儲存。'

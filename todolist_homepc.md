@@ -10,9 +10,10 @@
 ## HOME reactive Proxy 複製檢查（2026-12-02）
 
 - [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
+- [x] SD103 `LocatorBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開表單與保存後的 reactive baseline。已驗修改、Apply、髒資料關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD103 模組](docs/modules/SMD/儲位基本資料.md)。
 - [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
 - [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
-- [ ] 共用 Master 頁候選：`QcReasonBasisMaster.vue`、`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`FactoryBasisMaster.vue`、`LocatorBasisMaster.vue`、`ProductionLineBasisMaster.vue` 的 `form.value`；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
+- [ ] 共用 Master 頁候選：`QcReasonBasisMaster.vue`、`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`ProductionLineBasisMaster.vue` 的 `form.value`；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
 - [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaBasisMaster.vue` 的 `layoutNodes.value`、`AreaShowMaster.vue` 的 `operatorRows.value`、`QcHoldDispGroupMaster.vue` 的 `activeRow.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
@@ -543,6 +544,8 @@
 模組規則、端點與正式驗證詳見 [SD103 模組紀錄](docs/modules/SMD/儲位基本資料.md)。
 
 ## 家用端 SD101 工廠基本資料 API（2026-11-27）
+
+- [x] 本機修復 `FactoryBasisMaster.vue` 對 reactive 表單複製 baseline 的 DataCloneError：四個字串欄位以物件複製保留獨立 baseline。隔離 app-browser 以 `developmentPreview=false` 走正式 API 分流、由記憶體假 API 攔截請求，驗證修改稽核資料、連續兩次 Apply 按鈕重設、複製 QA-COPY、新增 QA-NEW；目標 vue-tsc 通過。測試服務已停止，5186 無 listener；候選尚未部署，詳 [SD101 模組](docs/modules/SMD/工廠基本資料.md)。
 
 - [x] 開始前 fetch GitHub `main` 並閱讀本待辦；依可信來源 DDL 唯讀核對正式 `YMES.tblsmdfactorybasis`，欄位、型別、長度、nullable/default 與 PK 一致，沒有重建表或改業務資料。
 - [x] 套用 migration 0083，只授予 `ymes_app` 對既有工廠表 SELECT／INSERT／UPDATE／DELETE。執行前完整備份、SHA-256、migration checksum 及角色權限回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
