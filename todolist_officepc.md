@@ -3864,4 +3864,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 已核對 `frmInventory_FGDStockIN_TTICD`／Designer、TipTop `CreateStockInData`／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/FgdStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
 - [x] 記錄單別取得與 `btnGetStockInNo` 回傳值誤寫、MO／Lot 選擇、部分入庫限制、整批 BookingFlag、MES Core 寫入與 ERP 補償；Good Bin active Core 路徑缺落點，包裝批 ERP `SysQty` 與 MES `InInvNum` 差異需家用端核實。
 - [x] 單頭／detail／component DDL 沿 WP605，inventory／WIP／Lot DDL 沿 WP201；本機 protected Oracle profile 不存在，未查 Oracle／連 PostgreSQL、未猜 `TBLINVFGDINBIN` DDL、未做正式 API/schema、未 build／test／browser。
-- [x] WP626 公司端交付完成；下一項 WP627「不良品入庫至 TipTopICD ERP」，再 WP628；每項完成後正常 commit/push。
+- [x] WP626 公司端交付完成；WP627「不良品入庫至 TipTopICD ERP」亦已完成；下一項 WP628「取消入庫至 TipTopICD ERP」，每項完成後正常 commit/push。
+
+## 公司端 2026-12-01 WP627 不良品入庫至 TipTopICD ERP
+
+- [x] 已核對 TTICD 專用 Form／Designer、TipTop Create／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/ScrapStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
+- [x] Source 0／1／2、LotSerial 全量、Reason／Component／FailBin、庫房類別、BookingFlag、MES ScrIn writes、TipTop 補償均已記錄；舊 Form 把 `getReferenceNo()` 回傳的 `success/fail` 寫入單號欄。
+- [x] WP201／WP603／WP215 DDL refs 已有；`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle DDL／metadata 缺可信來源。桌機無 protected Oracle profile，未查 Oracle／連 PostgreSQL、未猜 CREATE-only、未實作正式 API/schema、未 build／test／browser。
+- [x] WP627 公司端交付完成；下一項 WP628「取消入庫至 TipTopICD ERP」，完成後盤點 WP 系列清冊並正常 commit/push。

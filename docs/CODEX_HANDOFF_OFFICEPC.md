@@ -2,26 +2,33 @@
 
 更新：2026-12-01。用途：在公司端桌電／筆電 Codex 開啟 YMES repository 後直接接續，不必重做已完成調查。
 
+## WP627 公司端交接（2026-12-01）
+
+- [x] 已核對 TTICD 專用 `frmInventory_ScrapStockIN_TTICD`／Designer、TipTop Create／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/ScrapStockInTipTopIcd` DEV 頁及[規格](modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。Source 0／1／2 對應 Lot Scrap／Component Scrap／Fail Bin，MES list 有傳 Source。
+- [x] 已記錄 LotSerial 全量過帳、跨來源 BookingFlag 檢查、ERP Undo 失敗仍釋放 reservation、TipTop CloseLot 註解與程式差異、單號按鈕誤寫 `success/fail` 等來源風險。
+- [x] WP603／WP215 已提供主要 source DDL references；三張 SCR inventory 目的表仍缺可信 DDL／metadata。桌機受保護 Oracle profile 不存在，本項未連 Oracle／PostgreSQL、未猜 DDL、未做正式 API/schema、未 build／test／browser。
+- [x] WP627 公司端交付完成；下一項為 WP628「取消入庫至 TipTopICD ERP」，完成後盤點整個 WP 系列並正常 commit/push。
+
 ## WP626 公司端交接（2026-12-01）
 
 - [x] 已核對 `frmInventory_FGDStockIN_TTICD` Form／Designer、TipTop `CreateStockInData`／Undo、EAI `wsMES` 與 `clsWIP`／`clsINV`，完成 `/YMES/WIP/FgdStockInTipTopIcd` DEV 頁及[規格](modules/WIP/入庫至TipTopICD_ERP_WP626.md)。Form 直接呼叫 TipTopICD，MES 成功後才寫入本地 FGD／WIP 資料。
 - [x] 已記錄整批 reservation、部分入庫無 reservation、ERP Undo 失敗仍釋放 BookingFlag、Pack Lot 的 ERP SysQty／MES InInvNum 不同、Good Bin active Core 缺落點，以及 `btnGetStockInNo` 把 `getReferenceNo()` 的 `success/fail` 寫進單號欄等來源風險。
 - [x] FGD 單頭／detail／component DDL 沿 WP605、inventory／WIP／Lot 沿 WP201 references；本機受保護 Oracle profile 不存在，本項未連 Oracle／PostgreSQL、未猜 `TBLINVFGDINBIN` DDL、未實作／驗收正式 API/schema，未 build／test／browser。
-- [x] WP626 公司端交付完成；下一項依清冊為 WP627「不良品入庫至 TipTopICD ERP」，再 WP628。逐項核對原始 Form／Service／Core，完成後正常 commit/push，直到 WP 系列盤點完畢。
+- [x] WP626、WP627 公司端交付完成；下一項依清冊為 WP628「取消入庫至 TipTopICD ERP」。逐項核對原始 Form／Service／Core，完成後正常 commit/push，直到 WP 系列盤點完畢。
 
 ## WP624 公司端交接（2026-12-01）
 
 - [x] 已核對 inline Form／Designer `frmPRDPrtHisAndRePrt`、補印子 Form `frmLabelRePrint`、`wsWIP` 與 `clsLot`；完成 `/YMES/WIP/PrdPrintHistoryReprint` DEV 假資料頁，支援原列印／補印歷程查詢、條件篩選、LabelContent 快照、mapping、補印及列印／log 失敗情境。清冊原生功能仍是未掛入 MenuItem，DEV fallback 不等於正式選單開放。
 - [x] 規格記錄 CustomerNo Core 條件被註解、SELECT * 無排序／分頁／上限、`ComponentNo` 未進 mapping 查詢、列印 helper warning 仍寫 log、實體列印與歷程寫入非原子、從 RePrintProgress 來源列仍可能新增記錄等來源行為；詳見 [WP624 規格](modules/WIP/產品列印歷程查詢及補印_WP624.md)。
 - [ ] `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG` 與 label mapping 相關 Oracle DDL／metadata 尚無可信來源；桌機受保護 Oracle profile 不存在，未以 PowerShell 5.1＋ODP.NET 查 MESTEST，未猜 CREATE-only。家用端核對 live schema／migration、Function ACL、列印結果持久化及冪等／對帳流程；公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
-- [x] WP624、WP625、WP626 公司端交付完成；下一項依清冊為 WP627「不良品入庫至 TipTopICD ERP」，其後 WP628。逐項核對原始 Form／Service／Core，完成後正常 commit/push，直到 WP 系列盤點完畢。
+- [x] WP624–WP627 公司端交付完成；下一項依清冊為 WP628「取消入庫至 TipTopICD ERP」。逐項核對原始 Form／Service／Core，完成後正常 commit/push，直到 WP 系列盤點完畢。
 
 ## WP625 公司端交接（2026-12-01）
 
 - [x] 已核對 `frmMTLPrtHisAndRePrt` inline Form／Designer、`frmMTLLabelRePrint`、`wsMTL`／`wsWIP`／`wsPRD` 與 `clsMTL`／`clsLot`／`clsWIP`；完成 `/YMES/WIP/MtlPrintHistoryReprint` DEV 頁及[規格](modules/WIP/物料列印歷程查詢及補印_WP625.md)。物料 LabelSource=5；補印重新取得目前標籤值，不使用歷史內容快照。
 - [x] DEV 明示 Form `PlanFinishDateFrom/To` 與 Service `PrintDate_Start/End` 參數名不符，日期沒有限制原查詢；MaterialLotNo Core SQL 少左引號，輸入批號模擬查詢失敗。列印只在 helper 回傳「列印完成!」時寫 log，且原 PrintLog 更新／RePrintLog 新增的 transaction 與 affected rows 未證實。
 - [ ] `TBLMTLLABELPRINTLOG`、`TBLMTLLABELREPRINTLOG` 等歷程表 DDL／metadata 尚缺可信來源；桌機 protected Oracle profile 不存在，未以 PowerShell 5.1＋ODP.NET 查 MESTEST。既有 `TBLMTLLABELMAP`／`TBLPRDLABELBASIS` DDL refs 見 MTL 規格，不代表歷程表 DDL 已到位。公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
-- [x] WP625 完成；WP626 已交付。接續 WP627「不良品入庫至 TipTopICD ERP」、WP628；逐項核對 Form／Service／Core，完成後正常 commit/push。
+- [x] WP625、WP626、WP627 均已完成；接續 WP628「取消入庫至 TipTopICD ERP」，逐項核對 Form／Service／Core，完成後正常 commit/push。
 
 ## WP303 Production 唯讀 UI 接線（2026-11-30）
 
@@ -824,4 +831,4 @@
 - WP615「工單退料至 WorkFlow ERP」已完成主／重拋 Form 與 Designer、WorkFlow XMLAdapter、`wsMES`／`clsOE`、DEV 假資料及規格／家用端 handoff。`TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` DDL／metadata 缺失，桌機 protected profile 不存在；未猜 CREATE-only。狀態轉換、ERP 逾時票券與多句 Core SQL 原子性／rowcount 風險均有記錄；原生功能仍未掛入 MenuItem。
 - WP617「工單退料至 T100 ERP」已完成 Form／Designer、T100 request、`wsMES`／`clsOE` 核對，DEV fallback、規格與兩端 handoff；詳見 `docs/modules/WIP/工單退料至T100_ERP_WP617.md`。`TBLOEMOMATERIALTOERPLOG` DDL／metadata 因桌機受保護 Oracle profile 不存在而待補，未猜 CREATE-only。
 - WP618「不良品入庫至 T100 ERP」已完成公司端交付，詳見 [WP618 規格](modules/WIP/不良品入庫至T100_ERP_WP618.md) 與 [公司端待辦](../todolist_officepc.md)。Source 0／1／2、T100/MES 補償缺口、CloseLot 差異與 Oracle profile 缺失已記錄。
-- WP624–WP626 已完成公司端交付；目前下一項為 WP627「不良品入庫至 TipTopICD ERP」，之後 WP628。已完成項目跳過；每項先查 Form／Designer／Service／Core，再交付 DEV 與兩端 handoff，完成後正常 commit/push。
+- WP624–WP627 已完成公司端交付；目前下一項為 WP628「取消入庫至 TipTopICD ERP」。已完成項目跳過；先查 Form／Designer／Service／Core，再交付 DEV 與兩端 handoff，完成後正常 commit/push，最後盤點 WP 系列清冊是否仍有未復刻功能。

@@ -5041,3 +5041,9 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 對照 PostgreSQL live schema／migration 與既有 WP605／WP201 Oracle DDL references。直接讀寫 FGD 單頭／Lot／Component、FGD inventory、WIP 半成品庫存、Lot state、Component inventory 與 release log；桌機受保護 Oracle profile 不存在，Good Bin 表 `TBLINVFGDINBIN` DDL／metadata 未取得，不可按 Form 或 DEV fixtures 猜欄位。見 [WP626 規格](docs/modules/WIP/入庫至TipTopICD_ERP_WP626.md)。
 - [ ] 建立 Function ACL 保護的 MO／Lot／庫存 query 與冪等 stock-in command；server 重查來源 Qty、BookingFlag、Component／Good Bin、packing `SysQty`、產品及目的庫。將 `CreateStockInData`、MES 本地交易、ERP Undo intent／結果做持久化狀態機；涵蓋 timeout unknown outcome、undo 失敗與人工對帳，禁止舊流程釋放預約後無條件重送。
 - [ ] 核實 `MOStockIn_TP` 在 Good Bin 完整入庫的實際產品規則及 `TBLINVFGDINBIN` schema；裁定 ERP 包裝 Qty=`SysQty` 與 MES Qty=`InInvNum` 差異。家用端負責 live schema、migration、正式 API 與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未做正式 API/schema。
+
+## HOME 2026-12-01 WP627 不良品入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／WP603／WP215 source DDL。直接寫入 SCRIN basis/detail/component/failbin、Scrap Inventory／Component／FailBin Inventory、`TBLWIPREVERSEHISTORY`；三張 `TBLINVSCRINVENTORY*` 目的庫存表 Oracle DDL／metadata 尚缺，Bin 欄位依 `TBLSYSBIN` 動態定義，未取得同版可信來源前不可由 SQL／fixture 猜 CREATE。見 [WP627 規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
+- [ ] Query API 依 Function ACL 回傳 MO、Source 0/1/2、LotSerial、錯誤原因、Component、FailBin、來源／目的 Inventory 與 Locator／ERP mapping。Command server 重查來源列／數量／BookingFlag，依 Source＋InventoryNo＋LotSerial 精確預約，拒絕任意部分入庫。
+- [ ] 對 ERP Create → MES 原子寫入 → ERP Undo 設冪等狀態機與 operation ID；持久化 timeout unknown outcome，Undo 失敗需人工對帳，MES 庫存及 ReverseHistory 需單一交易。裁定 `CloseLot` 舊註解與執行碼衝突及跨 Source 同鍵語義；家用端負責 live schema／正式 API／migration／整合驗收，桌機未連 PostgreSQL 或實作 API。
