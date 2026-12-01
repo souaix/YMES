@@ -4847,11 +4847,12 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## WIP WP507 預先等待解除家用端 handoff（更新 2026-11-28）
 
+- [x] 公司端 2026-12-01 已交付 WP507 Service/Core 來源補件：原生 EventLog 欄位／文字和獨立 transaction、重複刪除仍回 success、`Del_TAB_ECNLot` LotNo-only 共用 caller、`ChkFutureWait` 無鎖，以及 WP505 Set／WP507 Release 沒有可見共用 CAS/lock。可見 `ExecuteSQLNoneQuery_UPD` executor source 缺席，不能宣稱其集合 rollback；詳 [WP507 來源補件](docs/modules/WIP/預先等待解除.md#wp507-原生事件與併發來源補件2026-12-01)。
 - [x] 已對照 GitHub `main` `32ea6e5` 與 [WP507 規格](docs/modules/WIP/預先等待解除.md)。公司 `/YMES/WIP/FutureWaitRelease` 與 WP505 共用 DEV localStorage；正式環境不得讀假資料或回報假 Release 成功。
 - [x] 以 PPK／SSH 核 YMES PostgreSQL 14 catalog 與權限，未讀業務資料列。FutureWait 七欄、PK `(LOTNO,OPNO,WAITTIME)` 已存在；依實際權限缺項建立並套用 0126，只有 `ymes_app` SELECT。備份／hash／readback 見 [WP507 規格](docs/modules/WIP/預先等待解除.md)及 [DB 連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] 已完成登入保護、參數化、READ ONLY Repeatable Read 的 LotNo／OPNo／WaitTime 查詢及 OP lookup；每頁預設 50／上限 100，正式頁可查／翻頁，沒有假資料，Release 停用。Release POST／完整生命週期仍未交付。
-- [ ] 核對原生 OP lookup 的 IssueState 條件；目前 API lookup 未篩 IssueState，待公司交 Service 原生查詢片段後比對。
-- [ ] Release POST 必須完整提供 LotNo/OPNo/WaitTime，WaitTime 僅 0/1；server 鎖定並重查該 PK、版本與權限，以參數化 SQL 交易刪單筆並記 actor/事件，提供不存在／衝突／冪等回應。舊 Core 允許缺鍵造成廣域刪除，絕不可照搬。Release 只刪未來設定，不解除已生效 WaitBasis/Lot Wait；須與 WP505 Set、`ChkFutureWait`、WP502 真等待交易分清生命週期。正式 Release 按鈕維持 disabled。
+- [x] 公司端已核實 OP lookup：Form 空參數呼叫 `wsOP.LoadOPBasis`，Service 預設 `IssueState=2`、`PSPrivilege=false`；Core 篩 `OPNo IS NOT NULL AND IssueState=2`，沒有 PS 篩選或 `ORDER BY`。正式 lookup 應只列核准 OP；排序另訂穩定 YMES 規則，不宣稱與來源固定一致。詳 [WP507 來源補件](docs/modules/WIP/預先等待解除.md#wp507-原生事件與併發來源補件2026-12-01)。
+- [ ] Release POST 必須完整提供 LotNo/OPNo/WaitTime，WaitTime 僅 0/1；server 以參數化 SQL 交易重查完整 PK 和版本後刪單筆，記 actor、完整三鍵事件及冪等回執，提供不存在／衝突／重送回應。禁止接受 browser 的 stale row；WP505 同鍵重設或 `ChkFutureWait` 查詢後的 WP507 Release 都須有清楚並發政策。原生 EventLog 另 transaction、Description 漏 WaitTime，DELETE executor source 未交，不能推論原生事件和刪除原子。舊 Core 省鍵會擴大刪除，絕不可照搬。Release 只刪未來設定，不解除已生效 WaitBasis/Lot Wait；正式 Release 按鈕維持 disabled。
 - [x] 已部署 API/Web `wp507-future-wait-20261128-a1`；readiness 200、匿名 API 401、容器 healthy。app-browser Demo session 驗證空條件提示、Lot／OP sentinel、Wait Time Start／End、OP lookup、空結果、零筆時分頁停用、Release disabled、Close／重進；沒有建立或刪除正式業務列。部署與回復 image ID 見 `DEPLOYMENT_PROFILES.md`。
 - [ ] GitHub 同步：重新核對 main `32ea6e5`；將已驗證 WP507 程式、migration、部署與模組文件正常合併到最新 main，保留公司端並發變更，禁止 force push。connector 現在回報 souaix/YMES 有 push 權限；同步結果以實際建立分支／提交／ref 讀回為準。
 
