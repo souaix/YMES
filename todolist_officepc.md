@@ -1,11 +1,17 @@
 # 公司端待辦
+## 2026-12-02 RT401 產品作業站良率查詢公司端交付
+
+- [x] 直接核對 frmYieldReport／frmYieldReportDetail、wsRPT.LoadYieldReport／LoadYieldReportDetail、clsReport 兩個 Core 查詢；記錄流程／客戶／產品／工單／批號篩選、動態 OP 矩陣、YieldContainDefect、fail-bin 及明細參數差異。
+- [x] 完成 DEV 合成資料查詢、lookup、多產品／全產品矩陣、趨勢圖與批次明細；新增 RT401 規格，更新索引、交接與家用端唯讀 API handoff。功能清冊原有正確標題與 FunctionKey，未改動來源清冊列。
+- [x] 沿用 WP101／WP201／WP603、Customer／Product／OP／SystemParameter／PRS／QC Reason DDL refs；桌機沒有受保護 Oracle profile，未 live 重查 MESTEST，無新增 CREATE-only SQL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 下一個未完成 FunctionKey 為 RT402「產品良率查詢」；核對 frmProductYield Form／Service／Core 後接續 DEV 與 handoff。
 
 ## 2026-12-02 WPI05 完整來源樹搜尋覆核
 
 - [x] 使用 `rg --files --hidden --no-ignore` 搜尋 `D:\iMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA`；找到 WPI05 指定 Form／Service／Core 編譯 DLL 的多個放置副本，Service／Core 副本 SHA-256 相同。
 - [x] 在同一 CSiMES tree 找到 `IC_CP_PKG\wsIC_CP_PKG\wsWIP\wsWIP.cs` 與 `MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的同名查詢 methods，另有 `WP_P_EQPSetupBasis\frmEQPSetupBasisDef.vb` 呼叫 CP methods；它們屬於 CP package／設備設置流程，不能當成指定 `IC_FT_PKG`／`frmEQPAccessoryBasis` 的原始碼。
 - [x] 精確 Form／Service／Core 原始碼檔名及 WIP 方法符號的完整搜尋未找到指定 source；維持原有 DLL IL＋DEV 規格，不把 CP 相似程式標成 WPI05 直接來源。搜尋路徑與 DLL 位置已更新至 [WPI05 規格](docs/modules/WIP/配件領用單維護作業.md)。
-- [ ] WIP 目前沒有其他缺少 DEV／規格的可核對清冊功能；依完整 FunctionKey 清冊接續 RT401「產品良率查詢」。
+- [x] WIP 目前沒有其他缺少 DEV／規格的可核對清冊功能；WPI05 來源搜尋結論已提交；RT401 已完成。
 
 ## 2026-12-02 RT309 包裝歷程查詢公司端交付
 

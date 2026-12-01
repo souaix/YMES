@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT401 產品作業站良率查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 RT401 規格唯讀核對正式 PostgreSQL schema／migration／owner／app SELECT ACL；沿用 WP101、WP201、WP603、Customer／Product／OP／SystemParameter／PRS／QC Reason refs，不重建共用表。
+- [ ] 建登入保護的 POST /api/reports/product-operation-yield/query，要求 PSNo 與起訖時間，驗證順序及最大跨度；CustomerNo／ProductNo 用陣列，工單／批號採明確字面 pattern 契約。參數化查詢、穩定排序、timeout 及列數上限。
+- [ ] 依 OPBasis PSNo／IssueState=2 與 LotLog_Report Status=1 重建 Move／Fail／Defect、Yield／CUMYield 動態矩陣；伺服器端取得 YieldContainDefect 與 fail-bin 欄位能力，回傳正規化 DTO，不接受 client 傳 SQL／AdditionalXml。
+- [ ] 建登入保護的 POST /api/reports/product-operation-yield/detail，以 OPOrder／OPNo 為必要條件，提供產品／客戶／工單／Lot／時間篩選、ErrorNo／ReasonName 及有界分頁；修正舊 Form 將 LotNo 寫入 status tag 的契約錯誤，明確決定主查詢與 detail 日期端點、零分母與 fail-bin 口徑。
+- [ ] 公司端已完成 DEV／WinForms／Service／Core 規格 handoff；家用端負責 live PostgreSQL schema、正式 API／migration／整合／驗收。公司端未連 PostgreSQL 或實作正式 API/schema。
+
 ## HOME RT309 包裝歷程查詢唯讀 API handoff（2026-12-02）
 
 - [x] 依 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)唯讀核對 YMES 正式 schema／migration／owner／app SELECT ACL 與 `TBLINVPACKLOG` 欄位：37 欄與 0129 對應、PK serialno、owner postgres；app 無表或欄位 SELECT，尚未授權。未讀業務列或變更正式庫，不重建共用表。
