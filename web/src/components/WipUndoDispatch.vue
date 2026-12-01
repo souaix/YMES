@@ -118,7 +118,12 @@ function confirm(): void {
     if (!row || (action === 'undo' ? row.status !== 3 : row.status !== 99 || !row.exLotState1)) { error.value = `${no} 的 Lot 狀態已變更；已處理 ${done} 筆。`; break }
     if (row.hasReport && !row.sapReady) { error.value = `${no} 的 DEV SAP 資料不完整；已處理 ${done} 筆。`; break }
     if (action === 'cancel' && !row.inventoryNo) { error.value = `${no} 找不到 Area 預設庫房；已處理 ${done} 筆。`; break }
-    const before = structuredClone(saved.value)
+    // Both collections contain scalar-only records. Copy each record so the
+    // rollback snapshot does not pass Vue's reactive proxies to structuredClone.
+    const before: Saved = {
+      lots: saved.value.lots.map(item => ({ ...item })),
+      history: saved.value.history.map(item => ({ ...item })),
+    }
     row.status = action === 'undo' ? 99 : 12
     row.exLotState1 = action === 'undo'
     saved.value.history.push({ lotNo: no, mode: action, actor: props.currentUserNo || 'DEV', time: new Date().toISOString(), result: action === 'cancel' ? `DEV ZPPT0025A/B/C1 + INVWIP_Scrap ${row.curQty} ${row.curUnitNo}` : 'DEV ZPPT0025A/B/C1' })

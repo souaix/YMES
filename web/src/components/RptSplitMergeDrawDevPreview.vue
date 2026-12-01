@@ -31,6 +31,7 @@ const mode = ref<Mode>('mo')
 const moNo = ref('MO-2026-0410')
 const lotNo = ref('')
 const queried = ref(false)
+const queriedMode = ref<Mode>('mo')
 const error = ref('')
 const resultRows = ref<Row[]>([])
 const selectedEventId = ref('')
@@ -52,7 +53,7 @@ function allEvents(inputRows: Row[]) {
 
 const eventGroups = computed(() => allEvents(resultRows.value))
 const selectedEvent = computed(() => eventGroups.value.find((event) => event.id === selectedEventId.value) ?? null)
-const roots = computed(() => mode.value === 'mo' ? (moRoots[queryLabel.value] ?? []) : [])
+const roots = computed(() => queriedMode.value === 'mo' ? (moRoots[queryLabel.value] ?? []) : [])
 const displayedRows = computed(() => [...resultRows.value].sort((a, b) => a.at.localeCompare(b.at) || a.fromLot.localeCompare(b.fromLot)))
 
 function queryByMo(value: string) {
@@ -93,6 +94,7 @@ function runQuery() {
   selectedLot.value = ''
   error.value = ''
   queried.value = true
+  queriedMode.value = mode.value
   if (!value) {
     error.value = mode.value === 'mo' ? '請輸入工單編號。' : '請輸入生產批號。'
     return
@@ -179,7 +181,7 @@ function resetSelection() {
       <div class="section-heading"><div><p class="eyebrow">LINEAGE</p><h2>分併批關係</h2></div><div class="legend"><span><i class="dot root"/>工單／母批</span><span><i class="dot split"/>分批</span><span><i class="dot merge"/>併批</span></div></div>
       <div class="graph-scroll">
         <div class="graph">
-          <div v-if="mode === 'mo'" class="root-column"><span class="column-title">工單</span><div class="root-node">{{ queryLabel }}</div><span class="column-title">下線母批</span><button v-for="root in roots" :key="root.no" type="button" class="lot-node root-lot" :class="{ selected: selectedLot === root.no }" @click="selectLot(root.no)"><strong>{{ root.no }}</strong><span>{{ root.product }} · {{ formatQty(root.qty) }}</span></button></div>
+          <div v-if="queriedMode === 'mo'" class="root-column"><span class="column-title">工單</span><div class="root-node">{{ queryLabel }}</div><span class="column-title">下線母批</span><button v-for="root in roots" :key="root.no" type="button" class="lot-node root-lot" :class="{ selected: selectedLot === root.no }" @click="selectLot(root.no)"><strong>{{ root.no }}</strong><span>{{ root.product }} · {{ formatQty(root.qty) }}</span></button></div>
           <template v-for="event in eventGroups" :key="event.id">
             <div class="arrow-col" aria-hidden="true">→</div>
             <article class="event-card" :class="[{ selected: selectedEventId === event.id }, event.kind === 0 ? 'split-card' : 'merge-card']">

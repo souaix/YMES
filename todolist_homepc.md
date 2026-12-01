@@ -1,11 +1,18 @@
 # 家裡電腦接手清單
 
+## HOME 2026-12-02 RT407／WP112 與品質組別接續
+
+- [x] RT407 唯讀盤點正式 PostgreSQL catalog：五張來源表已存在、五張缺少，現有三張無 app SELECT；未讀業務資料或變更正式庫。隔離 app-browser 查工單／批號、Component／Bin、空條件與不存在；修復切換查詢模式時舊結果圖隨輸入模式錯誤變化，雙向切換已複驗，單元件型別檢查通過。詳 [RT407 模組](docs/modules/RPT/分併批歷程圖_RT407.md)。DEV 修復尚未部署；API／來源資料與 ACL 未完成。
+- [ ] RT407 缺表及來源契約已集中列於公司端 RT407／WP208／RT417／WP916 待辦；取得可信 DDL 與權限契約後再建表與實作 API，不猜表。
+- [x] WP112 DEV 確認操作的 Vue Proxy 快照失敗已修復；隔離 app-browser 驗兩筆撤派、單筆取消及 reload 後狀態，單元件 vue-tsc 通過。詳細範圍見 [WP112 模組](docs/modules/WIP/工單撤派工.md)；只使用本機假資料，未部署或完成正式 SAP／MES 交易。
+- [x] QC406／407 未註冊唯讀候選加入狀態白名單過濾，先篩選再限制筆數；隔離 PostgreSQL 合成測試 21／21、獨立靜態複審通過，測試環境已清理。正式 UI 未帶該參數，功能／資料 ACL、缺表 metadata、搜尋與 lookup 契約仍未完成，候選未註冊或部署。詳 [第一處理群組](docs/modules/QC/第一處理群組.md)與[最後處理群組](docs/modules/QC/最後處理群組.md)。
+
 ## HOME RT407 分併批歷程圖唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 YMES schema、owner／ACL、migration／同步狀態中的 `TBLWIPLOTBASIS`、`TBLWIPSMSTATE`、`TBLWIPSMSTATELOG`、`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSPLITCONTENT_BIN`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT`、`TBLWIPMERGECONTENT_BIN`、`TBLSYSBIN`。WP601 有 SMSTATE DDL，WP916 對 SMSTATELOG 僅有初步 metadata／CREATE-only；WP209／WP213 只涵蓋 Bin 子表。主表與 Component 子表不能從 Service SQL 推造。
+- [x] 唯讀盤點 RT407 十張直接表的 YMES catalog／owner／ACL 並核對現有來源及 migration；五張存在、五張缺少，詳 [RT407 模組](docs/modules/RPT/分併批歷程圖_RT407.md)。ReportMode／明細資料同步契約仍待確認；主表與 Component 子表不能從 Service SQL 推造。
 - [ ] 核實 `SPLIT MERGE DRAW` Function ACL 與 ReportMode／一般明細連線可讀資料範圍。依規格實作登入保護、唯讀、參數化 `POST /api/reports/split-merge/query`，mode 只能是 MO 或 Lot 且 value 僅一個非空；MO 查根批並向下遞迴，Lot 回溯相關事件並展開後續歷程。禁止 AdditionalXml 或任意 SQL。
 - [ ] 對遞迴深度、總列數、timeout、輸入 Lot／Serial 清單長度加上限；穩定排序並去重現況／歷程事件。明細 API 只接受 server-side event reference，回傳 Component From／To 或依 Bin metadata 動態組織的 Bin 欄；不信任 client 傳入 LotSerial／欄名。
-- [ ] 逐表核對實際欄位、複合關聯 key、nullable／precision、current／log 同筆去重方式與來源索引；只對確認缺失且有可信 Oracle DDL 的表建立 migration。`TBLWIPSMSTATELOG` CREATE-only 先補源 DDL／defaults／BYTE／CHAR／trigger metadata；四張 split／merge 主表與 Component 表等公司端可取得可信 artifact 後再評估。
+- [ ] 逐表核對實際欄位、複合關聯 key、nullable／precision、current／log 同筆去重方式與來源索引；只對確認缺失且有可信 Oracle DDL 的表建立 migration。`TBLWIPSMSTATELOG` CREATE-only 先補源 DDL／defaults／trigger／完整鍵索引 metadata（文字欄 BYTE 已確認）；四張 split／merge 主表與 Component 表等公司端可取得可信 artifact 後再評估。
 - [ ] Core 的 Lot 查詢 Merge 初始擴展有 SQL 組合被覆寫的疑點，需以去識別合成事件集合驗證 Legacy 預期；決定保留相容或修正，並驗證多根批、重複 current/log、同時間多子批／多來源、cycle／超限及沒有 Component 但有 Bin 明細。
 - [ ] 家用端負責 YMES PostgreSQL、migration、正式唯讀 API、整合／驗收；公司端只交付 Vue DEV 與來源規格，不連 PostgreSQL。
 
@@ -303,7 +310,7 @@
 - [x] 核對公司端 Oracle 來源與正式復刻庫，完成 `0138` 建表／回復腳本及隔離 PostgreSQL 測試；備份後在正式 YMES 建立空的 `tblwipmergecontent_bin`，確認 22 欄、主鍵、0 筆資料，未授予應用程式權限。詳細驗證與備份紀錄見 [WP213 模組文件](docs/modules/WIP/併批處理_等級.md)。
 - [x] 公司端以 Oracle MESTEST `ALL_TAB_COLUMNS` 唯讀確認 `FROMLOTSERIAL`／`TOLOTSERIAL` 都是 `VARCHAR2(55 BYTE)`，並補齊 `BR_Manual_LotMerge_Bin`、`SHR_Merge_Inherit`、可選登入狀態繼承及 BR `TransferLot` 的來源呼叫鏈／副作用；詳見 WP213 規格與 `mestest_wip_wp213_metadata.txt`。CREATE-only 加入 BYTE 長度檢查參考。
 - [x] 0147 已於 2026-12-02 套用正式 YMES：兩欄新增 validated 55 BYTE CHECK，原表 OID／22 欄／主鍵／default／0 列及 `ymes_app` 權限不變；套用前 YMES-only 備份已完整讀取驗證。隔離 PG14 及 PowerShell 5.1 複驗 55／56／57 BYTE、既有資料與失敗回滾通過，備份與限制見 [WP213 模組](docs/modules/WIP/併批處理_等級.md)。Oracle 空字串與 writer 契約仍待處理。
-- [ ] 併批寫入仍未開放。家用端需重查 live schema／0138 migration 與 PostgreSQL encoding，評估從現有空表補 byte-length constraint 的 forward migration；Oracle 空字串視為 NULL 的差異要在 writer 正規化。Core executor 的 atomicity 未能從目前公司 checkout 證明，正式 API 自行提供鎖、原子交易、row-count 與冪等保護。
+- [ ] 併批寫入仍未開放。live schema／encoding 已複核，BYTE constraint 已由 0147 套用；後續 writer 仍須正規化 Oracle 空字串視為 NULL 的差異。Core executor 的 atomicity 未能從目前公司 checkout 證明，正式 API 自行提供鎖、原子交易、row-count 與冪等保護。
 
 ## HOME 整合 Web 與 API 候選（2026-12-01）
 
@@ -355,7 +362,7 @@
 - [x] 0143 已於正式 YMES 套用；事前重新核對 DB／cluster、無同名物件，保存並讀回備份，核 forward／rollback SHA；事後確認 RawLog 20 欄／7 NOT NULL／8 BYTE CHECK／4 欄 PK、0 列及 app 無權限，既有 Raw OID／36 欄不變。備份、驗證與失敗前的保護見 [WP301 模組](docs/modules/WIP/設備上料.md)；正式 rollback 固定禁止自動執行。
 - [ ] 日後 WP301 writer 須處理 Oracle 空字串為 NULL、DATE 秒精度、NUMBER 不接受 PG NaN，並涵蓋 RawLog side-effect、原子交易與並發；現階段不授予 app 權限、不開 writer。
 - [x] 完成並部署登入保護的唯讀 API：設備查找、工單查找、設備目前上料狀態及巢狀元件明細。正式來源表與 ymes_app SELECT 權限已存在，本次沒有新增 migration／ACL，也沒有寫入正式資料。
-- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog source DDL／metadata 已交付，待 live schema 比對並完成正式 writer 的 RawLog side-effect、交易及併發處理。
+- [ ] POST mount／unmount／sequence-change commands 尚未開放；RawLog source DDL／metadata 已交付，live schema 比對及空表 0143 已完成，正式 writer 仍須完成 RawLog side-effect、交易及併發處理。
 - [x] .NET 9 Release API-only a1 已部署；正式 readiness=200、匿名 endpoint=401、容器 healthy。舊 API image 已保留 rollback tag，Web／master Web／Yakuyama 容器未變。
 - [x] app-browser Demo 驗收正式設備／工單 sentinel 空集合、未知設備 404、pageSize 超限 400；WP301 頁仍 fail-closed、寫入操作 disabled、Close 返回主選單、console 無錯誤。隔離 QA clone 正向資料及分頁／元件巢狀查詢通過並已刪除。
 - [x] app-browser 正式站驗收：`/YMES/WIP/EquipmentMaterialLoading` 顯示服務未提供；查詢、選擇、上料、下料與移序控制停用，無瀏覽器 console error；按「關閉」返回主選單。

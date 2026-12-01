@@ -1,5 +1,7 @@
 # 公司端待辦
 ## 2026-12-02 RT407 分併批歷程圖公司端交付
+- [ ] 家用已唯讀確認 YMES 缺 `TBLWIPSMSTATELOG`、`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT`。Split 兩表沿 WP208、Merge 主表沿 RT417 共用待辦，勿重交；請補 Merge Component 同版 Oracle 原生 DDL、逐欄 nullable/default／BYTE 或 CHAR、PK／unique／FK、索引及 trigger metadata。SMStateLog 已有 18 欄 dictionary、文字欄 `CHAR_USED=B` 與 CREATE-only，只補原始 DDL、default、trigger 及完整鍵索引核證，不重索已確認的 BYTE 語意。
+- [ ] 請核對 RT407 ReportMode 與明細一般連線資料同步／廠區範圍、功能及資料 ACL、事件識別及 Merge 分支、重複與 NULL 處理，提供去識別化合成案例及預期圖和明細；不需真實業務資料或憑證。
 - [x] 核對 `frmSplitMerge_Draw` Form／inline Designer、`wsRPT.LoadSplitMerge_DrawByLotNo`／`LoadSplitMerge_DrawByMONo`／`LoadSMComponentAndBin_BySerial`、`clsReport` 查詢／遞迴／明細 Core；記錄 MO 根批向下與 Lot 關聯及後續展開、SMType、報表連線與一般明細連線差異。
 - [x] 完成 `/YMES/RPT/SplitMergeDraw` Vue DEV 工單／批號查詢、查詢驗證、分併事件分組圖、可選節點／結果列與 Component／Bin 明細；新增 [RT407 規格與家用端 handoff](docs/modules/RPT/分併批歷程圖_RT407.md)，更新索引及雙端交接。
 - [x] 沿用 `TBLWIPSMSTATE` WP601 DDL、`TBLWIPSPLITCONTENT_BIN` WP209、`TBLWIPMERGECONTENT_BIN` WP213、`TBLSYSBIN` PRD refs；`TBLWIPSMSTATELOG` 僅有 WP916 初步 metadata／CREATE-only，`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPMERGECONTENT`、`TBLWIPMERGECONTENT_COMPONENT` 缺可信 DDL／完整 metadata。桌機無受保護 Oracle profile，未 live 查、未猜 CREATE。
@@ -165,7 +167,7 @@
 - [ ] **PM203／PM204**：`TBLPMFIXEDQTYPMBASIS`、`TBLPMFIXEDTIMESPMBASIS`。其他 PM 工單／歷史／維修表仍依下方 PM 分模組待辦補齊，不因本項取代原有清單。
 - [ ] **WPP02／WPP04 晶圓資料**：`TBLSYSWAFEREXPORTBASIS`、`TBLSYSWAFEREXPORTDETAIL`、`TBLSYSWAFEREXPORTHEADER`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERBINDEFINE`、`TBL_CPSYSBIN`、`TBL_PWIPWAFERBIN_EXT`。請依原生規格核實 Oracle 實際實體名稱，與下方既有交接去重，只補尚缺的同版來源。
 - [ ] **WPP03 設備設置單**：`TBLWIPEQPSETUPBASIS`、`TBLWIPEQPSETUPDETAIL`、`TBLWIPEQPSETUPACCESSORY`、`TBLWIPEQPSETUPACCESSORYSTATE`、`TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQUIPMENTLINKSTATE`、`TBLWIPEQUIPMENTLINKLOG`、`TBLPRDACCESSORYGROUP_SUB`。`TBLEMSACCVIOLATESTATUSCHANGE` 沿下方 ES 共用待辦一次提供；`TBLWIPTEMP_EQUIPMENT`、`TBLEMSACCESSORYSTATE` 已存在家用庫，勿按舊快照重建。
-- [ ] **WP208 拆批**：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 依下方 WP208 專節提供；`TBLWIPSMSTATELOG` 已有 dictionary metadata／CREATE-only，只補缺少的原生 DDL、default、trigger 與 BYTE／CHAR，勿重複交已確認內容。
+- [ ] **WP208 拆批**：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 依下方 WP208 專節提供；`TBLWIPSMSTATELOG` 已有 dictionary metadata／CREATE-only，只補缺少的原生 DDL、default、trigger 與完整鍵索引；文字欄 BYTE 語意已確認，勿重複交已確認內容。
 - [ ] **IV209／IV210**：`TBLINVMATERIALADJUSTBASIS`、`TBLINVMATERIALADJUSTDETAIL`、`TBLINVMATERIALADJUSTCOMPONENT`。其他退料／原料庫存相關表維持下方 IV 待辦，重複表一次交付。
 - [ ] **SC101**：補 `TBLSPCUSERFACTORVALUE` 原生 DDL／metadata。`TBLSPCVARSTATISTICLOG`、`TBLSPCVARLIMITCONTENT`、`TBLSPCVARDETAILONLINE`、`TBLSPCVARFACTORONLINE`、`TBLSPCATTDETAILLOG` Oracle DDL 已交，家用端已建立空表並待核字元長度語意；`TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在且來源 DDL 已交，不重取 DDL、不重建；僅按上方補字元長度語意 metadata。SC／ES 其他缺件沿下方原生結構補件及分模組待辦。
 - [ ] **ES 設備能力 mapping**：請由原生 Core 與 Oracle 核對 `TBLEMSEQPCAPMAPPING` 的實際實體名稱及 DDL；舊待辦曾有不同拼法，不要假定名字。
@@ -235,7 +237,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 家用端以 PPK／SSH 唯讀確認復刻 PostgreSQL 中，WP208 的 27 張 Core 直接表均存在；`SHR_Split_Inherit` 本輪清單的 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG` 尚缺。此前 RT605／RT606 交接已列 SplitContent 主表及 Sum_MaterialState；本項追加 Component 子表並彙整 WP208 需要的證據。
 
 - [ ] MESTEST 只讀 object probe 已確認四表均存在於 `MESTEST`：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG`。仍須使用可解密的本機受保護 profile，以 PowerShell 5.1／ODP.NET 取得前三表 `DBMS_METADATA.GET_DDL` 與欄位 default、BYTE／CHAR、constraints、indexes、triggers metadata，再提供 PostgreSQL CREATE-only。此輪後續 metadata 擷取因 DPAPI profile 無法解密而未完成；未查業務列、未執行 Oracle DDL／DML、未猜結構。
-- [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`（18 欄、目前 metadata 未列 PK，`LOTNO` 有非唯一 index）；仍須補原始 Oracle DDL、defaults、trigger 與 BYTE／CHAR 語意。不可重複提交未核對結構。
+- [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`（18 欄、目前 metadata 未列 PK，`LOTNO` 有非唯一 index）；仍須補原始 Oracle DDL、defaults、trigger 與完整鍵索引核證；文字欄 BYTE 語意已確認。不可重複提交未核對結構。
 - [x] 公司端已沿來源 checkout `D:\iMES\CSiMES` `main` `02df645b` 追完 `SHR_Split_Inherit`、反向紀錄、單位換算、release-log 呼叫及提交批次；細節、分支及來源位置見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。`objReverse`／`objUnit` 源碼可讀；`objLotLog` 類別實作與 `ExecuteSQLNoneQuery_UPD` transaction executor 未在 checkout 找到。標準 WP208 不呼叫 `BRTransferLot`，Split 後須手動轉站。
 
 ## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-12-01，已完成）
