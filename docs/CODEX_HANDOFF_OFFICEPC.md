@@ -15,6 +15,12 @@
 - WPP07 原六張表已齊；WPP06 四張表的 DDL 已齊；WPP05 的 Golden MAP State 已齊，但 `TBL_PWIPGOLDENMAPFILELOG` 仍待查。家用端先核 live PostgreSQL schema／migration，負責正式 API、正式 MAP engine／CP File Service 執行、檔案及資料庫失敗復原；公司端不連 PostgreSQL、不驗收正式 API、不設定 File Service 憑證。
 - `ExecuteSQLNoneQuery_UPD` 的實作在目前可讀 checkout 未找到，因此 Core 多 SQL 寫入的 transaction／row-count／rollback 邊界仍未知。WPP07 Form 的 `LoadBumpMapMergeState` 仍有 serial／wafer 條件拼接錯誤；修正與可恢復交易需求已列在模組規格及家用端待辦。
 
+## WP213 併批 helper／BYTE 長度補件（2026-12-01）
+
+- 已直接追 `frmBR_LB_Merge_FT` → `wsWIP.Exe_Manual_LotMerge_Bin` → `clsLot.BR_Manual_LotMerge_Bin` → `SHR_Merge_Inherit`／可選 `SHR_Merge_Inherit_LoginState`，相關 source 行號及直接／間接表副作用見 [WP213 規格](modules/WIP/併批處理_等級.md)。MESTEST 唯讀確認 `FROMLOTSERIAL`、`TOLOTSERIAL` 是 `VARCHAR2(55 BYTE)`；PG CREATE-only 已補 octet-length 參考檢查。
+- BR Go 完成會先回覆成功、保存 Status=4／LinkName；Form 關閉後另呼叫 `clsWIPKit.BRTransferLot` → `wsWIP.TransferLot`。轉站失敗回 `-1` 並顯示錯誤，呼叫端捨棄 return；不能把併批與轉站當同一交易。`ExecuteSQLNoneQuery_UPD` 實作仍未在此 checkout，無法證明 Core 的 transaction／rollback。
+- 完整來源 handoff 也同步在 [公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md) 及 `docs/DATABASE_CONNECTION.md`；公司端未連 PostgreSQL，未做正式 API／migration／部署。
+
 ## WP ERP inventory Oracle metadata 補件（2026-12-01）
 
 - 已使用使用者在本次對話提供的 MESTEST 連線資訊，以 Windows PowerShell 5.1＋ODP.NET 唯讀查得 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 的 DDL／欄位／約束／索引／trigger metadata。未查業務資料列，未執行 Oracle DDL／DML。

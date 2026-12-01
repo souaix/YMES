@@ -75,7 +75,8 @@
 ## HOME WP213 等級併批資料表（2026-12-01）
 
 - [x] 核對公司端 Oracle 來源與正式復刻庫，完成 `0138` 建表／回復腳本及隔離 PostgreSQL 測試；備份後在正式 YMES 建立空的 `tblwipmergecontent_bin`，確認 22 欄、主鍵、0 筆資料，未授予應用程式權限。詳細驗證與備份紀錄見 [WP213 模組文件](docs/modules/WIP/併批處理_等級.md)。
-- [ ] 待公司端確認 Oracle 字串長度 BYTE／CHAR 語意與相關交易來源，再繼續 WP213 API、授權及畫面作業；目前未開放寫入。
+- [x] 公司端以 Oracle MESTEST `ALL_TAB_COLUMNS` 唯讀確認 `FROMLOTSERIAL`／`TOLOTSERIAL` 都是 `VARCHAR2(55 BYTE)`，並補齊 `BR_Manual_LotMerge_Bin`、`SHR_Merge_Inherit`、可選登入狀態繼承及 BR `TransferLot` 的來源呼叫鏈／副作用；詳見 WP213 規格與 `mestest_wip_wp213_metadata.txt`。CREATE-only 加入 BYTE 長度檢查參考。
+- [ ] 併批寫入仍未開放。家用端需重查 live schema／0138 migration 與 PostgreSQL encoding，評估從現有空表補 byte-length constraint 的 forward migration；Oracle 空字串視為 NULL 的差異要在 writer 正規化。Core executor 的 atomicity 未能從目前公司 checkout 證明，正式 API 自行提供鎖、原子交易、row-count 與冪等保護。
 
 ## HOME 整合 Web 與 API 候選（2026-12-01）
 
@@ -4750,10 +4751,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## WIP WP213 併批處理_等級家用端 handoff（2026-11-20）
 
 - [ ] Pull 最新 `main`，閱讀 [WP213 規格](docs/modules/WIP/併批處理_等級.md) 和 `docs/DATABASE_CONNECTION.md` WP213 段落。Vue `web/src/components/WipLotMergeBin.vue` 僅是 DEV 假資料；正式環境不得讀 `ymes-dev-mock:wip-lot-merge-bin:records:v1` 或使用固定三 Bin fixture。
-- [ ] `TBLWIPMERGECONTENT_BIN` 已由公司端 Oracle MESTEST 唯讀取得 source DDL、index DDL、metadata：`database/reference/mestest_wip_wp213_source_ddl.sql`、`mestest_wip_wp213_source_indexes.sql`、`mestest_wip_wp213_metadata.txt`；PG CREATE-only 為 `mestest_wip_wp213_create.sql`。22 欄、PK `FROMLOTSERIAL`、無 FK／trigger／額外 index。先核對 YMES PostgreSQL live schema/migration history，確實缺表才建 forward migration；其餘七張直接表沿既有 refs，helper 間接表另查。
+- [x] `TBLWIPMERGECONTENT_BIN` 已由公司端 Oracle MESTEST 唯讀取得 source DDL、index DDL、metadata：`database/reference/mestest_wip_wp213_source_ddl.sql`、`mestest_wip_wp213_source_indexes.sql`、`mestest_wip_wp213_metadata.txt`；PG CREATE-only 為 `mestest_wip_wp213_create.sql`。22 欄、PK `FROMLOTSERIAL`、無 FK／trigger／額外 index；另確認兩個 lot-serial 為 BYTE 55。先核 live schema/migration history；helper 間接表來源與副作用已補在模組規格，包括 Scrap／ComponentScrap／FailBin、SMState／Log、Sum_MaterialState、LotLoginState、Reverse 和 release history。
 - [ ] 提供有權限的 Reference Lot／候選、SysBin 動態目錄、GoodBinState、Routing、`IC_FT_PKG` 查詢。參考批 `Status=0|1|4`、`HaveComponent=0`、`HaveContainGoobinState=True`、`LotState=1`、非 Partial／Stocker；候選同 OP／Product／BR／Status／CurUnit、`HaveLevel=1`，`AllowDiffMOMerge=0` 才限同工單。WIP Inventory 宿主另有 `_INV` 查詢與隱藏 Go／Assign，正式規則需依 source/部署核對。
-- [ ] 併批 POST 在同一交易鎖定來源 Lot、LotStamp、GoodBinState、SysBin／Bin 餘量、輸出批號、庫房半成品與派工狀態；至少兩批含參考批、CurQty 非零、Action/Assign NodeID 合法。同 OP 不同 NodeID 要明確確認。對每個動態 Bin 的數量、精度與歸屬做 server 重查，合併後 Bin／Pass／Fail 快照寫入 MergeContent；不信任瀏覽器傳來的 Bin、LotSerial、actor、模式或 `AllowDiffMOMerge`。原 Form 未明定每筆 Bin 總量必等 CurQty，應先追 Core helper/真資料再訂正式硬規則。
-- [ ] 把 LotBasis／State、Reverse／LotLog、GoodBin、`TBLWIPMERGECONTENT_BIN`、Dispatch／AutoMerge／Cont Employee 與 Inventory 副作用放在一致交易；失敗回滾且防重。BR 宿主 Go 之後另做 TransferLot，若不能同交易，須可查、可重試、冪等；Eletricbox 入口須串真服務及權限。Production API／PostgreSQL／部署驗收由家用端負責；公司端未連 PG、未建正式 API/migration、未執行 build/test/browser。
+- [ ] 併批 POST 在同一交易鎖定來源 Lot、LotStamp、GoodBinState、SysBin／Bin 餘量、輸出批號、庫房半成品與派工狀態；至少兩批含參考批、CurQty 非零、Action/Assign NodeID 合法。同 OP 不同 NodeID 要明確確認。對每個動態 Bin 的數量、精度與歸屬做 server 重查，合併後 Bin／Pass／Fail 快照寫入 MergeContent；不信任瀏覽器傳來的 Bin、LotSerial、actor、模式或 `AllowDiffMOMerge`。來源 Form 驗證 `CurQty` 非零，但 Core 未找到 Bin 負值、Bin 合計等於 CurQty 或來源歸屬的完整 server 守門；正式 API 需按重查資料定義硬規則。
+- [ ] 把 LotBasis／State、Reverse／LotLog、GoodBin、`TBLWIPMERGECONTENT_BIN`、Dispatch／AutoMerge／Cont Employee、helper 間接表及 Inventory 副作用放在一致交易；失敗回滾且防重。BR Go 併批已先返回成功並設新批 Status=4／LinkName，Form 關閉後另呼叫 TransferLot；wrapper 失敗回 -1 但原 Form 丟棄回傳值。若不能同交易，須可查、可重試、冪等並呈現「併批成功、轉站待辦」狀態；Eletricbox 入口須串真服務及權限。Production API／PostgreSQL／部署驗收由家用端負責；公司端未連 PG、未建正式 API/migration、未執行 build/test/browser。
 
 ## WIP WP214 併批處理_載具家用端 handoff（2026-11-20）
 
