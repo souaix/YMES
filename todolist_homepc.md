@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT702 產品生產週期查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 唯讀核對正式 catalog、同步來源、owner、`ymes_app` SELECT ACL 與索引：`TBLWIPLOTBASIS`、`TBLWIPLOTLOG`、`TBLPRDPRODUCTBASIS`、`TBLOPBASIS`。Oracle source DDL／CREATE-only 沿用 WP101／QC409／PRD Product／Operation refs，先比對既有 schema，勿重建共用表。
+- [ ] 核實 `ONLINE CYCLETIME` Function ACL、ReportType／ReportLevel／ReportDBType／FunctionName、ReportMode 實際來源、TableCondition 及可見 OP 欄位。公司端未取得 `ON_CYCLETIME` Report Basis／VisibleField 設定；RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不猜權限或 OP allowlist。
+- [ ] 實作登入保護、參數化唯讀 `POST /api/reports/online-cycle-time/query`。Request／Response 與 source parity 見 [RT702 規格](docs/modules/RPT/產品生產週期查詢_RT702.md)：必填 `psNo`，可選 OP、RO＋Item、MO、Product＋Version、Customer、BaseLot、Lot、StartTime／EndTime range；不接收泛用 ReportId／XML／ReportScript／SQL／任意欄名。
+- [ ] 篩選 `Status=1`，按 ProductNo／ProductName／OPNo 累計 `EndTime - StartTime`；依實際資料庫日期型別換算小時，使用兩位小數顯示，明確採累計值而非平均。伺服器以授權 VisibleField 決定 OP columns；設定日期跨度、回傳列數及 timeout 上限。
+- [ ] 用去識別合成案例涵蓋條件組合、RO／Item 數字檢核、Start／End 含界、Status 排除、同產品同 OP 多筆時間加總、小數位、空結果、ProductNo 跨版本合併與 VisibleField 權限。公司端未連 PostgreSQL、未實作或驗收正式 API。
+
 ## HOME RT701 產品產能查詢唯讀 API handoff（2026-12-02）
 
 - [x] 唯讀核對 RT701 四張直接表與 SysParameter 在 YMES 均存在且 app 可 SELECT，Oracle DDL 已有；RPT 四張設定表仍缺，沿 RT101／RT102 公司待辦追蹤。未讀業務列、未改正式庫，ReportMode 同步與 ACL 待核；詳 [RT701 模組](docs/modules/RPT/產品產能查詢_RT701.md)。
