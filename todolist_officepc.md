@@ -4,6 +4,7 @@
 - [x] 核對 `frmLotLog_Report` inline Form／Designer、`wsRPT.LoadLotLog_Report`／`clsReport.LoadLotLog_Report`，並追 `wsWIP.LoadCont_Data`、Split／Merge、SWRReadLog Service／Core；確認篩選、DType、ReportMode 與明細分流。
 - [x] 完成 Vue DEV 合成歷程查詢、時間與欄位條件、Show ERF／Wait、事件選取、數量合計、OP 多分頁、Split／Merge 明細及 ERF／Wait／SWR 模擬；新增 [RT404 規格](docs/modules/RPT/生產批歷程明細查詢_RT404.md)，更新索引、交接及家用端唯讀 API/schema handoff。
 - [x] `RPT_LotHistory` 是 Core 使用的專案自訂 View，repo 無可信 DDL／metadata；WP209／WP213 refs 是 `_BIN` 子表，不是 Core 使用的 Split／Merge 主表。桌機無受保護 Oracle profile，未 live 查 MESTEST 或猜 CREATE；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 家用端已確認正式庫無 `RPT_LotHistory`；請唯讀提供同版 Oracle View 定義、欄位型別／nullable、來源物件與依賴及可穩定辨識事件的鍵。針對 `LoadCont_Data` 各明細旗標及 SWR Read／Basis Join，補實際 relation／來源連線、join key／型態／基數、欄位、同筆多明細處理與可唯一排序鍵；確認 RT404 FunctionKey、使用者／PS／客戶資料範圍與從主事件讀明細的 ACL，附去識別化合成歷程及各分頁預期結果。Accessory、Split、Merge 的 DDL 分別已列 ES104、WP208、RT417 共用待辦，不重複交付；不需真實業務資料或憑證。
 - [ ] 下一個未完成 FunctionKey 為 RT405「生產批歷程及現況查詢」；核對 `frmRPTLotHistory` Form／Service／Core 後接續 DEV 與 handoff。
 
 ## 2026-12-02 RT403 產品入庫月報明細查詢公司端交付

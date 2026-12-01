@@ -1,9 +1,15 @@
 # 家裡電腦接手清單
 
+## HOME 2026-12-02 主檔資料列複製修復 Web-only 發行
+
+- [x] 12 個已隔離驗證的 Production 主檔元件已疊至 WP305 Web 基底並正式發行；整包假 API 的指定修改操作通過，正式 HTTPS 資產、現有 gateway 防護、主選單與 WP305 讀取防護已回歸。實際發行 image、rollback tag、來源限制與清理證據見 [部署設定](DEPLOYMENT_PROFILES.md)。本節更新各模組歷史記錄中的「Web 尚未部署」狀態，未宣稱正式資料操作已驗收。
+- [ ] 正式 app-browser 確認 QC404／QC406／QC407 可開頁但 API 尚未建立；QC106 品質原因查詢回 404。繼續核對已發布 API 版本／schema 與缺少的 endpoint，完成各模組的授權、API 與正式正向驗收；不能把 Web-only 發行當作 API 已完成。未對正式資料執行寫入。
+
 ## HOME RT404 生產批歷程明細查詢唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 PostgreSQL 全 schema 的 `RPT_LotHistory` 對應 relation 類型、欄位／型態、owner、依賴 View、PK／索引與 app SELECT ACL；若 relation／欄位不存在或不同步，向公司端取得同版 Oracle 原生 View DDL／column metadata。不得由 `A.*` 推測欄位或建立 View／table。
-- [ ] 核對 RT404 FunctionNo `LOT HISTORY DETAIL` 的登入／功能授權與使用者資料範圍；另 catalog 確認報工內容、Accessory、Error／Reason、Split／Merge、LotRecord、CarrierLog、Chamber、MultiUser、SWRReadLog／SWR join 等來源及 ACL。WP209／WP213 refs 僅是 `_BIN` 子表，不是 Core 直接使用的拆併內容表。
+- [x] 正式 PostgreSQL 全 schema 唯讀核對：`RPT_LotHistory`、`TBLWIPCONT_ACCESSORY`、`TBLWIPSPLITCONTENT`、`TBLWIPMERGECONTENT` 均無同名 relation；九張已識別常用明細表存在、owner postgres，其中 Attrib／Component／ComponentAttrib／Employee 的 `ymes_app` 無表級或欄位 SELECT，其餘五表有表級 SELECT。九表均無 PK constraint；未讀業務列或更動正式庫。詳 [RT404 規格](docs/modules/RPT/生產批歷程明細查詢_RT404.md)。
+- [ ] 待公司補 View 定義／欄位／依賴與明細來源、join、ACL、唯一排序及合成案例；Accessory、Split、Merge DDL 分別沿 ES104、WP208、RT417 共用待辦，不重複索取。WP209／WP213 refs 僅是 `_BIN` 子表，不可替代拆併主表；不得由 `A.*` 推測欄位或建立 View／table。
+- [ ] 核對 RT404 FunctionNo `LOT HISTORY DETAIL` 的登入／功能授權與使用者資料範圍，釐清 LotRecord、CarrierLog、Chamber、MultiUser、SWRReadLog／SWR join 實際來源及 ACL；現有名稱相似表不等於已確認的來源。
 - [ ] 在欄位 allowlist 與來源確認後建登入保護、有界 `POST /api/reports/lot-history-detail/query`；至少要求一組 StartTime／EndTime 閉區間或非空 LotNo／MONo，設定最大時間窗、timeout、列數上限及穩定排序。支援 ShowType、核實的精確／多值／前綴條件；Equipment／Accessory 限 DType=9，絕不接受 SQL／AdditionalXml。
 - [ ] OP 明細以被授權 query 結果中的 LogGroupSerial 為鍵，伺服器端重驗資料範圍後回傳固定分類；Split 固定 FromLotSerial、Merge 固定 ToLotSerial。未確認來源表與 ACL 前不啟用 detail API，不接受任意 key／欄名／relation。
 - [ ] ERF／Wait 既有 object contract 與 SWRReadLog／Status=2 SWR join contract 另行確認；保留 `ChamberManage`／`EnableSWR_CICO` 開關語意。公司端已完成 DEV／WinForms handoff；公司端不連 PostgreSQL、不實作或驗收正式 API/schema。
