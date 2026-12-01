@@ -174,6 +174,7 @@ import RptLotHistory from './components/RptLotHistory.vue'
 import RptLotHistoryFactory from './components/RptLotHistoryFactory.vue'
 import RptSplitMergeDraw from './components/RptSplitMergeDraw.vue'
 import RptQcDailyOutput from './components/RptQcDailyOutput.vue'
+import RptQcWeeklyOutput from './components/RptQcWeeklyOutput.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -977,6 +978,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:LOT HISTORY_FACTORY', label: '生產批跨廠區歷程明細查詢', shortLabel: '跨廠歷程', functionNo: 'LOT HISTORY_FACTORY', moduleNo: 'RPT' },
         { id: 'function:RPT:SPLIT MERGE DRAW', label: '分併批歷程圖', shortLabel: '分併批歷程', functionNo: 'SPLIT MERGE DRAW', moduleNo: 'RPT' },
         { id: 'function:RPT:QC DAILY OUTPUT', label: '品管產量日報查詢', shortLabel: '品管日報', functionNo: 'QC DAILY OUTPUT', moduleNo: 'RPT' },
+        { id: 'function:RPT:QC WEEKLY OUTPUT', label: '品管產量週報查詢', shortLabel: '品管週報', functionNo: 'QC WEEKLY OUTPUT', moduleNo: 'RPT' },
       ],
     }],
   },
@@ -1079,6 +1081,7 @@ const menuError = ref('')
 
 const menuRoutes: Record<string, string> = {
   'function:RPT:QC DAILY OUTPUT': appBasePath + '/RPT/QcDailyOutput',
+  'function:RPT:QC WEEKLY OUTPUT': appBasePath + '/RPT/QcWeeklyOutput',
   'function:RPT:SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'function:RPT:LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1508,6 +1511,7 @@ const menuRoutes: Record<string, string> = {
 
 const functionRoutes: Record<string, string> = {
   'QC DAILY OUTPUT': appBasePath + '/RPT/QcDailyOutput',
+  'QC WEEKLY OUTPUT': appBasePath + '/RPT/QcWeeklyOutput',
   'SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1919,6 +1923,7 @@ const isRt405LotHistoryPage = computed(() => activeMasterKey.value === 'function
 const isRt406LotHistoryFactoryPage = computed(() => activeMasterKey.value === 'function:RPT:LOT HISTORY_FACTORY')
 const isRt407SplitMergeDrawPage = computed(() => activeMasterKey.value === 'function:RPT:SPLIT MERGE DRAW')
 const isRt408QcDailyOutputPage = computed(() => activeMasterKey.value === 'function:RPT:QC DAILY OUTPUT')
+const isRt409QcWeeklyOutputPage = computed(() => activeMasterKey.value === 'function:RPT:QC WEEKLY OUTPUT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4792,6 +4797,7 @@ async function signOut(): Promise<void> {
         <RptLotHistoryFactory v-else-if="isRt406LotHistoryFactoryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptSplitMergeDraw v-else-if="isRt407SplitMergeDrawPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcDailyOutput v-else-if="isRt408QcDailyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptQcWeeklyOutput v-else-if="isRt409QcWeeklyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
