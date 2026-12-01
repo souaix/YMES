@@ -1,5 +1,7 @@
 # 入庫至 TipTopICD ERP（WP626）
 
+相關 Oracle 五表及 PostgreSQL 0142 建表與驗證範圍，見 [WP ERP 庫存資料表](WP_ERP庫存資料表.md)；四張新表已在正式庫建立，未授予 app 權限。
+
 ## 來源與範圍
 
 - FunctionNo：`FGDSTOCKIN_TTICD`；清冊原生 MenuItem 欄為「未掛入 MenuItem」，DEV fallback 不表示正式選單或 ACL 已開放。

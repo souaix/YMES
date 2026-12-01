@@ -4,7 +4,9 @@
 
 - [x] 公司端以 PowerShell 5.1＋ODP.NET 唯讀取得 `MESTEST.TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` DDL／欄位／約束／索引／trigger metadata；沒有讀業務資料列或執行 Oracle DDL／DML。
 - [x] References：Oracle source DDL `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、metadata `database/reference/mestest_wip_wp626_wp627_wp628_metadata.txt`、PostgreSQL CREATE-only `database/reference/mestest_wip_wp626_wp627_wp628_create.sql`。適用 WP611／618／619／621／622／623／626／627／628；取代較早 TODO 中對這五張表的「Oracle DDL 尚缺」描述。
-- [ ] 逐表核對 YMES PostgreSQL live schema／migration；只有物件確實不存在時才建立 forward migration，不可在家用正式環境直接執行 CREATE-only。確認 PostgreSQL 欄位、PK 與 application 查詢契約相符。
+- [x] 家用端已以 SSH 唯讀確認 `tblwipgoodbinstate` 在 `YMES` 且結構符合交接，另四表尚缺；已準備 0142 forward，只建四空表、不授 app 權限、不修改既有表。獨立 PG14／PG17 測過建立、資料與權限防護及既有表保留；正式 rollback 固定禁止自動執行，回退時須就當時狀態另行審查。測試叢集已清理，範圍、雜湊與限制見 [WP ERP 庫存資料表](docs/modules/WIP/WP_ERP庫存資料表.md)。
+- [x] 0142 已於正式 YMES 套用；套用前重新核對 DB／cluster、物件、磁碟及保留備份，套用後四張表均為 0 列、PK 符合來源、沒有授予 app 權限，原 `tblwipgoodbinstate` OID 與列數不變。備份、hash、清理與回讀證據見 [WP ERP 庫存資料表](docs/modules/WIP/WP_ERP庫存資料表.md)；正式 rollback 固定禁止自動執行。
+- [ ] 核對這些 PostgreSQL 欄位與 application 查詢契約；當前 Oracle metadata 不含 `CHAR_USED`／`CHAR_LENGTH`，BYTE 語意仍須核對。正式 writer、權限及 ERP 交易仍未開放。
 - [ ] 另外核實 GoodBin `BIN1`–`BIN8` 與 `TBLSYSBIN.BinNo/BinOrder` 的映射、超過八欄／缺列行為，以及 WP626 TipTopICD active Core 對完整 GoodBin Lot 的轉移副作用；Oracle DDL 已取得，但交易邏輯仍待核實。
 
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
