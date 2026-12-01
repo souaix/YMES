@@ -157,7 +157,7 @@
 - [x] 交易內演練 0131／0132 forward→rollback；套用前完整備份 `/opt/ymes/backups/ymes-before-wp603-0131-0132-20261129.dump`：1,009,458 bytes、SHA-256 `d754daad8c9b306b72241101033a6617948bd0655219b96ad434591f393a7b5d`、2,724 entries、root:root／0600。
 - [x] 正式套用 0131 建立六張來源空表及兩個 `TBLWIPCONT_ERROR` 非唯一索引；0132 補回既有 Component Inventory 來源唯一索引。六張新增表維持空白，`ymes_app` 僅授 SELECT、沒有 DML。完整 hash／回讀見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
 - [x] app-browser 正式站回歸：八個頁籤可見，Production guard 保留，查詢及異動 controls disabled、沒有 DEV 假資料、console 無錯誤。本次沒有 API／Web 部署。
-- [ ] 公司端提供 `frmInventory_WIP_THEIL_BU1` 實際分支差異，以及八個可見頁籤的查詢 SQL／helper、lookup、日期／Lot 篩選、排序與 Bin 欄位來源；詳 [公司待辦](todolist_officepc.md)。收到之前不猜正式查詢或移植 THEIL 客製行為。
+- [x] 公司端已於 2026-12-01 找到並比對 `frmInventory_WIP_THEIL_BU1`；八個可見頁籤的標準 Service／Core 查詢、SQL joins／filters、lookup、日期／Lot 篩選、排序、Component／Good Bin／Scrap Error 明細及 BinOrder 欄位來源已寫入 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)。另記錄 THEIL Scrap／SEMI_Lot ReRun 的 status gate；Scrap EX_LOTSTATE null 判斷有重複檢查欄位的疑似 typo，正式規則先釐清再實作。
 - [ ] 完成以參數化、有界分頁的登入保護唯讀 API：InventoryType=6 lookup、八個可見分頁、Component／Good Bin／Scrap Error 明細；只有依據可信 SQL 與 schema 完成後才接 Production UI/API，先不開任何寫入權限。
 - [ ] 依來源逐項完成 Raw／Scrap／Component Scrap／Fail Bin／SEMI Lot、Component、Bin 的 Add/Edit/Delete、Scrap／ReRun／Merge／Split／Turn Inv 與 Scr In 副作用。每個 command 需交易／鎖／冪等與明確結果；THEIL 外掛、標籤列印及隱藏頁籤依 module spec 保持封閉，直到取得正式契約。
 

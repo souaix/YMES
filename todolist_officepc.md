@@ -2144,11 +2144,12 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### WP603 在製品庫帳務維護已交付（FunctionNo WIP INV，2026-11-19）
 
-- [x] 依共用 WinForms／Designer、Service／Core 對照 Query、8 個可見分頁、Grid 欄位、列選取、按鈕及跨表交易；THEIL 專用 Form 原始碼缺於目前 checkout，已在規格標明此證據限制。
+- [x] 依共用與 THEIL WinForms／內嵌 Designer、Service／Core 對照 Query、8 個可見分頁、Grid 欄位、列選取、按鈕及跨表交易；2026-12-01 從 MES checkout 找到 THEIL 專用 Form 並完成差異核對。
 - [x] PowerShell 5.1 + Oracle.ManagedDataAccess 受保護唯讀連線查得九張 MESTEST 功能表與索引／constraints／triggers metadata；未讀業務列或執行 Oracle DDL/DML。
 - [x] 完成 Vue DEV `/YMES/WIP/WipInventory`、三層選單及 8 個可見分頁的假資料互動，並建立 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)、Oracle source DDL、PostgreSQL CREATE-only、模組索引與 API/schema handoff。
 - [x] 公司端未連 PostgreSQL，未執行 build、test 或 browser。WP629 在製品庫包裝作業 DEV 與家用端 handoff 已完成。
-- [ ] 家用端已於 2026-11-29 套用 WP603 migration 0131／0132：六張缺表已建為空來源表；既有 Component Inventory 缺漏的 MESTEST 三欄唯一索引已補回。公司端請提供 `frmInventory_WIP_THEIL_BU1` 的來源 Form／Designer 或證據說明其與共用 Form 的差異，並整理八個可見頁籤實際呼叫的 Service／Core 查詢方法、SQL/helper、JOIN、欄位 alias、預設條件／排序與錯誤處理，包含 InventoryType=6 lookup、日期與 Lot 篩選、Component／Good Bin／Scrap Error 明細及 `TBLSYSBIN.BinOrder` 動態 Bin 欄位；只交程式／metadata，不交業務資料。完成後更新 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)，讓家用端能按原生查詢行為完成唯讀 API。
+- [x] 家用端已於 2026-11-29 套用 WP603 migration 0131／0132：六張缺表已建為空來源表；既有 Component Inventory 缺漏的 MESTEST 三欄唯一索引已補回。公司端於 2026-12-01 找到 THEIL 專用 Form，完成與共用 Form 差異及八個可見頁籤查詢／JOIN／filters／sorting、lookup、Component／Good Bin／Scrap Error details 與 BinOrder 動態欄位核對；詳 [WP603 規格](docs/modules/WIP/在製品庫帳務維護.md)。THEIL Scrap ReRun 外層條件重複檢查 EX_LOTSTATE1，規格已標註待家用端澄清，不照抄疑似 typo。未查業務資料。
+- [ ] 家用端依 WP603 規格完成登入保護、參數化、有界分頁唯讀 API；逐項比對 Raw／SEMI／Scrap／Component／FailBin 查詢 filters、明細與排序。公司端未連 PostgreSQL，未實作或驗收 API/schema。
 
 ### WP604 半成品庫帳務維護已交付（FunctionNo SEMI INV，2026-11-19）
 
