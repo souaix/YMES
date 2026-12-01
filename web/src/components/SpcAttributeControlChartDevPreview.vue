@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 type ChartKey = 'pScrap' | 'npScrap' | 'cDefect' | 'uDefect'
 type ReportFilter = 'all' | 'scrap' | 'defect'
 type LimitField = 'us' | 'ls' | 'ucl' | 'cl' | 'lcl'
+type LimitInput = string | number
 const limitFields: LimitField[] = ['us', 'ls', 'ucl', 'cl', 'lcl']
 type Factor = { factorNo: string; factorName: string; parameterType: 0 | 1 | 2; options: string[]; factorOnline: boolean; factorSpec: boolean }
 type LimitSet = Partial<Record<LimitField, number>>
@@ -39,19 +40,27 @@ const changedSerials = ref<string[]>([])
 const limitOverrides = ref<Partial<Record<ChartKey, LimitSet>>>({})
 const savedLimitByItem = ref<Record<string, Partial<Record<ChartKey, LimitSet>>>>({})
 const limitDialogOpen = ref(false)
-const limitDraft = ref<Record<ChartKey, Record<LimitField, string>>>(emptyLimitDraft())
+const limitDraft = ref<Record<ChartKey, Record<LimitField, LimitInput>>>(emptyLimitDraft())
 const notice = ref('請選擇 Attribute QC Item、Lot 狀態及要因，再執行 Query。日期起訖預設不套用。')
 const feedback = ref('')
 const lotActionOpen = ref(false)
 
-function emptyLimitDraft(): Record<ChartKey, Record<LimitField, string>> {
-  const fields = (): Record<LimitField, string> => ({ us: '', ls: '', ucl: '', cl: '', lcl: '' })
+function emptyLimitDraft(): Record<ChartKey, Record<LimitField, LimitInput>> {
+  const fields = (): Record<LimitField, LimitInput> => ({ us: '', ls: '', ucl: '', cl: '', lcl: '' })
   return { pScrap: fields(), npScrap: fields(), cDefect: fields(), uDefect: fields() }
 }
 function toDateInput(value: Date): string {
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
 }
 function makeLimits(us: number, ls = 0): LimitSet { return { us, ls } }
+function copyLimits(source: Partial<Record<ChartKey, LimitSet>>): Partial<Record<ChartKey, LimitSet>> {
+  const copy: Partial<Record<ChartKey, LimitSet>> = {}
+  for (const key of ['pScrap', 'npScrap', 'cDefect', 'uDefect'] as ChartKey[]) {
+    const limits = source[key]
+    if (limits) copy[key] = { ...limits }
+  }
+  return copy
+}
 const items: QCItem[] = [
   { qcItemNo: 'QC-A-2201', qcItemName: 'Lead Frame Surface Defect', issueState: 2, limitLotNum: 36, seedLimits: { pScrap: makeLimits(0.075), npScrap: makeLimits(17), cDefect: makeLimits(22), uDefect: makeLimits(0.065) }, factors: [
     { factorNo: 'LINE', factorName: '產線', parameterType: 0, options: ['LN-A', 'LN-B', 'LN-C'], factorOnline: true, factorSpec: true },
@@ -76,7 +85,7 @@ function chooseItem(item: QCItem): void {
   queryRows.value = []
   stateOverrides.value = {}
   changedSerials.value = []
-  limitOverrides.value = structuredClone(savedLimitByItem.value[item.qcItemNo] || item.seedLimits)
+  limitOverrides.value = copyLimits(savedLimitByItem.value[item.qcItemNo] || item.seedLimits)
   selectedSerial.value = ''
   queried.value = false
   pickerOpen.value = false
@@ -278,7 +287,7 @@ function applyLimits(save: boolean): void {
   for (const key of ['pScrap', 'npScrap', 'cDefect', 'uDefect'] as ChartKey[]) {
     const row: LimitSet = {}
     for (const field of ['us', 'ls', 'ucl', 'cl', 'lcl'] as LimitField[]) {
-      const raw = limitDraft.value[key][field].trim()
+      const raw = String(limitDraft.value[key][field]).trim()
       if (!raw) continue
       const parsed = Number(raw)
       if (Number.isFinite(parsed)) row[field] = parsed
@@ -287,7 +296,7 @@ function applyLimits(save: boolean): void {
   }
   limitOverrides.value = next
   if (save && selectedItem.value) {
-    savedLimitByItem.value = { ...savedLimitByItem.value, [selectedItem.value.qcItemNo]: structuredClone(next) }
+    savedLimitByItem.value = { ...savedLimitByItem.value, [selectedItem.value.qcItemNo]: copyLimits(next) }
     feedback.value = '已將目前界線保存在本機 DEV 狀態；沒有呼叫 UpdSPCAttChartLimit。'
   } else feedback.value = '已套用本機界線設定；尚未回存。'
   limitDialogOpen.value = false

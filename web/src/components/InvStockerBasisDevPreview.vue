@@ -157,7 +157,8 @@ function openForm(mode: Exclude<FormMode, null>) {
       qtyLimit: source.qtyLimit === null ? '' : String(source.qtyLimit),
       description: source.description,
     }
-    draftSlots.value = structuredClone(source.slots)
+    // Slots contain only scalar fields; copy each row out of Vue's reactive proxy.
+    draftSlots.value = source.slots.map((slot) => ({ ...slot }))
     stockerNoBaseline.value = source.stockerNo
     verticalBaseline.value = String(source.verticalNumber)
     horizontalBaseline.value = String(source.horizontalNumber)
@@ -213,7 +214,7 @@ function saveForm(closeAfterSave: boolean) {
   if (draft.value.capacityCtrl && (!Number.isInteger(qtyLimit) || qtyLimit < 1)) { formError.value = '勾選 QtyLimit 時，必須輸入大於 0 的整數。舊程式錯誤訊息雖提到 999 上限，驗證程式實際只有下限。'; return }
   if (existing && !(formMode.value === 'edit' && existing.stockerNo === activeStocker.value?.stockerNo)) { formError.value = 'StockerNo 已存在。'; return }
   const now = new Date().toLocaleString('zh-TW', { hour12: false })
-  const slots = draftSlots.value.length === vertical * horizontal ? structuredClone(draftSlots.value) : createSlots(stockerNo, vertical, horizontal)
+  const slots = draftSlots.value.length === vertical * horizontal ? draftSlots.value.map((slot) => ({ ...slot })) : createSlots(stockerNo, vertical, horizontal)
   if (formMode.value === 'edit' && activeStocker.value) {
     Object.assign(activeStocker.value, {
       factoryNo: factoryForArea(draft.value.areaNo), areaNo: draft.value.areaNo, verticalNumber: vertical, horizontalNumber: horizontal,
@@ -231,7 +232,7 @@ function saveForm(closeAfterSave: boolean) {
     rows.value = [...rows.value, created].sort((a, b) => a.stockerNo.localeCompare(b.stockerNo))
     selectedNo.value = stockerNo
     selectedNos.value = [stockerNo]
-    notice.value = formMode.value === 'copy' ? `已模擬複製貨架 ${stockerNo}；按舊程式帶入的 LocatorNo，未自動加新編號前綴。` : `已模擬新增 ${stockerNo}，狀態為未簽核。`
+    notice.value = formMode.value === 'copy' ? `已模擬複製貨架 ${stockerNo}，儲位明細已儲存。` : `已模擬新增 ${stockerNo}，狀態為未簽核。`
   }
   if (closeAfterSave) formMode.value = null
   formError.value = ''

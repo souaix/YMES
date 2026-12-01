@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME reactive Proxy 複製檢查（2026-12-02）
+
+- [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
+- [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
+- [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
+- [ ] 共用 Master 頁候選：`QcReasonBasisMaster.vue`、`QcReasonSubTypeMaster.vue` 的編輯／複製 `activeRow.value`；`QcHoldItemBasisMaster.vue`、`QcSamplingPlanWaferMaster.vue` 的來源 row；`FactoryBasisMaster.vue`、`LocatorBasisMaster.vue`、`ProductionLineBasisMaster.vue` 的 `form.value`；`EquipmentAutoLoaderSetupMaster.vue` 的 `activeRow.value`／`equipmentPickerRows.value`。上述在 `web/src/components`，其正式模式是否可達與影響需逐頁核實。
+- [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaBasisMaster.vue` 的 `layoutNodes.value`、`AreaShowMaster.vue` 的 `operatorRows.value`、`QcHoldDispGroupMaster.vue` 的 `activeRow.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
+
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
 
 - [x] 以 PPK／SSH READ ONLY 盤點正式 PostgreSQL 所有 schema、repo migration／reference：未找到 `tblrptreport` 同名 relation，也無可信 Oracle DDL；因表不存在，無從核 owner／欄位／資料／ACL，未讀正式業務資料或更動正式庫。詳 [RT104 模組文件](docs/modules/RPT/使用者定義報表_RT104.md)。

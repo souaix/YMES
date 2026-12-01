@@ -49,6 +49,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
 - [ ] 對 WPI05 使用且已有 DDL 的 `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE`，只讀補 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫字元集；另核對完整 PK／unique／FK／check、所有 index 欄位／unique／有效狀態與 trigger metadata。既有 `mestest_accessory_basis_source_ddl.sql` 已有 CREATE 與所列索引，**不需重交 DDL**；若某項沒有，請回報查詢範圍及結果。
 - [ ] 原生 Core DLL 提到 `TBLEMSACCVIOLATESTATUSCONTROL`，家用庫無同名物件，repo 尚未找到可信 DDL。請以原生 Oracle／Core 核實實際 owner、名稱及是否為同義詞／其他表；若存在，再唯讀提供 CREATE TABLE、欄位型別／BYTE-CHAR／nullable／default、constraints／indexes／triggers metadata，不要依名稱猜建或交業務列。WIP 三張主表 DDL 已列上一項及 WPP03 共用清單，不重複提交。
+- [ ] 已有 `TBLEQPACCESSORYBASIS` DDL，請勿重交。請沿原生 `frmAccessoryBasis`／`wsEQP`／Core 核對新增、複製、匯入及狀態／版本更新路徑，提供 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 的實際賦值、欄位省略與明確 NULL 情形及相關交易方法；若僅能取得 DLL，請標出可證實與無法確認處。不需業務資料或憑證。
 - [x] WPI05 公司端交付後已接續完成 RT103、RT104；目前接續點已更新為 RT301。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
