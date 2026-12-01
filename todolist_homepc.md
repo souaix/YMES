@@ -50,9 +50,10 @@
 - [x] QC403 `QcHoldItemBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復修改／複製開窗及修改 Apply 後的 reactive row 快照；已驗修改、Apply 後再修改／Confirm、複製及主／次分類 lookup 新增。尚未部署正式網站，詳 [QC403 模組](docs/modules/QC/異常原因基本資料.md)。
 - [x] `EquipmentAutoLoaderSetupMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復主列、picker 與巢狀 scalar 子列快照；已驗修改、巢狀配方保存／重開、新增選設備、複製與預設套用，單元件 vue-tsc 通過。未部署正式網站；詳 [設備 AutoLoader 模組](docs/modules/EQP/設備AutoLoader格式檔設定.md)。
 - [x] DEV SD104 `AreaBasisMaster.vue` 在隔離 app-browser 重現保存配置時 reactive `layoutNodes` 複製失敗；已改逐筆拷貝，驗證加入節點、保存／關閉／重開，單元件 vue-tsc 通過。Production 分支未變，尚未部署；詳 [SD104 模組](docs/modules/SMD/區域基本資料.md)。
+- [x] DEV SD108 `AreaShowMaster.vue` 在隔離 app-browser 重現班別人員保存的 reactive `operatorRows` 複製失敗；已修保存及複製班別無 source operator key 的 fallback，並對兩 localStorage key 增加寫入失敗補償。已驗人員加入／保存／重開、無人員班別複製與 helper 的第二次寫入失敗補償；Production 分支未變、尚未部署，詳 [SD108 模組](docs/modules/SMD/設備狀態監控_區域.md)。
+- [ ] SD104／SD108 本批變更的 4 GB 全量 `vue-tsc` 兩次因系統資源壓力中止，未完成；待機器資源允許時單獨補驗。SD104、SD108 單元件型別檢查均已通過。
 - [ ] 靜態掃描發現以下候選把 Vue reactive 資料直接交給 `structuredClone`；尚未逐項以 app-browser 驗證，不能宣稱正式功能已發生故障。需先確認各頁 DEV／Production 分流與實際可達路徑，在隔離資料重現後修復並回歸。
 - [x] DEV SC212 已在隔離 app-browser 重現並修復保存界線後重選 QC Item 的 reactive Proxy `DataCloneError`，以及數字欄位輸入後 `.trim()` 失敗；回歸驗證 0.08 Save、切換項目後仍為 0.08、暫用 0.09 Apply 不覆寫保存值。單元件 vue-tsc 與實際函式隔離檢查通過，5185 已停止並回查；僅假資料，非正式 API／資料庫驗收。詳 [SC212 模組](docs/modules/SPC/計數型管制圖.md)。
-- [ ] 其他較舊共用元件仍需分項掃描，例如 `AreaShowMaster.vue` 的 `operatorRows.value`；先核原始碼與環境分流，不將複製靜態 seed 一律誤判為問題。
 
 ## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
 
@@ -80,7 +81,8 @@
 - [x] 唯讀核對正式 RawLog 20 欄／PK 與 `ymes_app` 權限；來源表已存在，但應用帳號沒有 SELECT，未讀正式業務列或變更授權。
 - [x] 完成本機未註冊的唯讀 repository，實作完整五欄父子鍵、字面前綴與精確條件、半開日期、穩定分頁與明細筆數限制。獨立 PG14 測試及獨立複驗各 14/14 通過，QA 叢集與遠端測試程式已清除；.NET 9 編譯通過。相對 Legacy 的關聯差異、條件與風險見 [RT612 模組文件](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
 - [ ] 候選尚未註冊、沒有對外 endpoint、沒有正式資料庫 SELECT grant、未部署或 app-browser 驗收；先確認 RT612 FunctionKey 與資料範圍 ACL、來源同步及可信 GumTypeStatus／GumMaterialType lookup，再設計 controller 與最小唯讀授權。
-- [ ] 目前查詢先物化所有符合條件資料，5 秒 timeout 與回傳列數限制不能保證資源硬上限；正式公開前依具代表性資料量驗證查詢計畫與索引，並評估查詢調整、必要條件與資源限制。完成上述事項後才進行安全發行及 app-browser 驗收；不可將隔離 repository 測試當成正式功能完成。
+- [x] 候選先以共用條件 probe 10,001 筆，超過 10,000 筆即拒絕、未超量才物化分組；同交易 Repeatable Read／READ ONLY。Windows PG14.25 合成資料實際 repository 測試 17／17 通過，含 10,000 接受、10,001 拒絕與條件一致；兩位獨立審查者完成靜態複審，詳 [RT612 模組](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。此為同一輪測試與兩次靜態複審，沒有宣稱重跑或並發實測。
+- [ ] 10,000 筆只限制進入物化／分組的符合列，probe 仍可掃描大量不符列；5 秒 timeout 不能保證 CPU／IO／暫存資源硬上限。正式公開前以具代表性 Linux 資料量驗證查詢計畫、索引與負載，並決策必要條件／資源限制和跨頁快照；功能／資料 ACL、來源同步與可信 lookup 仍未完成。不可將隔離 repository 測試當成正式功能完成。
 
 ## HOME 已有來源、待建立的資料表（2026-12-02）
 
@@ -484,7 +486,9 @@
 ## 公司端 RT503 等待生產批查詢 handoff（2026-11-27）
 
 - [ ] 公司端已完成 `/YMES/RPT/WaitLot` DEV 假資料及 Form／Service／Core 規格。Legacy 固定查 `TBLWIPLOTSTATE.Status=2`（Wait）、ReportMode=True，不固定 `TBLWIPLOTBASIS.LotState`；八個條件為 RO／MO／Product+Version／Customer／Lot／OP／OrgLot／PS。
-- [ ] 先核對 YMES PostgreSQL live schema、資料同步與 lookup 來源。LotBasis／LotState、Product、Customer、Process DDL refs 沿用 RT502；`TBLOPBASIS` 沒有可信 Oracle source DDL，不因 DEV 假資料建 OP schema。詳 [RT503 規格](docs/modules/RPT/等待生產批查詢_RT503.md)。
+- [x] 已唯讀核對 RT503 六張共用表的正式 YMES schema、欄位／PK／索引與 app SELECT；`TBLOPBASIS` 已有 `mestest_operation_and_system_*` 原生 DDL／PG 參照，舊缺來源記錄已過時。未讀正式業務列或更動正式庫，詳 [RT503 規格](docs/modules/RPT/等待生產批查詢_RT503.md)。
+- [x] 未註冊的固定 Status=2 repository 舊版已在本機隔離 PG14.25 合成資料通過 21／21；獨立審查後新版新增拒絕反斜線 pattern，實際新版無 DB 專項 4／4 通過，但新版尚未完整重跑 PG 21 項。QA 叢集已清理，未註冊 controller／DI、未部署。
+- [ ] PS／Customer 原生欄位 alias 尚未確認，候選遇到這兩條件直接拒絕；ReportMode 報表資料來源／同步、LIKE escape、FunctionKey／資料 ACL、Linux 實際查詢成本與跨頁一致性仍須核實，不能視為可正式啟用。
 - [ ] 若 live schema 可支持，實作登入及 RPT FunctionNo `WAIT LOT` 授權保護的唯讀 `GET /api/reports/wait-lots`。固定 Status=2、不加 LotState 條件；LIKE／ProductVersion／LotNo 多值語意採參數化、穩定排序、分頁與筆數上限。不要接受前端 SQL／AdditionalXml 或照搬空條件全量查詢。
 
 ## 公司端 RT502 異常生產批查詢 handoff（2026-11-27）
@@ -3408,6 +3412,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 所有 API 驗證登入與 FunctionKey `QC407`、SQL 參數化；部署 API/schema 後更新規格與 handoff，push 並通知公司端 pull。公司端未執行 build/test/瀏覽器驗收。
 
 ### QC406 第一處理群組（公司端 2026-11-17 交接）
+
+- [x] 本機修復 `QcFirstGroupMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError，建立純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-CLS／QA-OP 修改及兩次 Apply／確定、複製通用站、新增 QA-CLS2／QA-OP2／QA-GRP2；單元件 vue-tsc 通過，5191 已停止回查。候選未部署、未連正式 API／資料庫，詳 [QC406 模組](docs/modules/QC/第一處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/第一處理群組.md`、`docs/DATABASE_CONNECTION.md` 和本節。公司端已對照 WinForms/Form/Service/Core，完成 Vue DEV 畫面及 QC → 異常設定 → 第一處理群組路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes 與 migrations。來源 CREATE 參考 `database/reference/mestest_qc_first_group_create.sql`；缺表/欄位才建 forward migration，不要盲目執行或刪除 YMES 擴充欄位。

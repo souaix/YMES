@@ -12,17 +12,32 @@ public sealed class Rt612GumHistoryRepository(NpgsqlDataSource dataSource)
     private const int MaximumChildren = 5000;
     private const int MaximumOffset = 10000;
     private const int MaximumRangeDays = 31;
+    // Candidate rows are bounded before materializing/grouping. The probe can
+    // still scan many nonmatching rows; the timeout is not an IO hard limit.
+    private const int MaximumCandidateRows = 10000;
 
-    private const string Sql = """
+    private const string FilterClause = """
+        (@inventory IS NULL OR inventoryno = @inventory)
+        AND (@material IS NULL OR materialno = @material)
+        AND (@prefix IS NULL OR left(materiallotno, char_length(@prefix)) = @prefix)
+        AND (@status IS NULL OR gumtypestatus = @status)
+        AND (@start IS NULL OR (eventtime >= @start AND eventtime < @end))
+        """;
+
+    private static readonly string ProbeSql = $$"""
+        SELECT count(*) FROM (
+            SELECT 1 FROM "YMES".tblinvwipinventory_rawlog
+            WHERE {{FilterClause}}
+            LIMIT @probeLimit
+        ) limited;
+        """;
+
+    private static readonly string Sql = $$"""
         WITH filtered AS MATERIALIZED (
             SELECT inventoryno, materialno, materiallotno, unitno, materialtype,
                    eventtime, gumtypestatus, qty
             FROM "YMES".tblinvwipinventory_rawlog
-            WHERE (@inventory IS NULL OR inventoryno = @inventory)
-              AND (@material IS NULL OR materialno = @material)
-              AND (@prefix IS NULL OR left(materiallotno, char_length(@prefix)) = @prefix)
-              AND (@status IS NULL OR gumtypestatus = @status)
-              AND (@start IS NULL OR (eventtime >= @start AND eventtime < @end))
+            WHERE {{FilterClause}}
         ), groups AS MATERIALIZED (
             SELECT inventoryno, materialno, materiallotno, unitno, materialtype
             FROM filtered
@@ -56,17 +71,25 @@ public sealed class Rt612GumHistoryRepository(NpgsqlDataSource dataSource)
         await using (var setup = new NpgsqlCommand("SET TRANSACTION READ ONLY; SET LOCAL statement_timeout = '5s';", connection, transaction))
             await setup.ExecuteNonQueryAsync(cancellationToken);
 
+        // Both statements share a repeatable-read snapshot: rows cannot appear
+        // between the count and the subsequent materialization in this request.
+        await using (var probe = new NpgsqlCommand(ProbeSql, connection, transaction) { CommandTimeout = 6 })
+        {
+            AddFilters(probe, filter);
+            probe.Parameters.AddWithValue("probeLimit", NpgsqlDbType.Integer, MaximumCandidateRows + 1);
+            if ((long)(await probe.ExecuteScalarAsync(cancellationToken) ?? 0L) > MaximumCandidateRows)
+            {
+                await transaction.CommitAsync(cancellationToken);
+                return new Rt612HistoryResult([], false, false, true);
+            }
+        }
+
         var groups = new List<Rt612HistoryGroup>();
         var childCount = 0;
         var hasMore = false;
         await using (var command = new NpgsqlCommand(Sql, connection, transaction) { CommandTimeout = 6 })
         {
-            AddNullable(command, "inventory", NpgsqlDbType.Varchar, filter.InventoryNo);
-            AddNullable(command, "material", NpgsqlDbType.Varchar, filter.MaterialNo);
-            AddNullable(command, "prefix", NpgsqlDbType.Varchar, filter.MaterialLotPrefix);
-            AddNullable(command, "status", NpgsqlDbType.Numeric, filter.GumTypeStatus is { } status ? (decimal)status : null);
-            AddNullable(command, "start", NpgsqlDbType.Timestamp, filter.From);
-            AddNullable(command, "end", NpgsqlDbType.Timestamp, filter.ToExclusive);
+            AddFilters(command, filter);
             command.Parameters.AddWithValue("skip", NpgsqlDbType.Integer, (filter.Page - 1) * filter.PageSize);
             command.Parameters.AddWithValue("takePlusOne", NpgsqlDbType.Integer, filter.PageSize + 1);
             command.Parameters.AddWithValue("take", NpgsqlDbType.Integer, filter.PageSize);
@@ -110,6 +133,16 @@ public sealed class Rt612GumHistoryRepository(NpgsqlDataSource dataSource)
     private static bool ValidKey(string? value, int maxBytes) =>
         value is null || (!string.IsNullOrWhiteSpace(value) && !value.Contains('\0') && Encoding.UTF8.GetByteCount(value) <= maxBytes);
 
+    private static void AddFilters(NpgsqlCommand command, Rt612HistoryFilter filter)
+    {
+        AddNullable(command, "inventory", NpgsqlDbType.Varchar, filter.InventoryNo);
+        AddNullable(command, "material", NpgsqlDbType.Varchar, filter.MaterialNo);
+        AddNullable(command, "prefix", NpgsqlDbType.Varchar, filter.MaterialLotPrefix);
+        AddNullable(command, "status", NpgsqlDbType.Numeric, filter.GumTypeStatus is { } status ? (decimal)status : null);
+        AddNullable(command, "start", NpgsqlDbType.Timestamp, filter.From);
+        AddNullable(command, "end", NpgsqlDbType.Timestamp, filter.ToExclusive);
+    }
+
     private static void AddNullable(NpgsqlCommand command, string name, NpgsqlDbType type, object? value) =>
         command.Parameters.Add(new NpgsqlParameter(name, type) { Value = value ?? DBNull.Value });
 }
@@ -119,4 +152,4 @@ public sealed record Rt612HistoryFilter(string? InventoryNo, string? MaterialNo,
 public sealed record Rt612HistoryKey(string InventoryNo, string MaterialNo, string MaterialLotNo, string UnitNo, string MaterialType);
 public sealed record Rt612HistoryEvent(DateTime EventTime, int? GumTypeStatus, decimal Qty);
 public sealed record Rt612HistoryGroup(Rt612HistoryKey Key, List<Rt612HistoryEvent> Events);
-public sealed record Rt612HistoryResult(IReadOnlyList<Rt612HistoryGroup> Items, bool HasMore, bool TooManyChildren);
+public sealed record Rt612HistoryResult(IReadOnlyList<Rt612HistoryGroup> Items, bool HasMore, bool TooManyChildren, bool TooManyCandidates = false);

@@ -171,7 +171,7 @@ watch(issueState, () => { selectedKeys.value = []; activeKey.value = '' })
 
 function openEditor(mode: Exclude<EditorMode, null>): void {
   errorMessage.value = ''; editorError.value = ''; editorNotice.value = ''
-  sourceRow.value = mode === 'add' ? null : activeRow.value ? structuredClone(activeRow.value) : null
+  sourceRow.value = mode === 'add' ? null : activeRow.value ? { ...activeRow.value } : null
   if (mode !== 'add' && !sourceRow.value) { errorMessage.value = '請先選取一筆第一處理群組。'; return }
   editorStartedAt.value = mode === 'edit' ? '' : now()
   if (mode === 'add') editor.value = { mClassNo: '', opNo: '', groupNo: '', description: '', selectedOpNos: [] }
@@ -235,7 +235,7 @@ async function saveEditor(keepOpen: boolean): Promise<void> {
     }
     const keys = mode === 'edit' && original ? [rowKey(original)] : editor.value.selectedOpNos.map(opNo => rowKey({ mClassNo: editor.value.mClassNo, opNo }))
     await refreshRows(keys)
-    if (mode === 'edit' && original) sourceRow.value = structuredClone(rows.value.find(row => rowKey(row) === rowKey(original)) ?? original)
+    if (mode === 'edit' && original) sourceRow.value = { ...(rows.value.find(row => rowKey(row) === rowKey(original)) ?? original) }
     notice.value = mode === 'edit' ? '第一處理群組已儲存。' : `已建立 ${keys.length} 筆第一處理群組。`
     if (keepOpen) {
       editorNotice.value = '儲存完成。'

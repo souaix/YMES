@@ -168,6 +168,26 @@ function writeStorage<T>(key: string, value: T): void {
   if (workAreaUnavailable.value) throw new Error(unavailableMessage)
   window.localStorage.setItem(key, JSON.stringify(value))
 }
+// Copying a DEV shift writes two keys. Stage both payloads and restore the first
+// if the second write fails, so an operator-copy failure does not leave a new shift.
+function writeMockShiftCopy(shifts: AreaShift[], operators: Record<string, Operator[]>): void {
+  if (workAreaUnavailable.value) throw new Error(unavailableMessage)
+  const previousShifts = window.localStorage.getItem(shiftsKey)
+  const nextShifts = JSON.stringify(shifts)
+  const nextOperators = JSON.stringify(operators)
+  window.localStorage.setItem(shiftsKey, nextShifts)
+  try {
+    window.localStorage.setItem(operatorsKey, nextOperators)
+  } catch (error) {
+    try {
+      if (previousShifts === null) window.localStorage.removeItem(shiftsKey)
+      else window.localStorage.setItem(shiftsKey, previousShifts)
+    } catch {
+      throw new Error('班別儲存失敗，且無法復原本機假資料；請重新檢查預覽狀態。')
+    }
+    throw error
+  }
+}
 function apiUrl(path: string): string {
   const base = props.apiBaseUrl.trim()
   if (!base) throw new Error('目前環境尚未設定 API 位址。')
@@ -343,12 +363,13 @@ async function saveShift(closeAfter: boolean): Promise<void> {
       const next = mode === 'edit' && shiftOriginal.value
         ? all.map(row => shiftKey(row) === shiftKey(shiftOriginal.value!) ? saved : row)
         : [...all, saved]
-      writeStorage(shiftsKey, next)
       if (mode === 'copy') {
         const map = readStorage<Record<string, Operator[]>>(operatorsKey, seedOperators)
-        map[shiftKey(saved)] = structuredClone(map[activeShift.value ? shiftKey(activeShift.value) : sourceCopyShift.value] ?? operatorRows.value)
-        writeStorage(operatorsKey, map)
-      }
+        const sourceKey = shiftKey({ areaNo: shiftArea.value.areaNo, departmentNo: areaDepartmentNo.value, shiftNo: sourceCopyShift.value })
+        // Operators have scalar fields; copy the source before either key is written.
+        map[shiftKey(saved)] = (map[sourceKey] ?? operatorRows.value).map(operator => ({ ...operator }))
+        writeMockShiftCopy(next, map)
+      } else writeStorage(shiftsKey, next)
     } else if (mode === 'edit' && shiftOriginal.value) {
       await requestJson(shiftPath(shiftArea.value.areaNo) + '/' + encodeURIComponent(areaDepartmentNo.value) + '/' + encodeURIComponent(shiftOriginal.value.shiftNo) + '?' + dataStampQuery(shiftOriginal.value.dataStamp), {
         method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ managerNo: payload.managerNo, exceptionTime: payload.exceptionTime, description: payload.description }),
@@ -409,7 +430,7 @@ async function saveOperators(): Promise<void> {
     const payload = { operators: operatorRows.value.map(item => ({ userNo: item.userNo, description: item.description })) }
     if (mockMode.value) {
       const store = readStorage<Record<string, Operator[]>>(operatorsKey, seedOperators)
-      store[shiftKey(row)] = structuredClone(operatorRows.value)
+      store[shiftKey(row)] = operatorRows.value.map(operator => ({ ...operator }))
       writeStorage(operatorsKey, store)
     } else {
       await requestJson(shiftPath(row.areaNo) + '/' + encodeURIComponent(row.departmentNo) + '/' + encodeURIComponent(row.shiftNo) + '/operators?' + dataStampQuery(row.dataStamp), {
