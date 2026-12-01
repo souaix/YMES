@@ -4,9 +4,9 @@
 
 ## 目前接續點（2026-12-02）
 
-- RT101「報表群組基本資料」、RT102「報表基本資料」、WPI05「配件領用單維護」及 RT103「報表原則設定」均已完成公司端 DEV／規格 handoff；WPI05 是依本機 DLL IL 核對主要互動，直接 VB／Service／Core 原始碼缺口已記錄。詳見 [RT101](modules/RPT/報表群組基本資料_RT101.md)、[RT102](modules/RPT/報表基本資料_RT102.md)、[WPI05](modules/WIP/配件領用單維護作業.md)、[RT103](modules/RPT/報表原則設定_RT103.md)。
-- RT103 的直接表為 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`；可信 Oracle DDL／metadata 尚缺，桌機受保護 Oracle profile 目前不可用，未猜 CREATE。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
-- 下一項依 FunctionKey 清冊接 RT104「使用者定義報表」（`frmUserDefinedReport`／`RT_UserDefinedReport.dll`）。先核對本機 Form／Designer／Service／Core，再交付 Vue DEV、規格與家用端 handoff。
+- RT101「報表群組基本資料」、RT102「報表基本資料」、WPI05「配件領用單維護」、RT103「報表原則設定」及 RT104「使用者定義報表」均已完成公司端 DEV／規格 handoff；WPI05 是依本機 DLL IL 核對主要互動，直接 VB／Service／Core 原始碼缺口已記錄。詳見各模組規格索引。
+- RT103 的直接表 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`，以及 RT104 使用的 `tblRPTReport`，可信 Oracle DDL／metadata 均未在 repo refs 找到；桌機受保護 Oracle profile 目前不可用，未猜 CREATE。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
+- 下一項依 FunctionKey 清冊跳過已完成模組後，接 RT301「工單現況資訊查詢」（`frmMOStateReport`／`RT_MOStateReport.dll`）。先核對本機 Form／Designer／Service／Core，再交付 Vue DEV、規格與家用端 handoff。
 - RT101 的 `tblRPTReportGroupBasis` MESTEST DDL／metadata 尚未取得：筆電 attachment 與桌機受保護 Oracle profile 在本桌機皆不可用，未猜 DDL。`tblUSRUserGroup` 沿用既有可信 reference。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
 
 ## WP 系列公司端完成盤點（2026-12-01）

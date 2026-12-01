@@ -5,7 +5,15 @@
 - [x] 已找到並核對本機 `frmReportPrinciple`／Def、`wsRPT` Service、`clsRPTBasis` Core；完成 RT103 DEV 假資料清單及 Catch／Online／Script 欄位與條件互動、規格、家用端 API/schema handoff。
 - [x] 已記錄來源查詢權限為 `tblUSRUserGroup.GroupType=4`；原則直接表為 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`。可信 Oracle DDL／metadata 未在 repo refs 找到，桌機受保護 profile 不可用，未猜 CREATE。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema，未部署；未 build／test／browser。已提交及同步 GitHub main（同步狀態以最新遠端為準）。
-- [ ] 下一項依選單清冊接續 RT104「使用者定義報表」；繼續核對本機 Form／Designer／Service／Core、完成 DEV 假資料 UI 與規格 handoff。
+- [x] 後續 RT104 已完成公司端 DEV／規格 handoff。
+- [ ] 下一個尚無規格 handoff 的 RPT 數字 FunctionKey 為 RT301「工單現況資訊查詢」；核對本機 Form／Designer／Service／Core，完成 DEV 假資料 UI 與規格 handoff。
+
+## 2026-12-02 RT104 使用者定義報表公司端交付
+
+- [x] 核對 `frmUserDefinedReport`／inline Designer、`frmUserDefinedReportDesign`／Designer、`ReportDesigner`、`wsRPT`、`clsReport`；完成 RT104 DEV 假資料名稱清單、版面編輯、合成預覽及家用端 API/schema handoff。
+- [x] 記錄內嵌 Runcard、ReportContext XML、資料來源元件、`RPT.Run()`／RDF export、Reset 寫入固定 Runcard layout、`tblRPTReport` 及 Service/Core 拼字／SQL 風險；DEV 不解析或執行 XML。
+- [x] `tblRPTReport` Oracle DDL／metadata 可信來源缺失；桌機受保護 profile 不可用，未猜 CREATE。公司端未連 PostgreSQL、未實作正式 API/schema、未部署；未 build／test／browser。
+- [ ] 下一項接續 RT301「工單現況資訊查詢」；依同一來源核對與 DEV handoff 流程持續執行。
 
 ## 2026-12-02 SC101 字元長度語意補件（家用端）
 
@@ -38,7 +46,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 完成 Vue DEV 假資料查詢、領用單／明細新增編輯、結案及取消模擬；資料只存 localStorage，更新公司／家用 TODO、索引與交接。
 - [x] `git diff --check` 通過；未 build／test／browser，未連 Oracle／PostgreSQL。
 - [ ] `TBLWIPEQPACCESSORYBASIS`、`TBLWIPEQPACCESSORYDETAIL`、`TBLWIPEQPSETUPBASIS` Oracle DDL／metadata 待受保護 profile 可用後唯讀補查；未猜 CREATE SQL。配件狀態表沿用 repo 既有可信 DDL。
-- [ ] 公司端不連 PostgreSQL、不實作正式 API/schema、不部署；RT103 已交付，下一項依清冊接續 RT104「使用者定義報表」。
+- [x] WPI05 公司端交付後已接續完成 RT103、RT104；目前接續點已更新為 RT301。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
 
@@ -56,7 +64,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
 - [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
 - [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
-- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103 也已完成。下一項依 RPT FunctionKey 順序接續 RT104「使用者定義報表」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104 也已完成。下一項依 RPT FunctionKey 順序接續 RT301「工單現況資訊查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 

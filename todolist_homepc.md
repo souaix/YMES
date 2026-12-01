@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## HOME RT104 使用者定義報表 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點所有 PostgreSQL schema／migration 中的 `tblrptreport`，確認是否已有共享報表表、owner、欄位、資料、ACL 與其他報表功能相依；不要因 RT104 重建同名表。
+- [ ] 公司端已交付原生 `frmUserDefinedReport`／ActiveReports Designer／`wsRPT`／`clsReport` 行為、DEV UI 與 handoff，詳見 [RT104 規格](docs/modules/RPT/使用者定義報表_RT104.md)。原則上限縮單筆 ReportName／SID 存取；伺服器端驗證功能授權及使用者可見範圍，legacy Service 沒有依登入者過濾。
+- [ ] Repo 缺 `TBLRPTREPORT` 同版可信 Oracle DDL／metadata，桌機受保護 Oracle profile 不可用，未猜 CREATE。若 live PostgreSQL 缺表，先取得 CLOB／大型文字欄位、鍵／索引／trigger 等 Oracle metadata，再提供 CREATE-only 與 migration。
+- [ ] API 使用參數化 CRUD、名稱唯一性／並發檢查及明確 ReportContext 長度；處理 `Runcard` 內嵌 resource fallback、禁止刪除／Reset 邊界。確認 `SID` 生成、`ModuleName` 與 Core Add 的 `ModueName` 疑似拼字錯誤，不以假設修 schema。
+- [ ] ActiveReports XML 可包含 Script／DataSource／連線元件；不得把 client XML 直接執行、Run 或轉 RDF。版型儲存與實際報表執行需分開授權，RT104 handoff 不含執行 API。Legacy Reset 會以固定流程卡 XML 覆寫非 Runcard 報表；家用端決定是否提供相容功能。
+- [ ] 公司端沒有建立 PostgreSQL schema／migration，沒有實作或驗收正式 API；以上 live schema、API、migration、部署及驗收由家用端處理。
+
 ## HOME RT103 報表原則設定 API／schema handoff（2026-12-02）
 
 - [ ] 唯讀盤點所有 PostgreSQL schema／migration 中的 `tblrptreportprinciple`、`tblrptvisiblefield`、`tblrpttablecondition`，確認既有物件、欄位與權限；不要依 Core SQL 或 DEV fixture 推測完整表結構。
