@@ -6,6 +6,8 @@
 - Form 與 inline Designer：`D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\WIP\WP_P_MergeStandardMAP\frmMergeStandardMAP.vb`。MAP 檢視子窗：同目錄 `frmMergeStandardMAP_Viewer.vb` 與 `.Designer.vb`。
 - Service：`D:\iMES\CSiMES\IC_CP_PKG\wsIC_CP_PKG\wsWIP\wsWIP.cs`（`LoadBumpMapMergeState`、`AddBumpMAPMergeStateAndLog`）；同專案 `wsPRD\wsPRD.cs`（`LoadMergeMAPRule`／`LoadMergeMAPRuleDetail`）；`wsSYS\wsSYS.cs`（`LoadMAPTemplateDetail`／`LoadMAPTemplateDetailB`）。
 - Core：`D:\iMES\CSiMES\IC_CP_PKG\MEStc_IC_CP_PKG\tcWIP\clsLot.cs`（疊圖檔案／狀態／歷程與 component update）；`tcPRD\clsProduct.cs`、`tcSYS\clsSYSEng.cs`（規則與模板查詢）。共同 Lot、ComponentState、ComponentBasis 來源沿用既有 WinForms／Core 與 repository references。
+- MAP engine：Form 實際引用 `D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\COM\COM_WaferMAPLib\clsMergeMAPHandler.vb`，呼叫 `RenderTextWaferMAP`、`RotateWaferMAP`、`MergeTextWaferMAP_To_TSKMAP`，並使用規則比對與檔名樣板方法。它會驗證文字 MAP header／WaferLot／WaferID／方向／die grid 尺寸，依模板與 Merge Rule 寫入 TSK binary MAP；這不是 WPP06 的 `iMES_Service\iMESWaferMAPLib` parser。
+- CP File Service：Form 從 `wsSYS.LoadParameter` 讀 `FileServiceType_CP`、Host、User、Password、Port 和 MAP 路徑樣板；`FTP` 對應 `FileHandlerType.FTP=0`，其餘類型指定 SFTP，接著用 `COM_FileAccessLib.clsFileProvider.CreateHandler`、`IFileManager.LogOn` 與檔案操作介面。provider 在 `D:\iMES\CSiMES\STD\MESWin\COM\COM_FileAccessLib\FTP\clsFileProvider.vb`，FTP／SFTP handler 與介面在同目錄。桌機只追蹤程式契約，沒有設定或連線 FTP(S)，也沒有把系統參數或憑證寫入文件。
 
 ## WinForms 流程
 
@@ -27,13 +29,14 @@ Form 還有 `pMergeMAPMode=1` 的自動疊圖入口：由上游傳入 Lot、元�
 ## DDL／metadata 狀態
 
 - 已有 Oracle source DDL 與 PostgreSQL CREATE-only：`TBL_BPRDMERGEMAPRULE`、`TBL_BPRDMERGEMAPRULEDETAIL`、`TBL_BPRDMERGEMAPRULE_SUB`（`database/reference/mestest_prd_cp_merge_map_source_ddl.sql`、`mestest_prd_cp_merge_map_create.sql`）；`TBLWIPCOMPONENTSTATE`（WP101 refs）、`TBLWIPCOMPONENTBASIS`（WP215 refs）。
-- 尚缺 Oracle source DDL／metadata 與相應 CREATE-only 的直接相依表：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`。不以 Core SQL 或 PRD Rule 表結構推造這六張表。
-- 本桌機沒有可用的受保護 Oracle profile，筆電 attachment 亦不存在於此機；因此沒有執行 Oracle metadata 查詢，也未查任何業務資料。本項不新增猜測 DDL／CREATE-only。補齊前，家用端先沿既有 refs 核對已知表，對上列六表保留待查狀態，不先建 migration。
+- 2026-12-01 使用 Windows PowerShell 5.1＋ODP.NET 唯讀取得 8 張共用 MAP／模板表的 MESTEST DDL 與字典 metadata：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`。8 表共 104 欄；只見 PK unique index，未見 FK／trigger。原始 DDL、欄位／constraint／index／trigger metadata 與 CREATE-only 分別在 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。
+- CREATE-only 保留 `MERGEMAPMODE`、`DATASTAMP` 的 Oracle `DEFAULT 0`。MESTEST `VARCHAR2` 為 BYTE 長度語意，PostgreSQL `varchar(n)` 是字元長度；家用端需結合目標 DB encoding 與 live schema 決定相容長度，不能把 CREATE-only 當成可直接套用的 migration。Oracle `DATE` 對應 `timestamp without time zone`，`NUMBER(p,s)` 對應 `numeric(p,s)`。
+- 本次只查資料字典及 `DBMS_METADATA.GET_DDL`，沒有讀任何業務列，也沒有執行 Oracle DDL／DML。WPP05 的 `TBL_PWIPGOLDENMAPFILELOG` 不在本次 8 表清單，仍待同版 DDL／metadata；其他 WPP05/WPP06/WPP07 共用表改依上述 references 核對。
 
 ## 家用端 API／檔案服務 handoff
 
-- 先 pull 最新 `main`，比對 YMES live schema 與現有 migrations；保留既有擴充欄位。六張未核實來源 DDL 的表暫不遷移；取得精確 metadata 後再形成 CREATE-only／migration。
+- 先 pull 最新 `main`，比對 YMES live schema 與現有 migrations；保留既有擴充欄位。家用端已於 2026-11-22 只讀核對四張 WPP06 表在所有 schema 均不存在；套用任何 schema 變更前應重新核實目前 live schema/history。不得盲目執行 CREATE-only。
 - 提供 WPP07 權限保護的 Lot／component／Bump MAP／Golden MAP／Merge State 查詢，以及 Merge／UndoFrozen commands。伺服器重新驗證 Lot 狀態、Component 對應、檔案版本、已核准規則的 wildcard precedence、模板與凍結狀態；一批涉及檔案和多列 DB 狀態，需可重試／補償的操作記錄與原子資料更新。
-- 不把檔案 binary 放在瀏覽器。正式端需設定受保護的 CP 檔案服務，下載後驗證 WaferLot／WaferID／WaferFlat／X/Y 尺寸，呼叫已核准 MAP engine 產出，再上傳、確認檔案存在後更新狀態；actor、檔名、檔案 checksum、批次 id 及前後狀態需可追查。公司桌機不設定 FTP 憑證或連檔案服務。
+- 不把檔案 binary 放在瀏覽器。正式端需由家用端提供受保護的 CP 檔案服務設定及經核准部署的 MAP engine，下載後驗證 WaferLot／WaferID／WaferFlat／X/Y 尺寸，再上傳、確認檔案存在後更新狀態；actor、檔名、檔案 checksum、批次 id 及前後狀態需可追查。公司桌機只讀程式契約，不設定 FTP 憑證或連檔案服務。
 - `clsLot.LoadBumpMapMergeState` 的 BumpMergeSerial 條件誤以 WaferLot 作比較值；WaferId 條件也拼接 WaferLot。該查詢並以字串串接且無排序。正式查詢應用參數、正確欄位與穩定順序。
 - Core 寫入路徑把多條 SQL 收集後交 `ExecuteSQLNoneQuery_UPD`；需在家用端確認實際交易邊界。Service 在 Core 寫入完成後另呼叫 EventLog，不可假設該事件與狀態更新原子。檔案先上傳後 DB 失敗時，正式 API 需有可恢復／清理策略。

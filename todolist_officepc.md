@@ -4,7 +4,7 @@
 
 - [ ] WIPINV_CS 入庫作業：既有 Form／Designer、WinForms API client、DEV 頁及規格已交付；請尋找實際部署版 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 對應的 server／Service／Core 程式與 SQL，確認授權、SAP 呼叫與設定來源、交易邊界、重試／冪等、逾時及部分成功對帳。若 server 確認使用 MES 資料表，再唯讀提供該版 Oracle DDL／metadata；若無法取得，明確記錄缺件與查找範圍，不猜表結構。不要重交既有 client／DEV 內容。
 - [ ] WP213 併批處理_等級：現有 Form／Service／Core 規格及 `TBLWIPMERGECONTENT_BIN` DDL／metadata 已交付，字元長度 BYTE／CHAR 依既有 WP213 待辦續辦；請補核目前部署版本尚缺的查詢分支、Bin 數量／歸屬驗證、`BR_Manual_LotMerge_Bin`／`SHR_Merge_Inherit` 相關 helper 的呼叫鏈與資料副作用，以及 BR 宿主成功後 `BRTransferLot` 的交易邊界與失敗結果。已有的摘錄請直接指出版本及位置，只補不足，不重交已完成項目。
-- [ ] WPP07 Bump MAP 疊圖：現有 Form／Service／Core 規格及 DEV 假資料已交付；請補實際 MAP engine 與檔案服務的可用程式／介面及呼叫鏈，確認下載、MAP 驗證與輸出、資料庫狀態／歷程更新、錯誤與重試的邊界。共用 File Service 設定與 provider 請沿 WPP05 既有補件，不重複提供憑證或業務資料。
+- [x] WPP07 Bump MAP 疊圖：已找到實際 `COM_WaferMAPLib.clsMergeMAPHandler` 與 `COM_FileAccessLib` FTP／SFTP provider，並追 Form 的參數、下載／解析／旋轉／binary merge／上傳確認及 Service/Core 狀態歷程更新呼叫鏈；來源路徑與例外邊界記於模組規格。`ExecuteSQLNoneQuery_UPD` 實作未在此 checkout 找到，DB transaction／row-count／rollback 仍未知；不因此阻擋交付，家用端依可恢復交易設計。公司端未連 CP File Service。
 
 ## 公司端 Oracle 原生結構補件清單（家用端核對 2026-12-01）
 
@@ -18,7 +18,8 @@
 - [ ] ES104／ES105、ES301／ES302：`TBLEMSVIOLATESTATUSCHANGE`、`TBLEMSVIOLATESTATUSLOG`、`TBLEMSACCVIOLATESTATUSCHANGE`、`TBLEMSACCVIOLATESTATUSLOG`、`TBLWIPCONT_ACCESSORY`；共用表以同版資料一次交付。
 - [ ] WP614：`TBLOEMOMATERIALINBASIS_ERP`、`TBLERPRETHROWTICKET`。`TBLINVWIP_SCRAP` 已有 `database/reference/mestest_wip_wp201_additional_source_ddl.sql` 的 Oracle CREATE，先核對版本及 metadata，不重複索取已交付 DDL。
 - [x] WP619／WP621／WP622／WP623 及 WP626–WP628 共用 metadata：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`、`TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE` 已於 2026-12-01 透過 PowerShell 5.1＋ODP.NET 唯讀取得 DDL／欄位／PK／索引／trigger metadata；CREATE-only 已備妥供家用端先核 live schema。
-- [ ] WPP07：`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAILB`；另外三張共享表沿 WPP05／WPP06 既有待辦，不重複索取。
+- [ ] WPP05：`TBL_PWIPGOLDENMAPFILELOG`；同一批次已取得 `TBL_PWIPGOLDENMAPFILESTATE`，不要重複查。
+- [x] WPP06／WPP07 MAP 共用表：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB` 已於 2026-12-01 透過 PowerShell 5.1＋ODP.NET 唯讀取得 DDL／欄位／PK／索引／trigger metadata；8 表 PostgreSQL CREATE-only 已備妥，家用端先核 live schema。沒有查業務資料或執行 Oracle DDL／DML。
 
 ## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
 
@@ -1805,7 +1806,7 @@
 
 - [x] 依 IC/CP Form、MAP Viewer、`wsWIP`／`wsPRD`／`wsSYS`、`clsLot`／`clsProduct`／`clsSYSEng` 核對 Lot、Component／Wafer、Golden／Bump MAP 狀態、IssueState=2 規則、Template Detail、Merge、UndoFrozen 及檔案流程；完成 Vue DEV 假資料互動頁。
 - [x] 重用 `mestest_prd_cp_merge_map_*`、WP101 ComponentState、WP215 ComponentBasis 的既有 references；本項未連 Oracle、未查業務資料、未新增猜測 CREATE-only，也未連 YMES PostgreSQL。
-- [x] 新增 [WPP07 規格](docs/modules/WIP/Bump_MAP疊圖作業.md)、索引與家用端 handoff；明列六張缺 Oracle DDL／metadata 的 CP MAP table、目前受保護 Oracle profile 不可用、Core 查詢參數串錯及真正二進位／FTP 合併由 DEV 示意簡化。
+- [x] 新增 [WPP07 規格](docs/modules/WIP/Bump_MAP疊圖作業.md)、索引與家用端 handoff；2026-12-01 再補實際 MAP engine／FTP-SFTP provider 呼叫鏈及 8 張共用 MAP/template 表 Oracle DDL／metadata／CREATE-only。仍記錄 Core 查詢參數串錯、transaction helper 未取得與 DEV 不處理真實 binary／檔案服務。
 - [x] FGDSTOCKIN_E10ICD WP621 已於本輪完成；後續狀態以本檔最上方交付記錄為準。
 
 ## 前一項公司端交付：Skip Inspection Setting 免檢批設定（2026-11-21）

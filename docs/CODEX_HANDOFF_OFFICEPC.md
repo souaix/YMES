@@ -8,6 +8,13 @@
 - 已依 `MES_MENU_FUNCTION_INVENTORY.md` 盤點所有 WP FunctionKey；清冊列出的 WP 功能均已有公司端 DEV／規格交付，且可信來源缺項已具體記錄，沒有下一個待復刻 WP 項目。未取得之 Oracle DDL／metadata 與正式 API/schema handoff 仍由後續可用的受保護 profile／家用端分別處理。
 - WP626、WP627、WP628 已各自 commit/push；最近完成項目為 WP628。公司端不接 PostgreSQL、不做正式 API/schema、不部署。
 
+## WPP05–WPP07 MAP 共用來源補件（2026-12-01）
+
+- WPP07 實際 MAP engine 位於 `D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\COM\COM_WaferMAPLib\clsMergeMAPHandler.vb`，Form 使用 `RenderTextWaferMAP`、`RotateWaferMAP`、`MergeTextWaferMAP_To_TSKMAP`。檔案服務 provider 為 `D:\iMES\CSiMES\STD\MESWin\COM\COM_FileAccessLib\FTP\clsFileProvider.vb`，Factory 建 FTP／SFTP handler；Form 的 `wsSYS.LoadParameter` 提供 CP File Service 設定，敏感值沒有抄錄或連線。
+- 已以 PowerShell 5.1＋ODP.NET 唯讀取得 8 張共用 MAP/template 表 MESTEST DDL／metadata；共 104 欄，只有 PK unique index，未發現 FK／trigger。檔案為 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。本次沒有查業務資料或執行 Oracle DDL／DML。
+- WPP07 原六張表已齊；WPP06 四張表的 DDL 已齊；WPP05 的 Golden MAP State 已齊，但 `TBL_PWIPGOLDENMAPFILELOG` 仍待查。家用端先核 live PostgreSQL schema／migration，負責正式 API、正式 MAP engine／CP File Service 執行、檔案及資料庫失敗復原；公司端不連 PostgreSQL、不驗收正式 API、不設定 File Service 憑證。
+- `ExecuteSQLNoneQuery_UPD` 的實作在目前可讀 checkout 未找到，因此 Core 多 SQL 寫入的 transaction／row-count／rollback 邊界仍未知。WPP07 Form 的 `LoadBumpMapMergeState` 仍有 serial／wafer 條件拼接錯誤；修正與可恢復交易需求已列在模組規格及家用端待辦。
+
 ## WP ERP inventory Oracle metadata 補件（2026-12-01）
 
 - 已使用使用者在本次對話提供的 MESTEST 連線資訊，以 Windows PowerShell 5.1＋ODP.NET 唯讀查得 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 的 DDL／欄位／約束／索引／trigger metadata。未查業務資料列，未執行 Oracle DDL／DML。

@@ -1746,3 +1746,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - 來源 DDL 在 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`，字典欄位／約束／索引／trigger metadata 在 `mestest_wip_wp626_wp627_wp628_metadata.txt`，PostgreSQL CREATE-only 翻譯在 `mestest_wip_wp626_wp627_wp628_create.sql`。
 - 五表只有 PK unique index，未發現 FK 或 trigger。`TBLINVFGDINBIN` 與 SCR FailBin 表目前 DDL 顯示 BIN1–BIN8；實際 BinNo／BinOrder 應用邏輯仍依 `TBLSYSBIN` 與 WinForms/Core 核實。家用端先比對 live schema／migration，不要直接執行 CREATE-only。
 - 本次連線使用者在對話提供的 MESTEST 資訊；沒有把憑證存入 repository、檔案或輸出。
+
+### 更新 2026-12-01：WPP05–WPP07 共用 MAP／template metadata
+
+- 使用 Windows PowerShell 5.1＋`Oracle.ManagedDataAccess` 對 Oracle MESTEST 唯讀查詢資料字典與 `DBMS_METADATA.GET_DDL`，取得 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB` 共 8 表／104 欄。未查業務資料列，未執行 Oracle DDL／DML。
+- Oracle DDL、欄位／constraint／index／trigger metadata、PostgreSQL CREATE-only 分別在 `database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql`、`mestest_wip_wpp07_bump_map_metadata.txt`、`mestest_wip_wpp07_bump_map_create.sql`。各表只有 PK unique index，未見 FK／trigger；原始 Oracle DDL 的 `MERGEMAPMODE`、`DATASTAMP` 含 `DEFAULT 0`，CREATE-only 已保留。
+- MESTEST 的 `VARCHAR2` 使用 BYTE 長度語意；CREATE-only 的 PostgreSQL `varchar(n)` 為字元長度，家用端依 live schema 與目標 encoding 核實相容性。WPP05 `TBL_PWIPGOLDENMAPFILELOG` 不在本次清單，仍待 Oracle DDL／metadata；此前 2026-11-22 的 WPP06 PostgreSQL 缺表查詢是歷史快照，家用端實作前重查目前 catalog／migration。
+- 查詢只使用本對話提供的連線資訊，未把憑證保存至 repo、檔案或輸出。桌機未連 YMES PostgreSQL、未實作 API/schema、未 SSH／部署。

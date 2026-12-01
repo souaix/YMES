@@ -30,7 +30,7 @@
 
 - Core 對 tbl_PWIPGoldenMAPFileState 直接查詢；UpdGoldenMAPFileState 對相同 ProductNo+ProductVersion 先刪再插入。對 tbl_PWIPGoldenMAPFileLog 查詢／追加歷程；UpdGoldenMAPFileLog 依產品、版本、檔名、舊路徑更新 FileName／FilePath；ScrapGoldenMAPFile 刪除 State。查詢 DeviceNo 使用共享 tblPRDProductBasis，其參考 DDL／metadata 已存在於 database/reference。
 - File Service 是受保護伺服器設定所指的外部副作用，不應將 credential、host、state path 或 backup path 傳給瀏覽器，也不可允許 browser 自選遠端路徑。
-- WPP05 專屬 TBL_PWIPGoldenMAPFileState／TBL_PWIPGoldenMAPFileLog 缺同版 Oracle source DDL／metadata。本桌機受保護 Oracle profile／attachment 不存在；未連 Oracle／YMES PostgreSQL，未猜欄位型別、constraint、index 或 CREATE-only SQL。這兩張表需家用端先核對 PostgreSQL live schema／migration，再補同版 Oracle metadata 後才產生 PostgreSQL CREATE-only handoff。
+- WPP05 的 `TBL_PWIPGoldenMAPFileState` 已於 2026-12-01 以 PowerShell 5.1＋ODP.NET 從 Oracle MESTEST 唯讀取得 DDL／metadata，CREATE-only 在 `database/reference/mestest_wip_wpp07_bump_map_create.sql`；它有複合 PK `(ProductNo, ProductVersion)`。本次沒有取得 `TBL_PWIPGoldenMAPFileLog`，該表仍缺可信 source DDL／metadata。家用端先重查 live schema／migration，對 State 沿 references 比對，Log 維持待補，不由 Core SQL 推造。
 - 家用端 API 建議分離 State／History 查詢、產品 lookup、逐檔 upload、scrap、state/history download。以登入者 audit、參數化條件及產品／版本唯一性處理；服務端驗證副檔名、檔名與產品版本、大小及儲存路徑。每一檔應有 idempotency key、明確狀態進度、file provider 與 DB 狀態核對、timeout reconciliation 及人工修復軌跡；不可假設 File Service 與 PostgreSQL 可共用一筆交易。
 
 ## DEV 頁

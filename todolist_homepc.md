@@ -1857,7 +1857,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 公司端依 THEIL 主／Update 子 Form、IC_CP_PKG.wsWIP、clsLot 完成 [WPP05 DEV 頁](docs/modules/WIP/Golden_MAP檔案管理.md)，fallback /YMES/WIP/GoldenMapFileManage。WinForms 請求組字串會以 ProductNo 覆蓋 DeviceNo；DEV 依勾選條件呈現預期 DeviceNo／ProductNo／UploadTime 查詢、State／History、多檔 Org File Update、指定產品單檔 Assign Product Info、檔名驗證、備份、Scrap 及下載；不讀寫本機檔案，不呼叫 API／Service／File Service，不連 Oracle／YMES PostgreSQL。
 
-- [ ] WPP05 專屬 TBL_PWIPGoldenMAPFileState／TBL_PWIPGoldenMAPFileLog 同版 Oracle DDL／metadata 缺項，桌機受保護 profile 不存在，未猜 CREATE-only。共享 TBLPRDPRODUCTBASIS 參考沿既有 DDL／metadata。
+- [x] WPP05 `TBL_PWIPGOLDENMAPFILESTATE` Oracle MESTEST DDL／metadata 已於 2026-12-01 收到，見 `database/reference/mestest_wip_wpp07_bump_map_*`；家用端請依目前部署版本重查 live schema／migration。
+- [ ] WPP05 `TBL_PWIPGOLDENMAPFILELOG` 仍缺可信 Oracle DDL／metadata；公司端取得後再補 schema reference。共享 TBLPRDPRODUCTBASIS 參考沿既有 DDL／metadata。
 - [ ] 家用端比對 Golden MAP State／History live schema／migration，再設計登入保護與參數化查詢、產品 lookup、逐檔更新／作廢／下載 API；File Service 路徑由 server 設定解析，定義部分成功、冪等與檔案／資料列 reconciliation。
 - [ ] CP 清冊 WPP02、WPP04、WPP08 已交付，原始 FunctionOrder 待有安全 Oracle profile 後核實。
 
@@ -1887,7 +1888,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
 
 - [x] 家用端只讀核對 YMES catalog：`TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL` 均不存在；repo 未找到此模組的資料表 DDL 或正式 File Service API。未讀業務資料、未執行 DDL/DML。
-- [ ] 等公司端提供四表同版 Oracle source DDL／metadata，並確認正式 File Service provider 後，才設計 migration 與登入保護 API；未核 Oracle 型別、PK／index/default 前不照 WinForms INSERT 欄位自造結構。
+- [x] 公司端已提供 WPP06 四張表的 Oracle source DDL／metadata 與 PostgreSQL CREATE-only，見 `database/reference/mestest_wip_wpp07_bump_map_*`；先前 2026-11-22 catalog 結果只是當時快照，請重查 live schema／migration 後處理缺表。
 - [ ] 建立登入保護的 State／History 查詢、template lookup、逐檔 upload／archive／Scrap／download API。File root 與 FTP credential 只由 server 受保護設定解析，不接受 browser 傳任意 server path 或 credential；Lot／日期條件參數化，空 Lot prefix 不可退化成無界查詢。
 - [ ] 保持 MAP encoding、template detail parser、header／X/Y row-size 驗證相容；明確規範多檔部分成功、State／Log 和 file provider 一致性、冪等／重送與逾時 reconciliation，並提供人工修復紀錄。
 - [x] 後續清冊 WPP01「P_CREATE LOT_CP／生產批開立_晶片測試」已由公司端交付；公司端現在接續 WPP03。
@@ -2038,8 +2039,9 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 公司端依 IC/CP `frmMergeStandardMAP`／MAP Viewer、`wsWIP`／`wsPRD`／`wsSYS` 及 `clsLot`／`clsProduct`／`clsSYSEng` 完成 DEV 假資料互動與[WPP07 規格](docs/modules/WIP/Bump_MAP疊圖作業.md)。Form 涵蓋 Lot/Component/Wafer、Golden/Bump MAP、核准規則與模板、Merge、UndoFrozen、UFMAP 檢視。DEV 不處理真實 MAP binary／FTP、不呼叫 API。
 
 - [ ] Pull 最新 `main` 並比對 live schema；既有 `TBL_BPRDMERGEMAPRULE`／Detail／Sub、`TBLWIPCOMPONENTSTATE`、`TBLWIPCOMPONENTBASIS` 依現有 references 核實與保留 YMES 擴充欄位。
-- [ ] 公司端尚缺 Oracle metadata 的六張表是 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`；收到唯讀 Oracle metadata／CREATE-only handoff 前，不替這六表建 migration 或推測欄位。
-- [ ] 核實 CP 檔案服務與正式 MAP engine 的部署／呼叫介面，再做授權保護的 Lot/component/file/rule/template 查詢及 Merge／UndoFrozen commands。Merge 需涵蓋檔案下載、WaferLot／ID／方向／座標驗證、輸出 checksum／上傳確認、原子 current/log/component 更新與可恢復失敗；不可把公司端 DEV 假流程當正式疊圖 API。
+- [x] 公司端已交付 8 張共用 MAP/template 表 MESTEST DDL／metadata 與 CREATE-only，包含 WPP07 六張主要表及 WPP06 共用 File Log／Template Basis；見 `database/reference/mestest_wip_wpp07_bump_map_*`。家用端需先重查 live schema／migration，保留 YMES 擴充欄位，勿盲目執行 reference。
+- [x] 公司端已核實 `COM_WaferMAPLib.clsMergeMAPHandler` 與 `COM_FileAccessLib` FTP／SFTP provider 呼叫鏈，來源及方法見 WPP07 規格；實際部署契約、檔案服務設定與 endpoint 仍須家用端設計／驗證，桌機未連 File Service。
+- [ ] 核實並提供授權保護的 Lot/component/file/rule/template 查詢及 Merge／UndoFrozen commands。Merge 需涵蓋檔案下載、WaferLot／ID／方向／座標驗證、輸出 checksum／上傳確認、原子 current/log/component 更新與可恢復失敗；不可把公司端 DEV 假流程當正式疊圖 API。
 - [ ] `clsLot.LoadBumpMapMergeState` 有 BumpMergeSerial／WaferId 條件拼接錯誤且使用字串 SQL；新 API 用參數化條件及穩定排序。Service 的 EventLog 在 Core 狀態寫入後另呼叫；確認 `ExecuteSQLNoneQuery_UPD` 交易行為並避免假設跨檔案服務與 DB 原子。
 
 ## 公司端交接：Skip Inspection Setting 免檢批設定（2026-11-21）
