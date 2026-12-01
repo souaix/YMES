@@ -2,7 +2,9 @@
 
 ## HOME RT301 工單現況資訊查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 [RT301 規格](docs/modules/RPT/工單現況資訊查詢_RT301.md)先唯讀核對 live PostgreSQL schema／migration／owner／ACL，避免重建 OE Work Order、PRD Product Basis、WIP Lot Basis／State、OP Basis 共用表；既有 Oracle DDL／CREATE-only refs 在模組文件列出。本輪桌機沒有 protected Oracle profile，未 live recheck。
+- [x] RT301 五張來源表已唯讀盤點正式 PostgreSQL 的 schema／必要欄位／PK／owner／ACL 與既有 migration；均已存在且 `ymes_app` 有 SELECT，未讀業務列或修改正式庫。詳 [RT301 規格](docs/modules/RPT/工單現況資訊查詢_RT301.md)。
+- [x] RT301 未註冊唯讀 repository 候選已編譯、獨立靜態複審，本機隔離 Windows PostgreSQL 14.25 合成資料實測 22／22（含注入、日期、分頁、狀態、零分母與摘要／明細可見範圍）；未接正式資料或部署。先前自動審查拒絕遠端 bundle 上傳的歷史保留於 [RT301 模組](docs/modules/RPT/工單現況資訊查詢_RT301.md)，本次以經驗證的本機 PG 完成不同測試，沒有重試傳送。
+- [ ] RT301 正式來源為 Linux PG14.24，與 Windows QA 的平台、locale、時區、索引和資料量可能不同；FunctionKey／資料 ACL、查詢效能／資源界線、時間口徑及跨頁快照一致性仍待確認，候選未註冊、尚不能宣稱正式功能啟用。
 - [ ] 實作登入保護的有界唯讀工單摘要及批次明細查詢；參數化日期、RO／MO／ProductNo／CustomerNo 篩選與 OP lookup join，回傳完工數／率、queue minutes、狀態代碼；Master 可能含結案 MO，Detail 排除 Lot Status 11／99 及 MOState 99。避免照搬舊 SQL 字串串接，處理 MOQTY=0、日期範圍、穩定排序與筆數上限。
 - [ ] 產品版次需明確決策：WinForms 選產品時顯示版次，但兩個查詢呼叫均未傳 `ProductVersion`；如要修正需與 UI/API 契約一致。RT301 不新增專用資料表，不做寫入 API。
 - [ ] 公司端已完成 DEV 假資料、來源核對與 handoff；家用端自行處理 PostgreSQL／API／migration／部署／整合驗收。依本檔既有規則，不要求公司端連家用資料庫。
