@@ -158,6 +158,7 @@ import RptReportGroupBasis from './components/RptReportGroupBasis.vue'
 import RptReportBasis from './components/RptReportBasis.vue'
 import RptReportPrinciple from './components/RptReportPrinciple.vue'
 import RptUserDefinedReport from './components/RptUserDefinedReport.vue'
+import RptMoStateReport from './components/RptMoStateReport.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1866,6 +1867,7 @@ const isRt101ReportGroupBasisPage = computed(() => activeMasterKey.value === 'fu
 const isRt102ReportBasisPage = computed(() => activeMasterKey.value === 'function:RPT:REPORT BASIS')
 const isRt103ReportPrinciplePage = computed(() => activeMasterKey.value === 'function:RPT:REPORT PRINCIPLE')
 const isRt104UserDefinedReportPage = computed(() => activeMasterKey.value === 'function:RPT:USER DEFINED REPORT')
+const isRt301MoStateReportPage = computed(() => activeMasterKey.value === 'function:RPT:MO STATE REPORT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4723,6 +4725,7 @@ async function signOut(): Promise<void> {
         <RptReportBasis v-else-if="isRt102ReportBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptReportPrinciple v-else-if="isRt103ReportPrinciplePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptUserDefinedReport v-else-if="isRt104UserDefinedReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptMoStateReport v-else-if="isRt301MoStateReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

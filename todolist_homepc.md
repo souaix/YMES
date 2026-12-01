@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT301 工單現況資訊查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT301 規格](docs/modules/RPT/工單現況資訊查詢_RT301.md)先唯讀核對 live PostgreSQL schema／migration／owner／ACL，避免重建 OE Work Order、PRD Product Basis、WIP Lot Basis／State、OP Basis 共用表；既有 Oracle DDL／CREATE-only refs 在模組文件列出。本輪桌機沒有 protected Oracle profile，未 live recheck。
+- [ ] 實作登入保護的有界唯讀工單摘要及批次明細查詢；參數化日期、RO／MO／ProductNo／CustomerNo 篩選與 OP lookup join，回傳完工數／率、queue minutes、狀態代碼；Master 可能含結案 MO，Detail 排除 Lot Status 11／99 及 MOState 99。避免照搬舊 SQL 字串串接，處理 MOQTY=0、日期範圍、穩定排序與筆數上限。
+- [ ] 產品版次需明確決策：WinForms 選產品時顯示版次，但兩個查詢呼叫均未傳 `ProductVersion`；如要修正需與 UI/API 契約一致。RT301 不新增專用資料表，不做寫入 API。
+- [ ] 公司端已完成 DEV 假資料、來源核對與 handoff；家用端自行處理 PostgreSQL／API／migration／部署／整合驗收。依本檔既有規則，不要求公司端連家用資料庫。
+
 ## HOME reactive Proxy 複製檢查（2026-12-02）
 
 - [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
