@@ -6,7 +6,7 @@ type Week = { key: string; label: string; startAt: Date; endAt: Date }
 type Metric = { code: string; label: string; values: number[] }
 type LotSummary = { customerNo: string; productType: string; inputLot: number; rejLot: number; inspQty: number; rejQty: number; lrr: number; ppm: number }
 type ErrorSummary = { errorNo: string; reasonName: string; quantity: number; cumulativePercent: number }
-type Snapshot = { weeks: Week[]; metrics: Metric[]; lotDetails: LotSummary[]; errors: ErrorSummary[]; rangeStart: Date; rangeEnd: Date; operations: string[] }
+type Snapshot = { weeks: Week[]; metrics: Metric[]; lotDetails: LotSummary[]; errors: ErrorSummary[]; rangeStart: Date; rangeEnd: Date; operations: string[]; startMonth: string; endMonth: string }
 
 const emit = defineEmits<{ close: [] }>()
 const operations: Operation[] = [
@@ -148,6 +148,8 @@ function makeSnapshot(weeks: Week[], selected: Operation[]): Snapshot {
     rangeStart: weeks[0].startAt,
     rangeEnd: weeks[weeks.length - 1].endAt,
     operations: selected.map((item) => item.opNo),
+    startMonth: startMonth.value,
+    endMonth: endMonth.value,
   }
 }
 
@@ -193,7 +195,7 @@ function exportCsv() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `RT409-QC-weekly-output-${startMonth.value}-${endMonth.value}.csv`
+  link.download = `RT409-QC-weekly-output-${result.startMonth}-${result.endMonth}.csv`
   link.click()
   URL.revokeObjectURL(url)
 }

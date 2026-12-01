@@ -2,7 +2,8 @@
 
 ## HOME RT409 品管產量週報查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 唯讀盤點正式 YMES catalog、owner／同步及 `ymes_app` SELECT ACL：`TBLOPBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_EMPLOYEE`、`TBLWIPCONT_ATTRIB`、`TBLWIPERFBASIS`、`TBLWIPCONT_ERROR`、`TBLWIPLOTBASIS`、`TBLPRDPRODUCTBASIS`、`TBLQCREASONBASIS`。公司規格列出可重用的 WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation source DDL／CREATE refs；先比對共用 schema，勿重建已存在表。
+- [x] 唯讀盤點九張 RT409 來源表均存在 YMES、owner postgres；七張有 `ymes_app` SELECT，Employee／Attrib 無 SELECT，未讀業務列、未改正式庫。現有 Oracle source DDL 已齊，不重建；欄位／索引／ACL 詳 [RT409 模組](docs/modules/RPT/品管產量週報查詢_RT409.md)。ReportMode 同步與資料授權仍待核。
+- [x] DEV 隔離 app-browser 驗跨月、三個月上限、QC100 單站單月及 Pareto；修正查詢失敗後匯出檔名錯用輸入月份，複驗檔名沿用上次成功條件並在新查詢後更新。僅假資料／攔截檔名，尚未部署或驗正式 API。
 - [ ] 核實 `QC WEEKLY OUTPUT` Function ACL 與報表可讀資料範圍，實作登入保護、參數化唯讀 `POST /api/reports/qc-weekly-output/query`。驗證 `YYYY-MM`、起訖順序、最多三個連續月份；OPNo 必須存在於 OPClass=1，空陣列代表全部授權 IPQC OP；不接收 AdditionalXml／SQL 片段。
 - [ ] 回傳穩定週陣列 `weeks[]`、六項 `weeklyMetrics[]`（Input Lot、Rej. Lot、LRR、Insp. Qty、Rej. Qty、PPM）、CustomerNo＋ProductType 的 `customerProductSummaries[]`、ErrorNo／ReasonName／ErrorQty／累積比例的 `errorPareto[]` 及實際 `queryRange`；不要產生動態週欄名 JSON。
 - [ ] 以 distinct LogGroupSerial 定義 Input Lot；同一 LogGroupSerial 多個 Checkout Employee 的規則需固定且穩定排序；SampleQty 讀 Cont_Attrib，Rej. Lot 由 ERF，Rej. Qty 按 ErrorNo 彙總；Customer／ProductType／ReasonName 對照方式見 [RT409 規格](docs/modules/RPT/品管產量週報查詢_RT409.md)。用批次查詢避免 Core N+1。

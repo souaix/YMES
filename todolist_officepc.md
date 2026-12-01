@@ -1,5 +1,6 @@
 # 公司端待辦
 ## 2026-12-02 RT409 品管產量週報查詢公司端交付
+- [ ] 家用端已確認九張來源表均存在且 source DDL 已交，不需重交或建表。請補 RT409 ReportMode 同步及 Function／客戶產品資料範圍 ACL、週界／時區與月末週歸屬、同 LogGroupSerial 多 Checkout 的去重與同時間排序、SampleQty／ERF／Error 一對多及 NULL 的確切彙總語意；附去識別化合成案例與每週、客戶產品、Pareto 預期結果，不需業務資料或憑證。
 - [x] 核對 inline `frmQCWeeklyOutput`／Designer、`wsRPT.LoadQCWeeklyOutput`、`clsReport.LoadQCWeeklyOutput`：月份範圍（最多三個月）、IPQC OPClass=1、週四 07:20 切週、CheckOut EventTime 去重、SampleQty、ERF RejLot、ErrorQty、Customer／ProductType 彙總及 Pareto。
 - [x] 完成 `/YMES/RPT/QcWeeklyOutput` Vue DEV：起訖月份、作業站多選、月份差驗證、每週指標矩陣、客戶產品彙總、不良原因累積百分比及三區塊 CSV 匯出；新增 [RT409 規格與家用端 handoff](docs/modules/RPT/品管產量週報查詢_RT409.md)，更新索引及交接。
 - [x] 直接表均沿用可信 repo refs（WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation），無新增 DDL 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
