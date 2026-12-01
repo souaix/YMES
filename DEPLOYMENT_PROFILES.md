@@ -1,5 +1,12 @@
 # 部署設定檔
 
+## WP305 原始鍵保護 Web-only 發行（2026-12-01，正式瀏覽器驗證待完成）
+
+- 以既有正式 Web 發行後來源 manifest 重建基底，只更換已隔離驗證的 WP305 元件；原 manifest 與舊 dependency 並非建置前綁定，來源限制見 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。本機候選完整 `vue-tsc`／Vite 建置與 app-browser 合成資料、原始鍵及延遲回應操作通過，未接正式資料庫。公開 runtime 封包 `/opt/ymes/releases/wp305-identity-web-20261201-a1/web-context.tar.gz` SHA-256 `c630d5bd63013ae173bef3a6bfbb7ea80176ead081d7e5e90ee3f9c854444834`；僅包含 dist、nginx.conf 與 Dockerfile，不含 API 連線設定或憑證。
+- 正式 `ymes-web:current`／`ymes-web:wp305-identity-20261201-a1` image `sha256:c91b883e26459f6f9cb2b619fad3b4f98bc35bf543ce80be7718785279d48eeb`，container `e4aeb89e236ca190f718b6316b4d77ed6a1eb0137e46e9920713b190964a7991`，UID 101、healthy、`127.0.0.1:18089`。切換前 image `sha256:657a7e179c5f078314344e8be14f00a06940e16eb00e5948c2699d225a08f5d6` 留於 `ymes-web:before-wp305-identity-20261201-a1`；Web-only 設定 `/opt/ymes/releases/wp305-identity-web-20261201-a1/compose.web-only.yml` 僅描述 Web、無 API 服務或連線資訊。需要回復時可將該 rollback tag 重新標記為 `ymes-web:current`，再以該 Web-only Compose 檔 `up -d --no-build --no-deps ymes-web`，並檢查正式服務。
+- 候選靜態容器在 loopback 18095 驗證 UID、首頁和 JS／CSS hash 後已移除。Docker build 本身顯示成功，但 PowerShell 管線結尾的 CR 導致遠端 shell 額外回傳 1；其後獨立回查 image ID、候選執行、資產及正式結果均正確。正式 JS `index-DoyMrnp9.js` SHA-256 `cd990f07bf14ecea9499e750bc8c034b02dcd3ba2e829f1a669b1402dced3207`，CSS `index-BKKD3BFq.css` SHA-256 `b908c853b99aba14f087bbf498586ab04eac4ba8eeebddf401e39991064ff810`，HTTPS 回讀一致。
+- 僅替換 YMES Web；API readiness 200、API container `0177e0f29b962ceed22fff1200c1940243b336f7855e03186313211d455745fa` healthy 且 ID 未變，其他網站容器未變。Nginx include SHA-256 仍為 `5154f3553127cf4f68a79f69093d6819a98c63282eb85a1fb7584995dd765199`，WP303／WP913／WP914／QC103 OPTIONS 均 403，首頁 200。Compose 因專用檔只有 Web 而提示其他服務為 orphan；未使用 `--remove-orphans`，沒有刪除其他容器。切換後根分割區約剩 1.9 GiB、97%。正式 app-browser 自行 Demo 登入，經三層選單進 WP305：小寫 `qa-eqp` 原值保留並提示拒絕、無效大寫編號顯示查詢提示、設備查找空結果、Confirm disabled、Close 正常；WP303 空清單／重新載入／Close 及選單收合展開正常。未以正式業務資料做正向測試，亦未驗證所有操作。WP305 API 精確原鍵問題尚未修復，正式寫入仍停用，非 ASCII 設備編號目前不可查。
+
 ## QC103 正式寫入暫時保護（2026-12-01；最新 gateway 狀態）
 
 - 正式 API 的明細替換使用 `lower(planno)=lower(@no)`；隔離資料重現同大小寫群組的多筆明細可能一起刪除。來源允許單一主檔與明細的 PlanNo 大小寫不同，不能單純改為全數精確比對。正式主檔及明細查核當下均為空，此快照不能排除歷史影響。詳見 [QC103 模組](docs/modules/QC/抽樣計劃.md)。

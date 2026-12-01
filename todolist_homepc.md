@@ -9,6 +9,7 @@
 
 ## HOME WP305 原始鍵唯讀防護候選（2026-12-01）
 
+- [x] **目前狀態**：使用者清空 avface 後騰出空間，已部署僅含 WP305 變更的 Web-only 候選；正式 app-browser Demo、三層選單、原始鍵防護、設備查找、無效設備查詢、唯讀／Close 及 WP303 空查詢與選單收合回歸通過。API 未部署，四項寫入護欄未改；正式正向業務資料未測。映像、rollback 與來源限制見 [部署設定](DEPLOYMENT_PROFILES.md) 與 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。以下部署前的空間和未部署敘述為歷史紀錄，不代表目前狀態。
 - [x] 使用者同意清理舊日誌後，執行 `journalctl --vacuum-size=512M`，刪除三個最舊封存日誌，釋放 280 MiB；journal 由 768.1 降至 488.1 MiB，根分割區可用空間由約 670 增至 1008 MiB，仍顯示 99%。journald active，YMES Web／API 與 yakuyama-web healthy、ymes-master-web 運作中。沒有更改 journald 設定、資料庫或容器；部署前仍須重新確認空間。
 - [ ] **Web-only 發行前提**：2026-12-01 唯讀 SSH 核對正式 Web image／container 仍與部署紀錄相符，但 `/opt/ymes` 所在分割區僅剩 706,900 KiB，使用率 99%；不得直接上傳／建映像／切換，先只讀評估所需空間與可安全保留的回復空間，不清理其他服務資料。正式環境可用空間具時間性，下一次操作前須重查。
 - [ ] 正式 Web 發行時記錄的 634 份來源 hash 與目前 main 比對，有 5 個既有檔不同：`App.vue`、`QcSamplingPlanMaster.vue`、`WipEquipmentConsumeStatusReadOnly.vue`、`WipEquipmentOnlineQcReadOnly.vue`、`WipFutureWaitRelease.vue`；另新增 `WipCarrierStateReadOnly.vue` 與 `WipCarrierManagementReadOnly.vue`。App 已接上尚未正式部署的 WP302／WP308 API 與 WP507 候選，因此不可把 main 整包當成只改 WP305 發行。
