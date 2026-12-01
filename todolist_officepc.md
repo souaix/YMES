@@ -1,5 +1,13 @@
 # 公司端待辦
 
+## 2026-12-02 RT303 作業站生產現況查詢公司端交付
+
+- [x] 核對 `frmRPT_On_OPLotQty` inline Form／Designer、`wsReportEngine.Query`、`clsRPTBasis` 動態設定讀取及 `clsOnlineFunction.funRPTOPLotQty`；完成 PS 預設／必填、查詢條件、日期、Lookup、工序動態欄及狀態／數量行為查核。
+- [x] 完成 Vue DEV 合成資料頁、查詢與動態 OP 欄、RO+Item 驗證、Lookup、清除條件；更新 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)、索引、清冊、交接及家用端唯讀 API handoff。
+- [x] 核心 Lot／State、Product、OP 可沿用 repo 既有 MESTEST source DDL／CREATE-only refs；報表設定表及 `TBLSYSPARAMETER` 同版 Oracle metadata 未在 repo refs 找到。本桌機無可用受保護 Oracle profile，未 live query／猜 DDL；家用端不需為 RT303 新建業務表。
+- [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；完成靜態 diff 檢閱。
+- [ ] 下一項依 FunctionKey 接 RT304「產品作業站現況查詢」，核對 WinForms／Service／Core 後持續 DEV／規格與家用 handoff。
+
 ## 2026-12-02 RT302 生產現況查詢公司端交付
 
 - [x] 核對 `frmRPT_On_LotState` inline Form／Designer、歷程視窗、`wsReportEngine.Query`、`clsRPTBasis` 與 `clsOnlineFunction.funRPTLotState`；確認 Report Basis／Report Principle／VisibleField 控制動態欄位，Core 條件與 Component relation 已寫入規格。
@@ -8,7 +16,7 @@
 - [ ] RT302 已交畫面／Service／Core 基本流程，不重複交整份來源：請針對 `funRPTLotState` 條件解析，補明 `CustomerNo`、`CustomerLotNo`、`ProductNo`、`ProductVersion`、`PlanFinishDate` 等在 MO／Lot Basis 同名時究竟選哪一表、schema 檢查優先順序，以及各畫面條件對應欄位；補 RO 單一值、多值（含逗號）、前綴／等號／IN 分支與字面 `%`、`_` 處理。可引用具體方法與行為，不需業務資料。
 - [ ] 補 RT302 `ON_LOTSTATE` 從登入者／群組取得 Report Basis、Report Principle、VisibleField、TableCondition 的選擇、合併／優先順序及無設定時允許或拒絕規則，並釐清 Function 授權如何套在查詢與 Lot Log／Property；共用 `ExeGroupControlPriv` 權限來源沿 RT101 待辦一次提供，報表四表 DDL 沿 RT101–RT103 既有待辦，不重複交付。不要提供私有報表內容、實際使用者或憑證。
 - [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema、未部署；未執行 build／test／browser；靜態 diff 檢閱及 commit/push 狀態以本次提交結果為準。
-- [ ] 下一項依清冊接 RT303「作業站生產現況查詢」，先核對 WinForms／Service／Core，再做 DEV／規格與家用 handoff。
+- [x] RT303「作業站生產現況查詢」已完成公司端 handoff，詳上方交付段落；下一項 RT304。
 
 ## 2026-12-02 RT301 工單現況資訊查詢公司端交付
 
@@ -32,7 +40,7 @@
 - [x] 記錄內嵌 Runcard、ReportContext XML、資料來源元件、`RPT.Run()`／RDF export、Reset 寫入固定 Runcard layout、`tblRPTReport` 及 Service/Core 拼字／SQL 風險；DEV 不解析或執行 XML。
 - [x] `tblRPTReport` Oracle DDL／metadata 可信來源缺失；桌機受保護 profile 不可用，未猜 CREATE。公司端未連 PostgreSQL、未實作正式 API/schema、未部署；未 build／test／browser。
 - [ ] RT104 家用端已查正式 PostgreSQL 無 `TBLRPTREPORT` 同名表，請於受保護 Oracle profile 可用時唯讀補此一表同版 `CREATE TABLE`／完整 metadata，含 CLOB、SID 產生方式、ReportName 唯一性、實際 `ModuleName`／`ModueName` 欄名、型別／長度、NULL／default、VARCHAR2 BYTE／CHAR、PK／unique／FK／index／trigger；不需業務資料或憑證。其他模組若共用此表，沿同一份來源交付一次，不重複索取。
-- [x] RT301、RT302 均已完成公司端 DEV／規格 handoff；RT303 為下一項，詳見上方接續點。
+- [x] RT301、RT302、RT303 均已完成公司端 DEV／規格 handoff；RT304 為下一項，詳見上方接續點。
 
 ## 2026-12-02 SC101 字元長度語意補件（家用端）
 
@@ -68,7 +76,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] 對 WPI05 使用且已有 DDL 的 `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE`，只讀補 VARCHAR2 欄位 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫字元集；另核對完整 PK／unique／FK／check、所有 index 欄位／unique／有效狀態與 trigger metadata。既有 `mestest_accessory_basis_source_ddl.sql` 已有 CREATE 與所列索引，**不需重交 DDL**；若某項沒有，請回報查詢範圍及結果。
 - [ ] 原生 Core DLL 提到 `TBLEMSACCVIOLATESTATUSCONTROL`，家用庫無同名物件，repo 尚未找到可信 DDL。請以原生 Oracle／Core 核實實際 owner、名稱及是否為同義詞／其他表；若存在，再唯讀提供 CREATE TABLE、欄位型別／BYTE-CHAR／nullable／default、constraints／indexes／triggers metadata，不要依名稱猜建或交業務列。WIP 三張主表 DDL 已列上一項及 WPP03 共用清單，不重複提交。
 - [ ] 已有 `TBLEQPACCESSORYBASIS` DDL，請勿重交。請沿原生 `frmAccessoryBasis`／`wsEQP`／Core 核對新增、複製、匯入及狀態／版本更新路徑，提供 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 的實際賦值、欄位省略與明確 NULL 情形及相關交易方法；若僅能取得 DLL，請標出可證實與無法確認處。不需業務資料或憑證。
-- [x] WPI05 公司端交付後已接續完成 RT103、RT104、RT301、RT302；目前接續點已更新為 RT303。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 公司端交付後已接續完成 RT103、RT104、RT301、RT302、RT303；目前接續點已更新為 RT304。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 2026-12-02 RT102 報表基本資料公司端交接
 
@@ -88,7 +96,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [ ] `tblRPTReportGroupBasis` Oracle MESTEST DDL／欄位 metadata 待桌機受保護 profile 可用後唯讀補查。此桌機沒有筆電 attachment 或 Oracle profile；未連 Oracle、未猜 CREATE SQL。
 - [ ] 請針對尚未交付的 `ExeGroupControlPriv` 實作及其伺服器端對應，查明 RT101 查閱／新增／修改／刪除／成員更新各自的權限來源表、欄位、判斷條件、群組／角色繼承與登入使用者對應，並提供相關方法及 metadata；不重複交已核對的 Form／wsRPT／Core 群組 CRUD 及 `TBLUSRUSERGROUP` 來源。
 - [ ] 請補 `AddUserAgentToGroup` 與相關移除／失效／代理同步方法的實際程式、涉及表及判斷條件：直接成員與代理列關係、代理生效期間、重複與跨群組保護，以及新增／刪除群組成員的交易邊界和失敗回滾行為；若 helper 不可取得，標明具體缺少的方法。無需提供業務資料或憑證。
-- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104、RT301、RT302 也已完成。下一項依 RPT FunctionKey 順序接續 RT303「作業站生產現況查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
+- [x] WPI05 DLL 已找到並完成公司端 DEV／規格 handoff；RT103、RT104、RT301、RT302、RT303 也已完成。下一項依 RPT FunctionKey 順序接續 RT304「產品作業站現況查詢」。公司端不連 PostgreSQL、不實作正式 API/schema、不部署。
 
 ## 公司端原生程式來源補件（家用端核對 2026-12-01）
 
