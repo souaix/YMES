@@ -4,6 +4,7 @@
 - [x] 直接核對 `frmProductOutput_Month`／`frmProductOutputDtl_Month` inline Designer、`wsRPT.LoadProductOutput_Month`／`LoadProductOutputDtl_Month`、`clsReport` 兩個 Core 查詢；確認 Oracle／MSSQL 分支、CurVersion=1、日分組、StockInStatus 負數扣回及明細條件。
 - [x] 完成 Vue DEV 合成年月查詢、動態整月日欄、產品群組淨數量／合計、欄位加總、非零日批號明細及空 CustomerNo 原始漏傳情境提示；新增 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)，更新索引、交接及家用端 API/schema handoff。
 - [x] 沿用 `TBLOPBASIS`、`TBLWIPLOTBASIS`、`TBLPRDPRODUCTBASIS` refs。必要的 `TBLINVWIPINVENTORY_SEMILog` DDL／metadata 在 repo SQL／MD／TXT 全搜無命中；桌機無受保護 Oracle profile，未 live 查 MESTEST 或猜 CREATE。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] RT403 已交日分組、正負號與 Oracle／MSSQL 差異，無需重交；SEMILog DDL／metadata 集中 RT402 待辦。請從 `clsReport.LoadProductOutput_Month`／`LoadProductOutputDtl_Month` 補精確外連方向與 `CurVersion=1` 條件位置、同 ProductNo 多個當前版本是否重複加總、Qty／StockInStatus／InputDate 為 NULL 的行為，以及主／明細 group key、同 Lot 多筆／跨日、CycleTime 四捨五入與 NULL／負值處理。請確認 RT403 FunctionKey 與 PS／客戶資料範圍 ACL、日期／時區邊界及日誌明細唯一排序鍵，附去識別合成輸入與逐日、Total、明細預期輸出；不需實際業務資料或憑證。
 - [ ] 下一個未完成 FunctionKey 為 RT404「生產批歷程明細查詢」；核對 `frmLotLog_Report` Form／Service／Core 後接續 DEV 與 handoff。
 
 ## 2026-12-02 RT402 產品良率查詢公司端交付
@@ -327,6 +328,9 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 - [x] 顯示 loading、空結果、查詢條件、400／401／404／409／413／503 及 Close；更新 [WP305 規格](docs/modules/WIP/設備線上點檢.md)、索引、清冊及家用端 TODO。
 - [ ] 正式設備／候檢資料目前為空，待同步與登入操作時機可用後再 app-browser 正向查詢。本次只做靜態檢閱／`git diff --check`，未 build／test／browser、未呼叫 API。
 - [ ] Production 獨立點檢 POST／部分存檔 UI 未接；由家用端 API handoff 繼續決定何時由哪一端整合，不在公司端呼叫正式寫入 API。
+- [ ] 家用端已在隔離合成資料重現 POST 與設備停用、點檢設定／規格更新、設備上機交錯的競態；parent row-lock 原型僅在其他 writer 配合父鍵鎖時有效，未配合的上機新增仍可穿越。請只查公司端原生 MES source／已交 excerpt，不連 YMES PostgreSQL、不執行 Oracle 寫入：盤點 `TBLEQPEQUIPMENTBASIS`、`TBLEQPQCLISTBASIS`／`DETAIL`／`SETUP`、`TBLWIPTEMP_EQUIPMENT`、`TBLWIPEQPQCTASK` 的新增／修改／刪除入口，包括 WinForms→Service→Core、排程／同步器及可見 stored procedure／trigger；列具體程式路徑、方法、各表操作、設備／QCList／Task 原鍵、缺列新增的鎖定方式、鎖與交易取得順序、提交／回滾邊界。若無法取得來源，明列未查範圍，不要推定不存在 writer。
+- [ ] 請特別追設備上機／下機、點檢設定與明細維護、Task 建立／狀態變更是否會跨設備／多點檢表操作，以及相同設備或 QCList 編號大小寫、前後空白、NULL／空字串的比較規則；確認 `clsLot.SHR_COEquipment` 及相關 helper 的完整副作用與原子交易。請提供去識別化合成競態案例與預期結果；現有 WP305 畫面、DDL、單次存檔摘要不需重交，不需真實業務資料或憑證。
+- [ ] 家用端可見 writer 在 `src/YMes.Api/MasterData/Data/PostgresEquipmentRepository.cs` 的設備／Chamber Create、Update、Approve、DeleteOrRetire／DeleteChamber，及 `src/YMes.Api/Wip/Wp305EquipmentOnlineQcRepository.cs` 的 Task／Log／Detail 寫入；QC217、PD206 對設備的讀鎖亦須納入未來鎖序。其他外部 writer 與共同鎖序尚未確認；只在 WP305 加鎖或單靠 advisory lock 不構成已完成保護。公司端不需修改或部署家用 API。
 
 ## HOME WP303 設備耗品現況 API handoff（2026-11-28）
 

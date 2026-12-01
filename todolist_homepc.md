@@ -2,7 +2,8 @@
 
 ## HOME RT403 產品入庫月報明細查詢唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 依 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)唯讀核正式 PostgreSQL 對應 `TBLINVWIPINVENTORY_SEMILog` relation、欄位、鍵、索引、owner 與 app SELECT ACL。公司 repo 沒有可信 semilog DDL／metadata；未有來源前不可猜欄位、建表或 migration。核 `TBLOPBASIS`、`TBLWIPLOTBASIS`、`TBLPRDPRODUCTBASIS` refs，不重建共用表。
+- [x] 依 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)唯讀核正式 PostgreSQL 全 schema：`TBLINVWIPINVENTORY_SEMILog` 無同名 relation，無法核欄位／鍵／索引／owner／ACL；OP、Lot Basis、Product 三張共用表存在且 app 有 SELECT。未讀業務列或更動正式庫。
+- [ ] SEMILog 的 Oracle DDL／metadata 集中於公司端 RT402 待辦；未取得前不猜建表／migration。RT403 來源聚合／NULL／多版本、明細合成案例與 ACL 已列公司 RT403 補件；Product PK 不保證單一 CurVersion，須先核查實際口徑。
 - [ ] 建登入保護、參數化、有界 `POST /api/reports/product-output-month/query`，收 year／month，限制 month 1–12；依 InputDate 月份、PSNo／CustomerNo／ProductNo／ProductName 分組逐日回傳淨 Qty 與 Total。套用 `CurVersion=1`；StockInStatus=1 時 Qty 為負數，其它狀態為正數。
 - [ ] 建 `POST /api/reports/product-output-month/detail`，收 YearMonthDay、ProductNo、PSNo 與明確 CustomerNo 篩選旗標／nullable value；回傳 OrgLotNo、LotNo、InputQty、淨 Qty、WIPDate、InputDate、CycleTimeHours、Priority、MONo，依 OrgLotNo／LotNo 穩定排序。PSNo 空值語意為 IS NULL；CustomerNo 要區分「不篩選」與「只查 NULL」，不複製舊 Form 空客戶漏傳。
 - [ ] 明確決策 Oracle branch 不篩 `InventoryNo IS NOT NULL`、MSSQL branch 會篩的相容口徑；舊 Core 以字串拼接條件，正式 API 使用固定參數查詢／Decimal，設定 timeout、最大列數及明確日期條件，不接受 AdditionalXml／動態 SQL。
