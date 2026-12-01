@@ -339,6 +339,8 @@
 
 ## HOME WP507 預先等待解除候選（2026-12-01）
 
+- [x] Production UI 候選修復 OP 查找在搜尋、關窗／重開、切換使用者或環境時的過期回應；隔離 app-browser 驗 A→B、錯誤清除、關窗重開及舊 401／切使用者，單元件 vue-tsc 與獨立靜態複審通過。僅 fake API，尚未正式部署；詳 [WP507 模組](docs/modules/WIP/預先等待解除.md)。
+
 - [x] 完成三鍵／短效版本／UUID 重送、受限函式與 YMES 事件、隔離 migration／23 項 HTTP／角色 ACL 檢查；完整 API Release build 通過。PostgreSQL 共用角色及事件的信任邊界、rollback 需停 provider 的限制、精確範圍與公司端來源缺口見 [WP507 模組文件](docs/modules/WIP/預先等待解除.md)。沒有正式資料或授權變更。
 - [x] source／production build 的 app-browser 驗證成功與回應中斷重送；確認每筆各一事件與 receipt；13 項 provider drift 測試通過，專屬 QA DB／role／services／key 已清除並回查。
 - [ ] 公司補交 OP 查找契約後，本機候選已補 `IssueState=2` 與 OPNo 非空；隔離 PG14／實際 API 已驗證核准與未核准、文字搜尋和分頁，production Vue 經 app-browser 驗證查找、選取、Query、超量提示及 Close，QA 環境已清理。正式 API 尚未部署，仍待未來安全正式發行。
@@ -5077,7 +5079,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## WIP WP212 併批處理_元件家用端 handoff（2026-11-20）
 
 - [ ] Pull 最新 `main`，閱讀 [WP212 規格](docs/modules/WIP/併批處理_元件.md) 與 `docs/DATABASE_CONNECTION.md` WP212 段落。Vue `web/src/components/WipLotMergeComponent.vue` 只供 DEV 假資料；正式環境禁用 `ymes-dev-mock:wip-lot-merge-component:records:v1` 與本機模擬確認。
-- [ ] 核對 YMES PostgreSQL live schema／migration history。Core 直接引用十張表已在 `database/reference/` 有 Oracle source DDL 和 PostgreSQL CREATE-only，不重建既有表；追 `SHR_Merge_Inherit`、Reverse、LotLog、`udWIP.clsWIP.BR_Manual_LotMerge_Component` 等 helper/hook 間接表及部署差異，再決定 forward migration。
+- [x] SSH 唯讀確認 WP212 Core 直接引用十表均存在 YMES、已有 Oracle／PG refs，三表無 app SELECT；無需重建，未讀業務列或改庫。詳 [WP212 模組](docs/modules/WIP/併批處理_元件.md)。
+- [ ] 追 `SHR_Merge_Inherit`、Reverse、LotLog、`udWIP.clsWIP.BR_Manual_LotMerge_Component` 等 helper/hook 間接表及部署差異；缺少的共用表沿 RT417／WP208 待辦處理。
 - [ ] 提供有權限的 Reference Lot／候選／MO／元件明細／Routing 查詢。一般模式參考 `Status=0|1|4`、`HaveComponent=1`、`LotState=1`、非 Partial／Stocker；候選同 OP／Product／BR／Status／CurUnit，`HaveLevel=0`，且 `AllowDiffMOMerge=0` 才限同工單。參考批的 HaveLevel 條件已註解，候選仍要求 0，須清楚處理兩者不一致；WIP Inventory 模式另限同 InventoryNo、BookingFlag=0 並核跨庫房元件。
 - [ ] 原 Form 每筆來源的載具檢查迴圈**誤用輸出 `txtLotNo`**。正式 POST 必須對每個選取來源 Lot 分別重查 CarrierState／CarrierStateDetail，任何已在載具的批次都拒絕並引導至 WP214，不能沿用原 bug。至少選兩批且保留參考批；server 鎖並重查 LotStamp、CurQty、ComponentState 全體元件、元件歸屬／數量／唯一性、輸出批號、Action／Assign NodeID、User／Shift／模式與系統參數。
 - [ ] 在同一交易完成來源 Lot 關閉、合併 Lot 建立、Reverse／LotLog、ComponentState、派工／AutoMerge／Cont Employee、WIP Inventory Semi／Component 與跨庫房回補；失敗回滾且防重。BR 宿主 Go 的 Form 另呼叫 TransferLot，Core 註解又寫一律手動 Transfer，需按實際宿主模式提供可查、可冪等重試的部分完成結果，避免重按 Confirm。Production API／PostgreSQL／部署驗收由家用端負責；公司端未連 PostgreSQL、未建正式 API/migration、未執行 build/test/browser。
@@ -5093,7 +5096,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 ## WIP WP214 併批處理_載具家用端 handoff（2026-11-20）
 
 - [ ] Pull 最新 `main`，閱讀 [WP214 規格](docs/modules/WIP/併批處理_載具.md) 與 `docs/DATABASE_CONNECTION.md` WP214 段落。Vue `web/src/components/WipLotMergeCarrier.vue` 只供 DEV 假資料；正式環境禁用 `ymes-dev-mock:wip-lot-merge-carrier:records:v1`、固定載具／元件 fixture 與本機模擬確認。
-- [ ] 核對 YMES PostgreSQL live schema／migration history。Core 直接引用的 11 表均已有 `database/reference/` Oracle source DDL／PostgreSQL CREATE-only；不要重建已存在的表。追 `NewLot_Merge`、`SHR_Merge_Inherit`、Reverse／LotLog／User Define hooks 的間接表與載具類別查找，缺口再做 forward migration。
+- [x] SSH 唯讀確認 WP214 Core 直接引用 11 表均存在 YMES、已有 Oracle／PG refs，六表無 app SELECT；無需重建，未讀業務列或改庫。詳 [WP214 模組](docs/modules/WIP/併批處理_載具.md)。
+- [ ] 追 `NewLot_Merge`、`SHR_Merge_Inherit`、Reverse／LotLog／User Define hooks 的間接表與載具類別查找；缺少的共用表沿 RT417／WP208 待辦處理。
 - [ ] 實作有權限的 Carrier→Lot／Detail／CarrierType 容量、可用空 Carrier、候選 Lot、MO 多選、路由、同 OS 未回貨及 `AllowDiffMOMerge` 讀取。參考 Carrier 有多筆 Lot 且有元件時拒絕；候選同 OP／Product／BR／Status／CurUnit、同 HaveComponent、HaveLevel=0、非 Stocker；`AllowDiffMOMerge=0` 才限同 MONo。Status=5 應按參考 **LotNo** 判定未回貨 OS 且強制 Go。原 Form 的 `funChkBeforeConfirm` 把 `txtRefCarrierNo` 誤傳給 LotNo helper，不能沿用。
 - [ ] 交易式 POST 重讀並鎖所有來源 LotStamp／CurQty／CarrierState／CarrierStateDetail／ComponentState、目標 CarrierState／CarrierType、OS／Route／部署參數；確認至少兩批、參考批固定、來源 CarrierNo 真歸屬、目標空載具可用、各 Slot 在容量內且唯一、每顆元件完整且唯一、每批元件數與 CurQty 一致。原 Core 同 OS 守門使用 `!beSameOSNo && outsorucingLotCount != mergeLotCount`，只有同時成立才拒絕；正式 API 要分別拒絕不同 OS 和未全部屬於同一有效 OS。拒絕瀏覽器自報的 HaveComponent、原 Slot、MergeType、UserNo、ShiftNo、時間與總量。
 - [ ] 同交易維護 Lot／Reverse／MergeContent／CarrierState／CarrierStateDetail／DetailLog／ComponentState.SlotNo／OSDetail／Dispatch／AutoMerge／Cont Employee／History 等，失敗回滾並防重。BR 宿主 Go 後另做 TransferLot，須回可查、可冪等重試的部分完成結果；Core 結尾另有手動 Transfer 註解，實際宿主分支請核對。正式 API、PostgreSQL migration、部署與驗收由家用端負責；公司端未連 PG、未建正式 API/migration、未執行 build/test/browser。

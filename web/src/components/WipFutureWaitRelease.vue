@@ -30,6 +30,7 @@ const releaseBusy = ref(false); const releaseConfirmOpen = ref(false)
 const pendingRelease = ref<PendingRelease | null>(null)
 const pendingStorageError = ref(false)
 let queryEpoch = 0
+let lookupEpoch = 0
 const pendingKey = computed(() => `ymes.wp507.pending:${JSON.stringify([props.apiBaseUrl, props.currentUserNo])}`)
 const canRelease = computed(() => !dev.value && !!props.currentUserNo && !loading.value && !releaseBusy.value && !pendingStorageError.value && !pendingRelease.value && !!selected.value &&
   (selected.value.waitTime === 0 || selected.value.waitTime === 1) && typeof selected.value.version === 'string' && selected.value.version.length > 0)
@@ -61,22 +62,26 @@ function displayDate(value: string | null): string { return value ? value.replac
 function setFilterEnabled(key: TextFilterKey): void { if (!checked[key]) filters[key] = '' }
 function setWaitTimeEnabled(): void { if (!waitTimeEnabled.value) waitTime.value = null }
 function openOpLookup(): void {
+  ++lookupEpoch
   lookupOpen.value = !lookupOpen.value
-  lookupKeyword.value = ''; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false
+  lookupKeyword.value = ''; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false; lookupBusy.value = false
 }
-function chooseOp(opNo: string): void { filters.opNo = opNo; checked.opNo = true; lookupOpen.value = false }
+function chooseOp(opNo: string): void { ++lookupEpoch; filters.opNo = opNo; checked.opNo = true; lookupOpen.value = false; lookupBusy.value = false }
 async function searchOps(): Promise<void> {
   if (dev.value) return
+  const epoch = ++lookupEpoch
   const keyword = lookupKeyword.value.trim().toUpperCase()
-  if (!keyword) { lookupValues.value = []; lookupHasMore.value = false; lookupError.value = '請輸入至少一個 OP No 字元。'; return }
-  lookupBusy.value = true; lookupError.value = ''
+  if (!keyword) { lookupValues.value = []; lookupHasMore.value = false; lookupBusy.value = false; lookupError.value = '請輸入至少一個 OP No 字元。'; return }
+  lookupBusy.value = true; lookupError.value = ''; lookupValues.value = []; lookupHasMore.value = false
   try {
     const query = new URLSearchParams({ keyword, page: '1', pageSize: '100' })
     const response = await fetch(apiUrl('api/wip/future-wait-release/lookups/op', query), {
       credentials: 'include', headers: { Accept: 'application/json' }, cache: 'no-store',
     })
+    if (epoch !== lookupEpoch) return
     if (response.status === 401) { window.location.assign(import.meta.env.BASE_URL); throw new Error('登入狀態已逾期，請重新登入。') }
     const body = await response.json().catch(() => null) as OpOption[] | { title?: string; detail?: string; message?: string } | null
+    if (epoch !== lookupEpoch) return
     if (!response.ok) {
       const problem = body as { title?: string; detail?: string; message?: string } | null
       throw new Error(problem?.detail || problem?.message || problem?.title || `API 回應錯誤 (${response.status})。`)
@@ -86,9 +91,10 @@ async function searchOps(): Promise<void> {
     if (!lookupValues.value.length) lookupError.value = '查無符合的作業站。'
     else if (lookupHasMore.value) lookupError.value = '候選超過 100 筆，請輸入更完整的 OP No。'
   } catch (cause) {
+    if (epoch !== lookupEpoch) return
     lookupValues.value = []; lookupHasMore.value = false
     lookupError.value = cause instanceof Error ? cause.message : '作業站查找失敗。'
-  } finally { lookupBusy.value = false }
+  } finally { if (epoch === lookupEpoch) lookupBusy.value = false }
 }
 function query(): void {
   errorText.value = ''; lookupOpen.value = false
@@ -232,13 +238,19 @@ function release(): void { if (unavailable()) return;
   state.value = current; query(); message.value = `DEV 已模擬解除 ${picked.lotNo} / ${picked.opNo} 的 ${picked.waitTime === 0 ? 'Start' : 'End'} 預先等待，未更新 MES。`
 }
 onMounted(() => { if (dev.value) load(); else readPending() })
-onBeforeUnmount(() => { ++queryEpoch })
-watch([() => props.apiBaseUrl, () => props.currentUserNo], () => { ++queryEpoch; rows.value = []; selectedKey.value = ''; loading.value = false; readPending() })
+onBeforeUnmount(() => { ++queryEpoch; ++lookupEpoch })
+watch([() => props.apiBaseUrl, () => props.currentUserNo], () => { ++queryEpoch; ++lookupEpoch; rows.value = []; selectedKey.value = ''; loading.value = false; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false; lookupBusy.value = false; readPending() }, { flush: 'sync' })
+watch(lookupKeyword, () => {
+  ++lookupEpoch; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false; lookupBusy.value = false
+}, { flush: 'sync' })
+watch(lookupOpen, () => {
+  ++lookupEpoch; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false; lookupBusy.value = false
+}, { flush: 'sync' })
 watch(selectedKey, () => { releaseConfirmOpen.value = false })
 watch([() => filters.lotNo, () => filters.opNo, () => checked.lotNo, () => checked.opNo, waitTimeEnabled, waitTime], () => {
   ++queryEpoch; rows.value = []; selectedKey.value = ''; searched.value = false; hasMore.value = false; loading.value = false
 }, { flush: 'sync' })
-watch(dev, enabled => { if (enabled) { errorText.value = ''; message.value = initialMessage; load() } else { state.value = { lots: [], waits: [] }; rows.value = []; selectedKey.value = ''; lookupOpen.value = false; searched.value = false; page.value = 1; hasMore.value = false; for (const key of Object.keys(filters) as TextFilterKey[]) { filters[key] = ''; checked[key] = false }; waitTimeEnabled.value = false; waitTime.value = null; errorText.value = ''; message.value = formalQueryMessage } })
+watch(dev, enabled => { ++lookupEpoch; lookupValues.value = []; lookupError.value = ''; lookupHasMore.value = false; lookupBusy.value = false; if (enabled) { errorText.value = ''; message.value = initialMessage; load() } else { state.value = { lots: [], waits: [] }; rows.value = []; selectedKey.value = ''; lookupOpen.value = false; searched.value = false; page.value = 1; hasMore.value = false; for (const key of Object.keys(filters) as TextFilterKey[]) { filters[key] = ''; checked[key] = false }; waitTimeEnabled.value = false; waitTime.value = null; errorText.value = ''; message.value = formalQueryMessage } }, { flush: 'sync' })
 </script>
 
 <template>
