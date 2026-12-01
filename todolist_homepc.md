@@ -5021,3 +5021,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] Query API 核實 MO、Source 0／1／2、BookingFlag、Error detail、InventoryType=3、ERPInventoryNo 與 Locator。舊 Form 對 `ChkmesStockIn_Lot` 傳 AllIn=True；Core 對找到的三種來源列更新 BookingFlag=1 並以 row-count helper 檢查，但 helper 交易語意未確認。正式 server 仍須對 Source＋InventoryNo＋LotSerial＋Qty 原子預約並確認精確 affected rows。Form 傳入 MES list 不含 Source，Core 依來源表反查；定義同鍵 Component／FailBin 同時存在時的穩定行為。
 - [ ] ERP Create → MES 收料 → T100 Cancel 設計 idempotency key 與持久狀態機，覆蓋 ERP／MES timeout unknown outcome、MES exception 未取消、取消失敗、BookingFlag 釋放後重送風險及人工對帳。MES 寫入須參數化、單一交易、伺服器重查最新來源與 Qty。
 - [ ] 裁定 C# Core 實際 `CloseLot` 與相鄰註解不一致時的產品規則；確認 `ExecuteSQLNoneQuery_UPD` 原子性與 `warehouse_process_t100` 的 reservation 契約。家用端負責正式 API/schema/migration／整合／驗收；公司端未連 PostgreSQL、未實作 API。
+
+## HOME 2026-12-01 WP624 產品列印歷程查詢及補印 handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL／metadata：直接寫入 `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG`，並讀取 `TBLWIPLOTBASIS`、`TBLPRDLABELMAP` 與產品／標籤定義。桌機受保護 Oracle profile 不存在，尚無可信 CREATE-only；不可按 Core SQL 或 DEV fixture 臆造 schema。詳見 [WP624 規格](docs/modules/WIP/產品列印歷程查詢及補印_WP624.md)。
+- [ ] 設計 Function ACL 保護的原列印／補印唯讀查詢，日期必填、穩定排序、有上限分頁；裁定 CustomerNo 正式篩選行為。補印 command 需 server 重查原列／批號／mapping，限制來源列與 `LabelSource=1`，檢查 original PrintLog affected rows，將狀態更新與 RePrintLog insert 放同一交易並採冪等鍵。
+- [ ] 不接受 browser 傳入的 LabelContent、mapping、使用者／電腦／軟體或列印結果作為可信資料。為實體列印與 DB 無法原子化的邊界設計持久化 intent／結果、timeout unknown outcome、log 失敗對帳及人工恢復；檢查 `ComponentNo` 與產品／通用 mapping 的真實選擇契約。
+- [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及授權後再設 production API／UI。公司端只交 DEV 假資料與來源規格，未連 PostgreSQL、未做正式 API/schema／migration。

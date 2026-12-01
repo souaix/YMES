@@ -3844,3 +3844,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 規格列出直接寫表／查詢來源、BookingFlag finally 解鎖、MES list 缺 Source 而 Core 反查、CloseLot 註解與執行程式不一致、MES exception path 不取消 T100、helper transaction／affected rows 未證實。詳見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
 - [ ] 桌機與舊筆電 Oracle attachment 路徑均不存在；沒有 PowerShell 5.1＋ODP.NET 受保護 profile，未唯讀查 MESTEST metadata／DDL，未猜 CREATE-only。家用端需先取得可信 DDL 再核 live schema；公司端未連 PostgreSQL、未建 schema／migration、未實作 API。
 - [x] WP618 公司端交付完成；下一項依清冊為 WP624「產品列印歷程查詢及補印」，之後 WP625–WP628；完成一項即正常 commit/push 並接續。
+
+## 公司端 2026-12-01 WP624 產品列印歷程查詢及補印作業
+
+- [x] 核對 `frmPRDPrtHisAndRePrt` inline Form／Designer、`frmLabelRePrint`、`wsWIP.LoadPrdPrintHistoryLog/LoadPrdRePrintHistoryLog/LoadLabelDataByLot/AddLabelRePrintLogByProduct`、`clsLot` 對應方法及 LabelContent snapshot；完成 DEV 頁原列印／補印查詢、條件、欄位、mapping、補印視窗及四種結果情境。未使用外部列印程式、MES Service 或資料庫。
+- [x] 規格記錄 CustomerNo 條件被 Core 註解、無排序／分頁／筆數上限、ComponentNo 未進 mapping SQL、警告字串仍記 log、列印與 log 非原子、RePrintProgress 選列仍可能新增歷程等行為；詳見 [WP624 規格](docs/modules/WIP/產品列印歷程查詢及補印_WP624.md)。
+- [ ] `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG`、`TBLPRDLABELMAP` 及相關 mapping 缺可信 Oracle DDL／metadata；桌機受保護 profile 不存在，未用 PowerShell 5.1＋ODP.NET 查 MESTEST、未猜 CREATE-only。公司端未連 PostgreSQL、未實作正式 API/schema、未 build／test／browser。
+- [x] WP624 公司端交付完成；下一項依清冊 WP625「物料列印歷程查詢及補印」，再接 WP626、WP627、WP628；每項完成即正常 commit/push，持續至 WP 系列完成。

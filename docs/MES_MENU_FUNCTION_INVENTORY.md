@@ -843,4 +843,5 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 - WP612「工單退料至 TipTop ERP」已完成公司端 Form／Designer、TipTop Create、`wsMES`／`clsOE` 核對、Vue DEV、規格及家用端 handoff；`TBLOEMOMATERIALTOERPLOG` DDL／metadata 因桌機 protected profile 不存在而待補，未猜 CREATE-only。原生清冊仍標示未掛入 MenuItem。
 - WP615「工單退料至 WorkFlow ERP」已完成主／重拋 Form／Designer、WorkFlow XMLAdapter、`wsMES`／`clsOE` 核對、Vue DEV、規格及家用端 handoff；`TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` DDL／metadata 因桌機 protected profile 不存在而待補，未猜 CREATE-only。原生清冊仍標示未掛入 MenuItem。
 - WP617「工單退料至 T100 ERP」已完成公司端 Form／Designer、T100／`wsMES`／`clsOE` 核對、DEV 預覽、規格及兩端 handoff；`TBLOEMOMATERIALTOERPLOG` Oracle metadata 因桌機無受保護 profile 待補，未猜 CREATE-only。
-- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP624、WP625、WP626、WP627、WP628；WP618 已完成公司端交付，已完成項目跳過，依序核對原生 Form／Service／Core 後接續。
+- WP624「產品列印歷程查詢及補印作業」已完成公司端 Form／inline Designer、補印子 Form、`wsWIP`／`clsLot` 核對、DEV 頁及規格；`TBLWIPLABELPRINTLOG`／`TBLWIPLABELREPRINTLOG`／mapping DDL metadata 因桌機 protected Oracle profile 不存在而待可信來源，未猜 CREATE-only。
+- 下一個尚缺規格及公司端 DEV 的 WP FunctionKey 為 WP625、WP626、WP627、WP628；WP618、WP624 已完成公司端交付，已完成項目跳過，依序核對原生 Form／Service／Core 後接續。

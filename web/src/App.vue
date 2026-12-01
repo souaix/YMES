@@ -84,6 +84,7 @@ import WipEqpSetupBasisCp from './components/WipEqpSetupBasisCp.vue'
 import WipFgdStockInE10Icd from './components/WipFgdStockInE10Icd.vue'
 import WipScrapStockInE10Icd from './components/WipScrapStockInE10Icd.vue'
 import WipScrapStockInT100 from './components/WipScrapStockInT100.vue'
+import WipPrdPrintHistoryReprint from './components/WipPrdPrintHistoryReprint.vue'
 import WipScrapStockInTipTop from './components/WipScrapStockInTipTop.vue'
 import WipMoMaterialReturnTipTop from './components/WipMoMaterialReturnTipTop.vue'
 import WipMoMaterialReturnWorkflow from './components/WipMoMaterialReturnWorkflow.vue'
@@ -1081,6 +1082,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:FGDSTOCKIN_E10ICD_CANCEL': appBasePath + '/WIP/FgdStockInE10IcdCancel',
   'function:WIP:SCRAPSTOCKIN_E10ICD': appBasePath + '/WIP/ScrapStockInE10Icd',
   'function:WIP:SCRAPSTOCKIN_T100': appBasePath + '/WIP/ScrapStockInT100',
+  'function:WIP:PRD PRINT HISTORY AND REPRINT': appBasePath + '/WIP/PrdPrintHistoryReprint',
   'function:WIP:SCRAPSTOCKIN_TP': appBasePath + '/WIP/ScrapStockInTipTop',
   'function:WIP:MOMATERIALRETURNERP_TP': appBasePath + '/WIP/MoMaterialReturnTipTop',
   'function:WIP:MOMATERIALRETURNERP_WF': appBasePath + '/WIP/MoMaterialReturnWorkflow',
@@ -1905,6 +1907,7 @@ const isWipFgdStockInT100CancelPage = computed(() => activeMasterKey.value === '
 const isWipFgdStockInE10IcdCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_E10ICD_CANCEL')
 const isWipScrapStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_E10ICD')
 const isWipScrapStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_T100')
+const isWipPrdPrintHistoryReprintPage = computed(() => activeMasterKey.value === 'function:WIP:PRD PRINT HISTORY AND REPRINT')
 const isWipScrapStockInTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_TP')
 const isWipMoMaterialReturnTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_TP')
 const isWipMoMaterialReturnWorkflowPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_WF')
@@ -4615,6 +4618,7 @@ async function signOut(): Promise<void> {
         <WipFgdStockInE10IcdCancel v-else-if="isWipFgdStockInE10IcdCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInE10Icd v-else-if="isWipScrapStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInT100 v-else-if="isWipScrapStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipPrdPrintHistoryReprint v-else-if="isWipPrdPrintHistoryReprintPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInTipTop v-else-if="isWipScrapStockInTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipMoMaterialReturnTipTop v-else-if="isWipMoMaterialReturnTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipMoMaterialReturnWorkflow v-else-if="isWipMoMaterialReturnWorkflowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
