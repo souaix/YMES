@@ -5,6 +5,15 @@
 - [x] 12 個已隔離驗證的 Production 主檔元件已疊至 WP305 Web 基底並正式發行；整包假 API 的指定修改操作通過，正式 HTTPS 資產、現有 gateway 防護、主選單與 WP305 讀取防護已回歸。實際發行 image、rollback tag、來源限制與清理證據見 [部署設定](DEPLOYMENT_PROFILES.md)。本節更新各模組歷史記錄中的「Web 尚未部署」狀態，未宣稱正式資料操作已驗收。
 - [ ] 正式 app-browser 確認 QC404／QC406／QC407 可開頁但 API 尚未建立；QC106 品質原因查詢回 404。繼續核對已發布 API 版本／schema 與缺少的 endpoint，完成各模組的授權、API 與正式正向驗收；不能把 Web-only 發行當作 API 已完成。未對正式資料執行寫入。
 
+## HOME RT406 生產批跨廠區歷程明細查詢唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPCOMPONENTSTATE`、`TBLWIPLOTLOG_REPORT`、`TBLOPBASIS`、`TBLWIPCONT_MATERIALLOT`、Attrib／ComponentAttrib／Material／Equipment／Error／Reason、`TBLWIPCARRIERSTATEDETAILLOG`、`TBLWIPCONT_ACCESSORY`、`TBLWIPCONT_LOTRECORD` 及 General／Component／Bin Packing List 來源的 relation、欄位、PK／索引、owner、同步狀態與 app SELECT ACL。Accessory／LotRecord 在公司端 repo refs 缺 Oracle source DDL／metadata，須以正式 catalog 確認，不可猜 schema。
+- [ ] 核 FunctionKey `LOT HISTORY_FACTORY` 登入權限、使用者可讀 FactoryNo 與 ReportMode 資料範圍。跨廠區只可回傳登入身分有權看到的資料；不可讓 caller 自行指定 FactoryNo 取代伺服器 ACL。確認 component expansion 與共用報表資料來源可用性。
+- [ ] 若 catalog／同步資料支持，實作登入保護、有界 `POST /api/reports/lot-history-factory/query`：LotNo／ComponentNo 必須恰好一個非空、參數化精確比對、限制 Component 展開 Lot 數／結果列數、timeout；Component 無命中回空集合，不重現舊 Core 對空條件／無命中的 `LogGroupSerial IS NULL AND Status=1` 無界 fallback。
+- [ ] 保留 Status=1、以 Component State 展開 Lot、只對目標批 `LOTCREATE` LogGroupSerial 查 MaterialLot，MaterialLotNo 僅作一層上游 Lot 查詢、主／上游歷程 `UNION` distinct 及 StartTime 排序。主表回傳 FactoryNo、LotNo、OPNo、PSNo、數量、StartTime／EndTime、BaseLotNo 與內部 LogGroupSerial；跨廠結果須符合既定資料範圍 ACL。
+- [ ] Detail API 僅允許非空且已授權的 LogGroupSerial，回傳 Attrib、Equipment、Accessory、Material、Error、ComponentAttrib、LotRecord、CarrierLog 八集合；Split／Merge loader 在舊 Form active Detail 流程未呼叫，不要誤以為 RT406 已有拆併明細。PackList 依 General→Component→Bin 使用既有唯讀查詢來源，回第一個命中或空結果；確認各來源權限與 FactoryNo 範圍。
+- [ ] RT406 無新增寫入需求；先盤點並沿用正式共用表，不要重複建 migration／CREATE-only。家用端負責 YMES PostgreSQL catalog、正式 API／schema 與驗收；公司端只交 DEV／來源規格，沒有連 PostgreSQL。
+
 ## HOME RT405 生產批歷程及現況查詢唯讀 API／schema handoff（2026-12-02）
 
 - [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPLOTSTATE`、`TBLOPBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPCONT_EQUIPMENT`、`TBLWIPCONT_EMPLOYEE` 的欄位、PK／索引、owner、同步狀態與 app SELECT ACL；依 RT405 規格的 Oracle source DDL refs，不重建共用表，也不可由此推定 live PostgreSQL 已存在或可直接查。
