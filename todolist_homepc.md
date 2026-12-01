@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT309 包裝歷程查詢唯讀 API handoff（2026-12-02）
+
+- [ ] 依 [RT309 規格](docs/modules/RPT/包裝歷程查詢_RT309.md)唯讀核對 YMES 正式 schema／migration／owner／app SELECT ACL 與 `TBLINVPACKLOG` 欄位映射；沿用 WP601 已存在的包裝表，不重建共用表。
+- [ ] 實作登入保護、參數化且有界的 `POST /api/reports/mo-packing-log/query`。要求非空 MONo；支援 `mode=lot|packing`、LotNo literal prefix，或 `packingLevel=1..6` 加 PackingNo literal prefix。
+- [ ] 日期必須成對提供、驗證起訖順序與合理最大跨度；兩種模式都按 Pack Log `CreateDate` 含端點篩選。PackingLevel 必須映射到固定欄位 allowlist，不可拼接任意欄名／動態 SQL。
+- [ ] 依舊 Core 語意重建事件樹；按 PackingNo／EventAction／Creator／CreateDate 合併事件節點，計算 distinct 直接子包裝／Lot 數及 `PkgQty` 合計。提供穩定排序、timeout、來源列數與輸出列數上限；對超限明確回應。
+- [ ] API 回傳 PackingNo、MONo、PackingLevel／Name、Cur_PackQty、Cur_PackLotQty、PackType、PackPosition、EventAction、Executor、ProcessDate 與 parent／children。公司端已交 DEV／WinForms handoff，不連 PostgreSQL、不實作或驗收正式 API/schema。
+
 ## HOME RT308 包裝現況查詢唯讀 API handoff（2026-12-02）
 
 - [ ] 依 [RT308 規格](docs/modules/RPT/包裝現況查詢_RT308.md)唯讀核對正式 PostgreSQL schema／migration／owner／app ACL；`TBLINVPACKSTATE`、`TBLOEMOBASIS`、`TBLPRDPACKINGRULEMAP`、`TBLPRDPACKINGRULEBASIS` 沿 WP601／OE／Packing Rule refs，不重建共用表。

@@ -22,7 +22,9 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 - RT306「產品作業站現況&良率報表」：[功能規格與家用端唯讀 API handoff](modules/RPT/產品作業站現況良率報表_RT306.md)。已核對 Form／Designer、`wsRPT.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail` 與 `clsReport` Core，完成 DEV 查詢、動態產品／OP 結果、WIP／產出／Yield 圖與明細預覽。沿用 WP101／WP201／WP603、Product／OP／Customer／PRS／QC Reason DDL refs，未新增 CREATE。規格列明 YieldContainDefect、fail-bin、OP filter 差異、全產品 OP InputQty 累加缺陷及 detail LotNo 參數問題。RT308 已接續完成。
 
-- RT308「包裝現況查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/包裝現況查詢_RT308.md)。已核對 inline Form／Designer、`LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo` Service／Core，完成批號與指定包裝層級兩種 DEV 樹狀查詢。沿用 WP601 Pack State／Pack Log、OE MO、Packing Rule Basis refs；Packing Rule Map DDL ref 明列 DBMS_METADATA ORA-03135、為 dictionary 邏輯重建，桌機無 protected Oracle profile，未 live query。無新 CREATE 需求；下一項 RT309「包裝歷程查詢」。
+- RT308「包裝現況查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/包裝現況查詢_RT308.md)。已核對 inline Form／Designer、`LoadMOPackingLevel`／`LoadMOPackingStateByLotNo`／`LoadMOPackingStateByPackingNo` Service／Core，完成批號與指定包裝層級兩種 DEV 樹狀查詢。沿用 WP601 Pack State／Pack Log、OE MO、Packing Rule Basis refs；Packing Rule Map DDL ref 明列 DBMS_METADATA ORA-03135、為 dictionary 邏輯重建，桌機無 protected Oracle profile，未 live query。無新 CREATE 需求；RT309 已接續完成。
+
+- RT309「包裝歷程查詢」：[功能規格與家用端唯讀 API handoff](modules/RPT/包裝歷程查詢_RT309.md)。已核對 `frmRPT_MOPackingLog` inline Designer、`LoadMOPackingLevel`／`LoadMOPackingLogBy*` Service／Core，完成 Lot 與指定包裝層級的合成事件樹查詢。沿用 WP601 `TBLINVPACKLOG` DDL／metadata；事件按 Pack No／EventAction／Creator／CreateDate 分組，日期包含端點。未 live 重查 Oracle，無新 CREATE 需求；下一步依使用者提醒重新追查 WPI05 的指定原始來源。
 
 - RT310「包裝拆並箱歷程查詢」：[功能規格、正式 API contract 與公司 UI handoff](modules/RPT/包裝拆並箱歷程查詢_RT310.md)。2026-11-30 家用端核正式 schema，migration 0137 限定授予 SELECT，API 為登入保護、無條件 400、31 日日期窗、500 列上限／超限 409、字面前綴且無分頁。隔離 app-browser 13 項與正式 Demo sentinel／readiness 驗收通過；API-only release 完成，公司端 Production UI 已接線，瀏覽器往返驗收待後續登入操作。
 

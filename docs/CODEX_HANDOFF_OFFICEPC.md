@@ -4,9 +4,10 @@
 
 ## 目前接續點（2026-12-02）
 
-- RT101「報表群組基本資料」、RT102「報表基本資料」、WPI05「配件領用單維護」、RT103「報表原則設定」、RT104「使用者定義報表」、RT301「工單現況資訊查詢」、RT302「生產現況查詢」、RT303「作業站生產現況查詢」、RT304「產品作業站現況查詢」、RT305「客戶產品作業站現況查詢」、RT306「產品作業站現況&良率報表」及 RT308「包裝現況查詢」均已完成公司端 DEV／規格 handoff；WPI05 是依本機部署 DLL IL 與相鄰來源核對，選單指定 Form／Service／Core 原始碼仍不在此 clone，缺口已記錄。詳見各模組規格索引。
+- RT101「報表群組基本資料」、RT102「報表基本資料」、WPI05「配件領用單維護」、RT103「報表原則設定」、RT104「使用者定義報表」、RT301「工單現況資訊查詢」、RT302「生產現況查詢」、RT303「作業站生產現況查詢」、RT304「產品作業站現況查詢」、RT305「客戶產品作業站現況查詢」、RT306「產品作業站現況&良率報表」、RT308「包裝現況查詢」及 RT309「包裝歷程查詢」均已完成公司端 DEV／規格 handoff；WPI05 仍需依使用者提醒，從完整原始碼目錄重新追查指定 Form／Service／Core。詳見各模組規格索引。
 - RT103 的直接表 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`，以及 RT104 使用的 `tblRPTReport`，可信 Oracle DDL／metadata 均未在 repo refs 找到；桌機受保護 Oracle profile 目前不可用，未猜 CREATE。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
-- RT308 已核對 inline Designer／`frmRPT_MOPackingState`、`wsRPT.LoadMOPackingLevel`／`LoadMOPackingStateBy*`、`clsReport` Core；完成兩種包裝樹查詢預覽。WP601 有 `TBLINVPACKSTATE`／`TBLINVPACKLOG` DDL／metadata；Packing Rule Map 的 GET_DDL ref 有 ORA-03135 並標示邏輯重建。本桌機無受保護 Oracle profile，未 live 查 MESTEST；無新增 CREATE 需求。下一項依 FunctionKey 清冊接 RT309「包裝歷程查詢」（`frmRPT_MOPackingLog`／`RT_MOPackingLog.dll`）。
+- RT309 已核對 `frmRPT_MOPackingLog` inline Designer、`wsRPT.LoadMOPackingLevel`／`LoadMOPackingLogBy*`、`clsReport` Core；完成批號／指定層級的事件歷程樹。沿用 WP601 `TBLINVPACKLOG` source DDL／metadata，無新增 CREATE 需求。桌機沒有受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／做正式 API/schema。下一步先按使用者提醒重新搜尋 WPI05 指定 Form／Service／Core 原始碼；若仍無直接來源，記錄擴大搜尋結果後依清冊接續。
+- RT308 已核對 inline Designer／`frmRPT_MOPackingState`、`wsRPT.LoadMOPackingLevel`／`LoadMOPackingStateBy*`、`clsReport` Core；完成兩種包裝樹查詢預覽。WP601 有 `TBLINVPACKSTATE`／`TBLINVPACKLOG` DDL／metadata；Packing Rule Map 的 GET_DDL ref 有 ORA-03135 並標示邏輯重建。本桌機無受保護 Oracle profile，未 live 查 MESTEST；無新增 CREATE 需求。
 - RT306 已核對 `frmProductYieldAndWIPState`／Designer、`wsRPT.LoadProductYieldAndWipStateReport`／`LoadYieldReportDetail`、`clsReport` Core；完成 DEV 圖表、彙總與明細預覽，規格記錄良率參數、OP filter 不一致與總計 InputQty 重複加總缺陷。可沿用 WP101／WP201／WP603、Product／OP／Customer／PRS／QC reason refs；沒有新 CREATE 需求。本桌機無受保護 Oracle profile，未 live 查 MESTEST。
 - RT305 已核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`，完成 DEV／規格／家用端唯讀 API handoff。詳 [RT305 規格](modules/RPT/客戶產品作業站現況查詢_RT305.md)。
 - RT303 查詢沿用 `mestest_wip_wp101_*`、`mestest_prd_product_basis_*`、`mestest_operation_and_system_*` refs，無新增業務表需求；報表設定表與 `TBLSYSPARAMETER` 的同版 metadata 尚未補查。詳 [RT303 規格](modules/RPT/作業站生產現況查詢_RT303.md)。
