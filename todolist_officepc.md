@@ -27,13 +27,13 @@
 - [x] 已追 `ExeGroupControlPriv`：空 `PrivFunNo` 時依 FormName 經 `wsSYS.LoadSystemFunction` 對應 `8D BASIS_FACTORY`，再用 `wsUSR.ChkUserFunctionControlPriv`、`wsSYS.LoadSYSFunctionControl`、`wsUSR.LoadUserFormUsableControl` 套用 WinForms 控制項權限。此為 UI gate；目前 `Load8DBasisFactory` Service／Core 沒看到明確 Function ACL 或 User／Department row-scope，ProjectDepartment／ProjectManager 僅為可選查詢值，不是強制資料範圍。
 - [ ] 尚缺 generic query helper 實作、桌機 checkout 與部署產物的版本對照，以及服務端 host authentication／實際使用者控制權限設定與資料範圍政策。這些不能從目前原始碼 checkout 或 schema 推斷；不得讀取／提交業務資料列或憑證。公司端維持原生 Oracle 唯讀，不連家用 PostgreSQL 或 SSH。
 
-## 公司端 WP208 共用拆批 helper 原生 DDL 補件（2026-11-30）
+## 公司端 WP208 共用拆批 helper 原生 DDL 補件（2026-11-30；2026-12-01 更新）
 
 家用端以 PPK／SSH 唯讀確認復刻 PostgreSQL 中，WP208 的 27 張 Core 直接表均存在；`SHR_Split_Inherit` 本輪清單的 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG` 尚缺。此前 RT605／RT606 交接已列 SplitContent 主表及 Sum_MaterialState；本項追加 Component 子表並彙整 WP208 需要的證據。
 
-- [ ] 在公司 MES 原生 MESTEST 唯讀取得 `TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE` 的 `DBMS_METADATA.GET_DDL`，以及 `ALL_TAB_COLUMNS`（含型別、長度、precision／scale、nullable、default、BYTE／CHAR 語意）、`ALL_CONSTRAINTS`／`ALL_CONS_COLUMNS`、`ALL_INDEXES`／`ALL_IND_COLUMNS`、`ALL_TRIGGERS`；保存結果至 `database/reference` 並提供對應 PostgreSQL CREATE-only。若來源不存在或需不同 schema，記錄查詢範圍及結果，不要推測結構。
-- [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`，請補原始 Oracle DDL，以及 defaults、trigger 與 BYTE／CHAR 語意供家用端核對；不要重複提交另一個未經核對的表結構。
-- [ ] 請補 `SHR_Split_Inherit` 相關 Scrap／ComponentScrap／FailBin、`objReverse`、`objLotLog`、`objUnit`、`BRTransferLot` 的完整間接讀寫表、欄位、分支與交易邊界及 source 位置，供家用端評估完整拆批及後續重試。只讀來源結構／程式，不提供業務資料列、帳密或連線字串；公司端不連家用 PostgreSQL 或 SSH。
+- [ ] MESTEST 只讀 object probe 已確認四表均存在於 `MESTEST`：`TBLWIPSPLITCONTENT`、`TBLWIPSPLITCONTENT_COMPONENT`、`TBLWIPSUM_MATERIALSTATE`、`TBLWIPSMSTATELOG`。仍須使用可解密的本機受保護 profile，以 PowerShell 5.1／ODP.NET 取得前三表 `DBMS_METADATA.GET_DDL` 與欄位 default、BYTE／CHAR、constraints、indexes、triggers metadata，再提供 PostgreSQL CREATE-only。此輪後續 metadata 擷取因 DPAPI profile 無法解密而未完成；未查業務列、未執行 Oracle DDL／DML、未猜結構。
+- [ ] `TBLWIPSMSTATELOG` 已有 `mestest_wip_wp916_metadata.txt` 與 dictionary 重建的 `mestest_wip_wp916_create.sql`（18 欄、目前 metadata 未列 PK，`LOTNO` 有非唯一 index）；仍須補原始 Oracle DDL、defaults、trigger 與 BYTE／CHAR 語意。不可重複提交未核對結構。
+- [x] 公司端已沿來源 checkout `D:\iMES\CSiMES` `main` `02df645b` 追完 `SHR_Split_Inherit`、反向紀錄、單位換算、release-log 呼叫及提交批次；細節、分支及來源位置見 [WP208 規格](docs/modules/WIP/分批處理_元件.md)。`objReverse`／`objUnit` 源碼可讀；`objLotLog` 類別實作與 `ExecuteSQLNoneQuery_UPD` transaction executor 未在 checkout 找到。標準 WP208 不呼叫 `BRTransferLot`，Split 後須手動轉站。
 
 ## 公司端 WP301 設備上料 RawLog 原生 DDL 補件（2026-12-01，已完成）
 
