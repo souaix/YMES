@@ -3669,12 +3669,12 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 核對 `WP_OperatorOnline` 是 BR 報工多處呼叫的共用查詢／登出對話框，並非獨立選單頁；暫不複製成獨立路由，後續按其宿主報工功能整合。
 - [x] `WP_LotOperatorClockIn` 已核對 WinForms／Service／Core，完成 Lot status／clock status／PS／OP 查詢、Grid 預設全選、員工密碼/班別與按 mode/place 彙整的 Vue DEV 假頁和規格。重用 WP104/WP305 table references，沒有新 DDL。
 - [x] `WP_LotOperatorClockOut` 已核對 WinForms／Service／Core，完成固定已上工查詢、可選員工篩選、UserNo+LoginPlace 同步勾選、批次去重及假下工頁。重用 WP104/WP305 references，沒有新 DDL。
-- [ ] `WP_LotOperatorClockIn` 的正式 FunctionNo/FunctionKey 尚未從可用 WinForms 原始碼確認；目前 fallback FunctionNo `LOT OPERATOR CLOCKIN` 只由 Form 標題推導。正式整合前應核對 menu metadata。
-- [ ] `WP_LotOperatorClockOut` 的正式 FunctionNo/FunctionKey 尚未從可用 WinForms 原始碼確認；目前 fallback FunctionNo `LOT OPERATOR CLOCKOUT` 只由 Form 標題推導。正式整合前應核對 menu metadata。
+- [x] WP107／`WP_LotOperatorClockIn` 正式識別依 `docs/MES_MENU_FUNCTION_INVENTORY.md` 原生 menu/function metadata 核實為 FunctionNo `LOT OPERATOR CLOCKIN`、FunctionKey `WP107`；已回填規格與索引。
+- [x] WP108／`WP_LotOperatorClockOut` 正式識別依 `docs/MES_MENU_FUNCTION_INVENTORY.md` 原生 menu/function metadata 核實為 FunctionNo `LOT OPERATOR CLOCKOUT`、FunctionKey `WP108`；已回填規格與索引。
 - [x] `WP_OperatorLogin` OP／Area 人員登入登出已依 Form、`wsUSR`、`wsOP/wsSMD`、`clsWorkTime` 完成 Vue DEV、路由與規格；WorkDay 班別預設、±1日、LoginSerial、Server time/WorkingHour 均已記錄。MESTEST 直連只讀查 `TBLUSROPERATORLOGINSTATE`、`TBLUSROPERATORLOGINLOG`，跨所有可見 Owner/Synonym 仍找不到；保留 NOT FOUND 證據，不推測 DDL/CREATE。
 - [x] `WP_OperatorLogin_Lot` 已依 Form、Service、Core 完成 CallType=MenuItem 的 Lot mode 5 DEV 頁；規格記錄 CallType 1/2/3 BR 呼叫差異、時間區間、Queue/Running 與 LotLoginState/OperatorState 副作用。重用 WP104/WP305 tables，無新 DDL。
 - [ ] `WP_OperatorLogin` 正式 API/schema 前，需要正確 Oracle MESTEST/來源環境的 `TBLUSROPERATORLOGINSTATE` 和 `TBLUSROPERATORLOGINLOG` DDL；目前受保護連線在所有可見 Owner/Synonym 查不到，Create SQL 不可臆造。
-- [ ] `WP_OperatorLogin`、`WP_OperatorLogin_Lot` 正式 FunctionNo/FunctionKey 尚須由可靠 menu metadata 核實；目前 DEV fallback 由 Form title 推導。
+- [x] WP111／`WP_OperatorLogin_Lot` 正式識別依 `docs/MES_MENU_FUNCTION_INVENTORY.md` 原生 menu/function metadata 核實為 FunctionNo `OPERATOR LOGIN_LOT`、FunctionKey `WP111`；已回填規格與索引。OP／Area `WP_OperatorLogin`（非 Lot 模式）識別仍待可靠來源確認。
 - [x] 核對 `WP_OperatorOnline` 是 BR 報工共用 popup，沿其實際呼叫端整理為宿主流程需求，不另建錯誤的單獨選單頁。
 - [x] WP205「生產批選用生產設備」依 WinForms／Service／Core 完成 Vue DEV 假頁、WIP 三層選單路由及規格；Lot status=1／OPStatus=1、設備 AllowExecute、容量與 LoadPort 選擇、多設備限制、LotStamp 交易守門均已記錄。重用 WP101／WP201／WP204 共用表，無新 Oracle DDL／CREATE SQL；未連 YMES PostgreSQL、未實作 API、未執行 build/test/browser。
 - [x] WP206「計數不良原因收集」依 frmIPQC／frmABPosition、wsOP／wsWIP、clsOpBasis／clsLot 完成 Vue DEV、路由與規格；四張 Oracle DDL／metadata 已直連唯讀取得。`TBLWIPCONT_ABNORMAL` 無 PK，保留原唯一性；新增三張 CREATE-only，TBLOPABNORMAL 重用既有 Operation/System SQL。未查業務資料、未連 PostgreSQL、未實作 API、未執行 build/test/browser。
