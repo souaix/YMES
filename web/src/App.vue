@@ -85,6 +85,7 @@ import WipFgdStockInE10Icd from './components/WipFgdStockInE10Icd.vue'
 import WipScrapStockInE10Icd from './components/WipScrapStockInE10Icd.vue'
 import WipScrapStockInTipTop from './components/WipScrapStockInTipTop.vue'
 import WipMoMaterialReturnTipTop from './components/WipMoMaterialReturnTipTop.vue'
+import WipMoMaterialReturnWorkflow from './components/WipMoMaterialReturnWorkflow.vue'
 import WipFgdStockInE10IcdCancel from './components/WipFgdStockInE10IcdCancel.vue'
 import WipFgdStockInT100 from './components/WipFgdStockInT100.vue'
 import WipFgdStockInT100Cancel from './components/WipFgdStockInT100Cancel.vue'
@@ -800,6 +801,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:SCRAPSTOCKIN_E10ICD', label: '不良品入庫至 E10ICD ERP（DEV）', shortLabel: '不良入庫', functionNo: 'SCRAPSTOCKIN_E10ICD', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_TP', label: '不良品入庫至 TipTop ERP（DEV）', shortLabel: 'TipTop不良入庫', functionNo: 'SCRAPSTOCKIN_TP', moduleNo: 'WIP' },
       { id: 'function:WIP:MOMATERIALRETURNERP_TP', label: '工單退料至 TipTop ERP（DEV）', shortLabel: 'TipTop工單退料', functionNo: 'MOMATERIALRETURNERP_TP', moduleNo: 'WIP' },
+      { id: 'function:WIP:MOMATERIALRETURNERP_WF', label: '工單退料至 WorkFlow ERP（DEV）', shortLabel: 'WorkFlow工單退料', functionNo: 'MOMATERIALRETURNERP_WF', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT ADJUST', label: '盤點調帳（DEV）', shortLabel: '盤點調帳', functionNo: 'INV COUNT ADJUST', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT PRINT', label: '列印盤點清冊（DEV）', shortLabel: '盤點列印', functionNo: 'INV COUNT PRINT', moduleNo: 'WIP' },
       { id: 'function:WIP:INV COUNT STATE', label: '盤點關／開帳（DEV）', shortLabel: '盤點狀態', functionNo: 'INV COUNT STATE', moduleNo: 'WIP' },
@@ -1076,6 +1078,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:SCRAPSTOCKIN_E10ICD': appBasePath + '/WIP/ScrapStockInE10Icd',
   'function:WIP:SCRAPSTOCKIN_TP': appBasePath + '/WIP/ScrapStockInTipTop',
   'function:WIP:MOMATERIALRETURNERP_TP': appBasePath + '/WIP/MoMaterialReturnTipTop',
+  'function:WIP:MOMATERIALRETURNERP_WF': appBasePath + '/WIP/MoMaterialReturnWorkflow',
   'function:WIP:INV COUNT ADJUST': appBasePath + '/WIP/InvCountStateAdjust',
   'function:WIP:INV COUNT PRINT': appBasePath + '/WIP/InvCountStatePrint',
   'function:WIP:INV COUNT STATE': appBasePath + '/WIP/InvCountState',
@@ -1897,6 +1900,7 @@ const isWipFgdStockInE10IcdCancelPage = computed(() => activeMasterKey.value ===
 const isWipScrapStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_E10ICD')
 const isWipScrapStockInTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_TP')
 const isWipMoMaterialReturnTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_TP')
+const isWipMoMaterialReturnWorkflowPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_WF')
 const isWipInvCountStateAdjustPage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT ADJUST')
 const isWipInvCountStatePrintPage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT PRINT')
 const isWipInvCountStatePage = computed(() => activeMasterKey.value === 'function:WIP:INV COUNT STATE')
@@ -4604,6 +4608,7 @@ async function signOut(): Promise<void> {
         <WipScrapStockInE10Icd v-else-if="isWipScrapStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInTipTop v-else-if="isWipScrapStockInTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipMoMaterialReturnTipTop v-else-if="isWipMoMaterialReturnTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipMoMaterialReturnWorkflow v-else-if="isWipMoMaterialReturnWorkflowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountStateAdjust v-else-if="isWipInvCountStateAdjustPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountStatePrint v-else-if="isWipInvCountStatePrintPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipInvCountState v-else-if="isWipInvCountStatePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

@@ -5000,3 +5000,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 核對 MO Material State 的物料／批號／替代料複合鍵、ERPNo／ERPUnitNo 映射、OPNo 排序、InventoryNo 無實際 Core 用途及 live 權限；伺服器須於交易內重查最新可退 Qty，明訂 ERP 與 MES 共用的唯一退料量與 affected-row 條件。
 - [ ] 設計具冪等 ID 的 TipTop→MES 狀態流程：MES 寫入 log 與 Material State 必須原子；ERP 建單成功後 MES 失敗／timeout 要持久化單號及恢復狀態，提供安全 Undo／重試／對帳，不得只清畫面。原生未掛入 MenuItem，Production API／UI 應受 Function ACL 保護並先確認開放策略。
 - [ ] 家用端負責 live schema、正式 API、交易／補償及驗收；公司端僅提供 DEV 假資料與來源 handoff，未連 PostgreSQL 或實作正式 API。
+
+## HOME 2026-12-01 WP615 工單退料至 WorkFlow ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle DDL；桌機缺 `TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` DDL／metadata，無法確認鍵、LOB／RequestXML、trigger 等細節，取得可信來源前不以 Core SQL 或 DEV fixture 猜 schema。詳見 [WP615 規格](docs/modules/WIP/工單退料至WorkFlow_ERP_WP615.md)。
+- [ ] 設計具冪等鍵的 MES 預扣與狀態機：Status=2 扣料、ERP 逾時 Status=3／Type=2 ticket、成功 Status=0 綁 ERPNo、明確失敗還原 Status=1。Material State 與退料 log 寫入／補償須原子，於 server 重查複合鍵與最新 Qty；拒絕 0／負數／超額退料。
+- [ ] WorkFlow 原始 RequestXML 必須受整合服務專用權限保護，不向一般畫面或日誌輸出；重拋只能使用已保存且核准的票券，不可由使用者任意提交 XML。支援外部 timeout unknown outcome、ERP 已成功但 MES ConfirmState 失敗、Cancel 失敗之人工／自動對帳及可恢復重試。
+- [ ] 核實序號器 `TBLSYSSERIALNO` 的 live key／併發唯一性、Type=2 filter、ERP 單別／MO 拆碼／OPNo `****` 契約與 Function ACL；家用端負責正式 API、schema、交易／補償及驗收，公司端未連 PostgreSQL 或實作 API。

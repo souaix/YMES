@@ -3822,4 +3822,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 直接核對 `frmMOMaterialReturnERP_TP`／Designer、TipTop `CreateIssueReturnData`、`wsMES.LoadMOMaterialState/MOIssueReturn`、`clsOE.loadMOMaterialState/MOIssueReturn`；完成 DEV fallback 路由與工單用料雙 Grid、分組移動、全量退料、ERP/MES 成敗歷程。未呼叫 TipTop、MES EAI 或資料庫；清冊原生 MenuItem 身份仍為未掛入。
 - [x] 規格記錄 ERP→MES 次序、Material State/log 寫入、ERP 欄位映射、隱藏欄位／不可見輸入及 Form 刷新行為；詳見 [WP612 規格](docs/modules/WIP/工單退料至TipTop_ERP_WP612.md)。
 - [ ] `TBLOEMOMATERIALTOERPLOG` 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查詢，未猜 CREATE-only。正式端需補可信 schema、MES 交易原子性、單一退料數量及 ERP 成功／MES 失敗的取消或對帳補償設計。
-- [x] WP612 公司端交付完成；下一項依清冊為 WP615「工單退料至 WorkFlow ERP」，完成一項即正常 commit/push，再接續 WP617、WP618、WP624–WP628。
+- [x] WP612 公司端交付完成；下一項依清冊為 WP615「工單退料至 WorkFlow ERP」，已完成，細節見下方 WP615 交接。接續 WP617、WP618、WP624–WP628。
+
+## 公司端 2026-12-01 WP615 工單退料至 WorkFlow ERP
+
+- [x] 直接核對主 `frmMOMaterialReturnERP_WF`／Designer、重拋子 Form／Designer、WorkFlow `XMLAdapter`、`wsMES`、`wsINV`／`wsOE`、`clsOE`／`clsInventory`。完成 DEV fallback 雙模式頁，模擬可編輯 ReturnQty、MES Status=2 預扣、ERP 成功／失敗／逾時、MES 還原／確認異常、Status=3 原 XML 重拋票。未呼叫 ERP、MES EAI 或資料庫；原生清冊仍為未掛入 MenuItem。
+- [x] 規格詳記 MOState 3|6、RAW／Locator、MOCTC／MOCTE WorkFlow 欄位、WF_MR_ 序號、Status 2／3／0／1、Type=2 重拋流程與 OPNo 摘要來源疑點；見 [WP615 規格](docs/modules/WIP/工單退料至WorkFlow_ERP_WP615.md)。
+- [ ] `TBLOEMOMATERIALTOERPLOG`、`TBLERPReThrowTicket` 缺可信 Oracle DDL／metadata；桌機 protected Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。家用端需比 live schema，設計交易式狀態機／冪等、原 XML 的嚴格存取、timeout unknown outcome 與失敗補償。
+- [x] WP615 公司端交付完成；下一項依清冊為 WP617「工單退料至 T100 ERP」，完成一項即正常 commit/push，再接續 WP618、WP624–WP628。
