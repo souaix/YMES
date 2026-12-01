@@ -171,7 +171,7 @@ watch(issueState, () => { selectedKeys.value = []; activeGroupNo.value = ''; pri
 
 function openEditor(mode: Exclude<EditorMode, null>): void {
   errorMessage.value = ''; notice.value = ''; editorError.value = ''
-  const source = mode === 'add' ? null : activeRow.value ? structuredClone(activeRow.value) : null
+  const source = mode === 'add' ? null : activeRow.value ? { ...activeRow.value } : null
   if (mode !== 'add' && !source) { errorMessage.value = '請先選取一筆異常處理群組。'; return }
   editorSource.value = source
   editorStartedAt.value = mode === 'edit' ? '' : now()
@@ -232,7 +232,7 @@ async function saveEditor(keepOpen: boolean): Promise<void> {
     }
     await refreshRows(groupNo)
     if (keepOpen) {
-      if (mode === 'edit') editorSource.value = structuredClone(rows.value.find(row => row.groupNo === groupNo) ?? source!)
+      if (mode === 'edit') editorSource.value = { ...(rows.value.find(row => row.groupNo === groupNo) ?? source!) }
       editorStartedAt.value = mode === 'edit' ? '' : now()
       notice.value = mode === 'edit' ? '異常處理群組已套用。' : '異常處理群組已新增；可繼續輸入另一筆。'
     } else {

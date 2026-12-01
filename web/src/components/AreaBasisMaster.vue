@@ -394,7 +394,8 @@ async function saveLayout(): Promise<void> {
   try {
     let updatedBase: AreaRow
     if (mockMode.value) {
-      const saved = readLayouts(); saved[layoutBase.value.areaNo] = { nodes: structuredClone(layoutNodes.value), backgroundImageDataUrl: backgroundImageDataUrl.value }; saveLayouts(saved)
+      // LayoutNode contains scalar fields; copy each node out of the Vue proxy.
+      const saved = readLayouts(); saved[layoutBase.value.areaNo] = { nodes: layoutNodes.value.map(node => ({ ...node })), backgroundImageDataUrl: backgroundImageDataUrl.value }; saveLayouts(saved)
       updatedBase = { ...layoutBase.value, dataStamp: (layoutBase.value.dataStamp ?? 0) + 1 }
       const savedRows = readRows().map(row => row.areaNo === updatedBase.areaNo ? updatedBase : row)
       saveRows(savedRows); rows.value = savedRows

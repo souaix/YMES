@@ -5,6 +5,8 @@
 - [x] 直接核對 `frmWIPStageDailyReport` inline Designer／Form、`wsRPT.LoadWipStageDailyReport`、`clsReport.LoadWipStageDailyReport`；確認 PS／Customer／Product／RO／MO／BaseLot／Status／HotLot 條件、核准 OP 動態欄、WIP／Hold、小計／總計及沒有明細事件。
 - [x] 完成 DEV 合成資料查詢、可搜尋 lookup、彙總矩陣、客戶小計／總計；新增 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)，更新索引、清冊、交接及家用端唯讀 API handoff。
 - [x] Lot／State、Product、OP、Production Segment、Customer、RO 有既有 Oracle source DDL／CREATE-only refs；`TBLSYSPARAMETER` 沿用 WP208 source DDL／metadata，不重複產生 CREATE。本桌機無受保護 Oracle profile，未 live 重查。公司端未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser。
+- [ ] `TBLOEROBASIS` Oracle source DDL／PG CREATE-only 已在 `mestest_oe_receiving_order_*`，不需重交；OE101 已記錄曾核無額外索引／FK。家用庫查無該表，請只補此表逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、來源資料庫字元集，來源版本，以及完整有效 constraint／index／trigger 字典明細（含有無項目與查詢範圍）。`BKTBLOEROBASIS` 是不同表，不能代推；不需業務資料或憑證。
+- [ ] RT305 已交 Form／Service／Core 摘要，無需重交：請明確核對舊 `LoadWipStageDailyReport` 的 ProductNo-only join 是否另有限 IssueState／CurVersion、聚合與 ProductName 分組是否會因多版本增加或拆分 WIP/Hold；另補彙總是否以已核准 OP 清單限制資料、LotState.PSNo 與 OPBasis.PSNo 不同或 OP 不存在時如何處理，以及 UNIDISPLAY 對查詢及使用者資料範圍的具體規則。使用去識別化合成例即可；Function／群組權限沿 RT101 共用待辦，不重交。
 - [ ] 下一個未完成現況 FunctionKey 為 RT306「產品作業站現況&良率報表」，先依來源核對後接續 DEV／規格與家用 handoff。
 
 ## 2026-12-02 RT304 產品作業站現況查詢公司端交付
