@@ -2712,6 +2712,9 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 依 WinForms `frmReasonBasis`/Def、wsQC、`clsQCBasis`、`clsBasis_UPD` 對照清單、CRUD、複製、ReasonType ValueList、QC105 子類別查找、Issue Control、Issue Job 簽核與 DataStamp 規則。
 - [x] 使用 PowerShell 5.1 + Oracle.ManagedDataAccess，經本機受保護連線唯讀取得 `MESTEST.TBLQCREASONBASIS` table/index DDL 與 ALL_CONSTRAINTS；ReasonNo 為 PK，僅 PK unique index，無 FK/額外索引；未讀業務列、未在 Oracle 執行 DDL。
 - [x] 建立 Oracle source DDL、PostgreSQL CREATE 參考、`/YMES/QC/ReasonBasis` Vue DEV 頁、QC 基本資料選單/路由、QC106 規格及家用端 API/schema handoff。ReasonType 正式選項須由 MES ValueList API 提供；子類別查找只顯示同類別且 IssueState=2。
+- [ ] 家用端唯讀核對：YMES 主表已存在但 QC105 子類別與 `TBLSYSVALUELIST` 均無同名 relation。QC105 的原生表／索引 DDL、PK／constraints 與 PG CREATE 已交，**不重交這些檔案**；請只補 QC105 與 QC106 各文字欄位的 `CHAR_USED`／`CHAR_LENGTH`、資料庫字元集及對應 BYTE/CHAR 語意，若已有逐欄 artifact 請指出路徑。
+- [ ] 請補 `TBLSYSVALUELIST` 同版原生 DDL／逐欄 metadata、PK／索引／trigger，以及 `TBLQCREASONBASIS.REASONTYPE` 和 `TBLQCREASONSUBTYPEBASIS.REASONTYPE` 的正式 ValueList provider／值／語系／排序／缺值規則。QC201 已有共用 ReasonType provider 待辦；若共用請引用同一交付，只補 QC105／106 的鍵與差異，不重複製作。不要使用 DEV 假標籤或其他表的 ReasonType 作代替。
+- [ ] 已交 Issue Control／Job 流程摘要不需重交；請補 QC106 可編輯欄位控制設定來源、`REASON BASIS` 有／無 Job 時的原生交易與通知／失敗處理、刪除／退用對 QC112／QC201 等引用的來源規則，以及 FunctionKey QC106／資料範圍授權契約；附去識別化合成案例。公司端只查原生來源，不需連 YMES PostgreSQL、提供業務資料或憑證。
 - [ ] 尚未執行 build/test/瀏覽器驗收；家用端依待辦核對 YMES live schema 並實作 API。QC107 已完成；公司端下一項接續 QC110「特殊主檔維護」。
 ### QC105 品質原因子類別資料（公司端 2026-11-17）
 
@@ -2765,6 +2768,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### QC406 第一處理群組（公司端 2026-11-17）
 
+- [ ] 家用端確認正式 PG 缺 `TBLQCFIRSTGROUP`；既有 Oracle DDL 不需重交。請補 MESTEST 此表逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH` 與資料庫 character set、完整 constraint/index（含欄位順序、唯一性）及 trigger 清單／無 trigger 證據，供家用端建立符合來源的空表。已記錄只有 PK index、無 FK 的摘要仍保留，請補可核對 metadata 而非重新索取 DDL。
+- [ ] `FIRST GROUP` 無 Job/detail 直啟用、有流程建 Issue 的摘要已有；請補可移植的 Issue/Job 實作或必要 source excerpt、批次交易／callback／附件通知失敗補償，以及 QC406 功能與資料範圍授權依據。
 - [x] 修正 QC 選單功能識別：FunctionNo `FIRST GROUP` / FunctionKey `QC406`；`FINAL GROUP` 才是 QC407。
 - [x] 對照 `frmFirstGroup`、`frmFirstGroupDef`、`wsQC`、`clsHoldBasis`、`clsBasis_UPD`，整理狀態篩選、複合鍵、查找來源、多 OP 批次新增/複製、`OPNo='*'`、刪除、DataStamp 與 `FIRST GROUP` Issue Job 簽核。
 - [x] 用 PowerShell 5.1 + Oracle.ManagedDataAccess 直連 MESTEST 唯讀查得 `TBLQCFIRSTGROUP` DDL、欄位 nullable/default、複合 PK、unique index 與 FK；並查核三張已存在查找表的 key/必要欄位。未讀業務資料，未執行 Oracle DDL，未輸出憑證。
@@ -2774,6 +2779,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### QC407 最後處理群組（公司端 2026-11-17）
 
+- [ ] 家用端確認正式 PG 缺 `TBLQCFINALGROUP`；已有 Oracle DDL，請勿重交。請補逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、資料庫 character set、完整 constraint/index（欄位順序、唯一性）及 trigger 清單／無 trigger 證據；既有僅 PK index／無 FK 摘要保留。
+- [ ] `Final GROUP` 的無 Job/detail 與有流程摘要已有；請補可移植 Issue/Job 實作或必要 source excerpt、批次交易／callback／附件通知失敗補償與 QC407 功能／資料範圍授權依據。
 - [x] 對照 `frmFinalGroup`、`frmFinalGroupDef`、`wsQC.LoadFinalGroup*`/`*FinalGroup`、`clsQCBasis` 與 `clsBasis_UPD`；記錄四狀態篩選、複合鍵、查找、多 OP 新增/複製、`OPNo='*'`、刪除、DataStamp、Issue Job 與附件/通知流程。
 - [x] 使用既有受保護連線，PowerShell 5.1 + Oracle.ManagedDataAccess 直連 MESTEST 唯讀取得 `TBLQCFINALGROUP` DDL、欄位/null/default、PK/index/FK；確認無 FK、只有複合 PK unique index。未讀業務列、未在 Oracle 執行 DDL、未輸出憑證。
 - [x] 建立 Oracle source DDL、PostgreSQL 空表 CREATE、Vue DEV 頁 `/YMES/QC/FinalGroup`、QC → 異常設定 → 最後處理群組路由、規格文件及家用 API/schema handoff；共用 QC406 lookup table 定義。
@@ -2783,6 +2790,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### QC404 異常說明（公司端 2026-11-17）
 
+- [ ] 已有 `TBLQCHOLDDESCRIPTION` Oracle table/index DDL、10 欄、PK、非唯一 MClassNo index 及無 FK，不重交；請僅補逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、Oracle charset／來源版本及完整 trigger 字典（含有無項目與查詢範圍）。另請補 state 2 的 `ExeIssueControl` 欄位 EditFlag 決定、QC404 Function 權限，以及 `HOLD DESCRIPTION` Job／Detail 查找、Issue 建立、核准／退回、附件／通知的實際服務與交易合約；請用去識別合成案例，不需業務資料或憑證。
 - [x] 對照 `frmHoldDescription`、`frmHoldDescriptionDef`、`wsQC`、`clsHoldBasis` 與 `clsBasis_UPD`；整理單 Grid、四狀態、MClassNo 查詢、GUID 主鍵、唯讀欄位、複製/套用、刪除、DataStamp 與 `HOLD DESCRIPTION` Issue Job/附件通知規則。
 - [x] 用既有受保護連線，PowerShell 5.1 + Oracle.ManagedDataAccess 直連 MESTEST 唯讀查得 `TBLQCHOLDDESCRIPTION` table/index DDL、欄位/null/default、PK/index/FK。確認 PK 為 HoldDescriptionID、MClassNo 有非唯一索引、沒有 FK；未讀業務列、未執行 Oracle DDL、未輸出憑證。
 - [x] 建立 Oracle source DDL、PostgreSQL 空表 CREATE、Vue DEV 頁 `/YMES/QC/HoldDescription`、QC → 異常設定 → 異常說明三層選單、功能規格及家用端 schema/API handoff。
@@ -2791,6 +2799,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### QC405 異常處理群組（公司端 2026-11-17）
 
+- [ ] 家用端確認正式 PG 缺 `TBLQCHOLDDISPGROUPBASIS`；已有 QC406 lookup Oracle DDL，請勿重交。請補此表逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、資料庫 character set、完整 constraint/index（欄位順序、唯一性）及 trigger 清單／無 trigger 證據，供 QC405／406／407 共用。
+- [ ] `HOLD DISP GROUP` 簽核流程與 GroupType 5/6／AgentOf 摘要已有；請補可移植 Issue/Job 與代理人同步實作或必要 source excerpt、批次交易／callback／通知失敗補償及 QC405 功能／資料範圍授權依據。
 - [x] 對照 `frmHoldDispGroupBasis_THEIL_BU1`（來源 Form 位於 QC_HoldDispGroupBasis 專案）、`frmHoldDispGroupBasisDef`、`wsQC`、`clsHoldBasis`、`clsBasis_UPD`；完成上方群組 Grid 與下方三 Grid 人員分配版面、四狀態/GroupNo 查詢、CRUD/Copy/Delete/Approve、主處理/CC 切換、代理成員同步及 DataStamp/Issue Job 規格。
 - [x] 直接沿用已由 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查得的兩張 Oracle DDL：`TBLQCHOLDDISPGROUPBASIS` 在 QC406 lookup source DDL，`TBLUSRUSERGROUP` 在設備工程群組成員 source DDL；其 PostgreSQL 空表 CREATE 參考已存在。沒有新表或新 CREATE SQL 要交付。
 - [x] 新增 Vue DEV 頁 `web/src/components/QcHoldDispGroupMaster.vue`，建立 QC → 異常設定 → 異常處理群組與 `/YMES/QC/HoldDispGroup`；加入四狀態、群組 CRUD/Copy、組員多選移動、Type 5 主處理/Type 6 CC、套用式儲存及 localStorage DEV 假資料。

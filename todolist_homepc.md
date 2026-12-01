@@ -3371,6 +3371,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC106 品質原因基本資料（公司端 2026-11-17 交接）
 
+- [x] 已將經獨立複審的 API 候選保存至 `src/YMes.Api/Quality/Qc106CandidateRepository.cs`，SHA-256 `97be6fe5491e60d197b6e2a05656c8f769ae406a6a57777a07a`；無 DI／controller 接線、無測試用假 policy，尚未部署。整個 API Release build 通過（0 警告、0 錯誤），專用隔離 PostgreSQL 合成資料測試 30/30，測試 SHA-256 `cf0a364fe992bb3f667170747470b5cb6ae7068b056941f866ea7cc595200b53`；叢集和測試資料已清理。真實資料範圍與跨 writer 協定、ValueList、簽核、刪除引用、UI rowVersion 與效能仍待實作驗證，不能視為正式 CRUD 完成；細節見 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
+- [x] 2026-12-02 家用端唯讀 catalog：`YMES.tblqcreasonbasis` 12 欄、PK(reasonno)、僅 PK index；`ymes_app` 有 SELECT，無表級 INSERT／UPDATE／DELETE，`reasonno` 欄級 UPDATE=true。全 schema 未見 QC105 子類別表及 SYSVALUELIST；未改正式庫。QC105 原生 DDL／PG CREATE 已交，不重索。
+- [ ] QC105／106 文字欄的 BYTE/CHAR 逐欄 metadata、SYSVALUELIST 同版 DDL／QC105/106 ReasonType provider、IssueControl／Job、刪除引用與 FunctionKey／資料 ACL 差異已列 [公司端 QC106 待辦](todolist_officepc.md)；完整實作前不可拿 DEV ValueList 或假簽核替代。
 - [x] 本機修復 `QcReasonBasisMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError；複製欄位快照並獨立複製 `editableFields`。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-RSN 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5187 已停止回查。候選尚未部署，未連正式 API／資料庫，詳 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 
 - [ ] 閱讀 `docs/modules/QC/品質原因基本資料.md`、公司端 QC106 區段及 `docs/DATABASE_CONNECTION.md`；先完成 QC104/QC105 前置交接，尤其 QC105 子類別 options API。
@@ -3453,6 +3456,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC405 異常處理群組（公司端 2026-11-17 交接）
 
+- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 已存在且 app 有 SELECT，既有權限未更動，未讀業務列。已知 Oracle DDL／PG CREATE-only 保留，缺逐欄 BYTE/CHAR、來源 charset 與完整 index/constraint/trigger metadata 已列公司 QC405，先不猜建表。
 - [x] 本機修復 `QcHoldDispGroupMaster.vue` 開啟修改／複製及 Apply 後對 reactive row 的 DataCloneError，使用純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-GRP 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5190 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC405 模組](docs/modules/QC/異常處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/異常處理群組.md`；公司端已完成 `/YMES/QC/HoldDispGroup` Vue DEV 頁，包含群組主檔及主處理/CC 使用者三 Grid。
@@ -3470,6 +3474,10 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC404 異常說明（公司端 2026-11-17 交接）
 
+- [x] 正式 catalog 唯讀核對：`TBLQCHOLDDESCRIPTION` 在全 schema 無同名 relation；`TBLQCMCLASSBASIS` 已存在且 app 有 SELECT，未讀業務列或修改正式庫。
+- [ ] 已有 QC404 Oracle DDL、10 欄、PK／MClassNo index 與無 FK；BYTE／CHAR、來源 charset／版本及完整 trigger 字典待公司補，勿重索已交 DDL。Issue Control state 2 欄位政策與 `HOLD DESCRIPTION` Issue／附件／通知及功能 ACL 契約仍待補；取得前不建正式表、不啟用核准。
+- [x] 未註冊隔離 repository 修正版 SHA `cb2d7c2a5ef35e9b8b0e862e7defd1434ce8795a569f90565f7385d73b6c11e3` 於 Windows PG14／ICU 合成資料測試 28／28，包含父分類鎖、並發版本、nullable DataStamp、同 ID 重建、清單上限及無效 Unicode；已獨立靜態複審，QA 已清理。xmin 僅短期資料列版本，跨 vacuum／wraparound、UI 契約、Issue、ACL 與部署仍待處理；未註冊／部署，正式 API 尚不可用。
+- [x] app-browser 已在獨立 loopback QA 測試頁及本機合成 PG 操作該 repository，驗新增、修改、舊版本衝突、重新選列刪除與未核准主分類拒絕；host／專用 PG／data／log／密碼已清理，5188／15509 無 listener。此為 QA 頁，不是正式 Vue／API 驗收。
 - [x] 本機修復 Vue Proxy 列複製：修改／複製及 Apply 後以純量欄位快照取代 `structuredClone`。隔離假 API 的 Production 分流 app-browser 驗證修改兩次 Apply／確定、複製與新增；目標 vue-tsc exit 0。實證、hash 與未部署範圍見 [QC404 模組](docs/modules/QC/異常說明.md)，不代表正式 API 已完成。
 - [ ] 閱讀 `docs/modules/QC/異常說明.md`、`docs/DATABASE_CONNECTION.md`；公司端已對照 `frmHoldDescription`、`frmHoldDescriptionDef`、`wsQC`、`clsHoldBasis`、`clsBasis_UPD`，完成 QC → 異常設定 → 異常說明 Vue DEV 頁與 `/YMES/QC/HoldDescription` 路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes 與 migrations；來源 CREATE 參考 `database/reference/mestest_qc_hold_description_create.sql`，只在缺少時做 forward migration，保留 YMES 擴充欄位。
@@ -3484,6 +3492,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC407 最後處理群組（公司端 2026-11-17 交接）
 
+- [x] 本機獨立 QA host 直接引用候選 repository，app-browser 驗 First 4 列、Final 1 列與核准 lookup；狀態選單的 0／1／2／-1 與 99 空結果僅由測試頁客戶端過濾，不代表 repository 或 API 已實作狀態篩選。host／PG 已清理，詳 [QC407 模組](docs/modules/QC/最後處理群組.md)。
+- [x] QC406／407 共用未註冊唯讀候選已在隔離 PG14 合成資料測 12/12，並由另一代理靜態複審；候選與測試 SHA、首次 host 依賴失敗及清理證據見 [QC407 模組](docs/modules/QC/最後處理群組.md)。未實作搜尋／寫入或 Function／資料 ACL；其聚合三個 options 的介面與 UI 三支 endpoint 須對齊，授權後限量／分頁、來源缺表與效能仍待完成，不能接線。
+- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：`tblqcfinalgroup` 與共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 且 app 有 SELECT，未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC407／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
 - [x] 本機修復 reactive 列的修改／複製開窗及 Apply 後快照；隔離假 API 的 Production 分流 app-browser 驗證修改兩次 Apply／確定、複製通用站及新增，目標 vue-tsc exit 0。詳 [QC407 模組](docs/modules/QC/最後處理群組.md)；未部署，正式 API／schema／權限仍待完成。
 - [ ] 閱讀 `docs/modules/QC/最後處理群組.md`、`docs/DATABASE_CONNECTION.md`；公司端已對照 `frmFinalGroup`、`frmFinalGroupDef`、`wsQC`、`clsQCBasis`、`clsBasis_UPD`，完成 QC → 異常設定 → 最後處理群組 Vue DEV 頁與 `/YMES/QC/FinalGroup` 路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes、migrations；來源 CREATE 參考 `database/reference/mestest_qc_final_group_create.sql`，只在缺少時做 forward migration並保留 YMES 擴充欄位。
@@ -3498,6 +3509,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC406 第一處理群組（公司端 2026-11-17 交接）
 
+- [x] 本機獨立 QA host 直接引用候選 repository，app-browser 驗 First 4 列、Final 1 列與核准 lookup；狀態選單的 0／1／2／-1 與 99 空結果僅由測試頁客戶端過濾，不代表 repository 或 API 已實作狀態篩選。host／PG 已清理，詳 [QC406 模組](docs/modules/QC/第一處理群組.md)。
+- [x] QC406／407 共用未註冊唯讀候選已在隔離 PG14 合成資料測 12/12，並由另一代理靜態複審；候選與測試 SHA、首次 host 依賴失敗及清理證據見 [QC406 模組](docs/modules/QC/第一處理群組.md)。未實作搜尋／寫入或 Function／資料 ACL；其聚合三個 options 的介面與 UI 三支 endpoint 須對齊，授權後限量／分頁、來源缺表與效能仍待完成，不能接線。
+- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：`tblqcfirstgroup` 與共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 且 app 有 SELECT，未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC406／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
 - [x] 本機修復 `QcFirstGroupMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError，建立純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-CLS／QA-OP 修改及兩次 Apply／確定、複製通用站、新增 QA-CLS2／QA-OP2／QA-GRP2；單元件 vue-tsc 通過，5191 已停止回查。候選未部署、未連正式 API／資料庫，詳 [QC406 模組](docs/modules/QC/第一處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/第一處理群組.md`、`docs/DATABASE_CONNECTION.md` 和本節。公司端已對照 WinForms/Form/Service/Core，完成 Vue DEV 畫面及 QC → 異常設定 → 第一處理群組路由。
