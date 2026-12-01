@@ -4,11 +4,13 @@
 
 ## 目前接續點（2026-12-02）
 
-最新狀態：RT407「分併批歷程圖」、RT408「品管產量日報查詢」與 RT409「品管產量週報查詢」均已完成公司端 Vue DEV、來源規格及家用端唯讀 API handoff。RT407 的 Split／Merge 主表與 Component 子表 DDL 缺件；RT408／RT409 的查詢表沿用 repo 可信 refs，RT409 的跨月週界、月末未滿週、重複 Checkout 與 ErrorReason fallback 疑點已記錄。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。RT409 已完成靜態檢閱，下一項依清冊跳過已完成的 RT410–RT417、RT501–RT611，從 RT701「產品產能查詢」開始。本行是目前接續狀態，後文較早模組的「下一項」屬當時紀錄。
+最新狀態：RT407「分併批歷程圖」、RT408「品管產量日報查詢」、RT409「品管產量週報查詢」與 RT701「產品產能查詢」均已完成公司端 Vue DEV、來源規格及家用端唯讀 API handoff。RT407 的 Split／Merge 主表與 Component 子表 DDL 缺件；RT408／RT409／RT701 業務查詢表沿用 repo 可信 refs。RT409 的週界／Checkout／ReasonName 疑點與 RT701 未取得的 `ON_PRODUCTION` Report Basis／VisibleField 設定列均已記錄。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。RT701 已完成靜態檢閱，下一項 RT702「產品生產週期查詢」。本行是目前接續狀態，後文較早模組的「下一項」屬當時紀錄。
 
 - RT408 已核對 `frmQCDailyOutput`／Pareto inline Form／Designer、`wsRPT.LoadQCDailyOutput`、`clsReport.LoadQCDailyOutput`；完成 `/YMES/RPT/QcDailyOutput` DEV OP 多選、三種顯示模式、CheckOut 區間、Total／ErrorDetail 與 Pareto。來源表 DDL／CREATE refs 沿用 WP201／WP207／WP603／QC409／OP102／Operation，無新增 DDL 缺件。Core 多 ErrorNo 與 ERF 一對多差異已寫入規格。詳 [RT408 規格](modules/RPT/品管產量日報查詢_RT408.md)。
 
 - RT409 已核對 inline `frmQCWeeklyOutput`／Designer、`wsRPT.LoadQCWeeklyOutput`、`clsReport.LoadQCWeeklyOutput`；完成 `/YMES/RPT/QcWeeklyOutput` DEV 月份／IPQC OP 查詢、週統計、客戶產品彙總、不良原因累積百分比與 CSV 匯出。來源 refs 沿用 WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation，無新增 DDL 缺件；桌機無 Oracle profile 未 live 查 MESTEST。Core 月末週界、重複 Checkout、ReasonName fallback 等疑點已列規格；未連 PostgreSQL／做正式 API/schema。詳 [RT409 規格](modules/RPT/品管產量週報查詢_RT409.md)與[家用待辦](../todolist_homepc.md)。
+
+- RT701 已核對 inline `frmRPT_On_Production`、`wsReportEngine.Query`、`udOnlineReport.clsOnlineFunction.funRPTProduction`、`kcRPT.clsRPTBasis` Report Basis／Principle／VisibleField；完成 `/YMES/RPT/OnlineProduction` DEV 合成 lookup、條件驗證與產品×OP 產能矩陣。Source DDL 沿用 WP101／WP201／PRD Product／Operation，無新增直接表 DDL 缺件；`ON_PRODUCTION` 實際 Report Basis／VisibleField 設定不在 repo，桌機無受保護 Oracle profile 未 live 查 MESTEST。未連 PostgreSQL／做正式 API/schema。詳 [RT701 規格](modules/RPT/產品產能查詢_RT701.md)與[家用待辦](../todolist_homepc.md)。
 
 - RT101「報表群組基本資料」、RT102「報表基本資料」、WPI05「配件領用單維護」、RT103「報表原則設定」、RT104「使用者定義報表」、RT301「工單現況資訊查詢」、RT302「生產現況查詢」、RT303「作業站生產現況查詢」、RT304「產品作業站現況查詢」、RT305「客戶產品作業站現況查詢」、RT306「產品作業站現況&良率報表」、RT308「包裝現況查詢」、RT309「包裝歷程查詢」、RT401「產品作業站良率查詢」、RT402「產品良率查詢」、RT403「產品入庫月報明細查詢」及 RT404「生產批歷程明細查詢」、RT405「生產批歷程及現況查詢」均已完成公司端 DEV／規格 handoff。WPI05 2026-12-02 已擴大搜尋 `D:\iMES`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\TP-iMes\DEV_SILVA` 的 hidden／ignored 檔案：指定 Form／Service／Core DLL 存在，另有 IC_CP_PKG 的相似 C# source；指定 IC_FT_PKG／`frmEQPAccessoryBasis` 原始碼仍未找到，package 差異已記入規格。詳見各模組規格索引。
 - RT103 的直接表 `tblRPTReportPrinciple`、`tblRPTVisibleField`、`tblRPTTableCondition`，以及 RT104 使用的 `tblRPTReport`，可信 Oracle DDL／metadata 均未在 repo refs 找到；桌機受保護 Oracle profile 目前不可用，未猜 CREATE。公司端仍不連 PostgreSQL、不做正式 API/schema、不部署。
