@@ -5047,3 +5047,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 對照 PostgreSQL live schema／migration 與 WP201／WP603／WP215 source DDL。直接寫入 SCRIN basis/detail/component/failbin、Scrap Inventory／Component／FailBin Inventory、`TBLWIPREVERSEHISTORY`；三張 `TBLINVSCRINVENTORY*` 目的庫存表 Oracle DDL／metadata 尚缺，Bin 欄位依 `TBLSYSBIN` 動態定義，未取得同版可信來源前不可由 SQL／fixture 猜 CREATE。見 [WP627 規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
 - [ ] Query API 依 Function ACL 回傳 MO、Source 0/1/2、LotSerial、錯誤原因、Component、FailBin、來源／目的 Inventory 與 Locator／ERP mapping。Command server 重查來源列／數量／BookingFlag，依 Source＋InventoryNo＋LotSerial 精確預約，拒絕任意部分入庫。
 - [ ] 對 ERP Create → MES 原子寫入 → ERP Undo 設冪等狀態機與 operation ID；持久化 timeout unknown outcome，Undo 失敗需人工對帳，MES 庫存及 ReverseHistory 需單一交易。裁定 `CloseLot` 舊註解與執行碼衝突及跨 Source 同鍵語義；家用端負責 live schema／正式 API／migration／整合驗收，桌機未連 PostgreSQL 或實作 API。
+
+## HOME 2026-12-01 WP628 取消入庫至 TipTopICD ERP handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與 WP201／603／605／215／627 references。FGD 取消會寫 FGD、WIP SEMI、Lot、Component、Good Bin、reservation 與 release log；SCRIN 回補依 Source 0／1／2 分派。`TBLINVFGDINBIN` Oracle DDL／metadata 尚缺可信來源，家用端先核 live schema，不可從 WinForms SQL／DEV fixture 猜 CREATE。詳見 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。
+- [ ] Query／command 依 Function ACL 重查單據版本、State=2、ERPNo、可信 ERP source、`INVType`、MOState 及回補前置條件；原始 `LoadFGDInNoUnionSCRInNo` 沒傳 `IsERP=true`，不能只用 ERPNo 將其它來源單送去 TipTopICD。以鎖及 idempotency key 防止重複取消。
+- [ ] 持久化 `UndoCreateStockInData` intent／request／response 與 timeout unknown outcome。只有確認 ERP 取消成功後，在單一本地 transaction 回復各庫存／Lot／reservation／release log 並完成 `State=-1`；ERP 成功但 MES 失敗須保留可恢復狀態、提供對帳與安全重試，不能讓 `State=-2` 永久漏出。
+- [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。

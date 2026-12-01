@@ -3871,4 +3871,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 已核對 TTICD 專用 Form／Designer、TipTop Create／Undo、`wsMES`、`clsWIP`／`clsINV`；完成 `/YMES/WIP/ScrapStockInTipTopIcd` DEV 頁與[規格](docs/modules/WIP/不良品入庫至TipTopICD_ERP_WP627.md)。
 - [x] Source 0／1／2、LotSerial 全量、Reason／Component／FailBin、庫房類別、BookingFlag、MES ScrIn writes、TipTop 補償均已記錄；舊 Form 把 `getReferenceNo()` 回傳的 `success/fail` 寫入單號欄。
 - [x] WP201／WP603／WP215 DDL refs 已有；`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` Oracle DDL／metadata 缺可信來源。桌機無 protected Oracle profile，未查 Oracle／連 PostgreSQL、未猜 CREATE-only、未實作正式 API/schema、未 build／test／browser。
-- [x] WP627 公司端交付完成；下一項 WP628「取消入庫至 TipTopICD ERP」，完成後盤點 WP 系列清冊並正常 commit/push。
+- [x] WP627 公司端交付完成；WP628 已接續完成並推送，WP FunctionKey 盤點沒有待復刻項目。
+
+## 公司端 2026-12-01 WP628 取消入庫至 TipTopICD ERP
+
+- [x] 核對 `frmInventory_FGDStockIN_TTICD_Cancel` Form／Designer、`wsINV` 查詢／狀態 Service、`clsInventory` 的 FGD／SCRIN cancel Core；完成 `/YMES/WIP/FgdStockInTipTopIcdCancel` DEV 頁與 [WP628 規格](docs/modules/WIP/取消入庫至TipTopICD_ERP_WP628.md)。良品／不良品共用 TipTop `UndoCreateStockInData`，再由 MES `INVType` 分流。
+- [x] 記錄查詢未傳 `IsERP=true`、ERPNo 不足以證明 TipTopICD 來源、MOState=99 阻擋、`UpdINVInfo` 覆寫 `OrgState`、MES 回復失敗停在 `State=-2` 且沒有舊清單恢復入口等問題。DEV 的 source badge 是合成提示，正式來源須由可信資料判定。
+- [ ] `TBLINVFGDINBIN` Oracle DDL／metadata 缺可信來源；桌機受保護 Oracle profile 不存在，未能用 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。公司端未連 PostgreSQL、未做正式 API/schema、未 build／test／browser。
+- [x] WP FunctionKey 清冊已盤點；WP 系列公司端 DEV／規格及家用端交接均已完成，無下一個待復刻 WP 項目。正式 API/schema、資料庫交易及跨系統恢復由家用端 handoff 負責。

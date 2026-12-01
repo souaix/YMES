@@ -96,6 +96,7 @@ import WipFgdStockInT100 from './components/WipFgdStockInT100.vue'
 import WipFgdStockInT100Cancel from './components/WipFgdStockInT100Cancel.vue'
 import WipFgdStockInTp from './components/WipFgdStockInTp.vue'
 import WipFgdStockInTipTopIcd from './components/WipFgdStockInTipTopIcd.vue'
+import WipFgdStockInTipTopIcdCancel from './components/WipFgdStockInTipTopIcdCancel.vue'
 import WipFgdStockInTpCancel from './components/WipFgdStockInTpCancel.vue'
 import WipFgdStockInWorkFlow from './components/WipFgdStockInWorkFlow.vue'
 import WipFgdStockInWorkFlowCancel from './components/WipFgdStockInWorkFlowCancel.vue'
@@ -808,6 +809,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:SCRAPSTOCKIN_T100', label: '不良品入庫至 T100 ERP（DEV）', shortLabel: 'T100不良入庫', functionNo: 'SCRAPSTOCKIN_T100', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_TP', label: '不良品入庫至 TipTop ERP（DEV）', shortLabel: 'TipTop不良入庫', functionNo: 'SCRAPSTOCKIN_TP', moduleNo: 'WIP' },
       { id: 'function:WIP:FGDSTOCKIN_TTICD', label: '入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD入庫', functionNo: 'FGDSTOCKIN_TTICD', moduleNo: 'WIP' },
+      { id: 'function:WIP:FGDSTOCKIN_TTICD_CANCEL', label: '取消入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD取消', functionNo: 'FGDSTOCKIN_TTICD_CANCEL', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_TTICD', label: '不良品入庫至 TipTopICD ERP（DEV）', shortLabel: 'TipTopICD不良入庫', functionNo: 'SCRAPSTOCKIN_TTICD', moduleNo: 'WIP' },
       { id: 'function:WIP:MOMATERIALRETURNERP_TP', label: '工單退料至 TipTop ERP（DEV）', shortLabel: 'TipTop工單退料', functionNo: 'MOMATERIALRETURNERP_TP', moduleNo: 'WIP' },
       { id: 'function:WIP:MOMATERIALRETURNERP_WF', label: '工單退料至 WorkFlow ERP（DEV）', shortLabel: 'WorkFlow工單退料', functionNo: 'MOMATERIALRETURNERP_WF', moduleNo: 'WIP' },
@@ -1081,6 +1083,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:FGDSTOCKIN_T100': appBasePath + '/WIP/FgdStockInT100',
   'function:WIP:FGDSTOCKIN_TP': appBasePath + '/WIP/FgdStockInTp',
   'function:WIP:FGDSTOCKIN_TTICD': appBasePath + '/WIP/FgdStockInTipTopIcd',
+  'function:WIP:FGDSTOCKIN_TTICD_CANCEL': appBasePath + '/WIP/FgdStockInTipTopIcdCancel',
   'function:WIP:FGDSTOCKIN_TP_CANCEL': appBasePath + '/WIP/FgdStockInTpCancel',
   'function:WIP:FGDSTOCKIN_WF': appBasePath + '/WIP/FgdStockInWorkFlow',
   'function:WIP:FGDSTOCKIN_WF_CANCEL': appBasePath + '/WIP/FgdStockInWorkFlowCancel',
@@ -1909,6 +1912,7 @@ const isWipFgdStockInE10IcdPage = computed(() => activeMasterKey.value === 'func
 const isWipFgdStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_T100')
 const isWipFgdStockInTpPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP')
 const isWipFgdStockInTipTopIcdPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TTICD')
+const isWipFgdStockInTipTopIcdCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TTICD_CANCEL')
 const isWipFgdStockInTpCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_TP_CANCEL')
 const isWipFgdStockInWorkFlowPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF')
 const isWipFgdStockInWorkFlowCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_WF_CANCEL')
@@ -4623,6 +4627,7 @@ async function signOut(): Promise<void> {
         <WipFgdStockInT100 v-else-if="isWipFgdStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTp v-else-if="isWipFgdStockInTpPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTipTopIcd v-else-if="isWipFgdStockInTipTopIcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipFgdStockInTipTopIcdCancel v-else-if="isWipFgdStockInTipTopIcdCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInTpCancel v-else-if="isWipFgdStockInTpCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlow v-else-if="isWipFgdStockInWorkFlowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInWorkFlowCancel v-else-if="isWipFgdStockInWorkFlowCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
