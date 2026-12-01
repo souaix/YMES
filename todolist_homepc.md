@@ -4858,7 +4858,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 ## WIP WP801 廠內 8D 矯正單家用端 handoff（2026-11-20）
 
-- [ ] 2026-12-01 唯讀查詢前置核對：來源 DDL 可確認主表 43 欄，畫面規格可確認四狀態、40 欄及 QRSNo 升序；現有登入票證只有身分等資訊，未提供 WP801 功能權限或可信資料範圍。原生 `Load8DBasisFactory` 的實際查詢條件亦未在 repo 找到；公司補件見 `todolist_officepc.md`「WP801 唯讀查詢及權限來源補件」。待來源與 server 授權機制確認，再實作受限查詢及隔離 API／app-browser 驗收；正式頁維持既有停用防護，不將一般登入當作功能授權，也不讀 DEV 假資料。
+- [x] 2026-12-01 公司端以桌機 `D:\iMES\CSiMES` main `02df645b` 補交 WinForms／Service／Core 查詢來源與 `ExeGroupControlPriv` 呼叫鏈。Core 有 `QRSNo IS NOT NULL`、直接 QRSNo／QRSSummary contains、QRSClass IN、狀態條件及無 SQL ORDER BY；Form generic SearchFieldName/Value helper 實作與部署版本對照仍缺。WinForms UI control ACL 不等於 Web API ACL；現有查詢路徑未看到 server Function ACL 或資料範圍限制，詳 [WP801 規格](docs/modules/WIP/廠內8D矯正單.md)。
+- [ ] 實作前仍需由家用端定義並以 server-side 強制 WP801 Function ACL／row scope；確認部署端 authentication／權限 policy、live schema/history 後提供受限查詢及隔離 API／app-browser 驗收。不得把一般登入、資料庫 SELECT 或 WinForms 控制項權限直接當成 API 授權；正式頁保持停用防護，不讀 DEV 假資料。
 - [ ] Pull 最新 `main`，閱讀 [WP801 規格](docs/modules/WIP/廠內8D矯正單.md)。公司 `/YMES/WIP/8DBasisFactory` 與 WP508→WP801 連動使用 `ymes-dev-mock:wip-8d-basis-factory:state:v1`、`ymes-dev-mock:wip-8d-erf-links:v1`；正式環境禁止讀這些 key，DEV Issue Job 下拉僅測兩個畫面分支，正式由 server 的 Issue Job Map 決定。
 - [ ] 先核 YMES PostgreSQL live schema/history。8D 主表 `TBLWIP8DBASIS_FACTORY` Oracle source/PG CREATE-only 沿 WP508；ERF Basis 沿 QC409/WP501。新補 `database/reference/mestest_wip_wp801_serial_source_ddl.sql`、`_source_indexes.sql`、`_metadata.txt` 與 `mestest_wip_wp801_serial_create.sql`。既有 `mestest_first_phase_create_tables.sql` 已建 SerialRuleBasis/Detail 欄位及 PK，但少五個 Oracle default：Basis ENABLE=0、SERIALTYPENO='DEFAULT'、DATASTAMP=0，Detail SERIALTYPENO='DEFAULT'、GETDATA=0。只對 live 缺項做 forward migration；`CREATE IF NOT EXISTS` 不會修現有 default。
 - [ ] 提供登入/`WP801` Function ACL 的四狀態＋QRSNo 查詢，分頁/上限與 40 欄清單；單筆詳情、查找（Lot/產品/工序/設備/工廠/區域/部門/經理/ERF）由 server 授權，禁止把 Core 的可拼接 SQL 條件直接帶入。

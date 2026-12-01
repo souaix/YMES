@@ -23,8 +23,9 @@
 
 ## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
 
-- [ ] 請提供目前部署版本 `wsWIP.Load8DBasisFactory` 至 Core 實際查詢的完整來源及呼叫路徑，尤其 QRSNo 條件如何組合、精確或包含搜尋、大小寫與空值語意、排序及其他隱含條件。現有 DEV 的不分大小寫包含搜尋只能視為候選，不能當成已核對的原生 SQL。
-- [ ] 請提供 WP801（`8D BASIS_FACTORY`）查詢與按鈕 `ExeGroupControlPriv` 的實際權限判斷來源、功能代碼／群組對應、後端適用的廠別或其他資料範圍規則及其判斷路徑；若沒有資料範圍限制也請提供可核對的來源依據。僅提供程式／結構或去識別化範例，不提交帳密、連線字串或業務資料列；公司端維持原生 Oracle 唯讀，不連家用 PostgreSQL 或 SSH。
+- [x] 已沿桌機 `D:\iMES\CSiMES` Git `main` `02df645b` 追 `frmWP8DBasisFactory` → `wsWIP.Load8DBasisFactory` → `clsWIP.Load8DBasisFactory`。Core 基本條件 `QRSNo IS NOT NULL`；直接 QRSNo 參數與 QRSSummary 為 `%value%` 包含、QRSClass 為 IN、指定狀態／多數具名條件等號、日期端點含界，SQL 無排序；Form Grid 設 QRSNo 升冪。WinForms 實際送 generic `SearchFieldName/Value`，轉換 helper 實作未在 checkout，不能宣稱 Form 輸入的精確 operator／大小寫；版本及來源行號詳 [WP801 規格](docs/modules/WIP/廠內8D矯正單.md)。
+- [x] 已追 `ExeGroupControlPriv`：空 `PrivFunNo` 時依 FormName 經 `wsSYS.LoadSystemFunction` 對應 `8D BASIS_FACTORY`，再用 `wsUSR.ChkUserFunctionControlPriv`、`wsSYS.LoadSYSFunctionControl`、`wsUSR.LoadUserFormUsableControl` 套用 WinForms 控制項權限。此為 UI gate；目前 `Load8DBasisFactory` Service／Core 沒看到明確 Function ACL 或 User／Department row-scope，ProjectDepartment／ProjectManager 僅為可選查詢值，不是強制資料範圍。
+- [ ] 尚缺 generic query helper 實作、桌機 checkout 與部署產物的版本對照，以及服務端 host authentication／實際使用者控制權限設定與資料範圍政策。這些不能從目前原始碼 checkout 或 schema 推斷；不得讀取／提交業務資料列或憑證。公司端維持原生 Oracle 唯讀，不連家用 PostgreSQL 或 SSH。
 
 ## 公司端 WP208 共用拆批 helper 原生 DDL 補件（2026-11-30）
 
