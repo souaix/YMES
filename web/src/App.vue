@@ -83,6 +83,7 @@ import WipLotBasisCreateCp from './components/WipLotBasisCreateCp.vue'
 import WipEqpSetupBasisCp from './components/WipEqpSetupBasisCp.vue'
 import WipFgdStockInE10Icd from './components/WipFgdStockInE10Icd.vue'
 import WipScrapStockInE10Icd from './components/WipScrapStockInE10Icd.vue'
+import WipScrapStockInT100 from './components/WipScrapStockInT100.vue'
 import WipScrapStockInTipTop from './components/WipScrapStockInTipTop.vue'
 import WipMoMaterialReturnTipTop from './components/WipMoMaterialReturnTipTop.vue'
 import WipMoMaterialReturnWorkflow from './components/WipMoMaterialReturnWorkflow.vue'
@@ -800,6 +801,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:FGDSTOCKIN_E10ICD', label: '入庫至 E10ICD ERP（DEV）', shortLabel: 'ERP入庫', functionNo: 'FGDSTOCKIN_E10ICD', moduleNo: 'WIP' },
       { id: 'function:WIP:FGDSTOCKIN_E10ICD_CANCEL', label: '取消入庫 E10ICD ERP（DEV）', shortLabel: '取消入庫', functionNo: 'FGDSTOCKIN_E10ICD_CANCEL', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_E10ICD', label: '不良品入庫至 E10ICD ERP（DEV）', shortLabel: '不良入庫', functionNo: 'SCRAPSTOCKIN_E10ICD', moduleNo: 'WIP' },
+      { id: 'function:WIP:SCRAPSTOCKIN_T100', label: '不良品入庫至 T100 ERP（DEV）', shortLabel: 'T100不良入庫', functionNo: 'SCRAPSTOCKIN_T100', moduleNo: 'WIP' },
       { id: 'function:WIP:SCRAPSTOCKIN_TP', label: '不良品入庫至 TipTop ERP（DEV）', shortLabel: 'TipTop不良入庫', functionNo: 'SCRAPSTOCKIN_TP', moduleNo: 'WIP' },
       { id: 'function:WIP:MOMATERIALRETURNERP_TP', label: '工單退料至 TipTop ERP（DEV）', shortLabel: 'TipTop工單退料', functionNo: 'MOMATERIALRETURNERP_TP', moduleNo: 'WIP' },
       { id: 'function:WIP:MOMATERIALRETURNERP_WF', label: '工單退料至 WorkFlow ERP（DEV）', shortLabel: 'WorkFlow工單退料', functionNo: 'MOMATERIALRETURNERP_WF', moduleNo: 'WIP' },
@@ -1078,6 +1080,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:FGDSTOCKIN_T100_CANCEL': appBasePath + '/WIP/FgdStockInT100Cancel',
   'function:WIP:FGDSTOCKIN_E10ICD_CANCEL': appBasePath + '/WIP/FgdStockInE10IcdCancel',
   'function:WIP:SCRAPSTOCKIN_E10ICD': appBasePath + '/WIP/ScrapStockInE10Icd',
+  'function:WIP:SCRAPSTOCKIN_T100': appBasePath + '/WIP/ScrapStockInT100',
   'function:WIP:SCRAPSTOCKIN_TP': appBasePath + '/WIP/ScrapStockInTipTop',
   'function:WIP:MOMATERIALRETURNERP_TP': appBasePath + '/WIP/MoMaterialReturnTipTop',
   'function:WIP:MOMATERIALRETURNERP_WF': appBasePath + '/WIP/MoMaterialReturnWorkflow',
@@ -1901,6 +1904,7 @@ const isWipFgdStockInWorkFlowCancelPage = computed(() => activeMasterKey.value =
 const isWipFgdStockInT100CancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_T100_CANCEL')
 const isWipFgdStockInE10IcdCancelPage = computed(() => activeMasterKey.value === 'function:WIP:FGDSTOCKIN_E10ICD_CANCEL')
 const isWipScrapStockInE10IcdPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_E10ICD')
+const isWipScrapStockInT100Page = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_T100')
 const isWipScrapStockInTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:SCRAPSTOCKIN_TP')
 const isWipMoMaterialReturnTipTopPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_TP')
 const isWipMoMaterialReturnWorkflowPage = computed(() => activeMasterKey.value === 'function:WIP:MOMATERIALRETURNERP_WF')
@@ -4610,6 +4614,7 @@ async function signOut(): Promise<void> {
         <WipFgdStockInT100Cancel v-else-if="isWipFgdStockInT100CancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdStockInE10IcdCancel v-else-if="isWipFgdStockInE10IcdCancelPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInE10Icd v-else-if="isWipScrapStockInE10IcdPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipScrapStockInT100 v-else-if="isWipScrapStockInT100Page" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipScrapStockInTipTop v-else-if="isWipScrapStockInTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipMoMaterialReturnTipTop v-else-if="isWipMoMaterialReturnTipTopPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipMoMaterialReturnWorkflow v-else-if="isWipMoMaterialReturnWorkflowPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

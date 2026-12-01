@@ -3836,4 +3836,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 直接核對 `frmMOMaterialReturnERP_T100`／Designer、T100 `IssueReturnDataCreate` request、`wsMES.LoadMOMaterialState/MOIssueReturn`、`clsOE.loadMOMaterialState/MOIssueReturn`。完成 DEV fallback 頁，提供 MO／單別／RAW／Locator、雙 Grid 分組移動、全量 Qty、T100 request 欄位預覽及 ERP／MES 成敗歷程；未呼叫 ERP、MES EAI 或資料庫，清冊原生 MenuItem 身份仍未掛入。
 - [x] 規格記錄單別 `asft323`、`sfda_t`／`sfdc_t` 欄位映射、Core ReturnQty／State／log 寫入、無 ERP Undo 與失敗清畫面；詳見 [WP617 規格](docs/modules/WIP/工單退料至T100_ERP_WP617.md)。
 - [ ] `TBLOEMOMATERIALTOERPLOG` 缺可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 MESTEST，未猜 CREATE-only。家用端需核 live schema、MES 原子交易／affected rows、冪等，以及 T100 成功後 MES 失敗的取消／對帳流程。
-- [x] WP617 公司端交付完成；下一項依清冊為 WP618「不良品入庫至 T100 ERP」，之後 WP624–WP628；完成一項即正常 commit/push 並接續。
+- [x] WP617 公司端交付完成；WP618「不良品入庫至 T100 ERP」接續完成；下一項依清冊為 WP624，之後 WP625–WP628；完成一項即正常 commit/push 並接續。
+
+## 公司端 2026-12-01 WP618 不良品入庫至 T100 ERP
+
+- [x] 直接核對 `frmInventory_ScrapStockIN_T100`／Designer、T100 `ERP_Stock_IN`／`ERP_Stock_IN_Cancel`、C# `wsMES.LoadWIPInventory_SEMIbyMO_TP/ChkmesStockIn_Lot/updateINVBookingFlag/MOStockIn_Scrap_TP`、`clsWIP`／`clsINV`。Vue DEV 已完成多 MO、Reference Lot、掃描、雙 Grid、InventoryType=3／ERPInventoryNo、Locator、OrgLotNoToERP、T100／MES payload 和 ERP/MES 成敗／取消／timeout 對帳情境；涵蓋 Source 0／1／2 Lot Scrap／Component Scrap／FailBin。未呼叫外部 ERP／MES 或資料庫。
+- [x] 規格列出直接寫表／查詢來源、BookingFlag finally 解鎖、MES list 缺 Source 而 Core 反查、CloseLot 註解與執行程式不一致、MES exception path 不取消 T100、helper transaction／affected rows 未證實。詳見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
+- [ ] 桌機與舊筆電 Oracle attachment 路徑均不存在；沒有 PowerShell 5.1＋ODP.NET 受保護 profile，未唯讀查 MESTEST metadata／DDL，未猜 CREATE-only。家用端需先取得可信 DDL 再核 live schema；公司端未連 PostgreSQL、未建 schema／migration、未實作 API。
+- [x] WP618 公司端交付完成；下一項依清冊為 WP624「產品列印歷程查詢及補印」，之後 WP625–WP628；完成一項即正常 commit/push 並接續。

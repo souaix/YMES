@@ -5014,3 +5014,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 核實 MO／料號／料批複合鍵與替代料多列行為、單別 `asft323`、日期格式、ERPUnitNo null fallback、MaterialNo／ERPNo 映射及 InventoryNo 不被 Core 使用的差異；server 交易內重查最新 Qty，定義冪等 operation ID 並檢查 affected rows。
 - [ ] T100 Create 與 MES `MOIssueReturn` 需持久化狀態與外部單號；MES log／Material State 更新原子化。MES fail／timeout 後提供安全取消或對帳流程，避免照舊 Form 清空表單造成 ERP/MES 分歧；正式 API 依 Function ACL 保護，不接受 browser 直接提交 T100 XML。
 - [ ] 家用端負責 live schema、正式 API、transaction／compensation 與驗收；公司端只交付 DEV 假資料和規格，未連 PostgreSQL、未建立 schema／migration 或實作 API。
+
+## HOME 2026-12-01 WP618 不良品入庫至 T100 ERP handoff
+
+- [ ] 對照可信 Oracle DDL／metadata 與 PostgreSQL live schema/migration。直接寫入 `TBLINVSCRINBASIS`、`TBLINVSCRINDETAIL`、`TBLINVSCRINVENTORY`、`TBLINVSCRINCOMPONENT`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINFAILBIN`、`TBLINVSCRINVENTORYFAILBIN`、`TBLWIPREVERSEHISTORY`；桌機受保護 Oracle profile 不存在，尚無可靠 CREATE-only。FailBin Bin 欄需同版 metadata；不可由 Core SQL／DEV fixture 猜 schema。見 [WP618 規格](docs/modules/WIP/不良品入庫至T100_ERP_WP618.md)。
+- [ ] Query API 核實 MO、Source 0／1／2、BookingFlag、Error detail、InventoryType=3、ERPInventoryNo 與 Locator。舊 Form 對 `ChkmesStockIn_Lot` 傳 AllIn=True；Core 對找到的三種來源列更新 BookingFlag=1 並以 row-count helper 檢查，但 helper 交易語意未確認。正式 server 仍須對 Source＋InventoryNo＋LotSerial＋Qty 原子預約並確認精確 affected rows。Form 傳入 MES list 不含 Source，Core 依來源表反查；定義同鍵 Component／FailBin 同時存在時的穩定行為。
+- [ ] ERP Create → MES 收料 → T100 Cancel 設計 idempotency key 與持久狀態機，覆蓋 ERP／MES timeout unknown outcome、MES exception 未取消、取消失敗、BookingFlag 釋放後重送風險及人工對帳。MES 寫入須參數化、單一交易、伺服器重查最新來源與 Qty。
+- [ ] 裁定 C# Core 實際 `CloseLot` 與相鄰註解不一致時的產品規則；確認 `ExecuteSQLNoneQuery_UPD` 原子性與 `warehouse_process_t100` 的 reservation 契約。家用端負責正式 API/schema/migration／整合／驗收；公司端未連 PostgreSQL、未實作 API。
