@@ -238,6 +238,7 @@ onMounted(loadPrinter)
     <div v-if="reportOpen && currentReport" class="wp103-overlay report-overlay" @click.self="reportOpen = false">
       <section class="wp103-dialog report-dialog" role="dialog" aria-modal="true" aria-label="流程卡預覽">
         <header><div><strong>{{ reportMode === 'preview' ? 'Run Card Preview' : 'Run Card Print Preview' }}</strong><span class="report-count">{{ reportIndex + 1 }} / {{ reportCards.length }}</span></div><button type="button" class="mes-button" @click="reportOpen = false">Close</button></header>
+        <p v-if="reportMode === 'print' && activeReportStyle === 0" role="note">依來源規則僅顯示作用列；此為模擬預覽，未實際列印。</p>
         <div class="report-paper">
           <div class="report-title">RUN CARD</div>
           <div class="report-fields">
