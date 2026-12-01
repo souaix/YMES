@@ -15,20 +15,20 @@ public sealed class Rt303OpLotQuantityCandidateRepository(NpgsqlDataSource dataS
         SELECT b.productno,p.productname,b.mono,s.lotno,s.opno,op.opname,
                op.oporder,s.status,s.curqty,s.curunitno,b.baselotno,b.wipdate
         FROM "YMES".tblwiplotbasis b
-        JOIN "YMES".tblwiplotstate s ON s.baselotno=b.baselotno
-        JOIN "YMES".tblprdproductbasis p ON p.productno=b.productno AND p.productversion=b.productversion
-        JOIN "YMES".tblopbasis op ON op.opno=s.opno
+        JOIN "YMES".tblwiplotstate s ON s.baselotno COLLATE "C"=b.baselotno
+        JOIN "YMES".tblprdproductbasis p ON p.productno COLLATE "C"=b.productno AND p.productversion COLLATE "C"=b.productversion
+        JOIN "YMES".tblopbasis op ON op.opno COLLATE "C"=s.opno
         WHERE s.status IN (0,1,2,3,4,31,5)
-          AND left(s.psno,char_length(@ps))=@ps
-          AND (@op IS NULL OR left(s.opno,char_length(@op))=@op)
-          AND (@ro IS NULL OR left(b.rono,char_length(@ro))=@ro)
+          AND left(s.psno,char_length(@ps)) COLLATE "C"=@ps
+          AND (@op IS NULL OR left(s.opno,char_length(@op)) COLLATE "C"=@op)
+          AND (@ro IS NULL OR left(b.rono,char_length(@ro)) COLLATE "C"=@ro)
           AND (@item IS NULL OR b.itemno=@item)
-          AND (@mo IS NULL OR left(b.mono,char_length(@mo))=@mo)
-          AND (@product IS NULL OR left(b.productno,char_length(@product))=@product)
-          AND (@version IS NULL OR left(b.productversion,char_length(@version))=@version)
-          AND (@customer IS NULL OR left(b.customerno,char_length(@customer))=@customer)
-          AND (@base IS NULL OR left(b.baselotno,char_length(@base))=@base)
-          AND (@lot IS NULL OR left(s.lotno,char_length(@lot))=@lot)
+          AND (@mo IS NULL OR left(b.mono,char_length(@mo)) COLLATE "C"=@mo)
+          AND (@product IS NULL OR left(b.productno,char_length(@product)) COLLATE "C"=@product)
+          AND (@version IS NULL OR left(b.productversion,char_length(@version)) COLLATE "C"=@version)
+          AND (@customer IS NULL OR left(b.customerno,char_length(@customer)) COLLATE "C"=@customer)
+          AND (@base IS NULL OR left(b.baselotno,char_length(@base)) COLLATE "C"=@base)
+          AND (@lot IS NULL OR left(s.lotno,char_length(@lot)) COLLATE "C"=@lot)
           AND (@from IS NULL OR b.wipdate>=@from)
           AND (@to IS NULL OR b.wipdate<=@to)
         ORDER BY op.oporder NULLS LAST,s.opno COLLATE "C",b.mono COLLATE "C",

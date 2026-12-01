@@ -2,7 +2,8 @@
 
 ## HOME RT402 產品良率查詢唯讀 API／schema handoff（2026-12-02）
 
-- [ ] 依 [RT402 規格](docs/modules/RPT/產品良率查詢_RT402.md)唯讀核 YMES 正式 catalog 的 `TBLINVWIPINVENTORY_SEMILog` 對應 relation、欄位、鍵、索引、owner 與 app SELECT ACL。公司 repo 未找到該表可信 Oracle source DDL／metadata；未有來源前不可猜欄位、建表或 migration。同步核對既有 `TBLWIPLOTLOG_REPORT`、`TBLWIPCONT_ERROR`、`TBLQCREASONBASIS`、`TBLPRDPRODUCTBASIS`、`TBLSYSPARAMETER` refs，不重建共用表。
+- [x] 依 [RT402 規格](docs/modules/RPT/產品良率查詢_RT402.md)唯讀核正式 catalog：`TBLINVWIPINVENTORY_SEMILog` 在全 schema 的主要 relation 類型中不存在；其餘五張共用表存在且 app 有 SELECT。未讀業務列、正式參數值或修改資料庫，不重建共用表。
+- [ ] 公司端待補 `TBLINVWIPINVENTORY_SEMILog` 同版 Oracle 原生 DDL、逐欄／鍵／索引／trigger 與 BYTE/CHAR metadata，及主／明細 join、重複、同時間並列和 Top 5 精確邊界合成案例；未取得可信來源前不猜表或建 migration。細節見 [公司端 RT402 待辦](todolist_officepc.md)。
 - [ ] 建登入保護、參數化、有界 `POST /api/reports/product-yield/query`，`from`／`to` 必填且嚴格 from < to，`productNos[]` 可選；保留主表每 Lot 僅取區間內最大 InputDate，之後套 `StockInStatus <> 1`。回傳 Total 與各產品的 Output、Input、Yield、Top 5 ErrorNo／名稱及數量／損失百分比。
 - [ ] 建 `POST /api/reports/product-yield/detail`；同日期界線，支援單一 ProductNo 或 Total／可選產品清單。明細必須依來源取區間內全部半成品庫存日誌，不使用主查詢 latest-per-lot 過濾；每日回傳 Output、Input、Yield 與 Top 5 reason Qty。
 - [ ] 伺服器端核取 `YieldContainDefect`：0 時投入量加 FailQty + DefectQty，1 時加 FailQty；定義缺值／非法值及零分母，使用 Decimal。前五大排名依區間內候選 semilog lots、FailQty > 0 的 `LogGroupSerial` 關聯 ErrorQty 遞減取五；留意 top-five ranking 與主表 latest-row totals 的資料集合差異。設定最大日期窗、timeout、穩定排序及列數上限，不接收 client SQL／欄名／AdditionalXml。
@@ -62,7 +63,7 @@
 ## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
 
 - [x] 已依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)唯讀核對正式 PostgreSQL 全 schema、欄位、PK、索引及 ACL：四張核心表均存在且 app 有 SELECT；四張報表設定表缺失，不重建共用表，未讀業務資料或改正式庫。
-- [x] 固定最小欄位的未註冊 RT303 repository 已在本機隔離 Windows PG14.25 合成資料通過 25／25（含 RO/Item、前綴、日期、分頁、狀態、注入與完整 Lot State 鍵）；需獨立審查，不能視為正式 API 已啟用。
+- [x] 固定最小欄位的未註冊 RT303 repository 最終 SHA `37345c723483d07673d8ce49e9dbf7524ccf38398c2f2ca70696eeb8018bdaec` 已在本機隔離 Windows PG14.25／ICU 大小寫碰撞合成資料通過 36／36，包含 join、字面前綴／`_`、日期、分頁、狀態、注入及完整 Lot State 鍵；另完成獨立靜態複審，QA 已清理，不能視為正式 API 已啟用。
 - [ ] 待核報表設定／FunctionKey 與資料範圍 ACL、來源 LIKE wildcard 與單日 To 端點語意；單邊日期可能無界，尚須驗代表性資料效能、Linux 時區／locale 與跨頁一致性。
 - [ ] 實作登入保護、參數化、有界的 `POST /api/reports/op-lot-quantities/query`；支援 PS、OP、RO+Item、MO、Product+Version、Customer、BaseLot、Lot、可選 WIP Date From／To。使用 Report Basis／VisibleField 授權工序欄，不接受 client 自訂欄名／SQL Condition；考量寬條件、最大筆數、timeout、穩定排序及分頁。
 - [ ] Core 的 `TBLRPTREPORTBASIS`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`（可能含 `TBLRPTREPORTPRINCIPLE`）Oracle 同版 DDL／metadata 尚缺，已在 RT101–RT103 公司待辦集中追蹤；不可依畫面或 SQL 猜建。若 API 省略 Legacy 無用的 `TBLSYSPARAMETER` EnterpriseNo 查詢，無需將它作為新 API 依賴。
@@ -540,7 +541,9 @@
 ## 公司端 RT502 異常生產批查詢 handoff（2026-11-27）
 
 - [ ] 公司端已完成 `/YMES/RPT/HoldLot` DEV 假資料及 Form／Service／Core 規格。Legacy 固定查 `TBLWIPLOTSTATE.Status=3`、ReportMode=True，不固定 `TBLWIPLOTBASIS.LotState`；支援 RO／MO／Product+Version／Customer／Lot／OP／OrgLot／PS 條件。
-- [ ] 先核對 YMES PostgreSQL live schema、資料同步與 lookup 來源。`TBLWIPLOTBASIS`／`TBLWIPLOTSTATE` DDL refs 沿用 WP101；Product、Customer、Process refs 在 repo；`TBLOPBASIS` 沒有可信 Oracle source DDL，勿使用含推測欄位的 `mestest_first_phase_create_tables.sql` 建表。詳 [RT502 規格](docs/modules/RPT/異常生產批查詢_RT502.md)。
+- [x] 已唯讀核對 RT502 六張來源表正式 PostgreSQL 全 schema、鍵與 app ACL：表均存在且 app 有 SELECT，未讀業務列或更動正式庫；OP 已有 `mestest_operation_and_system_source_ddl.sql`，舊缺來源敘述已過時。詳 [RT502 規格](docs/modules/RPT/異常生產批查詢_RT502.md)。
+- [x] 固定 Status=3 的未註冊候選 SHA `22dae8afeda606bc9dd17e47e8747912ed3bc7ce3e52aa19b3c028f705b7f670` 經本機 PG14.25／ICU 大小寫碰撞合成資料測試 29／29、獨立靜態複審，QA 已清理；ProductVersion 陣列大小寫與所有欄位組合尚未逐一實測，不等同正式 API 驗收。
+- [ ] PS／Customer alias 未確認時候選 fail-closed；ReportMode 同步、來源 LIKE escape、Function／資料 ACL、代表資料效能及跨頁快照仍待核，尚未註冊或部署。
 - [ ] 若 live schema 可支持，實作登入及 RPT FunctionNo `HOLD LOT` 授權保護的唯讀 `GET /api/reports/hold-lots`。固定 Status=3、不加 RT501 的 LotState=1／AdditionalXml 庫存條件；保留 LIKE、ProductVersion／LotNo 列表與精確條件語意，採參數化、穩定排序、分頁及筆數上限。不要接受前端 SQL／AdditionalXml，也不要照搬空條件全量查詢。
 
 ## 公司端 RT608 生產批資源分攤 handoff（2026-11-27）

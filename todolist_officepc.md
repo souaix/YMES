@@ -4,6 +4,8 @@
 - [x] 直接核對 `frmProductYield` Form／inline Designer、`wsRPT.LoadProductYield`／`LoadProductYieldDetail`、`clsReport` 兩個 Core 查詢及 `wsPRD.LoadProduct` lookup；記錄產品多選、主／明細資料集合差異、Top 5 原因、YieldContainDefect、圖表與舊 Form Error 篩選條件缺陷。
 - [x] 完成 Vue DEV 合成入庫資料、產品 lookup、動態產品數量／良率矩陣、Top 5、日明細、Yield／Output 圖表切換、重設及 CSV 匯出；新增 [RT402 規格](docs/modules/RPT/產品良率查詢_RT402.md)，更新索引、交接與家用端唯讀 API/schema handoff。
 - [x] `TBLINVWIPINVENTORY_SEMILog` source DDL／metadata 在 repo refs／SQL／MD／TXT 全 repo 搜尋無命中；公司桌機沒有可用受保護 Oracle profile，未 live 查 MESTEST、未猜欄位或 CREATE。沿用其餘表的可信 refs；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
+- [ ] 家用端已唯讀確認 YMES 全 schema 沒有 `TBLINVWIPINVENTORY_SEMILog`；請取得同版 Oracle 原生 DBMS_METADATA DDL、逐欄型別／長度／nullable／default／CHAR_USED／CHAR_LENGTH（BYTE／CHAR）、PK／unique／FK、索引欄位順序及 trigger metadata，並提供可核對的 source artifact；不索取業務資料或憑證。既有 Log Report、Cont Error、QC Reason、Product 與 System Parameter 的來源已交，不必重交。
+- [ ] RT402 已交主／明細日期界線、latest-per-lot／全部入庫差異、公式與 Top 5 摘要，不需重交；請從 `LoadProductYield`／`LoadProductYieldDetail` 補完整 join key／型態和重複記錄聚合、同 Lot 最大 InputDate 並列時的選列、跨產品同 Lot、StockInStatus／數量 NULL、Top 5 同數量排序及缺 Reason 名稱的實際行為，並確認 `YieldContainDefect` 缺值／非法值、零分母與 RT402 功能／資料範圍 ACL。請附去識別合成輸入、主表／排名／日明細預期輸出，不需真實業務資料或憑證。
 - [ ] 下一個未完成 FunctionKey 為 RT403「產品入庫月報明細查詢」；核對 `frmProductOutput_Month` Form／Service／Core 後接續 DEV 與 handoff。
 
 ## 2026-12-02 RT401 產品作業站良率查詢公司端交付

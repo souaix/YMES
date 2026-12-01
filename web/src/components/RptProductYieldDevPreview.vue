@@ -76,6 +76,8 @@ const queryError = ref('')
 const queryMessage = ref('輸入起訖時間後查詢。總表每個批號取區間內最新入庫紀錄，明細保留區間內全部入庫紀錄。')
 const from = ref<Date | null>(null)
 const to = ref<Date | null>(null)
+const queriedProductNos = ref<string[] | null>(null)
+const queriedYieldContainDefect = ref<'0' | '1'>('0')
 const selectedProduct = ref('')
 const detailDays = ref<DayDetail[]>([])
 
@@ -84,6 +86,7 @@ const includedProductNos = computed(() => {
   if (!productFilterEnabled.value) return null
   return new Set(productInput.value.split(',').map((value) => value.trim()).filter(Boolean))
 })
+const queriedProductSet = computed(() => queriedProductNos.value === null ? null : new Set(queriedProductNos.value))
 const visibleProductNos = computed(() => [...new Set(mainInventories.value.map((row) => row.productNo))].sort())
 const reasonTotals = computed(() => {
   const lots = new Set(detailSourceInventories.value.map((row) => row.lotNo))
@@ -97,7 +100,7 @@ const productsMetrics = computed<ProductMetric[]>(() => visibleProductNos.value.
   const output = productRows.reduce((sum, row) => sum + row.qty, 0)
   const input = productRows.reduce((sum, row) => {
     const report = lotReports.find((item) => item.lotNo === row.lotNo)
-    return sum + row.qty + (report?.failQty ?? 0) + (yieldContainDefect.value === '0' ? report?.defectQty ?? 0 : 0)
+    return sum + row.qty + (report?.failQty ?? 0) + (queriedYieldContainDefect.value === '0' ? report?.defectQty ?? 0 : 0)
   }, 0)
   const productErrors: Record<string, number> = {}
   for (const errorNo of reasonTotals.value) {
@@ -169,13 +172,13 @@ const mainInventories = computed(() => {
     if (!current || row.inputAt > current.inputAt) latestByLot.set(row.lotNo, row)
   }
   return [...latestByLot.values()].filter((row) => row.stockInStatus !== 1)
-}
+})
 const detailSourceInventories = computed(() => {
   if (!from.value || !to.value) return []
   return inventoryLogs.filter((row) => row.lotNo && row.inputAt > from.value! && row.inputAt < to.value!
-    && (!includedProductNos.value || includedProductNos.value.has(row.productNo)))
+    && (!queriedProductSet.value || queriedProductSet.value.has(row.productNo)))
 })
-const rangeLabel = computed(() => from.value && to.value ? `${from.value.toLocaleString()} ～ ${to.value.toLocaleString()}` : '')
+const rangeLabel = computed(() => from.value && to.value ? `上次查詢：${from.value.toLocaleString()} ～ ${to.value.toLocaleString()} · 產品 ${queriedProductNos.value?.join(', ') || '不限'} · YieldContainDefect = ${queriedYieldContainDefect.value}` : '')
 
 function beginProductLookup() {
   modalSearch.value = ''
@@ -217,6 +220,8 @@ function query() {
   }
   from.value = start
   to.value = end
+  queriedProductNos.value = includedProductNos.value === null ? null : [...includedProductNos.value]
+  queriedYieldContainDefect.value = yieldContainDefect.value
   queried.value = true
   selectedProduct.value = ''
   detailDays.value = []
@@ -230,6 +235,10 @@ function reset() {
   selectedProducts.value = []
   yieldContainDefect.value = '0'
   queried.value = false
+  from.value = null
+  to.value = null
+  queriedProductNos.value = null
+  queriedYieldContainDefect.value = '0'
   queryError.value = ''
   queryMessage.value = '輸入起訖時間後查詢。總表每個批號取區間內最新入庫紀錄，明細保留區間內全部入庫紀錄。'
   selectedProduct.value = ''
@@ -250,7 +259,7 @@ function openDetail(productNo: string) {
     }
     day.output += row.qty
     const report = lotReports.find((item) => item.lotNo === row.lotNo)
-    day.input += row.qty + (report?.failQty ?? 0) + (yieldContainDefect.value === '0' ? report?.defectQty ?? 0 : 0)
+    day.input += row.qty + (report?.failQty ?? 0) + (queriedYieldContainDefect.value === '0' ? report?.defectQty ?? 0 : 0)
     for (const error of errorLogs.filter((item) => item.lotNo === row.lotNo && reasonTotals.value.includes(item.reasonNo))) {
       day.reasons[error.reasonNo] = (day.reasons[error.reasonNo] ?? 0) + error.qty
     }
