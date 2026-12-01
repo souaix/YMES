@@ -2,7 +2,8 @@
 
 ## HOME RT401 產品作業站良率查詢唯讀 API handoff（2026-12-02）
 
-- [ ] 依 RT401 規格唯讀核對正式 PostgreSQL schema／migration／owner／app SELECT ACL；沿用 WP101、WP201、WP603、Customer／Product／OP／SystemParameter／PRS／QC Reason refs，不重建共用表。
+- [x] 依 [RT401 規格](docs/modules/RPT/產品作業站良率查詢_RT401.md)唯讀核對正式 PostgreSQL 全 schema／既有 migration／owner／app SELECT ACL：九張相關表均存在、owner postgres、app 有 SELECT；`i_failbinqty numeric(12,4)` 與 SystemParameter key/value 均存在。未讀業務資料或正式設定值，未更動正式庫或重建共用表。
+- [ ] Log Report／Cont Error 無 PK，明細唯一排序及時間條件效能待確認；原生聚合、join、設定缺值與權限契約已列公司補件，尚未註冊 API 或部署。
 - [ ] 建登入保護的 POST /api/reports/product-operation-yield/query，要求 PSNo 與起訖時間，驗證順序及最大跨度；CustomerNo／ProductNo 用陣列，工單／批號採明確字面 pattern 契約。參數化查詢、穩定排序、timeout 及列數上限。
 - [ ] 依 OPBasis PSNo／IssueState=2 與 LotLog_Report Status=1 重建 Move／Fail／Defect、Yield／CUMYield 動態矩陣；伺服器端取得 YieldContainDefect 與 fail-bin 欄位能力，回傳正規化 DTO，不接受 client 傳 SQL／AdditionalXml。
 - [ ] 建登入保護的 POST /api/reports/product-operation-yield/detail，以 OPOrder／OPNo 為必要條件，提供產品／客戶／工單／Lot／時間篩選、ErrorNo／ReasonName 及有界分頁；修正舊 Form 將 LotNo 寫入 status tag 的契約錯誤，明確決定主查詢與 detail 日期端點、零分母與 fail-bin 口徑。

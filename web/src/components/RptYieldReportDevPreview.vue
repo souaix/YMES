@@ -104,6 +104,7 @@ const moEnabled = ref(false)
 const lotEnabled = ref(false)
 const includeDefectInYield = ref(false)
 const hasQueried = ref(false)
+const queriedConditions = ref({ psNo: '', customerEnabled: false, customerNos: [] as string[], productEnabled: false, productNos: [] as string[], moNo: '', lotNo: '', startAt: '', endAt: '', includeDefectInYield: false })
 const error = ref('')
 const queryNotice = ref('已載入合成範例；按「查詢」顯示作業站與產品良率矩陣。')
 const queriedLogs = ref<YieldLog[]>([])
@@ -122,6 +123,18 @@ const lookupOptions = computed(() => {
 })
 const selectedCustomers = computed(() => filters.value.customerNos.map((no) => customers.find((item) => item.no === no)?.name ?? no))
 const selectedProducts = computed(() => filters.value.productNos.map((no) => products.find((item) => item.no === no)?.name ?? no))
+const queryBadges = computed(() => {
+  const q = queriedConditions.value
+  return [
+    `流程 ${q.psNo}`,
+    `時間 ${q.startAt.replace('T', ' ')} ～ ${q.endAt.replace('T', ' ')}`,
+    ...(q.customerEnabled ? [`客戶 ${q.customerNos.join(', ') || '未選擇'}`] : []),
+    ...(q.productEnabled ? [`產品 ${q.productNos.join(', ') || '未選擇'}`] : []),
+    ...(q.moNo ? [`工單 ${q.moNo}`] : []),
+    ...(q.lotNo ? [`批號 ${q.lotNo}`] : []),
+    `良率${q.includeDefectInYield ? '包含' : '不包含'}缺點`,
+  ]
+})
 const reportProducts = computed(() => [...new Set(queriedLogs.value.map((item) => item.productNo))].sort())
 const summaryRows = computed(() => buildSummary(queriedLogs.value))
 const detailRows = computed(() => {
@@ -184,7 +197,7 @@ function aggregate(rows: YieldLog[], emptyIsHundred: boolean, totalRow = false):
   const move = rows.reduce((sum, item) => sum + item.goodQty + item.failQty + item.failBinQty, 0)
   const fail = rows.reduce((sum, item) => sum + item.failQty + item.failBinQty, 0)
   const defect = rows.reduce((sum, item) => sum + item.defectQty, 0)
-  const numerator = move - fail - (includeDefectInYield.value ? 0 : defect)
+  const numerator = move - fail - (queriedConditions.value.includeDefectInYield ? 0 : defect)
   const yieldValue = totalRow
     ? null
     : move === 0
@@ -199,7 +212,7 @@ function matchesPattern(value: string, pattern: string) {
 function detailYield(item: YieldLog) {
   const reportQty = item.goodQty + item.failQty
   if (reportQty === 0) return item.goodQty
-  return (item.goodQty - (includeDefectInYield.value ? 0 : item.defectQty)) / (reportQty + item.failBinQty) * 100
+  return (item.goodQty - (queriedConditions.value.includeDefectInYield ? 0 : item.defectQty)) / (reportQty + item.failBinQty) * 100
 }
 function query() {
   error.value = ''
@@ -215,6 +228,18 @@ function query() {
     return
   }
   if (start >= end) { error.value = '起始時間必須早於結束時間。'; return }
+  queriedConditions.value = {
+    psNo: filters.value.psNo.trim().toUpperCase(),
+    customerEnabled: customerEnabled.value,
+    customerNos: customerEnabled.value ? [...filters.value.customerNos] : [],
+    productEnabled: productEnabled.value,
+    productNos: productEnabled.value ? [...filters.value.productNos] : [],
+    moNo: moEnabled.value ? filters.value.moNo.trim() : '',
+    lotNo: lotEnabled.value ? filters.value.lotNo.trim() : '',
+    startAt: filters.value.startAt,
+    endAt: filters.value.endAt,
+    includeDefectInYield: includeDefectInYield.value,
+  }
   queriedLogs.value = logs.filter((item) => item.psNo === filters.value.psNo.trim().toUpperCase()
     && item.endTime > start && item.endTime < end
     && (!customerEnabled.value || filters.value.customerNos.includes(item.customerNo))
@@ -358,7 +383,7 @@ function optionLabel(kind: LookupKind, no: string) {
     <section v-if="hasQueried" class="report-card">
       <div class="report-toolbar">
         <div><span class="section-kicker">YIELD MATRIX</span><h2>作業站良率矩陣</h2><p>{{ queryNotice }}</p></div>
-        <div class="query-badges"><span>{{ filters.psNo || '未選流程' }}</span><span>{{ queriedLogs.length }} 筆</span></div>
+        <div class="query-badges"><span>上次查詢</span><span v-for="badge in queryBadges" :key="badge">{{ badge }}</span><span>{{ queriedLogs.length }} 筆</span></div>
       </div>
       <div v-if="summaryRows.length" class="table-scroll">
         <table class="yield-table">
@@ -508,8 +533,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--teal); }
 .report-card, .trend-card { overflow: hidden; }
 .report-toolbar { padding: 18px 21px; }
 .report-toolbar p { margin: 5px 0 0; }
-.query-badges { display: flex; gap: 8px; }
-.query-badges span { padding: 6px 10px; border-radius: 999px; color: #136570; background: var(--teal-soft); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.query-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; min-width: 0; }
+.query-badges span { padding: 6px 10px; border-radius: 999px; color: #136570; background: var(--teal-soft); font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
 .table-scroll { overflow: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .yield-table, .detail-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 12px; }
 .yield-table th, .yield-table td, .detail-table th, .detail-table td { padding: 9px 10px; border-right: 1px solid #e8edf3; border-bottom: 1px solid #e8edf3; text-align: right; white-space: nowrap; }
