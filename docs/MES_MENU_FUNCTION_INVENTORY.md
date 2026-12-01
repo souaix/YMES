@@ -835,3 +835,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | B_B2B SCHEDULE HISTORY | B2B排程歷史紀錄查詢 | B2B平台設定 | frmB2BScheduleHistory | AT_B_B2BSCHEDULE_HISTORY.DLL | ATB02 | 0 |
 | HISTORY | 排程歷史紀錄查詢 | AUTO RUN設定 | frmHistory | AT_History.dll | AT102 | 0 |
 | SCHEDULESET | 排程設定 | AUTO RUN設定 | frmScheduleSet | AT_ScheduleSet.dll | AT101 | 0 |
+
+## 公司端復刻追蹤補記（2026-12-01）
+
+- WP602「包裝工單標籤補列印」已完成公司端 WinForms／Service／Core 核對、Vue DEV 假資料互動、規格及 home handoff；清冊原生 MenuItem 欄位維持「未掛入 MenuItem」，DEV 僅從 WP601 頁面導覽。兩張列印歷程表缺 Oracle DDL／metadata，因桌機 protected profile 不存在而記錄為待補，不猜 CREATE。
+- 依清冊索引比對，下一批仍缺獨立模組規格及公司端 DEV 的 FunctionKey 為 WP611、WP612、WP615、WP617、WP618、WP624、WP625、WP626、WP627、WP628；已完成模組一律跳過，依序核對原生 Form／Service／Core 後接續。

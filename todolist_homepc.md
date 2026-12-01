@@ -2629,7 +2629,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [x] 建立登入者授權唯讀 API：ComputerName 的 PackConfig、LabelPrinter、產品／包裝規則配件與精確 LotState；已部署 production API。L1–L6 清單／Detail／Relation／hierarchy、產品／工單 packing rule 亦已部署；參數化查詢、結果上限與錯誤回應見 [WP601 模組文件](docs/modules/WIP/包裝作業.md)。
 - [ ] POST command 實作 Pack Lot、Pack closed package、Pack Close、Delete、Combine、Unboxing；伺服器重驗 MO/PDLine/ProductVersion、LotStamp/狀態/OP/BR、重複關係、Status=11 庫存分流、Component、可用數量、上下層 CloseFlag 與各層容量。保留 `CloseFlag=1` 自動封箱／`2` 強制封箱、Lot split、L1–L6 主/明細、Relation、PackState/Log、WIP Lot State、FGD In 關聯及 merge/dismantle log side effects。
 - [ ] 所有相關表更新必須在明確交易與適當鎖定/CAS 下原子提交；定義重送 idempotency、防止重複掃碼扣量與並發超容量。不能用 CRUD 或只寫包裝明細取代 `clsLot.ExePacking*` domain 行為。失敗需明確回滾或留下可重試交易狀態。
-- [ ] `ObjectFileHandler("INVMOPackingCombineDismantle")`、CodeSoft／BarTender 本機 COM 與標籤範本是外部相依；設計授權的 server-side label job／列印代理與補印契約。不可由 browser 任選 server path/printer，也不能假設 WP602（未掛選單的補印 Form）已完成。
+- [ ] `ObjectFileHandler("INVMOPackingCombineDismantle")`、CodeSoft／BarTender 本機 COM 與標籤範本是外部相依；設計授權的 server-side label job／列印代理與補印契約。WP602 公司端 DEV 已完成，但正式列印／補印 API 與實體列印代理尚未完成；不可由 browser 任選 server path/printer。
 - [x] WP601 唯讀第一階段 Migration 0129／0133–0136、正式 PostgreSQL 套用、API-only releases、隔離 QA 與正式 app-browser 驗證已完成；正式頁面仍 fail closed，交易 command 與列印仍待開發。公司端 Vue DEV 假資料與 Oracle 唯讀，Production UI 接線列於公司待辦。
 
 ## 新交接公司端 WP301 設備上料（2026-11-20）
@@ -4981,3 +4981,9 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 - [x] 全 repo 搜尋原生查詢／既有 API，並以 PPK／SSH 只讀查核正式 YMES catalog、欄位、PK 與 `ymes_app` SELECT；未讀業務列、改資料庫或擴權。證據及未完成原因見 [WP208 模組文件](docs/modules/WIP/分批處理_元件.md)。
 - [ ] 收到 [公司端待辦](todolist_officepc.md) 的 `LoadLotBasisJoinState`、元件／載具查詢與權限／宿主來源後，先逐欄比對 live schema、補必要最小 SELECT，再實作登入保護的指定 Lot／Component 查詢並於隔離資料庫驗證。核對 Status、多 OP／Status、部分過帳、貨架、載具、Inventory 範圍及權限；未收到前不猜查詢或開放不完整 provider。
+
+## HOME 2026-12-01 WP602 包裝標籤列印／補印 handoff
+
+- [ ] 先以正式 YMES PostgreSQL catalog 核對 `tblwiplabelprintlog_pkg`、`tblwiplabelreprintlog_pkg` 與 WP601 L1–L6 的 `LabelPrintID` 欄位。公司桌機缺少受保護 Oracle profile，尚未交付兩張歷程表的可信 Oracle DDL／metadata；在收到 DDL 前不按 fixture 或 Core INSERT 欄位臆造 schema。見 [WP602 規格](docs/modules/WIP/包裝工單標籤補印_WP602.md)。
+- [ ] 取得可信 DDL 後，比對 live columns／keys／indexes／LOB，僅建立缺少的來源空表並授最小權限；再按 Form／Service／Core 契約評估登入保護讀取及首次列印／補印 log command，將 LabelPrintID、快照與補印稽核置於可追蹤的交易／補償設計中。
+- [ ] 實體 CodeSoft／BarTender COM 列印不能由瀏覽器 API 假裝成功；在提供授權的本機列印代理、標籤範本解析、身分／冪等／錯誤補償設計前，不開放 Production 列印寫入。公司端 WP602 頁目前只在 DEV 以假資料模擬。

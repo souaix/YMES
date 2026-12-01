@@ -182,6 +182,7 @@ import WipEquipmentFavorite from './components/WipEquipmentFavorite.vue'
 import WipFgdInventory from './components/WipFgdInventory.vue'
 import SemiInventory from './components/SemiInventory.vue'
 import PackingMOLine from './components/PackingMOLine.vue'
+import WipPackingMOLineLabelReprint from './components/WipPackingMOLineLabelReprint.vue'
 import WipInventory from './components/WipInventory.vue'
 import ProductQCSpecImport from './components/ProductQCSpecImport.vue'
 import ProductGbomBatchImport from './components/ProductGbomBatchImport.vue'
@@ -1144,6 +1145,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:CARRIER STATE': appBasePath + '/WIP/CarrierState',
   'function:WIP:CARRIER MANAGEMENT COMP': appBasePath + '/WIP/CarrierManagement',
   'function:WIP:PACKING_MOLINE': appBasePath + '/WIP/PackingMOLine',
+  'function:WIP:PACKING_MOLINE_LABEL_REPRINT': appBasePath + '/WIP/PackingMOLineLabelPrint',
   'function:WIP:PACKING_MOLINE_INV': appBasePath + '/WIP/PackingMOLineInv',
   'function:WIP:WIP INV': appBasePath + '/WIP/WipInventory',
   'function:WIP:SEMI INV': appBasePath + '/WIP/SemiInventory',
@@ -1924,6 +1926,7 @@ const isWipCarrierStatePage = computed(() => activeMasterKey.value === 'function
 const isWipCarrierManagementPage = computed(() => activeMasterKey.value === 'function:WIP:CARRIER MANAGEMENT COMP')
 const isWipFgdInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:FGD INV')
 const isWipPackingMOLinePage = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE')
+const isWp602Page = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE_LABEL_REPRINT')
 const isWipPackingMOLineInvPage = computed(() => activeMasterKey.value === 'function:WIP:PACKING_MOLINE_INV')
 const isWipInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:WIP INV')
 const isWipSemiInventoryPage = computed(() => activeMasterKey.value === 'function:WIP:SEMI INV')
@@ -2325,6 +2328,17 @@ function navigateHome(): void {
   pending8dMaintainReadOnly.value = false
   pending8dQueryReturnPath.value = ''
   window.history.pushState({}, '', appHomeRoute)
+  syncRouteState()
+}
+
+function openWp602(): void {
+  if (!isDevelopmentPreview.value) return
+  window.history.pushState({}, '', menuRoutes['function:WIP:PACKING_MOLINE_LABEL_REPRINT'])
+  syncRouteState()
+}
+
+function closeWp602(): void {
+  window.history.pushState({}, '', menuRoutes['function:WIP:PACKING_MOLINE'])
   syncRouteState()
 }
 
@@ -4646,7 +4660,8 @@ async function signOut(): Promise<void> {
         <WipCarrierManagementReadOnly v-else-if="isWipCarrierManagementPage" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" @close="navigateHome" />
         <WipInventory v-else-if="isWipInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipFgdInventory v-else-if="isWipFgdInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <PackingMOLine v-else-if="isWipPackingMOLinePage" key="wp601" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <WipPackingMOLineLabelReprint v-else-if="isWp602Page" class="framework-content" :development-preview="isDevelopmentPreview" @close="closeWp602" />
+        <PackingMOLine v-else-if="isWipPackingMOLinePage" key="wp601" class="framework-content" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-label-reprint="openWp602" />
         <PackingMOLine v-else-if="isWipPackingMOLineInvPage" key="wp629" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" :inventory-mode="true" @close="navigateHome" />
         <SemiInventory v-else-if="isWipSemiInventoryPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <ReceivingOrderMaster

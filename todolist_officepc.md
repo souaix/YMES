@@ -3802,3 +3802,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [ ] 請提供 `wsWIP.LoadLotBasisJoinState` 至 `kcWIP.clsLot.LoadLotBasisJoinState` 的完整 Service／Core 程式、動態 SQL、helper 及 WP208 `funLoadLotState` 實際參數。請指出 `ShowPartialLot=False`／`StockerLot=False` 的完整 WHERE／JOIN、PartialMode／PartialType 的版本關聯與 NULL 規則、LotBasis 與 LotState JOIN 鍵、同一 Lot 多 OP／Status 的選取與排序，區分查詢 Status 4 與 Form 後續拒絕。
 - [ ] 提供 `funLoadComponentState`／`LoadComponentState` 與 Inventory 宿主分支完整 SQL，列出 InventoryNo、Lot、Component、Locator 的關聯與篩選；提供載具檢查所呼叫 Service／SQL、CarrierState／Detail 的過濾條件與發生時點。
 - [ ] 說明 WP208 功能授權、可讀 Lot／Area／Factory／Inventory 範圍的來源及空權限行為，以及 Inventory／BR 宿主可信呼叫契約。若原生讀取沒有行範圍限制，請明確說明。提供可重現的唯讀 SQL 或程式摘錄及版本，不要提供憑證或業務資料。
+
+## 公司端 2026-12-01 WP602 包裝工單標籤補印
+
+- [x] 已核對 `frmPacking_MOLine_LabelPrint`／Designer、`wsWIP`、`clsLot`：依工單或包裝號查詢 L1–L6、只允許已封箱列印；預設 `PrintContent` 沿用既有 LabelContent 並更新原 Log／新增補印 Log；`RePrintContent` 依現況重新產生內容並新增列印 Log／LabelPrintID。核心來源及 DEV 完成狀態見 [WP602 規格](docs/modules/WIP/包裝工單標籤補印_WP602.md)。
+- [x] Vue DEV 假資料頁由 WP601 DEV 頁 WP602 按鈕開啟，模擬層級／標籤／印表機選取、未封箱阻擋、無舊快照補印阻擋及列印稽核；沒有原生 MenuItem，不新增到功能清冊選單。未呼叫實體列印、資料庫或 MES API。
+- [ ] 桌機 Oracle 受保護 attachment/profile 不存在，未能以 PowerShell 5.1／ODP.NET 唯讀查 `TBLWIPLABELPRINTLOG_PKG`、`TBLWIPLABELREPRINTLOG_PKG` DDL／metadata；取得 profile 後補查 PK、欄位型別、LOB、索引及 LabelPrintID 關聯，提供可信 CREATE-only handoff。公司端未連 PostgreSQL、未做 API/schema。
+- [ ] 完成 WP602 公司端交接後，接續清冊下一個未完成 WP611「不良品入庫至 TipTop」，逐項完成 Form／Service／Core、DEV、規格與兩端 handoff；其他尚缺 WP 功能依清冊接續。

@@ -792,3 +792,10 @@
 - 規格：[IV310 包裝拆並箱作業](modules/INV/包裝拆並箱作業.md)。DEV route 為 /YMES/INV/PackingCombineDismantle，拆箱 mode 0／1／2 與並箱掃描／容量檢核／假歷程已交付。
 - WinForms Form／Designer、wsWIP／wsINV Service、clsLot／clsInventory Core 均有直接核對；Combine 寫入前 Core stale-state 驗證已註解，Service 先拆目標再併入為兩段 Core 寫入，Lot transfer 是非同步呼叫且吞錯。正式 API 需要重新核對交易與 CloseFlag，不可依賴 browser payload。
 - 包裝 DDL／metadata 與 PG CREATE-only 沿用 WP601 的 19 張共用表 references，沒有 IV310 專屬新表；家用端核對 live schema 後實作原子拆並箱 API、冪等 operation ID 與授權 label job。公司端未連 PG、未 build/test/browser。
+
+## WP 系列續接記錄（2026-12-01）
+
+- WP602「包裝工單標籤補列印」已由公司桌機完成 Form／Designer、`wsWIP`／`clsLot` 原始碼核對、Vue DEV 假資料互動、模組規格及家用端 handoff；詳 `docs/modules/WIP/包裝工單標籤補印_WP602.md`。
+- WP602 原生功能清冊標示「未掛入 MenuItem」。DEV 入口是從 WP601 頁面開啟，不更動原生選單身份。
+- `TBLWIPLABELPRINTLOG_PKG`、`TBLWIPLABELREPRINTLOG_PKG` Oracle DDL／metadata 待桌機 Oracle protected profile 可用後唯讀核對；未猜 CREATE、未連 YMES PostgreSQL／做 API/schema、未使用實體標籤印表機。
+- 目前依功能清冊順序接續 WP611、WP612、WP615、WP617、WP618、WP624、WP625、WP626、WP627、WP628；每項先查 Form／Designer／Service／Core，再交付 DEV 與文件，完成一項即正常 commit/push。
