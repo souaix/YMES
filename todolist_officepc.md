@@ -3851,3 +3851,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 規格記錄 CustomerNo 條件被 Core 註解、無排序／分頁／筆數上限、ComponentNo 未進 mapping SQL、警告字串仍記 log、列印與 log 非原子、RePrintProgress 選列仍可能新增歷程等行為；詳見 [WP624 規格](docs/modules/WIP/產品列印歷程查詢及補印_WP624.md)。
 - [ ] `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG`、`TBLPRDLABELMAP` 及相關 mapping 缺可信 Oracle DDL／metadata；桌機受保護 profile 不存在，未用 PowerShell 5.1＋ODP.NET 查 MESTEST、未猜 CREATE-only。公司端未連 PostgreSQL、未實作正式 API/schema、未 build／test／browser。
 - [x] WP624 公司端交付完成；下一項依清冊 WP625「物料列印歷程查詢及補印」，再接 WP626、WP627、WP628；每項完成即正常 commit/push，持續至 WP 系列完成。
+
+## 公司端 2026-12-01 WP625 物料列印歷程查詢及補印作業
+
+- [x] 核對主 Form／inline Designer `frmMTLPrtHisAndRePrt`、補印 `frmMTLLabelRePrint`、`wsMTL`／`wsWIP`／`wsPRD` 及 `clsMTL`／`clsLot`／`clsWIP`。完成 DEV 兩種歷程、Material 條件、18 欄 Grid、補印 Form／目前 LabelValue 與成功／列印失敗／log 失敗互動；未呼叫外部印表程式、Service 或資料庫。
+- [x] 規格記錄日期 request key 不匹配造成原查詢未套日期、MaterialLotNo SQL 缺左引號、補印從原 PrintLog 重載而 RePrintProgress ID 可能找不到、只接受「列印完成!」才寫 log、RePrintLog 新增前更新原 PrintLog 及 helper transaction 未證實；詳見 [WP625 規格](docs/modules/WIP/物料列印歷程查詢及補印_WP625.md)。
+- [ ] `TBLMTLLABELPRINTLOG`／`TBLMTLLABELREPRINTLOG` DDL／metadata 缺可信來源；桌機 protected Oracle profile 不存在，未以 PowerShell 5.1＋ODP.NET 查 MESTEST／猜 CREATE-only。既有 `TBLMTLLABELMAP`／`TBLPRDLABELBASIS` DDL refs 見 MTL 規格。公司端未連 PostgreSQL、未做 API/schema、未 build／test／browser。
+- [x] WP625 公司端交付完成；下一項 WP626「入庫至 TipTopICD ERP」，後續 WP627、WP628；依序完成並正常 commit/push。

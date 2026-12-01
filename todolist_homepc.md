@@ -5028,3 +5028,10 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 設計 Function ACL 保護的原列印／補印唯讀查詢，日期必填、穩定排序、有上限分頁；裁定 CustomerNo 正式篩選行為。補印 command 需 server 重查原列／批號／mapping，限制來源列與 `LabelSource=1`，檢查 original PrintLog affected rows，將狀態更新與 RePrintLog insert 放同一交易並採冪等鍵。
 - [ ] 不接受 browser 傳入的 LabelContent、mapping、使用者／電腦／軟體或列印結果作為可信資料。為實體列印與 DB 無法原子化的邊界設計持久化 intent／結果、timeout unknown outcome、log 失敗對帳及人工恢復；檢查 `ComponentNo` 與產品／通用 mapping 的真實選擇契約。
 - [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及授權後再設 production API／UI。公司端只交 DEV 假資料與來源規格，未連 PostgreSQL、未做正式 API/schema／migration。
+
+## HOME 2026-12-01 WP625 物料列印歷程查詢及補印 handoff
+
+- [ ] 對照 PostgreSQL live schema／migration 與可信 Oracle metadata。直接查詢／更新 `TBLMTLLABELPRINTLOG`、新增 `TBLMTLLABELREPRINTLOG`；另參照 `TBLMTLLABELMAP`、`TBLMTLMATERIALVENDORMAP`／`TBLMTLMATERIALVENDOR`、`TBLINVWIPINVENTORY_RAW` 與 Label Value 來源。`TBLMTLLABELMAP`／`TBLPRDLABELBASIS` 可信 DDL refs 已有；桌機無受保護 Oracle profile，兩張歷程表等其餘 refs 的 DDL／metadata 未取得，禁止由 Core SQL 猜 CREATE。詳見 [WP625 規格](docs/modules/WIP/物料列印歷程查詢及補印_WP625.md)。
+- [ ] 正式 read API 需參數化、日期有界、穩定排序、分頁及 row cap；修正現有 Form／Service 日期參數契約不一致，並保證 MaterialLotNo 條件正確。驗證歷程索引與過濾條件；不得複製舊版日期被忽略的全表讀取及批號 SQL 語法錯誤。
+- [ ] 補印只使用經授權的 PrintProgress 原列；server 重查 PrintLog、LabelSource=5、MaterialNo／Lot／Vendor、目前 LabelValue。以冪等鍵、單一 transaction、affected-row 條件更新原列狀態並新增 RePrintLog；勿信任 browser 傳入的 LabelContent／identity。實體列印與 DB 無法原子化，須對帳列印成功後 log 失敗、unknown outcome 及可恢復重試。
+- [ ] 原生 Function 未掛入 MenuItem；確認正式開放策略及 Function ACL。家用端負責 live schema／正式 API／migration／整合／驗收；公司端未連 PostgreSQL、未實作正式 API／schema。
