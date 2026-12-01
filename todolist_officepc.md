@@ -1,5 +1,25 @@
 # 公司端待辦
 
+## 公司端原生程式來源補件（家用端核對 2026-12-01）
+
+- [ ] WIPINV_CS 入庫作業：既有 Form／Designer、WinForms API client、DEV 頁及規格已交付；請尋找實際部署版 `api/WipInventory/GetLotList`、`GetGoodDetail`、`GetBadDetail`、`Inbound` 對應的 server／Service／Core 程式與 SQL，確認授權、SAP 呼叫與設定來源、交易邊界、重試／冪等、逾時及部分成功對帳。若 server 確認使用 MES 資料表，再唯讀提供該版 Oracle DDL／metadata；若無法取得，明確記錄缺件與查找範圍，不猜表結構。不要重交既有 client／DEV 內容。
+- [ ] WP213 併批處理_等級：現有 Form／Service／Core 規格及 `TBLWIPMERGECONTENT_BIN` DDL／metadata 已交付，字元長度 BYTE／CHAR 依既有 WP213 待辦續辦；請補核目前部署版本尚缺的查詢分支、Bin 數量／歸屬驗證、`BR_Manual_LotMerge_Bin`／`SHR_Merge_Inherit` 相關 helper 的呼叫鏈與資料副作用，以及 BR 宿主成功後 `BRTransferLot` 的交易邊界與失敗結果。已有的摘錄請直接指出版本及位置，只補不足，不重交已完成項目。
+- [ ] WPP07 Bump MAP 疊圖：現有 Form／Service／Core 規格及 DEV 假資料已交付；請補實際 MAP engine 與檔案服務的可用程式／介面及呼叫鏈，確認下載、MAP 驗證與輸出、資料庫狀態／歷程更新、錯誤與重試的邊界。共用 File Service 設定與 provider 請沿 WPP05 既有補件，不重複提供憑證或業務資料。
+
+## 公司端 Oracle 原生結構補件清單（家用端核對 2026-12-01）
+
+以下項目在歷史交接已記載缺可信來源，但尚缺可逐項執行的補件待辦。請先核對現有 reference 與來源版本，僅補缺少的同版 Oracle CREATE DDL、欄位型別／長度／NULL／default 與 PK／unique／index／FK／trigger metadata；可核實時提供 PostgreSQL CREATE-only。找不到時記錄搜尋範圍與結果，不推測結構；只交結構，不提交業務資料或憑證。公司端唯讀原生 Oracle，不連家用 PostgreSQL 或部署。
+
+- [ ] IV206／IV211：`TBLINVMATERIALRETURNBASIS`、`TBLINVMATERIALRETURNDETAIL`、`TBLINVMATERIALRETURNCOMPONENT`。
+- [ ] SC302／SC303：`TBLSPCMONTHRPTCODE`。
+- [ ] SC201：`TBLWIPCONT_QCITEM`、`TBLWIPCONT_SAMPLECOMPONENT`、`TBLWIPCONT_DEFECTCODE`。
+- [ ] SC108：`TBLSPCIQCFORMCOMPONENT`、`TBLSPCIQCFORMCOMPQCITEMMAP`、`TBLSPCIQCCOMPONENT`。
+- [ ] SC105／SC106：`TBLSPCIPQCFORMQCITEMMAP`、`TBLSPCOQCFORM`；已有來源的 header／map 不重複交付。
+- [ ] ES104／ES105、ES301／ES302：`TBLEMSVIOLATESTATUSCHANGE`、`TBLEMSVIOLATESTATUSLOG`、`TBLEMSACCVIOLATESTATUSCHANGE`、`TBLEMSACCVIOLATESTATUSLOG`、`TBLWIPCONT_ACCESSORY`；共用表以同版資料一次交付。
+- [ ] WP614：`TBLOEMOMATERIALINBASIS_ERP`、`TBLERPRETHROWTICKET`。`TBLINVWIP_SCRAP` 已有 `database/reference/mestest_wip_wp201_additional_source_ddl.sql` 的 Oracle CREATE，先核對版本及 metadata，不重複索取已交付 DDL。
+- [ ] WP619／WP621／WP622／WP623：`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN`、`TBLINVFGDINBIN`。
+- [ ] WPP07：`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_BSYSMAPTEMPLATEDETAILB`；另外三張共享表沿 WPP05／WPP06 既有待辦，不重複索取。
+
 ## 公司端 WP801 唯讀查詢及權限來源補件（2026-12-01）
 
 - [ ] 請提供目前部署版本 `wsWIP.Load8DBasisFactory` 至 Core 實際查詢的完整來源及呼叫路徑，尤其 QRSNo 條件如何組合、精確或包含搜尋、大小寫與空值語意、排序及其他隱含條件。現有 DEV 的不分大小寫包含搜尋只能視為候選，不能當成已核對的原生 SQL。
