@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT612 膠類歷程唯讀候選（2026-12-02）
+
+- [x] 唯讀核對正式 RawLog 20 欄／PK 與 `ymes_app` 權限；來源表已存在，但應用帳號沒有 SELECT，未讀正式業務列或變更授權。
+- [x] 完成本機未註冊的唯讀 repository，實作完整五欄父子鍵、字面前綴與精確條件、半開日期、穩定分頁與明細筆數限制。獨立 PG14 測試及獨立複驗各 14/14 通過，QA 叢集與遠端測試程式已清除；.NET 9 編譯通過。相對 Legacy 的關聯差異、條件與風險見 [RT612 模組文件](docs/modules/RPT/膠類歷程資料查詢_RT612.md)。
+- [ ] 候選尚未註冊、沒有對外 endpoint、沒有正式資料庫 SELECT grant、未部署或 app-browser 驗收；先確認 RT612 FunctionKey 與資料範圍 ACL、來源同步及可信 GumTypeStatus／GumMaterialType lookup，再設計 controller 與最小唯讀授權。
+- [ ] 目前查詢先物化所有符合條件資料，5 秒 timeout 與回傳列數限制不能保證資源硬上限；正式公開前依具代表性資料量驗證查詢計畫與索引，並評估查詢調整、必要條件與資源限制。完成上述事項後才進行安全發行及 app-browser 驗收；不可將隔離 repository 測試當成正式功能完成。
+
 ## HOME 已有來源、待建立的資料表（2026-12-02）
 
 - [x] **WPP06／WPP07／WPP05 共用 MAP：**本次以 PPK／SSH 唯讀查正式 `ymes` PostgreSQL catalog，以下八張表在非系統 schema 均不存在：`TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPBUMPMAPFILESTATE`、`TBL_PWIPBUMPMAPMERGESTATE`、`TBL_PWIPBUMPMAPMERGELOG`、`TBL_PWIPBUMPMAPFILELOG`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`、`TBL_BSYSMAPTEMPLATEDETAILB`。公司端已交付 Oracle 原生 DDL [`mestest_wip_wpp07_bump_map_source_ddl.sql`](database/reference/mestest_wip_wpp07_bump_map_source_ddl.sql)、[metadata](database/reference/mestest_wip_wpp07_bump_map_metadata.txt) 與 [PostgreSQL CREATE-only](database/reference/mestest_wip_wpp07_bump_map_create.sql)；由家用端核對並建立缺表，不重複向公司索取已交付 DDL。 2026-12-02 已以 0145 在正式 YMES 建立八張空表，回讀 104 欄、60 個 BYTE CHECK、8 個 PK 及 0 列，`ymes_app` 無表權限；套用前 YMES-only 備份可完整讀取，尚未還原演練；備份和 SHA 見 [MAP 模組](docs/modules/WIP/Bump_MAP疊圖作業.md)。
