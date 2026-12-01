@@ -5,6 +5,14 @@
 - [x] 12 個已隔離驗證的 Production 主檔元件已疊至 WP305 Web 基底並正式發行；整包假 API 的指定修改操作通過，正式 HTTPS 資產、現有 gateway 防護、主選單與 WP305 讀取防護已回歸。實際發行 image、rollback tag、來源限制與清理證據見 [部署設定](DEPLOYMENT_PROFILES.md)。本節更新各模組歷史記錄中的「Web 尚未部署」狀態，未宣稱正式資料操作已驗收。
 - [ ] 正式 app-browser 確認 QC404／QC406／QC407 可開頁但 API 尚未建立；QC106 品質原因查詢回 404。繼續核對已發布 API 版本／schema 與缺少的 endpoint，完成各模組的授權、API 與正式正向驗收；不能把 Web-only 發行當作 API 已完成。未對正式資料執行寫入。
 
+## HOME RT405 生產批歷程及現況查詢唯讀 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀盤點正式 YMES schema 中 `TBLWIPLOTBASIS`、`TBLWIPLOTLOG_REPORT`、`TBLWIPLOTSTATE`、`TBLOPBASIS`、`TBLPRDPRODUCTBASIS`、`TBLWIPCONT_EQUIPMENT`、`TBLWIPCONT_EMPLOYEE` 的欄位、PK／索引、owner、同步狀態與 app SELECT ACL；依 RT405 規格的 Oracle source DDL refs，不重建共用表，也不可由此推定 live PostgreSQL 已存在或可直接查。
+- [ ] 核對 FunctionKey `LOT HISTORY` 權限及 ReportMode 資料來源；對照 Oracle／非 Oracle 歷程 Product join 差異與現況狀態來源。確認 Lookup Service 的 Customer、Product／Version、PS、OP API 可用性與授權。
+- [ ] 若正式 schema／同步資料可支持，實作登入保護、有界 `POST /api/reports/lot-history/query`，固定欄位 allowlist／參數化 LIKE；RO／MO／Org Lot／Lot 任一非空或完整日期起迄才可查。日期只套 `TBLWIPLOTLOG_REPORT.StartTime`；現況固定 `OPStatus=0 AND Status NOT IN (11,12,99)` 且不套日期，需設定 timeout、最大範圍、列數上限與超限回應。
+- [ ] 回傳歷程／現況合併資料，保留 `UNION` 去重、Customer／Version／OP／PS 等值條件、RO／MO／Product／OrgLot／Lot LIKE pattern、日期端點包含、LotNo／StartTime 穩定順序；逐列補 Equipment／Employee 可改成批次查，但 Check In 取最早 EventTime、EndTime 非空時 Check Out 取最後 EventTime。
+- [ ] 本頁無明細 API、不新增 CREATE／migration。家用端負責 YMES PostgreSQL catalog、正式 API／schema 與驗收；公司端只交 DEV／來源規格。
+
 ## HOME RT404 生產批歷程明細查詢唯讀 API／schema handoff（2026-12-02）
 
 - [x] 正式 PostgreSQL 全 schema 唯讀核對：`RPT_LotHistory`、`TBLWIPCONT_ACCESSORY`、`TBLWIPSPLITCONTENT`、`TBLWIPMERGECONTENT` 均無同名 relation；九張已識別常用明細表存在、owner postgres，其中 Attrib／Component／ComponentAttrib／Employee 的 `ymes_app` 無表級或欄位 SELECT，其餘五表有表級 SELECT。九表均無 PK constraint；未讀業務列或更動正式庫。詳 [RT404 規格](docs/modules/RPT/生產批歷程明細查詢_RT404.md)。
