@@ -57,6 +57,7 @@
 
 - [x] 完成三鍵／短效版本／UUID 重送、受限函式與 YMES 事件、隔離 migration／23 項 HTTP／角色 ACL 檢查；完整 API Release build 通過。PostgreSQL 共用角色及事件的信任邊界、rollback 需停 provider 的限制、精確範圍與公司端來源缺口見 [WP507 模組文件](docs/modules/WIP/預先等待解除.md)。沒有正式資料或授權變更。
 - [x] source／production build 的 app-browser 驗證成功與回應中斷重送；確認每筆各一事件與 receipt；13 項 provider drift 測試通過，專屬 QA DB／role／services／key 已清除並回查。
+- [ ] 公司補交 OP 查找契約後，本機候選已補 `IssueState=2` 與 OPNo 非空；隔離 PG14／實際 API 已驗證核准與未核准、文字搜尋和分頁，production Vue 經 app-browser 驗證查找、選取、Query、超量提示及 Close，QA 環境已清理。正式 API 尚未部署，仍待未來安全正式發行。
 - [ ] 取得公司原生事件／WP505 併發來源，核對後完成後續部署與驗收。0141、API／UI 尚未正式部署，既有自動審查限制不可繞過。
 
 ## HOME WP308 載具管理_元件唯讀（2026-12-01）

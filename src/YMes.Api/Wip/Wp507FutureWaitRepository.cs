@@ -90,7 +90,8 @@ public sealed class Wp507FutureWaitRepository(NpgsqlDataSource dataSource)
         await using (var command = new NpgsqlCommand("""
             SELECT o.opno,o.opname
             FROM "YMES".tblopbasis AS o
-            WHERE strpos(upper(btrim(o.opno)),@keyword)>0
+            WHERE o.opno IS NOT NULL AND o.issuestate=2
+              AND strpos(upper(btrim(o.opno)),@keyword)>0
             ORDER BY o.opno COLLATE "C"
             LIMIT @take OFFSET @offset;
             """, connection, transaction))
