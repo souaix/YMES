@@ -15,6 +15,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 
 ## Vue 復刻追蹤
 
+最新補記（2026-12-02）：RT702「產品生產週期查詢」已核對 inline `frmRPT_On_CycleTime`、`wsReportEngine.Query`、`clsOnlineFunction.funRPTCycleTime`；完成 `/YMES/RPT/OnlineCycleTime` DEV PS／RO-Item／其他報工條件、Start／EndTime 日期模式與產品×OP 累計週期小時矩陣。以 Status=1、Σ(EndTime−StartTime) 換算小時並顯示二位小數，不是平均週期。直接表沿用 WP101／QC409／PRD Product／Operation refs；`ON_CYCLETIME` 報表設定列不在 repo，桌機無受保護 Oracle profile 未 live 查，未連 PostgreSQL／做正式 API/schema。詳 [RT702 規格](docs/modules/RPT/產品生產週期查詢_RT702.md)。
+
 最新補記（2026-12-02）：RT701「產品產能查詢」已核對 inline `frmRPT_On_Production`、`wsReportEngine.Query`、`udOnlineReport.clsOnlineFunction.funRPTProduction` 及 `clsRPTBasis` VisibleField／Report Principle 呼叫；完成 `/YMES/RPT/OnlineProduction` DEV PS 必填、各來源條件與產品×作業站產能矩陣。直接表沿用 WP101／WP201／PRD Product／Operation refs；`ON_PRODUCTION` 的實際 Report Basis／VisibleField 設定不在 repo，桌機無 Oracle profile 未 live 查 MESTEST，未連 PostgreSQL／做正式 API/schema。詳 [RT701 規格](docs/modules/RPT/產品產能查詢_RT701.md)。
 
 最新補記（2026-12-02）：RT409「品管產量週報查詢」已核對 inline `frmQCWeeklyOutput`／Designer、`wsRPT.LoadQCWeeklyOutput`、`clsReport.LoadQCWeeklyOutput`；完成 `/YMES/RPT/QcWeeklyOutput` DEV 月份／IPQC OP 查詢、週統計矩陣、客戶產品彙總、不良原因累積百分比與 CSV 匯出。直接表沿用 WP101／WP201／WP207／WP603／QC409／QC218／PRD Product／Operation DDL refs；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。跨月週界、月末未滿週、重複 Checkout 及 ReasonName fallback 疑點見 [RT409 規格](docs/modules/RPT/品管產量週報查詢_RT409.md)；公司端未連 PostgreSQL／做正式 API/schema。
