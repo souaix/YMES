@@ -180,6 +180,7 @@
 - [ ] 目前唯讀頁候選為避免 JS／.NET Unicode 大小寫差異，暫時不查詢非 ASCII 設備編號（包含中文），正式 API 精確鍵修復並驗收後應移除限制；需另依既有發布流程處理候選 Web 發行。
 - [ ] WP305 API 原始碼仍會正規化設備、任務及點檢表鍵；先用隔離資料核實 API 原始鍵及交易競態，修復並完成驗證、安全部署後才重新評估 Production 寫入。UI 的唯讀阻擋不保護直接呼叫 API，不能視為 API 已修復；無證據表示正式資料已發生誤查／誤寫。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 - [x] WP305 本機未註冊 GET 原始鍵候選完成 PG14 ICU case-fold 合成資料 19 項測試，並於 app-browser 的隔離 GET-only QA host 驗設備大小寫、表／任務空白、正確明細及不匹配錯誤；5195／15506 已停止，合成 PG、密碼及 log 已清除。僅隔離 QA，未驗正式 UI／API、未部署；POST 與交易競態仍待處理，細節見 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
+- [ ] WP305 現行 POST 在隔離雙連線重現設備／手動設定／上機 context／QC 規格改變的競態；`.tools` SHARE 表鎖實驗雖阻擋測試交錯，亦重現反向鎖序 deadlock、全表 DML 等待，SELECT-only 角色無權取鎖。尚須確認所有 writer 的共同鎖序與原始鍵、權限及吞吐後獨立審查，不得擴權或部署該實驗；測試 PG 已停並清理，詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
 ## HOME QC103 正式寫入暫時保護（2026-12-01）
 
