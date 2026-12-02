@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME IW101 警示事件設定 handoff（2026-12-02）
+- [ ] 唯讀盤點 PostgreSQL 全 schema／migration／owner／`ymes_app` ACL，確認五個來源表是否已有正式 relation；在取得同版 Oracle DDL／metadata 前，不新增 migration、不依 Core 的動態 INSERT／SELECT 推測 schema 或 CREATE-only SQL。
+- [ ] 取得去識別同版 MESTEST `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 原生 DDL／dictionary metadata，含 owner、欄位型別／長度／nullable／default、PK／unique／FK、indexes、triggers、權限與通知／等級／排程 ValueList；缺項附零筆結果。公司桌機未持有可用受保護 Oracle profile。
+- [ ] 根據 [IW101 規格](docs/modules/IEW/警示事件設定_IW101.md)映射 schema、key／transaction 和正式 UI 權限。服務端推導登入者，強制 IW101 entitlement 及 Creator ownership／Level 0 規則；CRUD 交易寫主檔、條件、收件者，定義多選刪除全有全無／部分成功與審計。
+- [ ] 固定 server-side 預設事件／警示資料模板 allowlist；不接受 client 任意 `AdditionalXml`、SQL、DataSource、`QueryScript`／`InsertName`。收件者 lookup 限制群組／使用者範圍；通知整合與排程 worker 分開設計，保護收件對象與通知內容。
+- [ ] 公司端僅完成 DEV／來源規格，未連 PostgreSQL、未建 schema／migration、未實作正式 API；下一個公司端 FunctionKey 為 IW102。
+
 ## HOME ATB02 B2B排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] ATB02 DEV 修正無效日期殘留、條件變更的舊結果提示及假列同 TransactionID 的明細錯位；app-browser 驗查詢排序、NULL EndTime 排除、同編號明細、無效日期、假資料條件 OR／AND、重複條件與客戶篩選。單元件型別檢查及獨立複審通過；正式欄位語意與 API 待來源核實。
 - [x] ATB02 隔離 app-browser 補驗：FromDate 晚於 EndDate 時 Query 回 0 筆且無日期警告；還原後可查回 5 筆假資料。此為 DEV 實測，正式查詢策略與原生 flex 實際欄位仍待公司確認。
