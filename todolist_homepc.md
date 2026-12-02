@@ -4461,6 +4461,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 設備資料：載具分類資料 EP301（公司端 UI 與 Oracle DDL 已交付）
 
+- [x] 家用端已於 2026-12-02 以 0156 完成遠端 `"YMES".tbleqpcarriercategory` 空表建立及 postverify；未授 app 權限，正式 API 待完成。事前備份 `/opt/ymes/backups/ymes-before-ep301-0156-RUnqEvDt.dump`，SHA-256 `0bb09873c89e67aae571ff016c5cfd0d3665d85b4e98a6a1e6316bf899c0e179`，完整解碼驗證但未還原演練。四個服務身分不變、API／Web healthy；來源 trigger／BYTE-CHAR 語意及字元集仍待確認，勿重建。
+
 先讀 `docs/modules/EQP/載具/載具分類資料.md`、`docs/DATABASE_CONNECTION.md` 及下列 PostgreSQL CREATE SQL。Oracle DDL 由公司電腦以 PowerShell 5.1 + ODP.NET 直接唯讀查得，不含 MES 業務資料。
 
 - [x] 公司端已對照 `frmCarrierCategory` / `frmCarrierCategoryDef`、`wsEQP`、`clsCarrierBasis`；Vue DEV UI、Function route 與逐筆 API 契約已交付。
@@ -5112,8 +5114,9 @@ API 工作：
 
 ### 家用端待辦
 
-- [ ] 先核對 YMES PostgreSQL live schema、migration、repository/entity 是否已包含產品 OP/Attrib/Rule/Equipment Recipe；上述 CREATE-only 是結構參照，不是部署 migration。只對確實缺少的資料新增獨立 migration，勿照檔案一口氣建立 8 張 Oracle 原名表。
-- [ ] 主要 MES 結構為 `TBLPRDOP` (PK SerialNo)、`TBLPRDOPATTRIB` (PK SerialNo/AttribNo/ECNNo/EquipmentType)、`TBLPRDOPRULE` (PK SerialNo/RuleNo)、`TBLPRDOPEQPRECIPE` (無 PK/unique，僅 SerialNo/EquipmentNo/RecipeGroup 非唯一 index)。四表均無 DataStamp、IssueState、FK、Trigger。Oracle 設備關聯表允許資料重複，YMES API 應明確做 duplicate check/交易控制。
+- [x] 家用端依字典重建來源，以 0157 在遠端建立空 `YMES.tblprdop`，含 `serialno` PK 與 `(productno, productversion, opno)` 非唯一索引；postverify 通過、四服務身分狀態不變，app 未授本表權限。備份及限制詳 [產品參數模組](docs/modules/PRD/產品參數設定.md)，不得重跑 0157。
+- [ ] 繼續核對 YMES live schema、migration、repository/entity 是否包含產品 Attrib／Rule／Equipment Recipe；來源 CREATE-only 只是結構參照，只對確實缺少的項目新增獨立 migration，勿照檔案一口氣建立 8 張表。產品流程正式 API／本表 app 權限尚未開放。
+- [ ] 主要 MES 結構為 `TBLPRDOP` (PK SerialNo)、`TBLPRDOPATTRIB` (PK SerialNo/AttribNo/ECNNo/EquipmentType)、`TBLPRDOPRULE` (PK SerialNo/RuleNo)、`TBLPRDOPEQPRECIPE` (無 PK/unique，僅 SerialNo/EquipmentNo/RecipeGroup 非唯一 index)。四表無 DataStamp、IssueState、FK；其中 `TBLPRDOP` 完整原生 trigger inventory 尚未證實，須依公司待辦補查。Oracle 設備關聯表允許資料重複，YMES API 應明確做 duplicate check/交易控制。
 - [ ] `TBLPRDOPRULEXML_CLOB`、`TBLPRDOPBUSINESSRULE`、`TBLPRDOPBUSINESSRULERELATION` 已由公司端依實際 service 查明分別供 Rule XML fallback 與 PD102 Business Rule 使用；請沿用該功能 handoff 並先比對 YMES schema。`TBLPRDOPAREA` 是相鄰功能，需追實際 service 後再決定是否納入；不可因參照 SQL 存在就一併建表。
 - [ ] 建議讀取產品版本的 Parameter tree；至少回傳 PS/OP、OP SerialNo/NodeID/OPScript、Attrib、Rule、EquipmentNo/RecipeGroup、Recipe Detail。實作 Add OP、Add Condition OP、Attrib/Rule/Equipment 關聯 CRUD；SerialNo 由 server 產生。產品 IssueState!=0 全部唯讀；Server 必須重查產品、PS/OP、權限及 Element/Phase/Rule/Equipment lookup。
 - [ ] Attrib API 必須保留 `AttribType` 0 Lot / 1 Component、`AttribSource` 0 KeyIn / 1 Calculate / 2 System / 3 Setup、AttribPhase/Sequence/Value/Script/SaveToLotPropertyNo/QCItemNo 等語意；重做 Element Value、Phase 99、Calculate Script、Setup Default、SaveToProperty/QC Item 驗證。EquipmentType/ECNNo 也是 Oracle Attrib NOT NULL 複合 PK 欄位。
