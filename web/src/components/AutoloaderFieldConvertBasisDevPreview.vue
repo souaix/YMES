@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type EditMode = 'add' | 'edit' | 'copy'
@@ -34,6 +34,7 @@ const rows = ref<ConvertRow[]>([
   makeRow('DEV_UNUSED_SOURCE', 'OLD_FIELD', 'DEV_RECIPE_OLD', 'DEV 樣板：已停用的舊對應', -1, 6, 'DEV04', '09:20:00', 'DEV01'),
   makeRow('DEV_PARAMETER_SOURCE', 'PARAMETER_1', 'DEV_RECIPE_C', 'DEV 樣板：參數因子欄位', 0, 0, 'DEV01', '09:45:00'),
 ])
+const seedRows = rows.value.map((row) => ({ ...row }))
 
 const issueStateFilter = ref<IssueState>(0)
 const searchDraft = ref('')
@@ -48,8 +49,8 @@ const filteredRows = computed(() => rows.value
   .filter((row) => row.issueState === issueStateFilter.value)
   .filter((row) => !searchApplied.value || row.documentField.toUpperCase().includes(searchApplied.value.toUpperCase()))
   .sort((a, b) => a.documentField.localeCompare(b.documentField)))
-const selectedRows = computed(() => selectedDocumentFields.value.map((key) => rows.value.find((row) => row.documentField === key)).filter((row): row is ConvertRow => Boolean(row)))
-const activeRow = computed(() => rows.value.find((row) => row.documentField === activeDocumentField.value) ?? null)
+const selectedRows = computed(() => selectedDocumentFields.value.map((key) => filteredRows.value.find((row) => row.documentField === key)).filter((row): row is ConvertRow => Boolean(row)))
+const activeRow = computed(() => selectedRows.value.length === 1 && selectedRows.value[0]?.documentField === activeDocumentField.value ? selectedRows.value[0] : null)
 const allVisibleSelected = computed(() => filteredRows.value.length > 0 && filteredRows.value.every((row) => selectedDocumentFields.value.includes(row.documentField)))
 const canApprove = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((row) => row.issueState === 0))
 const canDelete = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((row) => row.issueState === 0 || row.issueState === 2 || row.issueState === -1))
@@ -63,38 +64,64 @@ const editSnapshot = ref<ConvertRow | null>(null)
 const editorError = ref('')
 const deleteSnapshot = ref<string[]>([])
 const workflowSnapshot = ref<string[]>([])
+const deleteFingerprint = ref('')
+const workflowFingerprint = ref('')
+const workflowConfiguredSnapshot = ref(true)
 const form = reactive({ documentField: '', conversionField: '', orgRecipeNo: '', description: '' })
 const editorTitle = computed(() => ({ add: '新增欄名轉換', edit: '編輯欄名轉換', copy: '複製欄名轉換' })[editMode.value])
+const queryDirty = computed(() => searchDraft.value.trim() !== searchApplied.value)
+const modalOpen = computed(() => editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value)
+
+function resetPreview(): void {
+  rows.value = seedRows.map((row) => ({ ...row })); issueStateFilter.value = 0; searchDraft.value = ''; searchApplied.value = ''
+  selectedDocumentFields.value = []; activeDocumentField.value = ''; workflowConfigured.value = true
+  editorOpen.value = false; deleteConfirmOpen.value = false; approveConfirmOpen.value = false; editMode.value = 'add'; editSnapshot.value = null
+  editorError.value = ''; deleteSnapshot.value = []; workflowSnapshot.value = []; deleteFingerprint.value = ''; workflowFingerprint.value = ''; workflowConfiguredSnapshot.value = true
+  Object.assign(form, { documentField: '', conversionField: '', orgRecipeNo: '', description: '' })
+  notice.value = 'DEV 假資料；不連資料庫、不執行 AutoLoader，也不讀取匯入檔案。'
+  audit.value = ['載入 5 筆合成欄名轉換資料。']
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch(searchDraft, () => { selectedDocumentFields.value = []; activeDocumentField.value = '' }, { flush: 'sync' })
+function fingerprint(keys: string[]): string { return JSON.stringify(keys.map((key) => rows.value.find((row) => row.documentField === key) ?? null)) }
+function sameSelection(keys: string[], expected: string): boolean {
+  return JSON.stringify(selectedDocumentFields.value) === JSON.stringify(keys) && fingerprint(keys) === expected &&
+    keys.every((key) => filteredRows.value.some((row) => row.documentField === key))
+}
 
 function runQuery(): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || modalOpen.value) return
   searchApplied.value = searchDraft.value.trim()
   selectedDocumentFields.value = []
-  activeDocumentField.value = filteredRows.value[0]?.documentField ?? ''
+  activeDocumentField.value = ''
   notice.value = `DEV 查詢 ${stateLabels[issueStateFilter.value]}：${filteredRows.value.length} 筆。`
   audit.value.unshift(`查詢 DocumentField，狀態=${stateLabels[issueStateFilter.value]}，條件=${searchApplied.value || '全部'}。`)
 }
 
 function resetQuery(): void {
+  if (!isDevelopmentPreview.value || modalOpen.value) return
   searchDraft.value = ''
   searchApplied.value = ''
   selectedDocumentFields.value = []
-  activeDocumentField.value = filteredRows.value[0]?.documentField ?? ''
+  activeDocumentField.value = ''
   notice.value = `DEV 顯示 ${stateLabels[issueStateFilter.value]} 假資料。`
 }
 
 function changeIssueState(value: string): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || !['-1', '0', '1', '2'].includes(value)) return
   issueStateFilter.value = Number(value) as IssueState
   selectedDocumentFields.value = []
-  activeDocumentField.value = filteredRows.value[0]?.documentField ?? ''
+  activeDocumentField.value = ''
 }
 
 function selectRow(row: ConvertRow): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !filteredRows.value.some((item) => item.documentField === row.documentField)) return
   activeDocumentField.value = row.documentField
-  if (!selectedDocumentFields.value.includes(row.documentField)) selectedDocumentFields.value = [row.documentField]
+  selectedDocumentFields.value = [row.documentField]
 }
 
 function toggleRow(row: ConvertRow, event: Event): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !filteredRows.value.some((item) => item.documentField === row.documentField)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedDocumentFields.value = target.checked
@@ -104,6 +131,7 @@ function toggleRow(row: ConvertRow, event: Event): void {
 }
 
 function toggleVisible(event: Event): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visibleKeys = filteredRows.value.map((row) => row.documentField)
@@ -114,9 +142,9 @@ function toggleVisible(event: Event): void {
 }
 
 function openEditor(mode: EditMode, source: ConvertRow | null = null): void {
-  if (!isDevelopmentPreview.value || ((mode === 'edit' || mode === 'copy') && !source)) return
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || ((mode === 'edit' || mode === 'copy') && (!source || activeRow.value?.documentField !== source.documentField)) || (mode === 'edit' && source?.issueState !== 0)) return
   editMode.value = mode
-  editSnapshot.value = source ? structuredClone(source) : null
+  editSnapshot.value = source ? { ...source } : null
   form.documentField = source?.documentField ?? ''
   form.conversionField = source?.conversionField ?? ''
   form.orgRecipeNo = source?.orgRecipeNo ?? ''
@@ -140,13 +168,18 @@ function saveRecord(closeAfterSave: boolean): void {
   if (!isDevelopmentPreview.value || !editorOpen.value) return
   editorError.value = validateForm()
   if (editorError.value) return
-  const key = form.documentField.toUpperCase()
+  const key = editMode.value === 'edit' ? editSnapshot.value?.documentField ?? '' : form.documentField.toUpperCase()
+  if (editMode.value !== 'add') {
+    const source = editSnapshot.value && rows.value.find((row) => row.documentField === editSnapshot.value?.documentField)
+    if (!source || JSON.stringify(source) !== JSON.stringify(editSnapshot.value)) { editorError.value = '來源資料已變更或不存在，請重新載入。'; return }
+  }
+  if (editMode.value === 'edit' && form.documentField !== key) { editorError.value = '編輯時不可變更 DocumentField。'; return }
   form.documentField = key
   const now = fixtureTime()
   if (editMode.value === 'edit') {
     const snapshot = editSnapshot.value
     const current = snapshot && rows.value.find((row) => row.documentField === snapshot.documentField)
-    if (!snapshot || !current || current.dataStamp !== snapshot.dataStamp) {
+    if (!snapshot || !current || current.issueState !== 0 || current.dataStamp !== snapshot.dataStamp) {
       editorError.value = '欄位對應已變更或不存在，請重新載入。'
       return
     }
@@ -156,7 +189,7 @@ function saveRecord(closeAfterSave: boolean): void {
     current.reviser = currentUserNo.value
     current.reviseDate = now
     current.dataStamp += 1
-    editSnapshot.value = structuredClone(current)
+    editSnapshot.value = { ...current }
     activeDocumentField.value = current.documentField
     audit.value.unshift(`更新 DocumentField=${current.documentField}，DataStamp=${current.dataStamp}。`)
   } else {
@@ -171,7 +204,7 @@ function saveRecord(closeAfterSave: boolean): void {
     audit.value.unshift(`${editMode.value === 'copy' ? '複製' : '新增'} DocumentField=${created.documentField}，狀態=Unfrozen。`)
     if (!closeAfterSave) {
       editMode.value = 'edit'
-      editSnapshot.value = structuredClone(created)
+      editSnapshot.value = { ...created }
     }
   }
   notice.value = 'DEV 已更新記憶體中的欄名轉換假資料，DataStamp／IssueState 僅作互動示意。'
@@ -180,13 +213,16 @@ function saveRecord(closeAfterSave: boolean): void {
 }
 
 function requestDelete(): void {
-  if (!isDevelopmentPreview.value || !canDelete.value) return
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !canDelete.value) return
   deleteSnapshot.value = selectedRows.value.map((row) => row.documentField)
+  deleteFingerprint.value = fingerprint(deleteSnapshot.value)
   deleteConfirmOpen.value = true
 }
 
 function confirmDelete(): void {
-  if (!deleteConfirmOpen.value) return
+  if (!isDevelopmentPreview.value || !deleteConfirmOpen.value || queryDirty.value || !sameSelection(deleteSnapshot.value, deleteFingerprint.value) || !canDelete.value) {
+    deleteConfirmOpen.value = false; deleteSnapshot.value = []; deleteFingerprint.value = ''; notice.value = '刪除目標已變更，請重新選取。'; return
+  }
   const keys = new Set(deleteSnapshot.value)
   const now = fixtureTime()
   const softDeleted = rows.value.filter((row) => keys.has(row.documentField) && row.issueState === 2)
@@ -202,17 +238,22 @@ function confirmDelete(): void {
   audit.value.unshift(`刪除處理 ${keys.size} 筆：Unfrozen／Unused 直接刪除，Active 改為 Unused。`)
   notice.value = 'DEV 已模擬來源刪除規則；多筆操作僅為記憶體示意。'
   deleteConfirmOpen.value = false
+  deleteSnapshot.value = []; deleteFingerprint.value = ''
 }
 
 function requestApprove(): void {
-  if (!isDevelopmentPreview.value || !canApprove.value) return
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !canApprove.value) return
   workflowSnapshot.value = selectedRows.value.map((row) => row.documentField)
+  workflowFingerprint.value = fingerprint(workflowSnapshot.value)
+  workflowConfiguredSnapshot.value = workflowConfigured.value
   approveConfirmOpen.value = true
 }
 
 function confirmApprove(): void {
-  if (!approveConfirmOpen.value) return
-  const targetState: IssueState = workflowConfigured.value ? 1 : 2
+  if (!isDevelopmentPreview.value || !approveConfirmOpen.value || queryDirty.value || !sameSelection(workflowSnapshot.value, workflowFingerprint.value) || !canApprove.value || workflowConfigured.value !== workflowConfiguredSnapshot.value) {
+    approveConfirmOpen.value = false; workflowSnapshot.value = []; workflowFingerprint.value = ''; notice.value = '簽核目標已變更，請重新選取。'; return
+  }
+  const targetState: IssueState = workflowConfiguredSnapshot.value ? 1 : 2
   const now = fixtureTime()
   const changed = rows.value.filter((row) => workflowSnapshot.value.includes(row.documentField) && row.issueState === 0)
   for (const row of changed) {
@@ -227,10 +268,11 @@ function confirmApprove(): void {
   issueStateFilter.value = targetState
   activeDocumentField.value = changed[0]?.documentField ?? filteredRows.value[0]?.documentField ?? ''
   approveConfirmOpen.value = false
+  workflowSnapshot.value = []; workflowFingerprint.value = ''
 }
 
 function requestWorkflowAction(action: 'complete' | 'return'): void {
-  if (!isDevelopmentPreview.value || !canCompleteWorkflow.value) return
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !canCompleteWorkflow.value) return
   workflowSnapshot.value = selectedRows.value.map((row) => row.documentField)
   const now = fixtureTime()
   const nextState: IssueState = action === 'complete' ? 2 : 0
@@ -256,7 +298,8 @@ function closeEditor(): void {
 </script>
 
 <template>
-  <main class="field-convert-page">
+  <main v-if="isDevelopmentPreview" class="field-convert-page">
+    <div :inert="modalOpen">
     <header class="page-heading">
       <div><p class="eyebrow">SYS · SSB02</p><h1>Autoloader 欄名轉換設定</h1><p class="subtitle">管理匯入文件欄名、系統轉換欄名、原始 Recipe 編號與簽核狀態。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><button @click="emit('close')">關閉功能</button></div>
@@ -268,18 +311,20 @@ function closeEditor(): void {
         <button v-for="state in ([0, 1, 2, -1] as IssueState[])" :key="state" role="tab" :aria-selected="issueStateFilter === state" :class="{ active: issueStateFilter === state }" @click="changeIssueState(String(state))">{{ stateLabels[state] }}<span>{{ rows.filter((row) => row.issueState === state).length }}</span></button>
       </div>
       <form class="query-bar" @submit.prevent="runQuery"><label>DocumentField 搜尋<input v-model="searchDraft" placeholder="輸入文件欄位名稱" /></label><div class="button-row"><button class="primary" type="submit" :disabled="!isDevelopmentPreview">查詢</button><button type="button" :disabled="!isDevelopmentPreview" @click="resetQuery">清除</button></div></form>
+      <p v-if="queryDirty" class="hint">條件已變更，請重新查詢後再操作。</p>
       <div class="toolbar">
-        <div class="button-row"><button class="primary" :disabled="!isDevelopmentPreview" @click="openEditor('add')">新增</button><button :disabled="!isDevelopmentPreview || selectedRows.length !== 1 || selectedRows[0]?.issueState !== 0" @click="openEditor('edit', activeRow)">編輯</button><button :disabled="!isDevelopmentPreview || selectedRows.length !== 1" @click="openEditor('copy', activeRow)">複製</button><button class="danger" :disabled="!isDevelopmentPreview || !canDelete" @click="requestDelete">刪除所選</button><button :disabled="!isDevelopmentPreview || !canApprove" @click="requestApprove">Approve</button><button :disabled="!isDevelopmentPreview || !canCompleteWorkflow" @click="requestWorkflowAction('complete')">DEV 簽核完成</button><button :disabled="!isDevelopmentPreview || !canCompleteWorkflow" @click="requestWorkflowAction('return')">DEV 退回</button></div>
+        <div class="button-row"><button class="primary" :disabled="queryDirty" @click="openEditor('add')">新增</button><button :disabled="queryDirty || selectedRows.length !== 1 || selectedRows[0]?.issueState !== 0" @click="openEditor('edit', activeRow)">編輯</button><button :disabled="queryDirty || selectedRows.length !== 1" @click="openEditor('copy', activeRow)">複製</button><button class="danger" :disabled="queryDirty || !canDelete" @click="requestDelete">刪除所選</button><button :disabled="queryDirty || !canApprove" @click="requestApprove">Approve</button><button :disabled="queryDirty || !canCompleteWorkflow" @click="requestWorkflowAction('complete')">DEV 簽核完成</button><button :disabled="queryDirty || !canCompleteWorkflow" @click="requestWorkflowAction('return')">DEV 退回</button></div>
         <label class="workflow-mode"><input v-model="workflowConfigured" type="checkbox" :disabled="!isDevelopmentPreview" />DEV 模擬已設定簽核流程</label>
       </div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" aria-label="全選目前結果" @change="toggleVisible" /></th><th>DocumentField</th><th>ConversionField</th><th>OrgRecipeNo</th><th>Description</th><th>IssueState</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th><th>DataStamp</th></tr></thead><tbody>
-        <tr v-for="row in filteredRows" :key="row.documentField" :class="{ selected: row.documentField === activeDocumentField }" @click="selectRow(row)"><td><input type="checkbox" :checked="selectedDocumentFields.includes(row.documentField)" :aria-label="`選取 ${row.documentField}`" @click.stop @change="toggleRow(row, $event)" /></td><td class="mono">{{ row.documentField }}</td><td class="mono">{{ row.conversionField }}</td><td class="mono">{{ row.orgRecipeNo }}</td><td>{{ row.description || '—' }}</td><td><span class="state-chip" :class="`state-${row.issueState}`">{{ stateLabels[row.issueState] }}</span></td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td><td>{{ row.dataStamp }}</td></tr>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty" aria-label="全選目前結果" @change="toggleVisible" /></th><th>DocumentField</th><th>ConversionField</th><th>OrgRecipeNo</th><th>Description</th><th>IssueState</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th><th>DataStamp</th></tr></thead><tbody>
+        <tr v-for="row in filteredRows" :key="row.documentField" :class="{ selected: row.documentField === activeDocumentField }" @click="selectRow(row)"><td><input type="checkbox" :checked="selectedDocumentFields.includes(row.documentField)" :disabled="queryDirty" :aria-label="`選取 ${row.documentField}`" @click.stop @change="toggleRow(row, $event)" /></td><td class="mono">{{ row.documentField }}</td><td class="mono">{{ row.conversionField }}</td><td class="mono">{{ row.orgRecipeNo }}</td><td>{{ row.description || '—' }}</td><td><span class="state-chip" :class="`state-${row.issueState}`">{{ stateLabels[row.issueState] }}</span></td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td><td>{{ row.dataStamp }}</td></tr>
         <tr v-if="!filteredRows.length"><td colspan="11" class="empty">目前狀態沒有符合條件的欄名轉換。</td></tr>
       </tbody></table></div>
       <p class="hint">來源狀態：Unfrozen 可編輯；Approve 依 Issue 設定直接變 Active 或送 Pending；Active 刪除會改成 Unused，Unfrozen／Unused 刪除為硬刪除。DEV 不連 AutoLoader 或資料庫。</p>
     </section>
     <section class="panel audit-panel"><div class="panel-heading"><div><h2>DEV 操作紀錄</h2><p>只記錄假資料操作與欄位識別。</p></div></div><ul><li v-for="(entry, index) in audit.slice(0, 8)" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
 
+    </div>
     <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor"><section class="modal" role="dialog" aria-modal="true" :aria-label="editorTitle">
       <header class="modal-heading"><div><p class="eyebrow">欄位轉換定義</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="closeEditor">×</button></header>
       <div class="form-grid"><label>DocumentField<input v-model="form.documentField" :readonly="editMode === 'edit'" autocomplete="off" /></label><label>ConversionField<input v-model="form.conversionField" autocomplete="off" placeholder="字母開頭；允許字母、數字、底線" /></label><label>OrgRecipeNo<input v-model="form.orgRecipeNo" placeholder="留白時沿用 DocumentField" /></label><label class="wide">Description<textarea v-model="form.description" rows="4" /></label></div>
@@ -287,10 +332,11 @@ function closeEditor(): void {
       <footer class="modal-actions"><button @click="closeEditor">取消</button><button :disabled="!isDevelopmentPreview" @click="saveRecord(false)">Apply</button><button class="primary" :disabled="!isDevelopmentPreview" @click="saveRecord(true)">Confirm</button></footer>
     </section></div>
 
-    <div v-if="deleteConfirmOpen" class="modal-backdrop" @click.self="deleteConfirmOpen = false"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除"><p class="eyebrow">確認刪除</p><h2>處理 {{ deleteSnapshot.length }} 筆欄名對應？</h2><p>Unfrozen／Unused 將硬刪除；Active 會改為 Unused。Pending 不可刪除。</p><footer class="modal-actions"><button @click="deleteConfirmOpen = false">取消</button><button class="danger" @click="confirmDelete">確認</button></footer></section></div>
+    <div v-if="deleteConfirmOpen" class="modal-backdrop" @click.self="deleteConfirmOpen = false"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除"><p class="eyebrow">確認刪除</p><h2>處理 {{ deleteSnapshot.length }} 筆欄名對應？</h2><p>目標：{{ deleteSnapshot.join('、') }}</p><p>Unfrozen／Unused 將硬刪除；Active 會改為 Unused。Pending 不可刪除。</p><footer class="modal-actions"><button @click="deleteConfirmOpen = false">取消</button><button class="danger" @click="confirmDelete">確認</button></footer></section></div>
 
-    <div v-if="approveConfirmOpen" class="modal-backdrop" @click.self="approveConfirmOpen = false"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="確認簽核"><p class="eyebrow">Approve</p><h2>處理 {{ workflowSnapshot.length }} 筆欄名對應？</h2><p>{{ workflowConfigured ? 'DEV 將模擬送入簽核流程，狀態變成 Pending。' : 'DEV 將模擬直接核准，狀態變成 Active。' }}</p><footer class="modal-actions"><button @click="approveConfirmOpen = false">取消</button><button class="primary" @click="confirmApprove">確認</button></footer></section></div>
+    <div v-if="approveConfirmOpen" class="modal-backdrop" @click.self="approveConfirmOpen = false"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="確認簽核"><p class="eyebrow">Approve</p><h2>處理 {{ workflowSnapshot.length }} 筆欄名對應？</h2><p>目標：{{ workflowSnapshot.join('、') }}</p><p>{{ workflowConfiguredSnapshot ? 'DEV 將模擬送入簽核流程，狀態變成 Pending。' : 'DEV 將模擬直接核准，狀態變成 Active。' }}</p><footer class="modal-actions"><button @click="approveConfirmOpen = false">取消</button><button class="primary" @click="confirmApprove">確認</button></footer></section></div>
   </main>
+  <main v-else class="field-convert-page">此模組只提供 DEV 假資料預覽。</main>
 </template>
 
 <style scoped>

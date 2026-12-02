@@ -57,3 +57,15 @@ Form 載入時呼叫 `LoadALFieldConvertBasis`，要求全部 IssueState，再�
 4. Approve 對接已授權的 Issue job；明確定義直接核准、送簽、核准、退回與狀態版本。不得把瀏覽器傳入的 IssueState 當作權限依據。
 5. Delete 保留已確認的 Unfrozen／Unused 硬刪與 Active 軟刪契約，Pending 拒絕；對多選定義原子性或逐筆結果並記錄 actor。確認 runtime reference 與歷史資料保留要求。
 6. AutoLoader runtime 是否只讀 Active 資料需與來源消費者及部署規則共同核對；若加上 IssueState 條件，記錄為安全修正並確認匯入相容性。
+
+## 家用 DEV 畫面保護（2026-12-03）
+
+預覽僅在開發版且開發區顯示；切帳號或離開開發區時還原合成資料、狀態、篩選、選取、編輯草稿與確認視窗。搜尋條件改變會清除選取並暫停操作，編輯與複製只接受可見的單一目標。合成列使用純量快照，避免對 Vue reactive 物件呼叫 `structuredClone`。
+
+Approve 與刪除確認明列目標，並於確認前重驗所選資料、狀態及簽核流程設定；modal 開啟時背景 inert。Edit／Copy 的來源快照也會在保存前重驗，Apply 保持同一筆 Edit。此處只處理 DEV 記憶體資料，不代表正式批次交易、版本、簽核授權或來源主鍵已核實。
+
+單元件 `vue-tsc --noEmit` 通過；隔離 app-browser 與獨立複審尚待完成。原生 DDL 缺件、正式 API、資料庫及 AutoLoader 執行皆未在本次處理。
+
+## 家用端 app-browser 隔離測試（2026-12-03）
+
+在禁止 API 的合成 Vue host 操作元件 SHA-256 `99b1a68936b50386c23cd40df48c551869f1855ad578efb913e3dc91ce1f9af1`：編輯 Unfrozen 欄名並複製為 `QA_COPY` 成功，Approve 確認顯示該目標與 Pending 流程，送簽後顯示 Pending 且 Delete 停用；Active 刪除確認顯示目標，執行後 Active 減少、Unused 增加。變更搜尋條件清空選取並停用操作，切換使用者回復初始假資料；離開 DEV 顯示限制。僅驗以上合成操作，未接正式 API、資料庫或 AutoLoader。

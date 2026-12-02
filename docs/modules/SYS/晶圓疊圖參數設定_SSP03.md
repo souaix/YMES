@@ -53,3 +53,15 @@ Form 載入 `wsSYS.LoadParameter`，依 `ParameterNo` 對應欄位。可編輯�
 3. MAP 範本 API 以明確型別 allowlist 對應 Basis、Text、Binary、AOI 明細；Add／Edit／Copy／Delete 維持主檔與明細的同一交易。Delete 前核對 WPP06／WPP07 等引用及正式保留規則。
 4. 取得 AOI 同版原生 DDL 前，不建立 AOI PostgreSQL schema。先查 live PostgreSQL 等價表、權限與 migration history，避免重複建表或暴露未授權設定。
 5. SSP03 是設定管理；MAP 實際解析、檔案傳輸、合併及產檔由受控 server runtime 負責，不由瀏覽器呼叫 File Service 或存取 server path。
+
+## 家用 DEV 畫面保護（2026-12-03）
+
+頁面僅在開發版且開發區顯示。切換帳號或環境時還原合成參數、範本、查詢、選取與對話框，並清除密碼草稿；切離參數頁籤或卸載時也清除密碼草稿，密碼不寫入操作紀錄。
+
+範本查詢條件變更時清選取並暫停舊結果操作；啟用日期需有效，兩端啟用時需按順序，失敗清空結果。編輯／複製採純量深快照與來源重驗，Apply 後固定為同筆 Edit；新增後不選取篩選外的資料。刪除視窗列出目標並以快照重驗，視窗開啟時背景 inert。數值型範例欄位只接受安全整數與畫面標示範圍；這是 DEV 限制，不宣稱完整原生規則。
+
+單元件 `vue-tsc --noEmit` 通過；隔離 app-browser 及獨立複審尚待完成。正式 API、DDL／欄位權限、密碼保存、資料庫和 File Service 均未驗證或操作。
+
+## 家用端 app-browser 隔離測試（2026-12-03）
+
+在禁止 API 的合成 Vue host 測試元件 SHA-256 `934274c3f0b0fb5cf2a06a0544eb8d6e7a81dd755218879d861183636a10452a`：密碼欄輸入測試字串後切換使用者，變更計數回 0；編輯 Bump 範本的 LotNoColName 為 `QA_LOT` 後儲存，再複製時同欄保留，Apply 後切為編輯且範本代碼鎖定。刪除確認顯示複製範本目標，取消後修改查詢前綴會清選取並停用操作；離開 DEV 僅顯示限制。僅驗上述合成操作，未連正式 API、資料庫、檔案服務或實際 MAP。

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 type MapType = 1 | 2 | 3 | 6
 type TemplateMode = 'add' | 'edit' | 'copy'
@@ -123,6 +123,9 @@ const parameterRows = ref<ParameterRow[]>([
   { parameterNo: 'P_MergedMAPPathPatten', parameterType: 'SysInfo', parameterValue: '\\\\MES-FS\\DEV\\Merged\\{LotNo}\\', dataStamp: 1, reviser: 'DEV02', reviseDate: `${fixtureDate} 09:05:00` },
   { parameterNo: 'P_MergedMAPFilePatten', parameterType: 'SysInfo', parameterValue: '{LotNo}_{WaferID}_MERGED.map', dataStamp: 1, reviser: '', reviseDate: '' },
 ])
+function cloneTemplate(row: MapTemplate): MapTemplate { return { ...row, fields: { ...row.fields } } }
+const seedTemplates = templates.value.map(cloneTemplate)
+const seedParameters = parameterRows.value.map((row) => ({ ...row }))
 
 const isSecretParameter = (row: ParameterRow) => row.parameterNo === 'FileServicePassword_CP'
 const passwordDraft = ref('')
@@ -133,9 +136,11 @@ const activeTab = ref<'parameters' | 'templates'>('parameters')
 const notice = ref('DEV 假資料；不連 File Service、Oracle、PostgreSQL，不讀寫檔案或傳輸 MAP。')
 const audit = ref<string[]>(['載入 18 個參數假值及 4 個 MAP 範本假值。'])
 const dirtyParameterCount = computed(() => parameterRows.value.filter((row) => !isSecretParameter(row) && parameterDraft[row.parameterNo] !== row.parameterValue).length + (passwordDraft.value ? 1 : 0))
+watch(activeTab, (value) => { if (value !== 'parameters') passwordDraft.value = '' }, { flush: 'sync' })
+onBeforeUnmount(() => { passwordDraft.value = '' })
 
 function saveParameters(closeAfterSave: boolean): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value || activeTab.value !== 'parameters') return
   const port = parameterDraft.FileServicePort_CP?.trim() ?? ''
   if (port && (!/^\d+$/.test(port) || Number(port) < 0 || Number(port) > 65535)) {
     notice.value = 'FileServicePort_CP 必須介於 0–65535。'
@@ -176,57 +181,99 @@ function saveParameters(closeAfterSave: boolean): void {
 
 const filterDraft = reactive({ mapTemplateNo: '', mapType: '', useMapType: false, useFromDate: false, fromDate: '', useEndDate: false, endDate: '' })
 const filterApplied = reactive({ mapTemplateNo: '', mapType: '', useMapType: false, useFromDate: false, fromDate: '', useEndDate: false, endDate: '' })
+const queryAvailable = ref(true)
+const queryDirty = computed(() => JSON.stringify(filterDraft) !== JSON.stringify(filterApplied))
 const selectedTemplateNos = ref<string[]>([])
 const activeTemplateNo = ref('')
 const allVisibleSelected = computed(() => filteredTemplates.value.length > 0 && filteredTemplates.value.every((row) => selectedTemplateNos.value.includes(row.mapTemplateNo)))
-const filteredTemplates = computed(() => templates.value
+const filteredTemplates = computed(() => (queryAvailable.value ? templates.value : [])
   .filter((row) => !filterApplied.mapTemplateNo || row.mapTemplateNo.toUpperCase().startsWith(filterApplied.mapTemplateNo.toUpperCase()))
   .filter((row) => !filterApplied.useMapType || row.mapType === Number(filterApplied.mapType))
   .filter((row) => !filterApplied.useFromDate || row.createDate.slice(0, 10) >= filterApplied.fromDate)
   .filter((row) => !filterApplied.useEndDate || row.createDate.slice(0, 10) <= filterApplied.endDate)
   .sort((a, b) => a.mapTemplateNo.localeCompare(b.mapTemplateNo)))
-const activeTemplate = computed(() => templates.value.find((row) => row.mapTemplateNo === activeTemplateNo.value) ?? null)
+const activeTemplate = computed(() => filteredTemplates.value.find((row) => row.mapTemplateNo === activeTemplateNo.value && selectedTemplateNos.value.length === 1 && selectedTemplateNos.value[0] === row.mapTemplateNo) ?? null)
 const templateEditorOpen = ref(false)
 const deleteDialogOpen = ref(false)
 const templateMode = ref<TemplateMode>('add')
 const templateSnapshot = ref<MapTemplate | null>(null)
 const templateError = ref('')
 const deleteSnapshot = ref<string[]>([])
+const deleteFingerprint = ref('')
 const templateForm = reactive({ mapTemplateNo: '', mapType: 1 as MapType, mapFileEncoding: 0, fields: defaultTemplateFields(1) as Record<string, string | number> })
 const templateEditorTitle = computed(() => ({ add: '新增 MAP 範本', edit: '編輯 MAP 範本', copy: '複製 MAP 範本' })[templateMode.value])
 const templateFields = computed(() => specsFor(templateForm.mapType))
-const selectedTemplate = computed(() => templates.value.find((row) => row.mapTemplateNo === activeTemplateNo.value) ?? null)
+const selectedTemplate = activeTemplate
 const templateTypeChoices = ([1, 2, 3, 6] as MapType[])
+
+function resetPreview(): void {
+  templates.value = seedTemplates.map(cloneTemplate); parameterRows.value = seedParameters.map((row) => ({ ...row }))
+  for (const key of Object.keys(parameterDraft)) delete parameterDraft[key]
+  for (const row of parameterRows.value) parameterDraft[row.parameterNo] = row.parameterValue
+  passwordDraft.value = ''; activeTab.value = 'parameters'
+  const blank = { mapTemplateNo: '', mapType: '', useMapType: false, useFromDate: false, fromDate: '', useEndDate: false, endDate: '' }
+  Object.assign(filterDraft, blank); Object.assign(filterApplied, blank); queryAvailable.value = true
+  selectedTemplateNos.value = []; activeTemplateNo.value = ''; templateEditorOpen.value = false; deleteDialogOpen.value = false
+  templateMode.value = 'add'; templateSnapshot.value = null; templateError.value = ''; deleteSnapshot.value = []; deleteFingerprint.value = ''
+  Object.assign(templateForm, { mapTemplateNo: '', mapType: 1, mapFileEncoding: 0, fields: defaultTemplateFields(1) })
+  notice.value = 'DEV 假資料；不連 File Service、Oracle、PostgreSQL，不讀寫檔案或傳輸 MAP。'
+  audit.value = ['載入 18 個參數假值及 4 個 MAP 範本假值。']
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch(filterDraft, () => { selectedTemplateNos.value = []; activeTemplateNo.value = '' }, { deep: true, flush: 'sync' })
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+function selectionFingerprint(keys: string[]): string {
+  return JSON.stringify(keys.map((key) => templates.value.find((row) => row.mapTemplateNo === key) ?? null))
+}
+function selectSaved(key: string): void {
+  if (!queryDirty.value && filteredTemplates.value.some((row) => row.mapTemplateNo === key)) { selectedTemplateNos.value = [key]; activeTemplateNo.value = key }
+  else { selectedTemplateNos.value = []; activeTemplateNo.value = '' }
+}
 
 function runTemplateQuery(): void {
   if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value) return
+  queryAvailable.value = false; selectedTemplateNos.value = []; activeTemplateNo.value = ''
   if (filterDraft.useMapType && !/^\d+$/.test(filterDraft.mapType.trim())) {
     notice.value = '啟用 MAPType 篩選時，請輸入整數 ValueList code。'
     return
   }
+  if ((filterDraft.useFromDate && !validDate(filterDraft.fromDate)) || (filterDraft.useEndDate && !validDate(filterDraft.endDate))) {
+    notice.value = '啟用日期篩選時請輸入有效日期。'; return
+  }
+  if (filterDraft.useFromDate && filterDraft.useEndDate && filterDraft.fromDate > filterDraft.endDate) {
+    notice.value = '起始日期不可晚於結束日期。'; return
+  }
   Object.assign(filterApplied, filterDraft)
+  queryAvailable.value = true
   selectedTemplateNos.value = []
-  activeTemplateNo.value = filteredTemplates.value[0]?.mapTemplateNo ?? ''
+  activeTemplateNo.value = ''
   notice.value = `DEV 查詢 MAP 範本：${filteredTemplates.value.length} 筆，按 MAPTemplateNo 排序。`
   audit.value.unshift(`查詢 MAP 範本，TemplateNo prefix=${filterApplied.mapTemplateNo || '全部'}、MAPType=${filterApplied.useMapType ? filterApplied.mapType : '不限'}。`)
 }
 
 function resetTemplateQuery(): void {
+  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value) return
   filterDraft.mapTemplateNo = ''
   filterDraft.mapType = ''
   filterDraft.useMapType = false
   filterDraft.useFromDate = false
   filterDraft.useEndDate = false
+  filterDraft.fromDate = ''; filterDraft.endDate = ''
   runTemplateQuery()
 }
 
 function selectTemplate(row: MapTemplate): void {
-  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value) return
+  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value || queryDirty.value || !filteredTemplates.value.some((item) => item.mapTemplateNo === row.mapTemplateNo)) return
   activeTemplateNo.value = row.mapTemplateNo
-  if (!selectedTemplateNos.value.includes(row.mapTemplateNo)) selectedTemplateNos.value = [row.mapTemplateNo]
+  selectedTemplateNos.value = [row.mapTemplateNo]
 }
 
 function toggleTemplate(row: MapTemplate, event: Event): void {
+  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value || queryDirty.value || !filteredTemplates.value.some((item) => item.mapTemplateNo === row.mapTemplateNo)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedTemplateNos.value = target.checked ? [...new Set([...selectedTemplateNos.value, row.mapTemplateNo])] : selectedTemplateNos.value.filter((key) => key !== row.mapTemplateNo)
@@ -234,6 +281,7 @@ function toggleTemplate(row: MapTemplate, event: Event): void {
 }
 
 function toggleVisibleTemplates(event: Event): void {
+  if (!isDevelopmentPreview.value || templateEditorOpen.value || deleteDialogOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visible = filteredTemplates.value.map((row) => row.mapTemplateNo)
@@ -242,20 +290,21 @@ function toggleVisibleTemplates(event: Event): void {
 }
 
 function openTemplateEditor(mode: TemplateMode, source: MapTemplate | null = null): void {
-  if (!isDevelopmentPreview.value || ((mode === 'edit' || mode === 'copy') && !source)) return
+  if (!isDevelopmentPreview.value || queryDirty.value || !queryAvailable.value || templateEditorOpen.value || deleteDialogOpen.value || ((mode === 'edit' || mode === 'copy') && (!source || source.mapTemplateNo !== activeTemplate.value?.mapTemplateNo))) return
   templateMode.value = mode
-  templateSnapshot.value = source ? structuredClone(source) : null
+  templateSnapshot.value = source ? cloneTemplate(source) : null
   const mapType = source?.mapType ?? 1
   templateForm.mapTemplateNo = mode === 'copy' ? `${source?.mapTemplateNo ?? ''}_COPY` : source?.mapTemplateNo ?? ''
   templateForm.mapType = mapType
   templateForm.mapFileEncoding = source?.mapFileEncoding ?? 0
-  templateForm.fields = source ? structuredClone(source.fields) : defaultTemplateFields(mapType)
+  templateForm.fields = source ? { ...source.fields } : defaultTemplateFields(mapType)
   templateError.value = ''
   templateEditorOpen.value = true
 }
 
 function changeTemplateType(value: string): void {
   const type = Number(value) as MapType
+  if (!templateEditorOpen.value || templateMode.value === 'edit' || !templateTypeChoices.includes(type)) return
   if (type === templateForm.mapType) return
   templateForm.mapType = type
   templateForm.fields = defaultTemplateFields(type)
@@ -263,10 +312,12 @@ function changeTemplateType(value: string): void {
 
 function validateTemplate(): string {
   if (!templateForm.mapTemplateNo.trim()) return 'MAPTemplateNo 為必填。'
+  if (!templateTypeChoices.includes(templateForm.mapType)) return 'MAPType 不在 DEV 範例中。'
+  if (String(templateForm.mapFileEncoding).trim() === '' || !Number.isSafeInteger(Number(templateForm.mapFileEncoding)) || Number(templateForm.mapFileEncoding) < 0) return 'MAPFileEncoding 須為非負整數。'
   for (const spec of templateFields.value) {
     const value = templateForm.fields[spec.key]
     if (spec.required && (value === undefined || String(value).trim() === '')) return `${spec.label} 為必填。`
-    if (spec.kind === 'number' && value !== undefined && String(value) !== '' && (!Number.isFinite(Number(value)) || Number(value) < (spec.min ?? 0) || (spec.max !== undefined && Number(value) > spec.max))) return `${spec.label} 的數值超出允許範圍。`
+    if (spec.kind === 'number' && value !== undefined && String(value).trim() !== '' && (!Number.isSafeInteger(Number(value)) || Number(value) < (spec.min ?? 0) || (spec.max !== undefined && Number(value) > spec.max))) return `${spec.label} 須為允許範圍內的整數。`
   }
   if (templateForm.mapType === 6) {
     for (const key of ['equipmentColName', 'componentColName', 'testTimeColName']) if (String(templateForm.fields[key] ?? '').includes(',')) return `${key} 不可包含逗號。`
@@ -283,28 +334,32 @@ function saveTemplate(closeAfterSave: boolean): void {
   if (templateError.value) return
   const now = new Date().toLocaleString('sv-SE', { hour12: false }).replace('T', ' ')
   const source = templateSnapshot.value
+  if (templateMode.value !== 'add') {
+    const current = source && templates.value.find((row) => row.mapTemplateNo === source.mapTemplateNo)
+    if (!source || !current || JSON.stringify(cloneTemplate(current)) !== JSON.stringify(source)) { templateError.value = '來源範本已變更或不存在，請重新載入。'; return }
+  }
   if (templateMode.value === 'edit') {
     const current = source && templates.value.find((row) => row.mapTemplateNo === source.mapTemplateNo)
-    if (!source || !current || current.dataStamp !== source.dataStamp) { templateError.value = '範本已變更或不存在，請重新載入。'; return }
-    current.mapFileEncoding = templateForm.mapFileEncoding
-    current.fields = structuredClone(templateForm.fields)
+    if (!source || !current || templateForm.mapTemplateNo !== source.mapTemplateNo || templateForm.mapType !== source.mapType) { templateError.value = '編輯時不可變更範本識別與型別。'; return }
+    current.mapFileEncoding = Number(templateForm.mapFileEncoding)
+    current.fields = { ...templateForm.fields }
     current.reviser = currentUserNo.value
     current.reviseDate = now
     current.dataStamp += 1
-    templateSnapshot.value = structuredClone(current)
+    templateSnapshot.value = cloneTemplate(current)
     audit.value.unshift(`更新 MAPTemplateNo=${current.mapTemplateNo}，DataStamp=${current.dataStamp}。`)
-    activeTemplateNo.value = current.mapTemplateNo
+    selectSaved(current.mapTemplateNo)
   } else {
     const mapType = templateForm.mapType
-    const created = makeTemplate(templateForm.mapTemplateNo.trim(), mapType, currentUserNo.value, now, structuredClone(templateForm.fields))
-    created.mapFileEncoding = templateForm.mapFileEncoding
+    const created = makeTemplate(templateForm.mapTemplateNo.trim(), mapType, currentUserNo.value, now, { ...templateForm.fields })
+    created.mapFileEncoding = Number(templateForm.mapFileEncoding)
     templates.value.push(created)
-    activeTemplateNo.value = created.mapTemplateNo
-    selectedTemplateNos.value = [created.mapTemplateNo]
+    selectSaved(created.mapTemplateNo)
     audit.value.unshift(`${templateMode.value === 'copy' ? '複製' : '新增'} MAPTemplateNo=${created.mapTemplateNo}，MAPType=${created.mapType}。`)
     if (!closeAfterSave) {
       templateMode.value = 'edit'
-      templateSnapshot.value = structuredClone(created)
+      templateSnapshot.value = cloneTemplate(created)
+      templateForm.mapTemplateNo = created.mapTemplateNo
     }
   }
   notice.value = 'DEV 已儲存 MAP 範本與對應明細；只更新本頁合成資料。'
@@ -313,20 +368,28 @@ function saveTemplate(closeAfterSave: boolean): void {
 }
 
 function requestTemplateDelete(): void {
-  if (!selectedTemplateNos.value.length || !isDevelopmentPreview.value) return
-  deleteSnapshot.value = [...selectedTemplateNos.value]
+  if (!selectedTemplateNos.value.length || !isDevelopmentPreview.value || queryDirty.value || !queryAvailable.value || templateEditorOpen.value || deleteDialogOpen.value) return
+  const visible = new Set(filteredTemplates.value.map((row) => row.mapTemplateNo))
+  deleteSnapshot.value = selectedTemplateNos.value.filter((key) => visible.has(key))
+  if (!deleteSnapshot.value.length) return
+  deleteFingerprint.value = selectionFingerprint(deleteSnapshot.value)
   deleteDialogOpen.value = true
 }
 
 function confirmTemplateDelete(): void {
-  if (!deleteDialogOpen.value) return
+  if (!isDevelopmentPreview.value || !deleteDialogOpen.value || queryDirty.value || !queryAvailable.value ||
+      JSON.stringify(selectedTemplateNos.value) !== JSON.stringify(deleteSnapshot.value) || selectionFingerprint(deleteSnapshot.value) !== deleteFingerprint.value ||
+      deleteSnapshot.value.some((key) => !filteredTemplates.value.some((row) => row.mapTemplateNo === key))) {
+    deleteDialogOpen.value = false; deleteSnapshot.value = []; deleteFingerprint.value = ''; notice.value = '刪除目標已變更，請重新選取。'; return
+  }
   const targets = new Set(deleteSnapshot.value)
   templates.value = templates.value.filter((row) => !targets.has(row.mapTemplateNo))
   selectedTemplateNos.value = []
-  activeTemplateNo.value = filteredTemplates.value[0]?.mapTemplateNo ?? ''
+  activeTemplateNo.value = ''
   audit.value.unshift(`刪除 ${targets.size} 個 MAP 範本；來源另刪 Basis、Text／Binary／AOI 明細。`)
   notice.value = 'DEV 已移除所選範本與合成明細。'
   deleteDialogOpen.value = false
+  deleteSnapshot.value = []; deleteFingerprint.value = ''
 }
 
 function closeTemplateEditor(): void {
@@ -337,7 +400,8 @@ function closeTemplateEditor(): void {
 </script>
 
 <template>
-  <main class="merge-map-page">
+  <main v-if="isDevelopmentPreview" class="merge-map-page">
+    <div :inert="templateEditorOpen || deleteDialogOpen">
     <header class="page-heading">
       <div><p class="eyebrow">SYS · SSP03</p><h1>晶圓疊圖參數設定</h1><p class="subtitle">維護 CP File Service／MAP 路徑參數，以及 Bump、Standard、Probed、AOI MAP 範本。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><button @click="emit('close')">關閉功能</button></div>
@@ -386,15 +450,17 @@ function closeTemplateEditor(): void {
         <label class="check-label"><input v-model="filterDraft.useEndDate" type="checkbox" />Createdate To<input v-model="filterDraft.endDate" type="date" :disabled="!filterDraft.useEndDate" /></label>
         <div class="button-row"><button class="primary" type="submit" :disabled="!isDevelopmentPreview">查詢</button><button type="button" :disabled="!isDevelopmentPreview" @click="resetTemplateQuery">清除</button></div>
       </form>
-      <div class="toolbar"><div class="button-row"><button class="primary" :disabled="!isDevelopmentPreview" @click="openTemplateEditor('add')">新增</button><button :disabled="!isDevelopmentPreview || selectedTemplateNos.length !== 1" @click="openTemplateEditor('edit', selectedTemplate)">編輯</button><button :disabled="!isDevelopmentPreview || selectedTemplateNos.length !== 1" @click="openTemplateEditor('copy', selectedTemplate)">複製</button><button class="danger" :disabled="!isDevelopmentPreview || !selectedTemplateNos.length" @click="requestTemplateDelete">刪除所選</button></div><span class="scope-note">所選 {{ selectedTemplateNos.length }} 筆</span></div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" aria-label="全選目前結果" @change="toggleVisibleTemplates" /></th><th>MAPTemplateNo</th><th>MAPType</th><th>MAPContentType</th><th>MAPFileEncoding</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>DataStamp</th></tr></thead><tbody>
-        <tr v-for="row in filteredTemplates" :key="row.mapTemplateNo" :class="{ selected: row.mapTemplateNo === activeTemplateNo }" @click="selectTemplate(row)"><td><input type="checkbox" :checked="selectedTemplateNos.includes(row.mapTemplateNo)" :aria-label="`選取 ${row.mapTemplateNo}`" @click.stop @change="toggleTemplate(row, $event)" /></td><td class="mono">{{ row.mapTemplateNo }}</td><td>{{ row.mapType }} · {{ mapTypeLabels[row.mapType] }}</td><td>{{ row.mapContentType }}</td><td>{{ row.mapFileEncoding }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.dataStamp }}</td></tr>
+      <p v-if="queryDirty" class="hint">條件已變更，請重新查詢後再操作。</p>
+      <div class="toolbar"><div class="button-row"><button class="primary" :disabled="queryDirty || !queryAvailable" @click="openTemplateEditor('add')">新增</button><button :disabled="queryDirty || !queryAvailable || !selectedTemplate" @click="openTemplateEditor('edit', selectedTemplate)">編輯</button><button :disabled="queryDirty || !queryAvailable || !selectedTemplate" @click="openTemplateEditor('copy', selectedTemplate)">複製</button><button class="danger" :disabled="queryDirty || !queryAvailable || !selectedTemplateNos.length" @click="requestTemplateDelete">刪除所選</button></div><span class="scope-note">所選 {{ selectedTemplateNos.length }} 筆</span></div>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty || !queryAvailable" aria-label="全選目前結果" @change="toggleVisibleTemplates" /></th><th>MAPTemplateNo</th><th>MAPType</th><th>MAPContentType</th><th>MAPFileEncoding</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>DataStamp</th></tr></thead><tbody>
+        <tr v-for="row in filteredTemplates" :key="row.mapTemplateNo" :class="{ selected: row.mapTemplateNo === activeTemplateNo }" @click="selectTemplate(row)"><td><input type="checkbox" :checked="selectedTemplateNos.includes(row.mapTemplateNo)" :disabled="queryDirty || !queryAvailable" :aria-label="`選取 ${row.mapTemplateNo}`" @click.stop @change="toggleTemplate(row, $event)" /></td><td class="mono">{{ row.mapTemplateNo }}</td><td>{{ row.mapType }} · {{ mapTypeLabels[row.mapType] }}</td><td>{{ row.mapContentType }}</td><td>{{ row.mapFileEncoding }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.dataStamp }}</td></tr>
         <tr v-if="!filteredTemplates.length"><td colspan="9" class="empty">沒有符合的 MAP 範本。</td></tr>
       </tbody></table></div>
       <div v-if="selectedTemplate" class="selected-summary"><div><strong>選取範本：</strong><span class="mono">{{ selectedTemplate.mapTemplateNo }}</span> · {{ mapTypeLabels[selectedTemplate.mapType] }}</div><p>依 MAPType 使用 Text、Binary 或 AOI 專用明細。AOI 的部署表 metadata 尚缺，見規格交接。</p></div>
     </section>
 
     <section class="panel audit-panel"><div class="panel-heading"><div><h2>DEV 操作紀錄</h2><p>只記錄欄位名稱與假資料動作，不記錄 password／parameter values。</p></div></div><ul><li v-for="(entry, index) in audit.slice(0, 8)" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
+    </div>
 
     <div v-if="templateEditorOpen" class="modal-backdrop" @click.self="closeTemplateEditor"><section class="modal template-modal" role="dialog" aria-modal="true" :aria-label="templateEditorTitle">
       <header class="modal-heading"><div><p class="eyebrow">MAP 範本定義 · {{ templateForm.mapType }} / {{ mapTypeLabels[templateForm.mapType] }}</p><h2>{{ templateEditorTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="closeTemplateEditor">×</button></header>
@@ -404,8 +470,9 @@ function closeTemplateEditor(): void {
       <footer class="modal-actions"><button @click="closeTemplateEditor">取消</button><button @click="saveTemplate(false)">Apply</button><button class="primary" @click="saveTemplate(true)">Confirm</button></footer>
     </section></div>
 
-    <div v-if="deleteDialogOpen" class="modal-backdrop" @click.self="deleteDialogOpen = false"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="刪除 MAP 範本"><p class="eyebrow">確認刪除</p><h2>刪除 {{ deleteSnapshot.length }} 個 MAP 範本？</h2><p>來源會連帶刪除 Basis、Text／Binary／AOI 明細；這個動作不會檢查既有 runtime 引用。</p><footer class="modal-actions"><button @click="deleteDialogOpen = false">取消</button><button class="danger" @click="confirmTemplateDelete">確認刪除</button></footer></section></div>
+    <div v-if="deleteDialogOpen" class="modal-backdrop" @click.self="deleteDialogOpen = false; deleteSnapshot = []; deleteFingerprint = ''"><section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="刪除 MAP 範本"><p class="eyebrow">確認刪除</p><h2>刪除 {{ deleteSnapshot.length }} 個 MAP 範本？</h2><p>目標：{{ deleteSnapshot.join('、') }}</p><p>來源會連帶刪除 Basis、Text／Binary／AOI 明細；這個動作不會檢查既有 runtime 引用。</p><footer class="modal-actions"><button @click="deleteDialogOpen = false; deleteSnapshot = []; deleteFingerprint = ''">取消</button><button class="danger" @click="confirmTemplateDelete">確認刪除</button></footer></section></div>
   </main>
+  <main v-else class="merge-map-page">此模組只提供 DEV 假資料預覽。</main>
 </template>
 
 <style scoped>

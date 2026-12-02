@@ -116,6 +116,7 @@ function closeForm(): void {
   formDirty.value = false
 }
 async function openForm(nextMode: Exclude<EditMode, null>): Promise<void> {
+  if (!usesDevelopmentMock.value) return
   const row = current.value
   if (nextMode !== 'new' && !row) { error.value = '請先選取一筆載具分類資料。'; return }
   if (nextMode === 'edit' && row?.issueState !== 0) { error.value = '只有未簽核的載具分類可以修改。'; return }
@@ -147,7 +148,7 @@ function validateForm(): string {
   return ''
 }
 async function saveForm(keepOpen: boolean): Promise<void> {
-  if (!mode.value || busy.value) return
+  if (!usesDevelopmentMock.value || !mode.value || busy.value) return
   const problem = validateForm()
   if (problem) { error.value = problem; return }
   const saveMode = mode.value
@@ -199,7 +200,7 @@ async function saveForm(keepOpen: boolean): Promise<void> {
   finally { busy.value = false }
 }
 async function deleteSelected(): Promise<void> {
-  if (busy.value) return
+  if (!usesDevelopmentMock.value || busy.value) return
   const targetsByNo = new Set(selectedNos.value)
   if (current.value) targetsByNo.add(current.value.carrierCategory)
   const targets = visibleRows.value.filter((row) => targetsByNo.has(row.carrierCategory))
@@ -237,7 +238,7 @@ async function deleteSelected(): Promise<void> {
   else if (changed) notice.value = '已完成 ' + changed + ' 筆刪除／停用。'
 }
 async function approveSelected(): Promise<void> {
-  if (busy.value) return
+  if (!usesDevelopmentMock.value || busy.value) return
   const targetsByNo = new Set(selectedNos.value)
   if (current.value) targetsByNo.add(current.value.carrierCategory)
   const targets = visibleRows.value.filter((row) => targetsByNo.has(row.carrierCategory))
@@ -311,6 +312,7 @@ watch(() => [props.developmentPreview, props.apiBaseUrl], () => {
 <template>
   <section class="carrier-category-page">
     <div v-if="usesDevelopmentMock" class="carrier-category-dev-note">開發模式：目前資料為 DEV 假資料，儲存在此瀏覽器；核准流程已簡化，不會寫入 MES 或正式資料庫。</div>
+    <div v-else class="carrier-category-dev-note">目前提供查詢；新增、修改、複製、刪除與核准尚未開放。</div>
     <div class="carrier-category-search">
       <div class="carrier-category-states" role="radiogroup" aria-label="簽核狀態">
         <label v-for="state in issueStates" :key="state.value"><input type="radio" name="carrierCategoryIssueState" :checked="issueState===state.value" @change="setIssueState(state.value)"> {{ state.label }}</label>
@@ -337,16 +339,16 @@ watch(() => [props.developmentPreview, props.apiBaseUrl], () => {
         </table>
       </div>
       <aside class="carrier-category-actions">
-        <button type="button" class="carrier-category-primary" :disabled="busy" @click="openForm('new')">新增(A)</button>
-        <button type="button" :disabled="busy || current?.issueState!==0" @click="openForm('edit')">修改(E)</button>
-        <button type="button" :disabled="busy || (!selectedNos.length && !current)" @click="deleteSelected">刪除(D)</button>
-        <button type="button" :disabled="busy || !current" @click="openForm('copy')">複製(C)</button>
-        <button type="button" :disabled="busy || (!selectedNos.length && !current)" @click="approveSelected">核准</button>
+        <button type="button" class="carrier-category-primary" :disabled="!usesDevelopmentMock || busy" @click="openForm('new')">新增(A)</button>
+        <button type="button" :disabled="!usesDevelopmentMock || busy || current?.issueState!==0" @click="openForm('edit')">修改(E)</button>
+        <button type="button" :disabled="!usesDevelopmentMock || busy || (!selectedNos.length && !current)" @click="deleteSelected">刪除(D)</button>
+        <button type="button" :disabled="!usesDevelopmentMock || busy || !current" @click="openForm('copy')">複製(C)</button>
+        <button type="button" :disabled="!usesDevelopmentMock || busy || (!selectedNos.length && !current)" @click="approveSelected">核准</button>
         <button type="button" class="carrier-category-close-page" :disabled="busy" @click="closePage">關閉</button>
       </aside>
     </div>
 
-    <div v-if="mode" class="carrier-category-overlay" @click.self="closeForm">
+    <div v-if="mode && usesDevelopmentMock" class="carrier-category-overlay" @click.self="closeForm">
       <form class="carrier-category-dialog" @submit.prevent="saveForm(false)">
         <header class="carrier-category-dialog-header"><strong>{{ formTitle }}</strong><button type="button" aria-label="關閉" :disabled="busy" @click="closeForm">×</button></header>
         <div class="carrier-category-dialog-body">

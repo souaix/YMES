@@ -1,0 +1,5 @@
+# EP301 read-only HTTP and SQL-command test
+
+This synthetic loopback Kestrel project compiles the real local `CarrierCategoryReadController.cs` and `CarrierCategoryReadStore.cs` files via project links. It uses a synthetic authentication handler and an in-memory `ICarrierCategoryReadStore`; no real session, server, PostgreSQL data or user credentials. It checks unauthorized access before store calls, parameter validation, malicious-looking literal text, nullable DTOs, empty response, fail-closed overflow, sanitized errors, absent mutation actions, and typed fixed Npgsql command parameters. It does not prove production Function/data authorization, an actual app cookie, routing/proxy deployment, or DB SQL execution. Source links do not independently bind DLL bytes to source at runtime.
+
+2026-12-03: `dotnet run --no-restore --project tests/isolated/ep301-read-http/Ep301ReadHttp.csproj` passed 11 assertions after offline restore from cached Npgsql 9.0.3. Related real PostgreSQL synthetic checks are documented in `../ep301-read-pg/README.md`.
