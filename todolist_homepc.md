@@ -8,6 +8,7 @@
 - [ ] General Rule DTO 以可信 Default Rule Basis metadata／DataSet schema 定欄位與替換規則，腳本只保存、不執行；由家用端負責 PostgreSQL live schema、migration、正式 API、部署及驗收。
 
 ## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
+- [x] OPI01 DEV 選取、刪除確認與 DEV／使用者切換清場已修；最終 `77098d39` 局部型檢、獨立複審及指定 app-browser 合成情境通過。localStorage 檢查不是跨分頁原子 CAS；正式 API、登入／ACL 尚未驗。詳 [OPI01 模組](docs/modules/OP/集成電路測試法則設定.md)。
 - [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
 - [ ] 先取得並核對同版 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` Oracle 原生 DDL／columns／nullable/default／PK／UK／FK／index／trigger；資料字典缺件前不要由 Service 欄位或 `TBL_FTOPRULE` 反推 CREATE。現有 `TBLOPCONTROLRULE` DDL／CREATE 沿用 OP101，不重交。
 - [ ] 唯讀盤點 YMES 全 schema、migrations、writers 與 grants；確認 FT extension 與 shared rule 的 keys、condition item 排序、DefaultRuleBasis response 欄位，再建立必要 CREATE-only migration。
