@@ -1,5 +1,7 @@
 # MES WinForms 復刻規格索引
 
+- SS502「簽核狀態變更（ISSUE CHANGE）」：[來源規格與家用端 API／schema handoff](modules/SYS/簽核狀態變更_SS502.md)。核對 inline Form／Designer、Standard／Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成功能選取、條件編輯與預覽、逐列選取、狀態變更 DEV。repo 有兩個特殊 IssueTable 的來源 DDL／Create-only；桌機缺部署端完整 IssueOption=1 表清單，無受保護 Oracle profile 未 live 查。記錄自由格式 SQL 條件、dynamic TableName、預覽無上限、逐列非原子及 DataStamp 差異。下一項 SYS SS503「簽核控制表單」。
+
 - SS404「日誌總覽（LOG OVERVIEW）」：[來源規格與家用端 API／schema handoff](modules/SYS/日誌總覽_SS404.md)。核對 overview/detail inline Designer、Standard／Customer Production ShowLogSummary／各來源查詢 Service、Core clsSYSUserLog；完成一個月範圍查詢、四張摘要圖、分類明細四分頁 DEV。EventLog 沿用 WP109 DDL；ErrorLog、AutoRunLog、ERPTransactionLog DDL／metadata 缺件，桌機無 Oracle profile 未 live 查。記錄 Service/Core 未強制日期上限、詳情 5,000 筆無穩定排序及結束日補零遺漏風險。下一項 SYS SS502「簽核狀態變更」。
 
 - SS403「外部系統整合交易紀錄（ERP TRANSACTION LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/外部系統整合交易紀錄_SS403.md)。核對 inline Designer Form、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog、Core clsSYSUserLog；完成篩選、交易摘要、TakeXML 四頁籤及 SaveXML DEV。兩表 DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile 未 live 查；未猜 schema／未連 PostgreSQL。記錄 Search XML 會先讀所有符合條件的 XML 再記憶體比對、無分頁、SQL 字串拼接／LIKE wildcard 未 escape。下一項 SYS SS404「日誌總覽」。

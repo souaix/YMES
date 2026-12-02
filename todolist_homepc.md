@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS502 簽核狀態變更 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS502 規格](docs/modules/SYS/簽核狀態變更_SS502.md)。公司端已核 inline WinForms／兩端 wsSYS／Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 取得部署端 IssueOption=1 FunctionNo／IssueTable／ModuleNo 清單與角色 grants；桌機缺受保護 Oracle profile，repo 僅能證實 TBLOEMOBASIS、TBLOEROBASIS 特別處理與兩表 DDL。逐表比對來源 DDL、database/reference Create-only、YMES live catalog／migrations／indexes／grants／writers，不重複建立既有表；其餘 IssueTable 缺同版來源 DDL 時不得猜。
+- [ ] 設計只接受有權限 FunctionNo 的 API，伺服器端解析 IssueTable，不接受任意 table name 或 raw SQL condition；欄位清單從 verified allowlist 取得。以 filter AST 和參數化查詢預覽，設 page／row limit、穩定排序與 totalCount。
+- [ ] 寫入 API 驗證 IssueState -1／0／1／2、expected state／DataStamp、操作者權限與每列唯一鍵；決定整批原子交易或逐列結果、並處理 stale conflict／idempotency。另核實來源 ExecuteSQLNoneQuery(..., 1, true) helper 的 row-count 語意。依來源規則核實 TBLOEMOBASIS 的 MOState=0、TBLOEROBASIS 的 ROState=0；保存必要 audit，不照搬 raw condition logging。
+- [ ] 依既有 live schema 決定是否需要 CREATE-only；管理工具本身不需新表。不得只憑示例欄位新增 generic issue table。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS503「簽核控制表單」。
+
 ## HOME SYS SS404 日誌總覽 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS404 規格](docs/modules/SYS/日誌總覽_SS404.md)。公司端已核 overview/detail inline WinForms、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] EventLog 沿用 WP109 DDL／migration 0064 shared provider，唯讀核部署 schema／columns／indexes／grants，不重複建表。先取得同版 Oracle TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES 全 schema relation／migration／app grants／現有 writers。repo 缺三表來源 schema 證據；不得從 Core SQL 或 Grid 欄位猜 DDL。

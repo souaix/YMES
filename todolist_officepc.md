@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS502 簽核狀態變更公司端交付
+- [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成 Module／Function 選取、IssueTable 欄位、條件編輯與預覽、逐列／全選、Unfrozen／Pending／Active／Unused、確認變更 DEV。
+- [x] 以兩個 repo 已有 DDL 的 IssueTable 為合成樣本；部署端完整 IssueOption=1 Function／IssueTable 清單未核，桌機沒有受保護 Oracle profile，未 live 查 MESTEST／未猜其他表。未連 PostgreSQL／未做正式 API 或 migration。
+- [x] 規格記錄自由格式 SQL、TableName allowlist、SELECT * 無上限、逐列更新非原子、DataStamp row-count 差異及 MOState／ROState 特殊值；更新清冊、索引、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。下一項 SYS SS503「簽核控制表單」。
+
 ## 2026-12-02 SYS SS404 日誌總覽公司端交付
 - [x] 核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／ShowLogSummaryDetail／ShowWebServiceLog／ShowAutoRunLog／ShowERPLog、Core clsSYSUserLog；完成 function:SYS:LOG OVERVIEW 月份查詢、Event／Warning／Error pie、每日趨勢、登入、Top10 錯誤來源，以及四分頁明細 DEV。
 - [x] repo 只有 WP109 TBLSYSEVENTLOG DDL；TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
