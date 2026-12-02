@@ -35,18 +35,22 @@ const units = ref<UnitRecord[]>([
 const stateFilter = ref<IssueState>(0)
 const searchUnitNo = ref('')
 const selectedNos = ref<string[]>([])
-const selectedNo = ref('U-DEMO-LENGTH')
+const selectedNo = ref('')
 const notice = ref('僅載入合成 DEV 資料；所有 CRUD、狀態變更與簽核均在本頁模擬。')
 const audit = ref<string[]>(['DEV fixture 載入；單位轉換函式名稱為合成資料，未執行函式。'])
 const formOpen = ref(false)
+const confirmAction = ref<'delete' | 'approve' | null>(null)
+const confirmTargets = ref<UnitRecord[]>([])
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
 const editingNo = ref('')
+const sourceNo = ref('')
+const sourceSnapshot = ref('')
 const formError = ref('')
 const form = reactive<UnitForm>({ unitNo: '', unitType: '', systemUnit: '', transferRate: '1', transferFunction: '', description: '', transferMode: 'rate' })
 
 const visibleUnits = computed(() => units.value.filter((row) => row.issueState === stateFilter.value && row.unitNo.toLowerCase().includes(searchUnitNo.value.trim().toLowerCase())))
-const selectedRows = computed(() => selectedNos.value.map((unitNo) => units.value.find((row) => row.unitNo === unitNo)).filter((row): row is UnitRecord => Boolean(row)))
-const selectedRow = computed(() => units.value.find((row) => row.unitNo === selectedNo.value))
+const selectedRows = computed(() => visibleUnits.value.filter((row) => selectedNos.value.includes(row.unitNo)))
+const selectedRow = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : undefined)
 const canEdit = computed(() => selectedRows.value.length === 1 && selectedRows.value[0].issueState === 0)
 const canCopy = computed(() => selectedRows.value.length === 1)
 const canApprove = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((row) => row.issueState === 0))
@@ -60,26 +64,40 @@ const stateCounts = computed(() => Object.fromEntries(statusOptions.map((status)
 function stateLabel(state: IssueState): string { return statusNames[state] }
 
 function onRowSelection(unitNo: string, event: Event): void {
+  if (formOpen.value || confirmAction.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedNos.value = target.checked
     ? [...new Set([...selectedNos.value, unitNo])]
     : selectedNos.value.filter((value) => value !== unitNo)
-  selectedNo.value = unitNo
+  selectedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : ''
 }
 
 function onSelectAll(event: Event): void {
+  if (formOpen.value || confirmAction.value) return
   const target = event.target
-  if (target instanceof HTMLInputElement) selectedNos.value = target.checked ? visibleUnits.value.map((row) => row.unitNo) : []
+  if (target instanceof HTMLInputElement) {
+    selectedNos.value = target.checked ? visibleUnits.value.map((row) => row.unitNo) : []
+    selectedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : ''
+  }
+}
+
+function selectRow(row: UnitRecord): void {
+  if (formOpen.value || confirmAction.value) return
+  selectedNos.value = [row.unitNo]; selectedNo.value = row.unitNo
 }
 
 function openForm(mode: 'add' | 'edit' | 'copy', row?: UnitRecord): void {
+  if (!usesDevelopmentPreview.value || formOpen.value || confirmAction.value) return
+  if (mode !== 'add' && (!row || selectedRows.value.length !== 1 || selectedRow.value?.unitNo !== row.unitNo)) return
   if (mode === 'edit' && (!row || row.issueState !== 0)) {
     notice.value = '僅 Unfrozen 單位可修改。'
     return
   }
   formMode.value = mode
   editingNo.value = mode === 'edit' && row ? row.unitNo : ''
+  sourceNo.value = mode !== 'add' && row ? row.unitNo : ''
+  sourceSnapshot.value = mode !== 'add' && row ? JSON.stringify(row) : ''
   formError.value = ''
   if (row && mode !== 'add') {
     Object.assign(form, {
@@ -127,6 +145,14 @@ function validateForm(): string {
 }
 
 function persistForm(closeAfterSave: boolean): void {
+  if (!usesDevelopmentPreview.value || !formOpen.value || confirmAction.value) return
+  if (formMode.value !== 'add') {
+    const source = selectedRow.value
+    if (!source || source.unitNo !== sourceNo.value || JSON.stringify(source) !== sourceSnapshot.value) {
+      formOpen.value = false; notice.value = '來源或選取已變更，請重新選取。'; return
+    }
+  }
+  if (formMode.value === 'edit' && form.unitNo.trim() !== editingNo.value) { formError.value = '修改時不可變更 Unit No。'; return }
   formError.value = validateForm()
   if (formError.value) return
   const timestamp = nowLabel()
@@ -153,14 +179,35 @@ function persistForm(closeAfterSave: boolean): void {
   audit.value.unshift(timestamp + ' · ' + (existing ? '修改' : '新增') + ' ' + newRow.unitNo + ' · DataStamp ' + newRow.dataStamp + ' · DEV 模擬')
   notice.value = '已在本頁模擬儲存 ' + newRow.unitNo + '；沒有呼叫 wsSYS 或執行轉換函式。'
   formError.value = ''
+  if (!visibleUnits.value.some((row) => row.unitNo === newRow.unitNo)) {
+    selectedNo.value = ''; selectedNos.value = []; formOpen.value = false
+    notice.value = '已在 DEV 保存；此單位不符合目前篩選。'; return
+  }
+  sourceNo.value = newRow.unitNo; sourceSnapshot.value = JSON.stringify(newRow)
   if (closeAfterSave) formOpen.value = false
 }
 
-function deleteSelected(): void {
-  if (!selectedRows.value.length) return
+function requestConfirmation(action: 'delete' | 'approve'): void {
+  if (!usesDevelopmentPreview.value || formOpen.value || confirmAction.value || !selectedRows.value.length) return
+  if (action === 'approve' && !canApprove.value) return
+  confirmTargets.value = selectedRows.value.map((row) => ({ ...row })); confirmAction.value = action
+}
+
+function runConfirmation(): void {
+  if (!usesDevelopmentPreview.value || !confirmAction.value || formOpen.value) return
+  const action = confirmAction.value; const targets = confirmTargets.value
+  const same = targets.length === selectedRows.value.length && targets.every((snapshot) => selectedRows.value.some((row) => JSON.stringify(row) === JSON.stringify(snapshot)))
+  confirmAction.value = null; confirmTargets.value = []
+  if (!same) { notice.value = '選取或單位資料已變更，請重新確認。'; return }
+  if (action === 'delete') deleteSelected(targets); else approveSelected(targets)
+}
+
+function deleteSelected(targets: UnitRecord[]): void {
   let changed = 0
   let blocked = ''
-  for (const row of [...selectedRows.value]) {
+  for (const snapshot of targets) {
+    const row = units.value.find((item) => item.unitNo === snapshot.unitNo)
+    if (!row) { blocked = snapshot.unitNo + ' 已不存在。'; break }
     if (row.issueState === 0 || row.issueState === -1) {
       units.value = units.value.filter((item) => item.unitNo !== row.unitNo)
       audit.value.unshift(nowLabel() + ' · 實體刪除合成單位 ' + row.unitNo)
@@ -178,32 +225,42 @@ function deleteSelected(): void {
     }
   }
   selectedNos.value = []
+  selectedNo.value = ''
   notice.value = blocked ? '已處理 ' + changed + ' 筆後停止：' + blocked : '已在本頁模擬處理 ' + changed + ' 筆刪除。'
 }
 
-function approveSelected(): void {
-  if (!canApprove.value) return
-  for (const row of selectedRows.value) {
+function approveSelected(targets: UnitRecord[]): void {
+  let stopped = false
+  for (const snapshot of targets) {
+    const row = units.value.find((item) => item.unitNo === snapshot.unitNo)
+    if (!row || row.issueState !== 0) { stopped = true; break }
     row.issueState = row.fixtureApprovalRoute ? 1 : 2
     row.dataStamp += 1
     row.reviser = 'DEV01'
     row.reviseDate = nowLabel()
     audit.value.unshift(nowLabel() + ' · ' + (row.fixtureApprovalRoute ? '送簽 Pending' : '直接核准 Active') + ' ' + row.unitNo)
   }
-  notice.value = '已依合成簽核路徑模擬核准；不建立簽核工作、不寄送通知。'
+  notice.value = stopped ? '單位狀態已變更，已停止後續核准。' : '已依合成簽核路徑模擬核准；不建立簽核工作、不寄送通知。'
   selectedNos.value = []
+  selectedNo.value = ''
 }
 const seedUnits = units.value.map((row) => ({ ...row }))
 watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
-  formOpen.value = false; units.value = seedUnits.map((row) => ({ ...row })); stateFilter.value = 0; searchUnitNo.value = ''; selectedNos.value = []; selectedNo.value = ''
+  formOpen.value = false; confirmAction.value = null; confirmTargets.value = []; units.value = seedUnits.map((row) => ({ ...row })); stateFilter.value = 0; searchUnitNo.value = ''; selectedNos.value = []; selectedNo.value = ''
   notice.value = '僅載入合成 DEV 資料；所有 CRUD、狀態變更與簽核均在本頁模擬。'; audit.value = ['DEV fixture 載入；單位轉換函式名稱為合成資料，未執行函式。']
-  formMode.value = 'add'; editingNo.value = ''; formError.value = ''; Object.assign(form, { unitNo: '', unitType: '', systemUnit: '', transferRate: '1', transferFunction: '', description: '', transferMode: 'rate' })
+  formMode.value = 'add'; editingNo.value = ''; sourceNo.value = ''; sourceSnapshot.value = ''; formError.value = ''; Object.assign(form, { unitNo: '', unitType: '', systemUnit: '', transferRate: '1', transferFunction: '', description: '', transferMode: 'rate' })
+}, { flush: 'sync' })
+watch(visibleUnits, (visible) => {
+  const valid = new Set(visible.map((row) => row.unitNo))
+  selectedNos.value = selectedNos.value.filter((no) => valid.has(no))
+  selectedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : ''
 }, { flush: 'sync' })
 </script>
 
 <template>
   <div class="unit-basis-page">
     <template v-if="usesDevelopmentPreview">
+    <div :inert="formOpen || confirmAction !== null">
     <header class="page-header">
       <div><div class="breadcrumb">SYSTEM / SETTINGS / SS204</div><div class="title-row"><div class="title-mark">⚖</div><div><h1>單位設定</h1><p>Unit Basis · 單位類型、基準單位與轉換方式</p></div></div></div>
       <button class="icon-close" type="button" aria-label="關閉" @click="emit('close')">×</button>
@@ -221,15 +278,15 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
         <button class="primary-button" type="button" @click="openForm('add')">＋ 新增</button>
         <button class="secondary-button" type="button" :disabled="!canEdit" @click="openForm('edit', selectedRows[0])">修改</button>
         <button class="secondary-button" type="button" :disabled="!canCopy" @click="openForm('copy', selectedRows[0])">複製</button>
-        <button class="secondary-button" type="button" :disabled="selectedRows.length === 0" @click="deleteSelected">刪除／退役</button>
-        <button class="secondary-button approve-button" type="button" :disabled="!canApprove" @click="approveSelected">核准</button>
+        <button class="secondary-button" type="button" :disabled="selectedRows.length === 0" @click="requestConfirmation('delete')">刪除／退役</button>
+        <button class="secondary-button approve-button" type="button" :disabled="!canApprove" @click="requestConfirmation('approve')">核准</button>
       </div></div>
       <div class="selection-note">{{ stateFilter === 0 ? 'Unfrozen：可修改、複製、刪除或送簽' : stateFilter === 2 ? 'Active：不可修改；刪除會轉為 Unused' : stateFilter === 1 ? 'Pending：不可修改、刪除或核准' : 'Unused：可複製或實體刪除' }}<span>{{ visibleUnits.length }} 筆 · 已選 {{ selectedNos.length }} 筆</span></div>
     </section>
 
     <section class="card table-card">
       <div class="table-scroll"><table><thead><tr><th class="check-col"><input type="checkbox" :checked="visibleUnits.length > 0 && visibleUnits.every((row) => selectedNos.includes(row.unitNo))" aria-label="全選目前清單" @change="onSelectAll"></th><th>Unit No</th><th>Unit Type</th><th>System Unit</th><th class="numeric">Transfer Rate</th><th>Transfer Function</th><th>Description</th><th>狀態</th><th>修改者</th><th>修改時間</th></tr></thead><tbody>
-        <tr v-for="row in visibleUnits" :key="row.unitNo" :class="{ selected: selectedNo === row.unitNo }" @click="selectedNo = row.unitNo">
+        <tr v-for="row in visibleUnits" :key="row.unitNo" :class="{ selected: selectedNo === row.unitNo }" @click="selectRow(row)">
           <td class="check-col"><input type="checkbox" :checked="selectedNos.includes(row.unitNo)" :aria-label="'選取 ' + row.unitNo" @click.stop @change="onRowSelection(row.unitNo, $event)"></td>
           <td class="unit-code">{{ row.unitNo }}</td><td><span class="type-pill">{{ row.unitType }}</span></td><td>{{ row.systemUnit }}</td><td class="numeric">{{ row.transferRate }}</td><td class="function-code">{{ row.transferFunction || '—' }}</td><td class="description-cell">{{ row.description || '—' }}</td><td><span class="state-pill" :class="'state-' + row.issueState">{{ stateLabel(row.issueState) }}</span></td><td>{{ row.reviser || row.creator }}</td><td>{{ row.reviseDate || row.createDate }}</td>
         </tr>
@@ -245,12 +302,13 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
       </article>
       <article class="card audit-card"><div class="section-heading"><div><span class="eyebrow">LOCAL SIMULATION</span><h2>DEV 操作紀錄</h2></div><span class="tag">NO SERVICE</span></div><p>{{ notice }}</p><ul><li v-for="(entry, index) in audit.slice(0, 5)" :key="entry + index">{{ entry }}</li></ul></article>
     </section>
+    </div>
 
     <div v-if="formOpen" class="modal-backdrop" @click.self="formOpen = false">
       <section class="dialog form-dialog" role="dialog" aria-modal="true" aria-label="單位定義">
         <header class="dialog-header"><div><span class="eyebrow">UNIT DEFINITION</span><h2>{{ formMode === 'add' ? '新增' : formMode === 'edit' ? '修改' : '複製' }}單位</h2><p>新資料以 Unfrozen 建立；Edit 僅開放 Unfrozen。</p></div><button class="icon-close" type="button" aria-label="關閉" @click="formOpen = false">×</button></header>
         <div class="form-grid">
-          <label class="field"><span>Unit No <em>*</em></span><input v-model="form.unitNo" :readonly="formMode === 'edit'" placeholder="輸入單位代碼" @blur="form.unitNo = form.unitNo.toLowerCase()"></label>
+          <label class="field"><span>Unit No <em>*</em></span><input v-model="form.unitNo" :readonly="formMode === 'edit'" placeholder="輸入單位代碼" @blur="formMode !== 'edit' && (form.unitNo = form.unitNo.toLowerCase())"></label>
           <label class="field"><span>Unit Type <em>*</em></span><input v-model="form.unitType" list="unit-type-options" placeholder="輸入或選擇類型"><datalist id="unit-type-options"><option v-for="option in typeOptions" :key="option" :value="option"></option></datalist><small>「取得 Unit Type」來源為 Active 單位的 Distinct UnitType。</small></label>
           <label class="field"><span>System Unit <em>*</em></span><input v-model="form.systemUnit" list="system-unit-options" placeholder="輸入或選擇基準單位"><datalist id="system-unit-options"><option v-for="option in systemUnitOptions" :key="option" :value="option"></option></datalist><small>「取得 SYS Unit」舊畫面只從 Active 單位清單挑選。</small></label>
           <fieldset class="full-field transfer-mode"><legend>轉換方式</legend><label><input type="radio" name="transfer-mode" :checked="form.transferMode === 'rate'" @change="chooseTransferMode('rate')"> Transfer Rate</label><label><input type="radio" name="transfer-mode" :checked="form.transferMode === 'function'" @change="chooseTransferMode('function')"> Transfer Function</label></fieldset>
@@ -261,6 +319,13 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
         <p class="form-rule">同一 Unit Type 的所有單位須共用相同 System Unit。若 Unit No = System Unit，來源表單要求 Transfer Rate = 1。</p>
         <p v-if="formError" class="error-banner" role="alert">{{ formError }}</p>
         <footer class="dialog-footer"><span class="muted">DataStamp：{{ units.find((row) => row.unitNo === editingNo)?.dataStamp ?? 0 }}</span><div class="actions"><button class="secondary-button" type="button" @click="formOpen = false">取消</button><button class="secondary-button" type="button" @click="persistForm(true)">確認</button><button class="primary-button" type="button" @click="persistForm(false)">套用</button></div></footer>
+      </section>
+    </div>
+    <div v-if="confirmAction" class="modal-backdrop">
+      <section class="dialog" role="dialog" aria-modal="true" :aria-label="confirmAction === 'delete' ? '確認刪除或退役' : '確認核准'">
+        <header class="dialog-header"><h2>{{ confirmAction === 'delete' ? '確認刪除／退役' : '確認核准' }}</h2></header>
+        <div class="form-grid"><p class="full-field">僅作用於以下可見的已選單位：</p><ul class="full-field"><li v-for="target in confirmTargets" :key="target.unitNo">{{ target.unitNo }} · {{ stateLabel(target.issueState) }}</li></ul></div>
+        <footer class="dialog-footer"><span>依狀態逐筆處理。</span><div class="actions"><button class="secondary-button" type="button" @click="confirmAction = null; confirmTargets = []">取消</button><button class="primary-button" type="button" @click="runConfirmation">確認</button></div></footer>
       </section>
     </div>
     </template>
