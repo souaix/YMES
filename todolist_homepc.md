@@ -1,11 +1,17 @@
 # 家裡電腦接手清單
 
+## HOME IW103 查詢警示觸發記錄 handoff（2026-12-02）
+- [ ] 家用端先只讀檢視 PostgreSQL catalog／migrations 與 API，不複製公司端猜測 DDL；`TBLIEWALERTEVENTLOG` 同版 Oracle DDL／metadata 尚缺，依 [IW103 規格](docs/modules/IEW/查詢警示觸發記錄_IW103.md)取得可信來源後再決定 schema／migration。
+- [ ] 建唯讀查詢 API：明確 allowlist 篩選、參數化 LIKE、AlertEventID／LogID／Field filters、exact event name／creator、含邊界時間；登入者非管理者資料範圍由服務端強制，不能信任 client Creator。
+- [ ] 加分頁／最大查詢期間／statement timeout／穩定排序；取得 DDL 後再評估索引。完整支援 AlertType 1–8，確認日期時區、欄位遮罩、稽核與保留政策；不接受任意 SQL 或 AdditionalXml。
+- [ ] 公司端 DEV 使用固定合成記錄，未連 PostgreSQL、未建 schema／migration 或實作正式 API；下一項公司端 FunctionKey 為 IW104。
+
 ## HOME IW102 警示資料設定 handoff（2026-12-02）
 - [ ] 唯讀盤點 PostgreSQL 全 schema／migration／owner／`ymes_app` ACL，確認 `TBLIEWALERTBASIS` 對應 relation、欄位、index／constraint／trigger；取得同版 Oracle DDL／metadata 前，不新增 migration、不從 Core 動態 INSERT／UPDATE 猜 schema。
 - [ ] 取得去識別同版 MESTEST `TBLIEWALERTBASIS` 原生 DDL／dictionary metadata：owner、欄位型別／長度語意／nullable/default、PK／unique／FK／完整 index／trigger、DataStamp 初值／型別，及 `ALERTTYPE` ValueList。公司桌機沒有可用受保護 Oracle profile，未 live 查。
 - [ ] 依 [IW102 規格](docs/modules/IEW/警示資料設定_IW102.md)設計固定 AlertType／AlertDBType enum、AlertNo 正規化與唯一性、服務端授權／稽核、DataStamp compare-and-increment／affected-row 衝突結果。檢查被刪 `AlertNo` 的事件引用和正式 FK／retention 政策後再定義刪除交易。
 - [ ] 不接受／執行一般 Web client 提交的任意 `AlertScript` SQL。以固定 server-side query/template ID、AlertType 對應 relation／必要欄位 allowlist、唯讀 DB identity、參數化／timeout／row limit 重作；若保留管理員自訂查詢，另設 allowlist、read-only 限制、審查、權限及稽核。
-- [ ] 公司端只完成 Vue DEV／來源規格，沒有執行 Script、連 PostgreSQL、建 schema／migration 或實作正式 API；下一項公司端 FunctionKey 為 IW103。
+- [ ] 公司端只完成 Vue DEV／來源規格，沒有執行 Script、連 PostgreSQL、建 schema／migration 或實作正式 API；IW103 已接續完成，下一項公司端 FunctionKey 為 IW104。
 
 ## HOME IW101 警示事件設定 handoff（2026-12-02）
 - [x] IW101 DEV 修正非開發區露出假資料、隱藏選取、視窗背景與目標／身分保護、數字週期保存；隔離 app-browser 驗開發區 gate、週期 5／0、複製後篩選及本人／他人逐筆刪除，單元件 typecheck 與獨立複審通過。正式 API／ACL／通知服務尚未完成。
@@ -15,7 +21,7 @@
 - [ ] 取得去識別同版 MESTEST `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 原生 DDL／dictionary metadata，含 owner、欄位型別／長度／nullable／default、PK／unique／FK、indexes、triggers、權限與通知／等級／排程 ValueList；缺項附零筆結果。公司桌機未持有可用受保護 Oracle profile。
 - [ ] 根據 [IW101 規格](docs/modules/IEW/警示事件設定_IW101.md)映射 schema、key／transaction 和正式 UI 權限。服務端推導登入者，強制 IW101 entitlement 及 Creator ownership／Level 0 規則；CRUD 交易寫主檔、條件、收件者，定義多選刪除全有全無／部分成功與審計。
 - [ ] 固定 server-side 預設事件／警示資料模板 allowlist；不接受 client 任意 `AdditionalXml`、SQL、DataSource、`QueryScript`／`InsertName`。收件者 lookup 限制群組／使用者範圍；通知整合與排程 worker 分開設計，保護收件對象與通知內容。
-- [ ] 公司端僅完成 DEV／來源規格，未連 PostgreSQL、未建 schema／migration、未實作正式 API；IW102 亦已完成，下一個公司端 FunctionKey 為 IW103。
+- [ ] 公司端僅完成 DEV／來源規格，未連 PostgreSQL、未建 schema／migration、未實作正式 API；IW102、IW103 亦已完成，下一個公司端 FunctionKey 為 IW104。
 
 ## HOME ATB02 B2B排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] ATB02 DEV 修正無效日期殘留、條件變更的舊結果提示及假列同 TransactionID 的明細錯位；app-browser 驗查詢排序、NULL EndTime 排除、同編號明細、無效日期、假資料條件 OR／AND、重複條件與客戶篩選。單元件型別檢查及獨立複審通過；正式欄位語意與 API 待來源核實。
