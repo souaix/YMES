@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 ISU IU203 送簽者資料查詢公司端交付
+- [x] 在 `D:\iMES` 核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue.LoadIssueJobLog`／Show Issue Log／State Detail；完成 Vue DEV 與 App route。
+- [x] 完成 Creator 固定目前登入者、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 分開範圍、狀態顯示、Done／Waiting 唯讀明細 DEV；首次載入自動查詢。
+- [ ] repo 缺 `tblIsuIssueJobLog`／`tblIsuIssueJobLogDetail`／`tblIsuIssueJobStateDetail` 可信 Oracle DDL／metadata；桌機無受保護 Oracle profile。取得設定後僅用 PowerShell 5.1 + ODP.NET 唯讀查同版 MESTEST DDL／欄位／constraint／index／trigger，不讀業務列、不寫 Oracle、不猜 CREATE。
+- [x] 更新 IU203 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不跑 build／test／browser。下一項依清冊 ISU IU202「簽核記錄查詢」，直接接續。
+
 ## 2026-12-03 ISU IU201 簽核狀態查詢公司端交付
 - [x] 在 `D:\iMES` 核對 inline `frmIssueState`／Designer、`wsISSUE.LoadIssueJobState`／Detail、`clsIssue` 同名方法及 `EndIssueProcess`；完成 Vue DEV 與 App route。
 - [x] 完成四個文字欄完全相等查詢、CreateDate 單／雙邊範圍、Priority 排序、選取主檔載入全部節點明細的唯讀 DEV；無查詢頁面修改功能。
 - [ ] repo 缺 `tblIsuIssueJobState`／`tblIsuIssueJobStateDetail` 可信 Oracle DDL／metadata；桌機無受保護 Oracle profile。取得可用設定後，只以 PowerShell 5.1 + ODP.NET 唯讀查同版 MESTEST DDL／欄位／constraint／index／trigger，不讀業務列、不寫 Oracle、不猜 CREATE。
-- [x] 更新 IU201 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不跑 build／test／browser。下一項依選單清冊 ISU IU203「送簽者資料查詢」，直接接續。
+- [x] 更新 IU201 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不跑 build／test／browser。IU203 已接續完成，下一項 ISU IU202「簽核記錄查詢」。
 
 ## 2026-12-03 ISU IU104 簽核明細列表公司端交付
 - [x] 在 `D:\iMES` 核對 `frmIssueStateDef`、`frmIssueStateDetailDef`、`frmIssueStateDetailChange`／Def、`frmIssueAttach`、`wsISSUE`、`clsIssue`，完成 Vue DEV、App route。

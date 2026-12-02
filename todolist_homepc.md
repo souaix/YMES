@@ -1,10 +1,17 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU203 規格](docs/modules/ISU/送簽者資料查詢_IU203.md)。公司端已核對 `frmCreatorIssue`／Detail／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
+- [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail`／`tblisuissuejobstatedetail` 等價 relation；公司端 repo 未找到可信 Oracle DDL／metadata，不可由 C# SELECT 欄位反推完整 CREATE。
+- [ ] 唯讀 API 以登入 session 固定 Creator，IssueMasterNo／IssueNo／JobNo 完全相等；CreateDate／FinishDate 各自支援無日期、單邊與雙邊 inclusive 區間，保留單邊 2000／3000 邊界與迄日 23:59:59。使用參數化查詢、分頁／上限與資料 ACL。
+- [ ] Detail 依授權主檔讀 Done JobLogDetail 和 Waiting JobStateDetail；以 IssueMasterNo 查詢前必須驗 Creator 屬於 session user，正式端須防止 IDOR；處理 FinishDate NULL、IssueState -1／0／1。
+- [ ] 同版 Oracle DDL／metadata 取得並比對 live schema 前不建 migration；公司端下一項依清冊 ISU IU202「簽核記錄查詢」。
+
 ## HOME ISU IU201 簽核狀態查詢 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [IU201 規格](docs/modules/ISU/簽核狀態查詢_IU201.md)。公司端已核對 `frmIssueState`／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejobstate`／`tblisuissuejobstatedetail` 同名或底線等價 relation。公司端沒有可信 Oracle DDL／metadata，不可由程式 SQL 反推完整 CREATE；確認缺表且取得可信來源後才擬 CREATE-only migration。
 - [ ] 做唯讀 API 查詢與 DTO：IssueMasterNo／IssueNo／JobNo／Creator 完全相等，CreateDate 可無日期、單邊或雙邊；保留來源單邊 2000／3000 邊界、EndCreateDate 當日 23:59:59、Priority 升冪及全節點明細 JobSerialNo 排序。參數化、依登入身分授權，增加分頁／上限，不可暴露未授權欄位。
-- [ ] 明確此為 `IssueJobState` 現況資料；不可混成已結束歷史或 IU202／IU203。公司端下一項依選單清冊為 ISU IU203「送簽者資料查詢」。
+- [ ] 明確 IU201 是 `IssueJobState` 現況資料；不可混成已結束歷史或 IU202／IU203。公司端已接續完成 IU203，下一項依清冊 ISU IU202「簽核記錄查詢」。
 
 ## HOME ISU IU104 簽核明細列表 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [IU104 規格](docs/modules/ISU/簽核明細列表_IU104.md)。公司端已核對 `D:\iMES` 的 Form／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 Oracle／PostgreSQL DDL。

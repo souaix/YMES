@@ -1,8 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：ISU IU201「簽核狀態查詢」已完成公司端 DEV／規格／handoff；下一項依清冊為 IU203「送簽者資料查詢」。`TBLISUISSUEJOBSTATE`／Detail 缺可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。詳 [IU201 規格](modules/ISU/簽核狀態查詢_IU201.md)。
+最新接續點（2026-12-03）：ISU IU203「送簽者資料查詢」已完成公司端 DEV／規格／handoff；下一項依清冊為 IU202「簽核記錄查詢」。JobLog／LogDetail／StateDetail 表缺可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU203「送簽者資料查詢」。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201、IU203 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU202「簽核記錄查詢」。
+
+2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 
 2026-12-03 復刻進度：ISU IU201「簽核狀態查詢」已核對 `frmIssueState`（inline Designer）、`wsISSUE.LoadIssueJobState`／Detail、`clsIssue` 與 EndIssueProcess；完成 IssueMasterNo／IssueNo／JobNo／Creator 完全相等篩選、單／雙邊 CreateDate、Priority 排序、選取主檔載入全部節點唯讀 DEV。repo 缺 `TBLISUISSUEJOBSTATE`／`TBLISUISSUEJOBSTATEDETAIL` Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端須參數化、ACL、日期邊界、分頁，並區分現況與歷史查詢。詳 [IU201 規格](modules/ISU/簽核狀態查詢_IU201.md)，下一項 ISU IU203「送簽者資料查詢」。
 
