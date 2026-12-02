@@ -201,6 +201,7 @@ import UserChangePasswordDevPreview from './components/UserChangePasswordDevPrev
 import UserDepartmentBasisDevPreview from './components/UserDepartmentBasisDevPreview.vue'
 import UserShiftBasisDevPreview from './components/UserShiftBasisDevPreview.vue'
 import UserWorkTimeTemplateDevPreview from './components/UserWorkTimeTemplateDevPreview.vue'
+import UserSiteWorkTimeDevPreview from './components/UserSiteWorkTimeDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2026,6 +2027,7 @@ const isUr106ChangePasswordPage = computed(() => activeMasterKey.value === 'func
 const isUr201DepartmentBasisPage = computed(() => activeMasterKey.value === 'function:USR:DEPARTMENT BASIS')
 const isUr202ShiftBasisPage = computed(() => activeMasterKey.value === 'function:USR:SHIFT BASIS')
 const isUr203WorkTimeTemplatePage = computed(() => activeMasterKey.value === 'function:USR:WORKTIME TEMPLATE')
+const isUr204SiteWorkTimePage = computed(() => activeMasterKey.value === 'function:USR:SITE WORK TIME')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4949,6 +4951,7 @@ async function signOut(): Promise<void> {
         <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
