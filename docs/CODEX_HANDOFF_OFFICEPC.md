@@ -4,9 +4,9 @@
 
 ## 目前接續點（2026-12-02）
 
-**IW105「查詢警示通知記錄」公司端交付完成**：已核對 `frmAlertNoticeLog`／Designer、`wsIEW.LoadAlertNoticeLog`、`clsIEW.LoadAlertNoticeLog` 與 IEW Worker，完成 Vue DEV 篩選及 CSV 假資料匯出。`TBLIEWAutoRunDetail`／`TBLIEWAutoRunLog` 同版 DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 Oracle／猜 DDL；未連 PostgreSQL／做正式 API/schema。已記錄 Creator 範圍被忽略、Core JOIN 自我比較、Worker `:p58`／`p8` 參數不一致待核；通知明細不等於通道送達。IW101–IW104 也已完成，詳 [IW101](modules/IEW/警示事件設定_IW101.md)、[IW102](modules/IEW/警示資料設定_IW102.md)、[IW103](modules/IEW/查詢警示觸發記錄_IW103.md)、[IW104](modules/IEW/查詢警示執行記錄_IW104.md) 與 [IW105](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；下一項依清冊為 UR101「使用者基本資料」。
+**UR101「使用者基本資料」公司端交付完成**：已核對 `frmUserSecurity`／Def／Reset Password Forms、`wsUSR` 的 Load/Add/Edit/Delete/Approve/ChangePassword 與 `TBLUSRUSERBASIS` repo source DDL，完成 DEV 合成帳號 UI 與規格／家用端 API handoff。[UR101 規格](modules/USR/使用者基本資料_UR101.md)；`clsUSRSecurity` 基礎 Core 原始碼未在可讀 source tree 找到，repo DDL 可用但桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／做正式 API/schema／部署；下一項依清冊為 UR102「群組基本資料」。
 
-最新狀態：IEW IW101–IW105 已完成公司端 Vue DEV／來源規格／家用端 API handoff；相關缺 DDL／metadata、舊程式查詢及 Worker 疑點詳各 IW 規格。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR101「使用者基本資料」。本行是目前接續狀態，較早模組的下一項屬歷史紀錄。
+最新狀態：IEW IW101–IW105 與 USR UR101 已完成公司端 Vue DEV／來源規格／家用端 API handoff。UR101 引用的 `TBLUSRUSERBASIS` DDL 已在 repo source reference；桌機沒有受保護 Oracle profile，本次未 live 查 MESTEST，Core `clsUSRSecurity` 基礎實作也缺可讀 source。全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR102「群組基本資料」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

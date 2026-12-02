@@ -1,12 +1,19 @@
 # 家裡電腦接手清單
 
+## HOME UR101 使用者基本資料 handoff（2026-12-02）
+- [ ] 唯讀比對 live PostgreSQL catalog／migrations 與 [UR101 規格](docs/modules/USR/使用者基本資料_UR101.md)、`database/reference/mestest_ur101_user_basis_create.sql` 及 repo Oracle DDL；確認 `TBLUSRUSERBASIS` defaults／欄位／PK／時間型別、TBLUSRUSERGROUP NULL／PK 語意及 Department／Shift／Customer lookup。桌機沒有 protected Oracle profile，未 live 查 MESTEST。
+- [ ] 核實 UR101 部署版 `iMESUserManager.clsUSRSecurity` Core、`Changedate` 更新與 transaction 行為，以及 USER BASIS IssueManagement 設定／附件／群組流程；依 direct／Pending 分支建立正式審批與原子狀態轉換。
+- [ ] 設計並實作授權、參數化、分頁查詢及 CRUD／Copy／Delete／Approval／group APIs。服務端強制 Function／Administrator／UserLevel／UserType／欄位狀態與資料範圍；Active 刪除轉 Unused，Unfrozen／Unused 移除前原子清理群組，Pending 拒絕。
+- [ ] 密碼 API 永不回傳 Password；用伺服器端強雜湊、rate limit、稽核及登入遷移／重設策略，不能沿用 legacy reversible encoding。確認動態 PasswordRule 與首次登入旗標；設定併發寫入保護，不假設來源有 DataStamp。
+- [ ] 只有 live schema 比對證實缺表或欄位後才新增 migration；CREATE-only handoff 不是 migration，桌機未連 PostgreSQL／未執行 SQL。完成後更新家用待辦並提交。
+
 ## HOME IW105 查詢警示通知記錄 handoff（2026-12-02）
 - [x] IW105 DEV 修正獨立日期勾選、無效查詢及條件變更後匯出舊結果、DEV 關閉重設；隔離 app-browser 驗 6 筆查詢、事件篩選 2 筆、條件變更停用匯出、已勾日期缺值、單勾結束時間及雙邊反序、DEV 重設。單元件 vue-tsc 與獨立靜態複審通過。僅合成資料，正式 API／資料庫與部署未驗收。
 - [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema：`TBLIEWAUTORUNDETAIL`、`TBLIEWAUTORUNLOG`、`TBLIEWALERTRECIPIENTS` 及事件主檔均未找到；repo migration／reference 無 AutoRun Detail／Log DDL。未讀業務列或變更遠端；缺件、join／日期／權限及 Worker 參數疑點已列公司待辦。
 - [ ] 唯讀盤點 PostgreSQL catalog／migration／API；取得 `TBLIEWAutoRunDetail`、`TBLIEWAutoRunLog` 同版 Oracle DDL／metadata 前不猜 schema，依 [IW105 規格](docs/modules/IEW/查詢警示通知記錄_IW105.md)核對欄位、鍵、索引與保留政策。
 - [ ] 修正／驗證 Core AlertNoticeLog JOIN：舊 SQL 寫 `b.AlertEventID=b.AlertEventID`，確認正確 AlertEventID／InformationID key，避免跨事件錯連／重複。查詢改參數化 allowlist，加入服務端 Function／Creator 範圍、穩定排序／分頁／timeout，不接受任意 AdditionalXml。
 - [ ] 在來源部署／provider 確認 Worker SQL placeholder `:p58` 與綁定 `p8` 是否造成插入失敗；以去識別結果確認通知明細的實際生成時點和交易。不得用通知明細推論通道送達成功。
-- [ ] 確認 NoticeLevel／RecipientType ValueList、收件者及 NoticeInformation 欄位遮罩／匯出授權、稽核與保留。公司端只完成 DEV 合成資料預覽，IEW FunctionKey 已完成；下一項依清冊為 UR101「使用者基本資料」。
+- [ ] 確認 NoticeLevel／RecipientType ValueList、收件者及 NoticeInformation 欄位遮罩／匯出授權、稽核與保留。公司端只完成 DEV 合成資料預覽，IEW FunctionKey 已完成，UR101 已接續交付；公司端目前續做 UR102。
 
 ## HOME IW104 查詢警示執行記錄 handoff（2026-12-02）
 - [x] IW104 DEV 修正日期驗證、舊查詢狀態、確認視窗及操作目標與 DEV 預覽重設；isolated app-browser 驗未勾日期查詢、日期空值／反序、條件變更停止操作與匯出、同 InformationID 不同記錄的繼續／暫停／手動關閉、確認窗背景隔離及開發預覽重設。單元件 vue-tsc 與獨立靜態複審通過；僅合成資料，正式 API、Worker 與部署未驗收。

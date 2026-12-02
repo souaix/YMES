@@ -252,15 +252,15 @@ CREATE TABLE IF NOT EXISTS tblusruserbasis (
     creator varchar(10),
     createdate timestamp without time zone,
     description varchar(255),
-    issuestate numeric(1,0) NOT NULL,
-    usertype numeric(1,0) NOT NULL,
+    issuestate numeric(1,0) DEFAULT 0 NOT NULL,
+    usertype numeric(1,0) DEFAULT 0 NOT NULL,
     departmentno varchar(20),
     customerno varchar(20),
     emailaddress varchar(100),
-    changedate timestamp without time zone NOT NULL,
+    changedate timestamp without time zone DEFAULT LOCALTIMESTAMP(0) NOT NULL,
     shiftno varchar(20),
     mobileno varchar(50),
-    resetpassword numeric(1,0) NOT NULL,
+    resetpassword numeric(1,0) DEFAULT 0 NOT NULL,
     erpno varchar(50),
     lineid varchar(50),
     wechatid varchar(50),
@@ -269,27 +269,6 @@ CREATE TABLE IF NOT EXISTS tblusruserbasis (
     CONSTRAINT pk_tblusruserbasis PRIMARY KEY (userno)
 );
 COMMENT ON TABLE tblusruserbasis IS 'MES master data; Oracle source: MESTEST.TBLUSRUSERBASIS';
-COMMENT ON COLUMN tblusruserbasis.userno IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.username IS '名稱（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.userlevel IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.password IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.creator IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.createdate IS '建立時間（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.description IS '描述（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.issuestate IS '狀態（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.usertype IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.departmentno IS '部門（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.customerno IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.emailaddress IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.changedate IS '日期／時間（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.shiftno IS '班別（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.mobileno IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.resetpassword IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.erpno IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.lineid IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.wechatid IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.watchid IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblusruserbasis.xx_ext IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
 
 CREATE TABLE IF NOT EXISTS tblentcustomerbasis (
     customerno varchar(50) NOT NULL,
