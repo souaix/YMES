@@ -73,14 +73,22 @@
 
 ## 未完成／限制
 
-- Oracle DDL 與 CREATE-only 參考已在 repo，因此欄位結構不是缺件；此桌機沒有受保護 Oracle profile，沒有額外 live 查 MESTEST 的 trigger／完整索引／部署版本差異。家用端 live YMES schema 尚未核對。
-- 未執行 build／tests／browser；僅做程式碼與文件靜態檢閱。
+- Oracle DDL 與 CREATE-only 參考已在 repo，因此欄位結構不是缺件；公司端交接時沒有受保護 Oracle profile，未額外 live 查 MESTEST 的 trigger／完整索引／部署版本差異，亦尚未核家用 YMES schema。
+- 公司端交接時未執行 build／tests／browser；家用端後續結果見下方紀錄。
 
 ## 家用端 DEV 防護候選（2026-12-03）
 
 - 本機 DEV 與開發區雙重 gate；切換 DEV 或登入者同步重置合成資料、查詢、選取、各視窗及表單。非 DEV 僅顯示尚未接入提示，不呼叫正式 API。
 - 編輯／複製的 scalar 快照不再對 Vue Proxy 使用 structuredClone；保存前核對來源、可見選取及快照，新增／複製套用後轉編輯並更新快照。查詢條件變動清選取及暫停操作；刪除視窗列出目標並重驗整筆快照，彈窗與 lookup 分層鎖背景。
 - 元件 SHA-256 `976fbfbb2cb169be9454d0f1ab7677a11d47092cdacadec70b41d57dc9034f26`，單元件 vue-tsc 與獨立靜態複審通過；隔離 app-browser 實測另行記錄。以上僅 DEV 合成資料，不表示來源正式資料、DB、API 或權限已完成。
+
+## 家用端唯讀 catalog 與 API 候選（2026-12-03）
+
+- PPK／SSH 執行 READ ONLY catalog 查詢，核對正式 database `ymes`、5432 與 PostgreSQL system identifier 後，所有 schema 的 relation 名稱含底線歸一均未發現 `tblsysmochoosewafertable`；因此未取得既有欄位、constraint 或 index。此查詢未讀業務列或修改遠端；來源 DDL 與 CREATE-only 已在 repo，不需重索。觸發器數 0 僅表示目標 relation 不存在，不能推斷原生來源沒有 trigger。
+- 本機 `GET /api/system/mo-choose-wafer-tables` 提供 15 欄唯讀候選，FunctionNo 以 typed 參數作字面包含查詢，依 C collation 排序，500 筆上限超出回 413 且不回部分資料。資料庫連線在只讀交易中查詢；沒有寫入、動態 table identifier、摘要表欄位查詢或 lookup。Function gate 與 source 均沒有註冊，缺一時 503；正式 UI 未接線。現有 gate 僅 bool、source 沒有 row scope，如有資料範圍限制須設計 server-derived scope 與 SQL 並測試，不可只憑登入開放。
+- 完整 API 本機 build 0 warning/error；`tests/isolated/ssb03-read-http` 以真 controller／合成身分／假 gate 與資料來源完成 17 項 loopback HTTP／handler／命令斷言。獨立 PostgreSQL 14 以合成表及真 `PostgresMoChooseWaferSource` 另通過 12 項，涵蓋 15 欄及 nullable、numeric 邊界、時間、C 排序、字面特殊字元、ASCII 大小寫、SQL 形字串、500／501 上限及撤 SELECT 後 503。C locale 下 é／É 不折疊，中文未測；測試 gate 非正式 ACL，來源磁碟 SHA `fcf22744175fa581aff49e0b9b4586bb1f36e331f7c1cfba85473e9f8c08dd84` 未綁定編譯 DLL；隔離 15553 叢集及合成資料、憑證已清理。未驗正式 cookie、Function/data ACL、正式 DB grant、正式資料或部署。
+- app-browser 使用本機 5296 隔離 host，實際操作缺 gate、拒絕及允許三種情況，分別觀察 503、403、200；允許時顯示 `QA-WAFER` 合成資料。此 host 為真 controller 搭配假登入／gate／資料來源，未連正式資料庫或正式 API。
+- 來源 15 欄／FunctionNo 主鍵的 CREATE-only migration `0164_ssb03_mo_choose_wafer.sql` 已遠端建立空表並通過 postcheck；未授 `ymes_app` SELECT 或寫入權限。部署前 YMES schema dump `/opt/ymes/backups/ymes-before-ssb03-choose-wafer-0164-wayq7dSS.dump` SHA-256 `fce6b12bce13ec04ee74306cd8ca706c786e084f702f451d45613d15c3ad1c6f`，已完整解碼並核 hash，尚未還原演練；服務身分一致。不能重跑 0164，也不代表 API 或實際 Function gate 已開放。已交來源 DDL 標示 VARCHAR2 BYTE；原生 trigger／完整索引、來源字元集及與 PG 字元數限制的等價性仍待核。
 
 ## 家用端 app-browser 隔離測試（2026-12-03）
 

@@ -23,6 +23,8 @@
 - [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。SSB04 已接續完成，下一個未完成清冊項目為 ISU IU101。
 
 ## 2026-12-03 SYS SSB03 工單挑片資料來源維護表主檔公司端交付
+- [ ] 既有 `mestest_prd_choose_wafer_source_ddl.sql` 已提供 `TBLSYSMOCHOOSEWAFERTABLE` 15 欄與 PK，不需重取 CREATE。請以部署同版 Oracle 唯讀 metadata 補完整 trigger、constraint／FK／unique、索引及鍵序（包含零筆與查詢範圍）、來源字元集及部署版本；DDL 已標示 VARCHAR2 BYTE，請補各欄 byte/char length，確認 MustChooseWafer 0／1 實際語意及 stale update 回報，勿讀業務資料或執行 DDL／DML。
+- [x] 家用端以 0164 建立遠端空表並通過 postcheck，未授 app 表權限；只讀 API 仍需實際 Function/data ACL 與正式接線，不得重跑 0164。
 - [x] 在本機 D:\iMES 核對 inline frmMOChooseWaferTableBasis／Def、wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE 及挑片規則 consumer；完成 Vue DEV 假資料與 App route。
 - [x] 規格記錄 FunctionNo、料號、供應商、PS、測試摘要表 lookup 篩選／單多選、Add／Edit／Copy、硬刪、DataStamp、runtime metadata 查詢及來源 0／1 註解差異。
 - [x] 使用 repo 已有 mestest_prd_choose_wafer_source_ddl.sql 與 mestest_prd_choose_wafer_create.sql；桌機未連 PostgreSQL／未套 migration，家用需先核 live schema。沒有受保護 Oracle profile，未額外 live 查 trigger、完整索引、部署版本差異。

@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SSB04 測試項目主檔_測試原始數據 handoff（2026-12-03）
+- [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；其餘刪除確認分支、核准／callback、切 DEV、Copy 與欄位邊界仍待測。
+- [ ] YMES DB 全 schema catalog 未見主表同名 relation／type、RawData／RawRecord 前綴 relation 或 SSB02 轉換表；外部 TestData DB 未核。來源 DDL／metadata 與正式 API、簽核跨庫流程仍待補。
 - [ ] Pull 最新 main，閱讀 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)。公司端完成 WinForms／Service／Core／AutoLoader source review 及 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 runtime DDL。
 - [ ] 先核 YMES live catalog、migration、writers、PK／unique、index、trigger、grant、分庫與同名／等價表。公司端沒有可信 Oracle DDL／metadata／CREATE-only，未提供任何推測性 CREATE SQL。
 - [ ] 若確認主表缺少且取得可信同版 Oracle DDL／metadata，再擬 CREATE-only migration；核對型別／長度／nullability／default／複合鍵、DataStamp、IssueState 0／1／2／-1、trigger、BYTE／CHAR 與字元集。未核證前不建 schema。
@@ -20,8 +22,11 @@
 - [x] 公司端已完成 SSB01 DEV／規格交接；SSB04 已接續完成，現在接續清冊 ISU IU101「簽核群組資料」。
 
 ## HOME SYS SSB03 工單挑片資料來源維護表主檔 handoff（2026-12-03）
+- [x] 0164 已建立遠端 `YMES.tblsysmochoosewafertable` 空表，15 欄、FunctionNo PK、無 default，postcheck 通過且服務一致；app 未授 SELECT／寫入權限。執行前 YMES schema dump 已完整解碼及核 SHA，尚未還原演練，備份與測試見模組。不得重跑 0164。
+- [x] 主檔只讀 GET 本機已完成、全量 build、隔離 HTTP／PG 與 app-browser 假 gate 實測；正式 gate/source 尚未註冊、UI 未接，不能視為正式開放。
+- [ ] 實作可信 server-side Function 與資料範圍 ACL、最小 SELECT grant 及正式前後端接線；若需逐列 scope，現有 bool gate／source 不足，必須擴充 scope 過濾並測試。確認查詢 Unicode／排序與 500 筆上限的 UI 契約。
 - [ ] Pull 最新 main，閱讀 [SSB03 規格](docs/modules/SYS/工單挑片資料來源維護表主檔_SSB03.md)。公司端已在本機 D:\iMES 核對 Form／Def、Industry Base wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE／挑片規則 consumers；已完成 Vue DEV，未連 PostgreSQL／未做正式 API/schema。
-- [ ] 唯讀檢查 YMES 全 schema、migrations、indexes、grants、triggers、writers 及等價表；確認 tblsysmochoosewafertable 是否已存在。Oracle 來源 DDL 和 CREATE-only 已在 database/reference/mestest_prd_choose_wafer_source_ddl.sql、database/reference/mestest_prd_choose_wafer_create.sql，如需建表先比對 live schema 再沿用既有 CREATE-only，不重複造 DDL。
+- [x] 建表前已唯讀確認全 schema 無同名／底線等價 relation，並依 repo 的 Oracle 來源 DDL 與 CREATE-only 建立；後續仍須核實外部 writers 與原生索引／trigger 差異。
 - [ ] 驗證 15 欄、PK(FunctionNo)、nullable／長度、DataStamp default、index／trigger 與資料庫版本；確認 MustChooseWafer 的 0／1 正式語意及 ExecuteSQLNoneQuery(..., 1, true) 零筆更新是否回報 stale conflict。桌機沒有受保護 Oracle profile，未額外查 trigger／完整索引／部署版差異。
 - [ ] API 使用參數化查詢；FunctionNo 選項、Active inventory（InventoryType 0／2）、Active vendor／PS／test-summary lookup 使用明確端點。TestSummary lookup 維持來源的不依 PSNo 篩選語意。不可接收任意 AdditionalXml、SQL、table identifier；動態摘要欄位僅由核准 allowlist 讀取。
 - [ ] Edit 使用 FunctionNo + expected DataStamp；Add／Copy 驗必填及 FunctionNo 唯一性、MOClass 衍生規則、長度與權限。刪除前核對 PRD 挑片規則、OE 工單／歷史資料和其他 consumers，決定硬刪或停用及交易／逐筆結果／稽核。
