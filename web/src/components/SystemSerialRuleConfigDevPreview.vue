@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type Detail = { itemNo: number; sourceType: string; length: number; searchStart: number; getData: number; userDefine: string; functionName: string; decimalType: number; padLeft: boolean; description: string }
 type Rule = { serialType: string; serialTypeNo: string; enabled: boolean; description: string; creator: string; createDate: string; reviser: string; reviseDate: string; dataStamp: number; details: Detail[] }
@@ -36,6 +36,10 @@ const notice = ref('DEV 合成資料；只在瀏覽器記憶體模擬，不呼�
 const filterText = ref('')
 const modalOpen = ref(false)
 const factoryOpen = ref(false)
+const deleteTarget = ref<Rule | null>(null)
+const factoryDeleteTarget = ref<{ bu: string; code: string; creator: string; createDate: string } | null>(null)
+const sourceSnapshot = ref<Rule | null>(null)
+const factoryEditSnapshot = ref<{ bu: string; code: string; creator: string; createDate: string } | null>(null)
 const configDirty = ref(false)
 const saveError = ref('')
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
@@ -50,6 +54,19 @@ const functionFixtures = ['DEV_SYNTHETIC_SERIAL_FUNCTION']
 const configs = ref<Config[]>([
   { serialType: 'MONO', mode: 1, typeNo: 'DEFAULT' }, { serialType: 'LOTNO', mode: 2, typeNo: 'BY_PRODUCT' }, { serialType: 'ERFNO', mode: 1, typeNo: 'DEFAULT' }, { serialType: 'COMPONENTNO', mode: 3, typeNo: 'DEFAULT' },
 ])
+const seedRules = rules.value.map((row) => cloneRule(row))
+const seedFactoryRows = factoryRows.value.map((row) => ({ ...row }))
+const seedConfigs = configs.value.map((row) => ({ ...row }))
+const mainBlocked = computed(() => modalOpen.value || factoryOpen.value || deleteTarget.value !== null)
+
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  modalOpen.value = false; factoryOpen.value = false; deleteTarget.value = null; factoryDeleteTarget.value = null
+  rules.value = seedRules.map((row) => cloneRule(row)); factoryRows.value = seedFactoryRows.map((row) => ({ ...row })); configs.value = seedConfigs.map((row) => ({ ...row }))
+  categoryKey.value = 'LOTNO'; filterText.value = ''; selectedKey.value = 'LOTNO|DEFAULT'; configDirty.value = false
+  sourceSnapshot.value = null; factoryEditSnapshot.value = null; formMode.value = 'add'; Object.assign(form, emptyForm()); resetDetailDraft()
+  Object.assign(factoryDraft, { bu: '', code: '' }); factoryEditingBu.value = ''; serialSample.value = 10021; saveError.value = ''
+  notice.value = 'DEV 合成資料；只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。'
+}, { flush: 'sync' })
 
 function emptyForm(): RuleForm { return { serialType: '', serialTypeNo: '', enabled: false, description: '', details: [] } }
 const categoryRules = computed(() => {
@@ -62,6 +79,9 @@ const categoryRules = computed(() => {
   return list.filter((row) => !search || `${row.serialType} ${row.serialTypeNo} ${row.description}`.toUpperCase().includes(search))
 })
 const selectedRule = computed(() => categoryRules.value.find((row) => `${row.serialType}|${row.serialTypeNo}` === selectedKey.value) ?? null)
+watch(categoryRules, (visible) => {
+  if (!visible.some((row) => `${row.serialType}|${row.serialTypeNo}` === selectedKey.value)) selectedKey.value = ''
+}, { flush: 'sync' })
 const isFixedRuleCategory = computed(() => !['MONO', 'LOTNO', 'COMPONENTNO', 'ERFNO', 'QCSERIAL'].includes(categoryKey.value))
 const categoryRuleCount = computed(() => categoryKey.value === 'ECNNO1'
   ? rules.value.filter((row) => /^(ECNNO_|TECNNO_|SENNO_)/i.test(row.serialType)).length
@@ -76,18 +96,31 @@ const availableSources = computed(() => {
   if (categoryKey.value === 'QCSERIAL') return ['BU', 'Custom', 'Sequence Number', 'Year-1', 'Year-2', 'Year-4', 'Month-1', 'Month-1-hex', 'Month-2', 'Month-3', 'Day-1', 'Day-2', 'Week', 'MO No', 'Fab Code', 'MO Type Code', 'Product No', 'Product Code', 'Product Type Code', 'Function']
   return ['Custom', 'Sequence Number', 'Year-1', 'Year-2', 'Year-4', 'Month-1', 'Month-2', 'Month-3', 'Day-1', 'Day-2', 'Week', 'MO No', 'Fab Code', 'MO Type Code', 'Product No', 'Product Code', 'Product Type Code', 'Function']
 })
+function sourceName(value: string): string {
+  const names: Record<string, string> = { Y1: 'Year-1', Y2: 'Year-2', Y4: 'Year-4', M1: 'Month-1', 'M-1-H': 'Month-1-hex', M2: 'Month-2', M3: 'Month-3', D1: 'Day-1', D2: 'Day-2', W2: 'Week', SN: 'Sequence Number', UD: 'Custom', FC: 'Fab Code', PN: 'Product No', PC: 'Product Code', PTC: 'Product Type Code', MTC: 'MO Type Code', MO: 'MO No', EQP: 'EQP No', FUN: 'Function' }
+  return names[value] ?? value
+}
+const normalizedDetailSource = computed(() => sourceName(detailDraft.sourceType))
+const detailSourceOptions = computed(() => {
+  const selected = detailDraft.sourceType
+  return selected && !availableSources.value.includes(selected) ? [selected, ...availableSources.value] : availableSources.value
+})
 const samplePreview = computed(() => [...form.details].sort((a, b) => a.itemNo - b.itemNo).map((detail) => previewPart(detail)).join(''))
 
 function chooseCategory(key: string): void {
+  if (!usesDevelopmentPreview.value || mainBlocked.value) return
   categoryKey.value = key
   const first = categoryRules.value[0]
   selectedKey.value = first ? `${first.serialType}|${first.serialTypeNo}` : ''
   notice.value = `切換至 ${key} 序號規則。`
 }
-function chooseRule(row: Rule): void { selectedKey.value = `${row.serialType}|${row.serialTypeNo}` }
+function chooseRule(row: Rule): void { if (!usesDevelopmentPreview.value || mainBlocked.value) return; selectedKey.value = `${row.serialType}|${row.serialTypeNo}` }
 function openRule(mode: 'add' | 'edit' | 'copy'): void {
-  const source = selectedRule.value
+  if (!usesDevelopmentPreview.value || mainBlocked.value) return
+  const source = mode === 'add' ? null : selectedRule.value
   if (mode !== 'add' && !source) return
+  if (mode === 'add' && !canAdd.value || mode === 'copy' && !canCopy.value) return
+  sourceSnapshot.value = source ? cloneRule(source) : null
   formMode.value = mode
   saveError.value = ''
   form.serialType = source?.serialType ?? (categoryKey.value === 'QCSERIAL' ? 'QCSerial' : categoryKey.value === 'ECNNO1' ? 'ECNNO_' : categoryKey.value === '8DNO' ? '8DNO_' : categoryKey.value)
@@ -100,10 +133,11 @@ function openRule(mode: 'add' | 'edit' | 'copy'): void {
   modalOpen.value = true
 }
 function cloneDetails(source: Detail[]): Detail[] { return source.map((detail) => ({ ...detail })) }
+function cloneRule(row: Rule): Rule { return { ...row, details: cloneDetails(row.details) } }
 function resetDetailDraft(): void { Object.assign(detailDraft, makeDetail(form.details.length + 1, 'SN', 6)); selectedDetailIndex.value = -1 }
 function editDetail(index: number): void { Object.assign(detailDraft, form.details[index]); selectedDetailIndex.value = index }
 function saveDetail(): void {
-  const type = detailDraft.sourceType
+  const type = normalizedDetailSource.value
   if (!type) { saveError.value = '請選擇資料來源。'; return }
   const yearSources = ['Year-1', 'Year-2', 'Year-4', 'Y1', 'Y2', 'Y4']
   const monthSources = ['Month-1', 'Month-1-hex', 'Month-2', 'Month-3', 'M1', 'M-1-H', 'M2', 'M3']
@@ -111,9 +145,9 @@ function saveDetail(): void {
   if (yearSources.includes(type) && form.details.some((item, index) => index !== selectedDetailIndex.value && yearSources.includes(item.sourceType))) { saveError.value = '年份來源只能設定一項。'; return }
   if (monthSources.includes(type) && form.details.some((item, index) => index !== selectedDetailIndex.value && monthSources.includes(item.sourceType))) { saveError.value = '月份來源只能設定一項。'; return }
   if (['Sequence Number', 'SN'].includes(type) && form.details.some((item, index) => index !== selectedDetailIndex.value && ['Sequence Number', 'SN'].includes(item.sourceType))) { saveError.value = '流水號只能設定一項。'; return }
-  if (type === 'Sequence Number' && (!Number.isInteger(detailDraft.length) || detailDraft.length <= 0)) { saveError.value = '流水號長度須為正整數。'; return }
+  if (type === 'Sequence Number' && (!Number.isInteger(detailDraft.length) || detailDraft.length < 1 || detailDraft.length > 99)) { saveError.value = '流水號長度須為 1–99 的整數。'; return }
   if (type === 'Custom' && (!detailDraft.userDefine.trim() || blockedSymbols.some((symbol) => detailDraft.userDefine.includes(symbol)))) { saveError.value = '自訂文字為必填；不可包含來源程式列出的特殊符號。'; return }
-  if (['Fab Code', 'Product No', 'Product Code', 'Product Type Code', 'MO Type Code', 'MO No', 'EQP No', 'Function'].includes(type) && detailDraft.getData !== 1 && (detailDraft.searchStart <= 0 || detailDraft.length <= 0)) { saveError.value = '擷取資料時，起始位置及長度必須為正數。'; return }
+  if (['Fab Code', 'Product No', 'Product Code', 'Product Type Code', 'MO Type Code', 'MO No', 'EQP No', 'Function'].includes(type) && detailDraft.getData !== 1 && (!Number.isInteger(detailDraft.searchStart) || detailDraft.searchStart < 1 || detailDraft.searchStart > 99 || !Number.isInteger(detailDraft.length) || detailDraft.length < 1 || detailDraft.length > 99)) { saveError.value = '擷取資料時，起始位置及長度必須為 1–99 的整數。'; return }
   if (type === 'Function' && !detailDraft.functionName.trim()) { saveError.value = 'Function 名稱為必填。'; return }
   const value = { ...detailDraft, itemNo: selectedDetailIndex.value < 0 ? form.details.length + 1 : form.details[selectedDetailIndex.value].itemNo }
   if (selectedDetailIndex.value < 0) form.details.push(value)
@@ -132,40 +166,57 @@ function moveDetail(index: number, delta: number): void {
   if (next < 0 || next >= form.details.length) return
   const [item] = form.details.splice(index, 1)
   form.details.splice(next, 0, item)
+  if (selectedDetailIndex.value === index) selectedDetailIndex.value = next
+  else if (selectedDetailIndex.value === next) selectedDetailIndex.value = index
   form.details.forEach((detail, itemIndex) => { detail.itemNo = itemIndex + 1 })
 }
 function saveRule(): void {
+  if (!usesDevelopmentPreview.value || !modalOpen.value || factoryOpen.value || deleteTarget.value) return
+  const source = selectedRule.value
+  if (formMode.value !== 'add' && (!source || !sourceSnapshot.value || JSON.stringify(source) !== JSON.stringify(sourceSnapshot.value))) {
+    modalOpen.value = false; notice.value = '來源規則或選取已變更，請重新選取。'; return
+  }
+  if (formMode.value === 'edit' && (form.serialType !== source?.serialType || form.serialTypeNo !== source?.serialTypeNo)) { saveError.value = '修改時不可變更原始規則鍵。'; return }
   const serialType = form.serialType.trim().toUpperCase()
   const serialTypeNo = form.serialTypeNo.trim().toUpperCase()
   if (!serialTypeNo) { saveError.value = '序號規則編號為必填。'; return }
-  if (rules.value.some((row) => row.serialType.toUpperCase() === serialType && row.serialTypeNo === serialTypeNo && !(formMode.value === 'edit' && row === selectedRule.value))) { saveError.value = '同一序號類型下，規則編號不可重複。'; return }
+  if (rules.value.some((row) => row.serialType.toUpperCase() === serialType && row.serialTypeNo.toUpperCase() === serialTypeNo && !(formMode.value === 'edit' && row === source))) { saveError.value = '同一序號類型下，規則編號不可重複。'; return }
   if (!form.details.length) { saveError.value = '至少新增一個序號內容項目。'; return }
   if (form.enabled && !form.details.some((item) => ['Sequence Number', 'SN'].includes(item.sourceType))) { saveError.value = '啟用規則必須包含流水號。'; return }
   if (form.details.length === 1 && ['Sequence Number', 'SN'].includes(form.details[0].sourceType)) { saveError.value = '序號內容不可只有流水號。'; return }
-  const previous = selectedRule.value
-  const saved: Rule = { serialType: formMode.value === 'edit' ? (previous?.serialType ?? serialType) : serialType, serialTypeNo, enabled: form.enabled, description: form.description.trim(), creator: previous?.creator ?? currentUser.value, createDate: previous?.createDate ?? `${dateTag} 10:00:00`, reviser: formMode.value === 'edit' ? currentUser.value : '', reviseDate: formMode.value === 'edit' ? `${dateTag} 10:05:00` : '', dataStamp: (previous?.dataStamp ?? 0) + (formMode.value === 'edit' ? 1 : 0), details: cloneDetails(form.details) }
-  if (formMode.value === 'edit' && previous) rules.value.splice(rules.value.indexOf(previous), 1, saved)
+  const previous = formMode.value === 'edit' ? source : null
+  const saved: Rule = { serialType: previous?.serialType ?? serialType, serialTypeNo: previous?.serialTypeNo ?? serialTypeNo, enabled: form.enabled, description: form.description.trim(), creator: previous?.creator ?? currentUser.value, createDate: previous?.createDate ?? `${dateTag} 10:00:00`, reviser: previous ? currentUser.value : '', reviseDate: previous ? `${dateTag} 10:05:00` : '', dataStamp: previous ? previous.dataStamp + 1 : 0, details: cloneDetails(form.details) }
+  if (previous) rules.value.splice(rules.value.indexOf(previous), 1, saved)
   else rules.value.push(saved)
-  selectedKey.value = `${saved.serialType}|${saved.serialTypeNo}`
+  selectedKey.value = categoryRules.value.some((row) => row.serialType === saved.serialType && row.serialTypeNo === saved.serialTypeNo) ? `${saved.serialType}|${saved.serialTypeNo}` : ''
   modalOpen.value = false
   notice.value = 'DEV 假資料已保存。舊程式分別呼叫主檔與明細 Service，失敗可能留下部分更新；本頁只模擬完成狀態。'
 }
+function requestDelete(): void {
+  if (!usesDevelopmentPreview.value || mainBlocked.value || !selectedRule.value || !canDelete.value) return
+  deleteTarget.value = cloneRule(selectedRule.value)
+}
 function deleteSelected(): void {
-  if (!selectedRule.value || !canDelete.value) return
-  const key = selectedKey.value
+  if (!usesDevelopmentPreview.value || modalOpen.value || factoryOpen.value || !deleteTarget.value) return
+  if (!selectedRule.value || JSON.stringify(selectedRule.value) !== JSON.stringify(deleteTarget.value) || !canDelete.value) {
+    deleteTarget.value = null; notice.value = '選取或規則資料已變更，請重新確認。'; return
+  }
+  const key = `${deleteTarget.value.serialType}|${deleteTarget.value.serialTypeNo}`
+  deleteTarget.value = null
   rules.value = rules.value.filter((row) => `${row.serialType}|${row.serialTypeNo}` !== key)
   selectedKey.value = categoryRules.value[0] ? `${categoryRules.value[0].serialType}|${categoryRules.value[0].serialTypeNo}` : ''
   notice.value = 'DEV 假資料已刪除。舊程式逐筆刪除明細及主檔，不跨列回復。'
 }
 function copySelected(): void { openRule('copy') }
 function updateConfig(serialType: string, field: 'mode' | 'typeNo', value: string | number): void {
+  if (!usesDevelopmentPreview.value || mainBlocked.value) return
   const item = configs.value.find((entry) => entry.serialType === serialType)
   if (!item) return
   if (field === 'mode') item.mode = Number(value)
   else item.typeNo = String(value).trim()
   configDirty.value = true
 }
-function saveConfig(): void { configDirty.value = false; notice.value = '四類序號設定以 DEV 假資料保存；WinForms 逐類呼叫 EditSerialConfig，非單一交易。' }
+function saveConfig(): void { if (!usesDevelopmentPreview.value || mainBlocked.value) return; configDirty.value = false; notice.value = '四類序號設定以 DEV 假資料保存；WinForms 逐類呼叫 EditSerialConfig，非單一交易。' }
 function previewPart(detail: Detail): string {
   const codes: Record<string, string> = { 'Year-1': 'Y1', 'Year-2': 'Y2', 'Year-4': 'Y4', 'Month-1': 'M1', 'Month-1-hex': 'M-1-H', 'Month-2': 'M2', 'Month-3': 'M3', 'Day-1': 'D1', 'Day-2': 'D2', Week: 'W2', 'Sequence Number': 'SN', Custom: 'UD', 'Fab Code': 'FC', 'Product No': 'PN', 'Product Code': 'PC', 'Product Type Code': 'PTC', 'MO Type Code': 'MTC', 'MO No': 'MO', 'EQP No': 'EQP', Function: 'FUN' }
   const code = codes[detail.sourceType] ?? detail.sourceType
@@ -173,42 +224,63 @@ function previewPart(detail: Detail): string {
   const sample = samples[code] ?? code
   return detail.getData === 1 ? sample : sample.slice(0, detail.length).padEnd(detail.length, 'X')
 }
-function nextSample(): void { serialSample.value += 1 }
-function editFactory(row: { bu: string; code: string }): void { factoryEditingBu.value = row.bu; factoryDraft.bu = row.bu; factoryDraft.code = row.code }
+function nextSample(): void { if (!usesDevelopmentPreview.value || mainBlocked.value) return; serialSample.value += 1 }
+function openFactory(): void { if (!usesDevelopmentPreview.value || mainBlocked.value || categoryKey.value !== 'QCSERIAL') return; factoryOpen.value = true }
+function closeFactory(): void {
+  if (factoryDeleteTarget.value) return
+  factoryOpen.value = false; factoryEditingBu.value = ''; factoryEditSnapshot.value = null
+  Object.assign(factoryDraft, { bu: '', code: '' })
+}
+function editFactory(row: { bu: string; code: string; creator: string; createDate: string }): void { if (!usesDevelopmentPreview.value || !factoryOpen.value || factoryDeleteTarget.value) return; factoryEditSnapshot.value = { ...row }; factoryEditingBu.value = row.bu; factoryDraft.bu = row.bu; factoryDraft.code = row.code }
 function addFactory(): void {
+  if (!usesDevelopmentPreview.value || !factoryOpen.value || factoryDeleteTarget.value) return
   const bu = factoryDraft.bu.trim().toUpperCase(); const code = factoryDraft.code.trim().toUpperCase()
   if (!bu || !code) { notice.value = 'BU 與 Code 都是必填。'; return }
   const editing = !!factoryEditingBu.value
   if (editing) {
     const row = factoryRows.value.find((item) => item.bu === factoryEditingBu.value)
-    if (row) { row.code = code; row.creator = currentUser.value; row.createDate = `${dateTag} 10:10:00` }
+    if (!row || !factoryEditSnapshot.value || factoryDraft.bu !== row.bu || JSON.stringify(row) !== JSON.stringify(factoryEditSnapshot.value)) { notice.value = '廠別資料已變更，請重新選取。'; factoryEditingBu.value = ''; factoryEditSnapshot.value = null; return }
+    row.code = code; row.creator = currentUser.value; row.createDate = `${dateTag} 10:10:00`
     factoryEditingBu.value = ''
   } else {
     if (factoryRows.value.some((row) => row.bu === bu)) { notice.value = 'BU 不可重複。'; return }
     factoryRows.value.push({ bu, code, creator: currentUser.value, createDate: `${dateTag} 10:10:00` })
   }
-  factoryDraft.bu = ''; factoryDraft.code = ''; notice.value = editing ? 'THEIL 廠別 Code 已在 DEV 記憶體更新。' : 'THEIL 廠別對照已在 DEV 記憶體新增。'
+  factoryEditSnapshot.value = null; factoryDraft.bu = ''; factoryDraft.code = ''; notice.value = editing ? 'THEIL 廠別 Code 已在 DEV 記憶體更新。' : 'THEIL 廠別對照已在 DEV 記憶體新增。'
 }
-function deleteFactory(bu: string): void { factoryRows.value = factoryRows.value.filter((row) => row.bu !== bu); notice.value = 'THEIL 廠別對照已在 DEV 記憶體刪除。' }
+function requestFactoryDelete(row: { bu: string; code: string; creator: string; createDate: string }): void { if (!usesDevelopmentPreview.value || !factoryOpen.value || factoryDeleteTarget.value) return; factoryDeleteTarget.value = { ...row } }
+function deleteFactory(): void {
+  if (!usesDevelopmentPreview.value || !factoryOpen.value || !factoryDeleteTarget.value) return
+  const snapshot = factoryDeleteTarget.value; const row = factoryRows.value.find((item) => item.bu === snapshot.bu)
+  factoryDeleteTarget.value = null
+  if (!row || JSON.stringify(row) !== JSON.stringify(snapshot)) { notice.value = '廠別資料已變更，請重新確認。'; return }
+  factoryRows.value = factoryRows.value.filter((item) => item.bu !== snapshot.bu)
+  if (factoryEditingBu.value === snapshot.bu) { factoryEditingBu.value = ''; factoryEditSnapshot.value = null; Object.assign(factoryDraft, { bu: '', code: '' }) }
+  notice.value = 'THEIL 廠別對照已在 DEV 記憶體刪除。'
+}
 </script>
 
 <template>
   <main v-if="usesDevelopmentPreview" class="serial-page">
+    <div :inert="mainBlocked">
     <header class="page-head"><div><p class="eyebrow">SYS · SS309 · ENGINEERING SETUP</p><h1>序號規則設定</h1><p>設定各序號類型的組成項目、啟用規則與預設模式。</p></div><button class="quiet" @click="emit('close')">關閉</button></header>
     <div class="dev-note">DEV 假資料預覽 · {{ notice }}</div>
     <nav class="category-tabs" aria-label="序號類型">
       <button v-for="category in categories" :key="category.key" :class="{ active: categoryKey === category.key }" @click="chooseCategory(category.key)">{{ category.label }}</button>
     </nav>
-    <section class="toolbar"><label>快速篩選 <input v-model="filterText" placeholder="序號類型 / 規則編號 / 說明" /></label><div class="actions"><button :disabled="!canAdd" @click="openRule('add')">新增</button><button :disabled="!selectedRule" @click="openRule('edit')">編輯</button><button :disabled="!canCopy" @click="copySelected">複製</button><button class="danger" :disabled="!canDelete" @click="deleteSelected">刪除</button><button v-if="categoryKey === 'QCSERIAL'" @click="factoryOpen = true">廠別清單</button></div></section>
+    <section class="toolbar"><label>快速篩選 <input v-model="filterText" placeholder="序號類型 / 規則編號 / 說明" /></label><div class="actions"><button :disabled="!canAdd" @click="openRule('add')">新增</button><button :disabled="!selectedRule" @click="openRule('edit')">編輯</button><button :disabled="!canCopy" @click="copySelected">複製</button><button class="danger" :disabled="!canDelete" @click="requestDelete">刪除</button><button v-if="categoryKey === 'QCSERIAL'" @click="openFactory">廠別清單</button></div></section>
     <section class="layout-grid">
       <div class="panel rules-panel"><div class="panel-title"><div><h2>序號規則</h2><small>{{ categoryRules.length }} 筆 · 按規則編號選取</small></div></div><div class="table-wrap"><table><thead><tr><th>類型</th><th>規則編號</th><th>啟用</th><th>說明</th><th>建立者 / 日期</th></tr></thead><tbody><tr v-for="row in categoryRules" :key="row.serialType + row.serialTypeNo" :class="{ selected: selectedKey === `${row.serialType}|${row.serialTypeNo}` }" @click="chooseRule(row)"><td>{{ row.serialType }}</td><td class="mono">{{ row.serialTypeNo }}</td><td><span :class="['state', row.enabled ? 'on' : 'off']">{{ row.enabled ? '啟用' : '停用' }}</span></td><td>{{ row.description || '—' }}</td><td>{{ row.creator }}<small>{{ row.createDate }}</small></td></tr><tr v-if="!categoryRules.length"><td colspan="5" class="empty">此類型目前沒有 DEV 規則。</td></tr></tbody></table></div></div>
       <div class="panel details-panel"><div class="panel-title"><div><h2>序號內容明細</h2><small>{{ selectedRule ? `${selectedRule.serialType} / ${selectedRule.serialTypeNo}` : '請先選取規則' }}</small></div><button class="quiet" :disabled="!selectedRule" @click="nextSample">取下一個樣本</button></div><div v-if="selectedRule" class="sample"><span>組合樣本</span><strong>{{ selectedRule.details.map(previewPart).join('') }}</strong></div><div class="table-wrap"><table><thead><tr><th>順序</th><th>來源</th><th>長度</th><th>起始</th><th>來源設定</th><th>說明</th></tr></thead><tbody><tr v-for="detail in selectedRule?.details ?? []" :key="detail.itemNo"><td>{{ detail.itemNo }}</td><td>{{ detail.sourceType }}</td><td>{{ detail.length }}</td><td>{{ detail.searchStart }}</td><td>{{ detail.userDefine || detail.functionName || (detail.getData === 1 ? '完整來源' : '截取') }}</td><td>{{ detail.description || '—' }}</td></tr><tr v-if="!selectedRule"><td colspan="6" class="empty">選取左側規則查看組成順序。</td></tr></tbody></table></div></div>
     </section>
     <section class="panel config-panel"><div class="panel-title"><div><h2>進階序號設定</h2><small>WinForms 對 MONO、LOTNO、ERFNO、COMPONENTNO 分別保存預設規則與模式</small></div><button :disabled="!configDirty" @click="saveConfig">套用進階設定</button></div><div class="config-grid"><div v-for="config in configs" :key="config.serialType" class="config-card"><strong>{{ config.serialType }}</strong><label>模式<select :value="config.mode" @change="updateConfig(config.serialType, 'mode', ($event.target as HTMLSelectElement).value)"><option :value="0">停用 (0)</option><option :value="1">標準 (1)</option><option v-if="config.serialType === 'LOTNO' || config.serialType === 'COMPONENTNO'" :value="2">依產品 (2)</option><option v-if="config.serialType === 'LOTNO' || config.serialType === 'COMPONENTNO'" :value="3">依 PS (3)</option><option v-if="config.serialType === 'LOTNO'" :value="4">依 MO (4)</option></select></label><label>預設規則編號<input :value="config.typeNo" @input="updateConfig(config.serialType, 'typeNo', ($event.target as HTMLInputElement).value)" /></label></div></div></section>
     <footer class="source-foot">來源：THEIL Customer Production SS_SerialRuleConfig_THEIL_BU1 Form／Def、wsSYS、clsSYSEng／clsBasis_UPD，以及 THEIL wsSPC／clsSPC。此 DEV 頁不連 API、Oracle 或 PostgreSQL。</footer>
+    </div>
 
-    <div v-if="modalOpen" class="overlay" @click.self="modalOpen = false"><section class="dialog rule-dialog"><header><div><p class="eyebrow">{{ formMode === 'add' ? 'NEW RULE' : formMode === 'edit' ? 'EDIT RULE' : 'COPY RULE' }}</p><h2>{{ formMode === 'add' ? '新增序號規則' : formMode === 'edit' ? '編輯序號規則' : '複製序號規則' }}</h2></div><button class="quiet" @click="modalOpen = false">✕</button></header><div class="form-grid"><label>SerialType<input v-model="form.serialType" :readonly="formMode === 'edit' || !['ECNNO1', '8DNO'].includes(categoryKey)" /></label><label>SerialTypeNo<input v-model="form.serialTypeNo" maxlength="50" :readonly="formMode === 'edit'" /></label><label>規則狀態<select v-model="form.enabled"><option :value="false">停用</option><option :value="true">啟用</option></select></label><label>說明<input v-model="form.description" maxlength="255" /></label></div><div class="detail-editor"><div class="panel-title"><div><h3>規則項目（依 ItemNo 組合）</h3><small>啟用規則必須含一個 Sequence Number，且不能只由流水號構成。</small></div></div><div class="table-wrap"><table><thead><tr><th>順序</th><th>來源</th><th>長度</th><th>起始</th><th>自訂 / Function</th><th>操作</th></tr></thead><tbody><tr v-for="(detail, index) in form.details" :key="detail.itemNo"><td>{{ detail.itemNo }}</td><td>{{ detail.sourceType }}</td><td>{{ detail.length }}</td><td>{{ detail.searchStart }}</td><td>{{ detail.userDefine || detail.functionName || '—' }}</td><td><button class="link" @click="editDetail(index)">載入</button><button class="link" @click="moveDetail(index, -1)">↑</button><button class="link" @click="moveDetail(index, 1)">↓</button><button class="link danger-text" @click="removeDetail(index)">移除</button></td></tr><tr v-if="!form.details.length"><td colspan="6" class="empty">尚未新增項目</td></tr></tbody></table></div><div class="detail-form"><label>資料來源<select v-model="detailDraft.sourceType"><option value="">選擇來源</option><option v-for="source in availableSources" :key="source" :value="source">{{ source }}</option></select></label><label>長度<input v-model.number="detailDraft.length" type="number" min="1" max="99" /></label><label>起始位置<input v-model.number="detailDraft.searchStart" type="number" min="1" max="99" /></label><label>資料擷取<select v-model.number="detailDraft.getData"><option :value="0">部分 / 依長度</option><option :value="1">完整來源</option><option v-if="['Fab Code','Product No','Product Code','Product Type Code','MO Type Code','MO No','EQP No'].includes(detailDraft.sourceType)" :value="2">右側部分</option></select></label><label v-if="detailDraft.sourceType === 'Custom'">自訂文字<input v-model="detailDraft.userDefine" maxlength="50" /></label><label v-if="detailDraft.sourceType === 'Function'">Function 名稱<input v-model="detailDraft.functionName" placeholder="由 LoadSerialNoFunctionName 提供" /></label><label v-if="detailDraft.sourceType === 'Sequence Number'">進位<select v-model.number="detailDraft.decimalType" disabled><option :value="1">十進位</option><option :value="2">十六進位</option><option :value="3">36 進位</option><option :value="4">34 進位</option></select></label><label v-if="detailDraft.sourceType === 'Sequence Number'" class="check-label"><input v-model="detailDraft.padLeft" type="checkbox" /> 流水號左側補零</label><button class="add-detail" @click="saveDetail">{{ selectedDetailIndex < 0 ? '加入項目' : '更新項目' }}</button></div><div class="sample"><span>目前預覽</span><strong>{{ samplePreview || '—' }}</strong></div></div><p v-if="saveError" class="error">{{ saveError }}</p><footer class="dialog-actions"><button class="quiet" @click="modalOpen = false">取消</button><button @click="saveRule">確認保存</button></footer></section></div>
-    <div v-if="factoryOpen" class="overlay" @click.self="factoryOpen = false"><section class="dialog factory-dialog"><header><div><p class="eyebrow">THEIL · QCSERIAL</p><h2>廠別清單</h2><p>來源為 XX_TBLSPCBULIST_THEIL；此表的原生 DDL 尚未取得。</p></div><button class="quiet" @click="factoryOpen = false">✕</button></header><div class="detail-form"><label>BU<input v-model="factoryDraft.bu" maxlength="50" :readonly="!!factoryEditingBu" /></label><label>Code<input v-model="factoryDraft.code" maxlength="50" /></label><button @click="addFactory">{{ factoryEditingBu ? '更新' : '新增' }}</button><button class="quiet" @click="factoryEditingBu = ''; factoryDraft.bu = ''; factoryDraft.code = ''">清除</button></div><div class="table-wrap"><table><thead><tr><th>BU</th><th>Code</th><th>建立者 / 日期</th><th></th></tr></thead><tbody><tr v-for="row in factoryRows" :key="row.bu"><td>{{ row.bu }}</td><td>{{ row.code }}</td><td>{{ row.creator }}<small>{{ row.createDate }}</small></td><td><button class="link" @click="editFactory(row)">編輯</button><button class="link danger-text" @click="deleteFactory(row.bu)">刪除</button></td></tr></tbody></table></div><footer class="dialog-actions"><button class="quiet" @click="factoryOpen = false">關閉</button></footer></section></div>
+    <div v-if="modalOpen" class="overlay" @click.self="modalOpen = false"><section class="dialog rule-dialog" role="dialog" aria-modal="true" aria-label="序號規則編輯"><header><div><p class="eyebrow">{{ formMode === 'add' ? 'NEW RULE' : formMode === 'edit' ? 'EDIT RULE' : 'COPY RULE' }}</p><h2>{{ formMode === 'add' ? '新增序號規則' : formMode === 'edit' ? '編輯序號規則' : '複製序號規則' }}</h2></div><button class="quiet" @click="modalOpen = false">✕</button></header><div class="form-grid"><label>SerialType<input v-model="form.serialType" :readonly="formMode === 'edit' || !['ECNNO1', '8DNO'].includes(categoryKey)" /></label><label>SerialTypeNo<input v-model="form.serialTypeNo" maxlength="50" :readonly="formMode === 'edit'" /></label><label>規則狀態<select v-model="form.enabled"><option :value="false">停用</option><option :value="true">啟用</option></select></label><label>說明<input v-model="form.description" maxlength="255" /></label></div><div class="detail-editor"><div class="panel-title"><div><h3>規則項目（依 ItemNo 組合）</h3><small>啟用規則必須含一個 Sequence Number，且不能只由流水號構成。</small></div></div><div class="table-wrap"><table><thead><tr><th>順序</th><th>來源</th><th>長度</th><th>起始</th><th>自訂 / Function</th><th>操作</th></tr></thead><tbody><tr v-for="(detail, index) in form.details" :key="detail.itemNo"><td>{{ detail.itemNo }}</td><td>{{ detail.sourceType }}</td><td>{{ detail.length }}</td><td>{{ detail.searchStart }}</td><td>{{ detail.userDefine || detail.functionName || '—' }}</td><td><button class="link" @click="editDetail(index)">載入</button><button class="link" @click="moveDetail(index, -1)">↑</button><button class="link" @click="moveDetail(index, 1)">↓</button><button class="link danger-text" @click="removeDetail(index)">移除</button></td></tr><tr v-if="!form.details.length"><td colspan="6" class="empty">尚未新增項目</td></tr></tbody></table></div><div class="detail-form"><label>資料來源<select v-model="detailDraft.sourceType"><option value="">選擇來源</option><option v-for="source in detailSourceOptions" :key="source" :value="source">{{ sourceName(source) === source ? source : sourceName(source) + ' (' + source + ')' }}</option></select></label><label>長度<input v-model.number="detailDraft.length" type="number" min="1" max="99" /></label><label>起始位置<input v-model.number="detailDraft.searchStart" type="number" min="1" max="99" /></label><label>資料擷取<select v-model.number="detailDraft.getData"><option :value="0">部分 / 依長度</option><option :value="1">完整來源</option><option v-if="['Fab Code','Product No','Product Code','Product Type Code','MO Type Code','MO No','EQP No'].includes(normalizedDetailSource)" :value="2">右側部分</option></select></label><label v-if="normalizedDetailSource === 'Custom'">自訂文字<input v-model="detailDraft.userDefine" maxlength="50" /></label><label v-if="normalizedDetailSource === 'Function'">Function 名稱<input v-model="detailDraft.functionName" placeholder="由 LoadSerialNoFunctionName 提供" /></label><label v-if="normalizedDetailSource === 'Sequence Number'">進位<select v-model.number="detailDraft.decimalType" disabled><option :value="1">十進位</option><option :value="2">十六進位</option><option :value="3">36 進位</option><option :value="4">34 進位</option></select></label><label v-if="normalizedDetailSource === 'Sequence Number'" class="check-label"><input v-model="detailDraft.padLeft" type="checkbox" /> 流水號左側補零</label><button class="add-detail" @click="saveDetail">{{ selectedDetailIndex < 0 ? '加入項目' : '更新項目' }}</button></div><div class="sample"><span>目前預覽</span><strong>{{ samplePreview || '—' }}</strong></div></div><p v-if="saveError" class="error">{{ saveError }}</p><footer class="dialog-actions"><button class="quiet" @click="modalOpen = false">取消</button><button @click="saveRule">確認保存</button></footer></section></div>
+    <div v-if="factoryOpen" class="overlay" @click.self="closeFactory"><section class="dialog factory-dialog" role="dialog" aria-modal="true" aria-label="廠別清單" :inert="factoryDeleteTarget !== null"><header><div><p class="eyebrow">THEIL · QCSERIAL</p><h2>廠別清單</h2><p>來源為 XX_TBLSPCBULIST_THEIL；此表的原生 DDL 尚未取得。</p></div><button class="quiet" @click="closeFactory">✕</button></header><div class="detail-form"><label>BU<input v-model="factoryDraft.bu" maxlength="50" :readonly="!!factoryEditingBu" /></label><label>Code<input v-model="factoryDraft.code" maxlength="50" /></label><button @click="addFactory">{{ factoryEditingBu ? '更新' : '新增' }}</button><button class="quiet" @click="factoryEditingBu = ''; factoryEditSnapshot = null; factoryDraft.bu = ''; factoryDraft.code = ''">清除</button></div><div class="table-wrap"><table><thead><tr><th>BU</th><th>Code</th><th>建立者 / 日期</th><th></th></tr></thead><tbody><tr v-for="row in factoryRows" :key="row.bu"><td>{{ row.bu }}</td><td>{{ row.code }}</td><td>{{ row.creator }}<small>{{ row.createDate }}</small></td><td><button class="link" @click="editFactory(row)">編輯</button><button class="link danger-text" @click="requestFactoryDelete(row)">刪除</button></td></tr></tbody></table></div><footer class="dialog-actions"><button class="quiet" @click="closeFactory">關閉</button></footer></section></div>
+    <div v-if="deleteTarget" class="overlay"><section class="dialog factory-dialog" role="dialog" aria-modal="true" aria-label="確認刪除序號規則"><header><h2>確認刪除序號規則</h2></header><p>{{ deleteTarget.serialType }} / {{ deleteTarget.serialTypeNo }}</p><footer class="dialog-actions"><button class="quiet" @click="deleteTarget = null">取消</button><button @click="deleteSelected">確認刪除</button></footer></section></div>
+    <div v-if="factoryOpen && factoryDeleteTarget" class="overlay"><section class="dialog factory-dialog" role="dialog" aria-modal="true" aria-label="確認刪除廠別"><header><h2>確認刪除廠別</h2></header><p>{{ factoryDeleteTarget.bu }} / {{ factoryDeleteTarget.code }}</p><footer class="dialog-actions"><button class="quiet" @click="factoryDeleteTarget = null">取消</button><button @click="deleteFactory">確認刪除</button></footer></section></div>
   </main>
   <main v-else class="preview-off">此模組只提供 DEV 假資料預覽。</main>
 </template>
