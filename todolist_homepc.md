@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SS301 階段設定 handoff（2026-12-02）
+- [x] DEV 修正搜尋隱藏選取、單選／多選目標、確認快照及新增後 Apply 轉修改；隔離 app-browser 驗搜尋清選、多選確認 1／2、代碼 8 Apply 後 Confirm 同筆更新及 DEV gate。局部 vue-tsc／獨立靜態複審通過；正式 API／DB 未驗收。
+- [x] PPK／SSH 唯讀盤點：`"YMES".tblsysphasebasis` 已存在 9 欄、PK(phaseno)，DataStamp 可 NULL 且無 default；app 無 CRUD／column SELECT、INSERT、UPDATE。`tblsysphase` 全 schema 未找到，既有主檔僅與推測 ref 外觀一致。未讀業務列或改遠端；原生 DDL、簽核目標與交易證據已列公司待辦。
 - [ ] Pull 最新 main，閱讀 [SS301 規格](docs/modules/SYS/階段設定_SS301.md)。唯讀盤點 YMES 各 schema／migration／catalog，確認 tblsysphasebasis 是否存在、owner、欄位型別／長度／NULL／default、PK／unique／index 與 ymes_app 權限。
 - [ ] 取得部署同版 MESTEST TBLSYSPHASEBASIS 原生 DDL／dictionary metadata。repo database/reference/mestest_first_phase_create_tables.sql 欄位註解均標示推測，不能當 DDL；桌機 profile 不存在且未 live 查 Oracle。核實 PhaseNo 範圍／99 保留、PhaseName／Description 長度、IssueState 與 DataStamp default。
 - [ ] 核對 Service 簽核 SQL 的 tblSYSPhase 是否為 tblSYSPhaseBasis 的 view／synonym、歷史表或程式錯誤，再決定正式 Approve／Reject 寫入；確認 Issue Job／Detail、簽核 SQL 執行位置、StartIssueProcess → Pending CAS → email 的交易／補償語意。
