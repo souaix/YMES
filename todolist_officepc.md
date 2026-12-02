@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS503 簽核控制表單公司端交付
+- [x] 核對 inline `frmIssueForm`／Def、Standard／Customer Production wsSYS 三個方法、Core `clsSYSIssueTool` 及 runtime `clsKit.ExeIssueControl`；完成 Module 篩選、控制項規則清單、EditFlag 編輯、Apply／Confirm 與整份 Form 刪除 DEV。
+- [x] repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
+- [x] 規格記錄整份替換／刪除與交易語意、執行期 IssueState 規則、`Control`／`ControlName` 欄位疑點及家用端 API/schema handoff；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
+
 ## 2026-12-02 SYS SS502 簽核狀態變更公司端交付
 - [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成 Module／Function 選取、IssueTable 欄位、條件編輯與預覽、逐列／全選、Unfrozen／Pending／Active／Unused、確認變更 DEV。
 - [x] 以兩個 repo 已有 DDL 的 IssueTable 為合成樣本；部署端完整 IssueOption=1 Function／IssueTable 清單未核，桌機沒有受保護 Oracle profile，未 live 查 MESTEST／未猜其他表。未連 PostgreSQL／未做正式 API 或 migration。

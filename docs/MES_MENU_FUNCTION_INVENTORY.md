@@ -1,10 +1,12 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS503「簽核控制表單」（SYS SS405–SS501 沒有清冊項目）。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依清冊下一個尚未完成 FunctionKey 為 SYS SSP02「晶圓針測等級基本資料」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
 2026-12-02 復刻進度：SYS SS502「簽核狀態變更」已核對 inline Form／Designer、Standard／Customer Production wsSYS 與 Core clsSYSIssueTool／clsBasis_UPD；完成功能、條件、影響列預覽、列選取、四種目標狀態和確認變更 DEV。repo 有 TBLOEMOBASIS／TBLOEROBASIS 來源 DDL 及 Create-only；桌機無受保護 Oracle profile，未 live 取得 IssueOption=1 的完整 IssueTable 清單，未推測其餘目標表；未連 PostgreSQL／未做正式 API。記錄來源動態 SQL、無分頁／上限、無 DataStamp 路徑缺少 row-count check、逐筆更新非原子及 MOState／ROState 重設規則。詳 [SS502 規格](modules/SYS/簽核狀態變更_SS502.md)，下一項 SYS SS503「簽核控制表單」。
+
+2026-12-02 復刻進度：SYS SS503「簽核控制表單」已核對 inline `frmIssueForm`／Def、Standard／Customer Production `wsSYS` 三個方法及 Core `clsSYSIssueTool`，並追 `clsKit.ExeIssueControl` 執行期規則；完成 Module 篩選、規則清單、Form 控制項 EditFlag 編輯、Apply／Confirm 與整份 Form 刪除 DEV。repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 Core 儲存是按 ModuleNo + FormName 整份替換／刪除、交易原子性未核，以及 Load 可選篩選使用 `Control` 而 writer 使用 `ControlName` 的待核疑點。詳 [SS503 規格](modules/SYS/簽核控制表單_SS503.md)；依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
 
 2026-12-02 復刻進度：SYS SS404「日誌總覽」已核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／各來源 Service 與 Core clsSYSUserLog；完成一個月範圍 Query、事件／警告／錯誤與每日登入／Top10 圖表、圓餅開明細、來源四分頁 DEV。TBLSYSEVENTLOG 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 schema；未連 PostgreSQL／未做正式 API。記錄明細 SQL 上限 5,000 無穩定排序、Service/Core 未 enforce 一個月上限及結束日補零缺漏風險。詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)，下一項 SYS SS502「簽核狀態變更」。
 

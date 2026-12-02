@@ -2,6 +2,8 @@
 
 ## 後續最新進度（2026-12-02）
 
+2026-12-02 最新進度：SYS SS503「簽核控制表單」公司端已完成來源核對、Vue DEV、規格與家用端 handoff。repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。依清冊下一項 SYS SSP02「晶圓針測等級基本資料」，詳 [SS503 規格](modules/SYS/簽核控制表單_SS503.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。
+
 2026-12-02 最新進度：SYS SS502「簽核狀態變更」公司端已完成 WinForms／Standard 與 Customer Production Service／Core 核對、Vue DEV、規格與家用端 handoff。repo 有 TBLOEMOBASIS、TBLOEROBASIS 來源 DDL／Create-only；部署端 IssueOption=1 的完整 IssueTable 清單未核，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜其他表；未連 PostgreSQL／未做正式 API。下一項 SYS SS503「簽核控制表單」，詳 [SS502 規格](modules/SYS/簽核狀態變更_SS502.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。
 
 2026-12-02 最新進度：SYS SS404「日誌總覽」公司端已完成來源核對、Vue DEV、規格及家用端 handoff。EventLog 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查／未猜 schema；未連 PostgreSQL／未做正式 API。下一項 SYS SS502「簽核狀態變更」，詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。
