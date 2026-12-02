@@ -748,7 +748,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」與 IW103「查詢警示觸發記錄」公司端 DEV／規格／家用端 API handoff 已完成，分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md) 與 [`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)。下一個未完成的 IEW FunctionKey 為 IW104「查詢警示執行記錄」。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」及 IW104「查詢警示執行記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md) 與 [`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md)。下一個未完成的 IEW FunctionKey 為 IW105「查詢警示通知記錄」。
 
 ### USR — 使用者管理（順序 17）
 
