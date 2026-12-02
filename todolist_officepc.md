@@ -7,6 +7,7 @@
 - [x] 更新規格索引、選單清冊、handoff 及兩端 TODO；完成靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS305「生產批屬性設定」。
 
 ## 2026-12-02 SYS SS303 訂單屬性設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：`"YMES".tblsysropropertybasis` 已存在、owner postgres、16 欄、`propertyno` PK／唯一 PK index；所有欄位無 default，DataStamp 可 NULL，app 無 table CRUD／column SELECT、INSERT、UPDATE。結構僅與 first-phase 推測檔外觀一致，不代表 Oracle parity；請提供部署版 `TBLSYSROPROPERTYBASIS` 原生 DDL／dictionary（長度語意、nullable/default、PK／unique／FK／index／trigger），尤其 DataStamp 初值；不可重建或回填既有表。`TBLOEROBASIS`／`TBLOEROPROPERTY` 在 PostgreSQL 全 schema 無同名／去底線 relation，但兩表已交 `database/reference/mestest_oe_receiving_order_source_ddl.sql` 與 CREATE-only，**不重索 DDL**；請補同版 BYTE／CHAR／dictionary 證據與 runtime 欄位 allowlist、建立／簽核交易和引用語意。`TBLSYSVALUELIST` 亦無同名 relation，來源及翻譯沿 SS302 公司待辦。未讀業務列或修改遠端。
 - [x] 核對 Standard `frmROPropertyBasis`／inline Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`，追至 `clsOEBasis.UpdROProperty_ROCreate`；完成 `function:SYS:RO PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table 設定。
 - [x] 更新 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)：記錄 WinForms ValueList key 指錯 MO 表、Core TableType 篩選誤用 DataType、runtime 只明確支援 `tblOEROBasis`、動態欄位／簽核交易安全風險及家用端固定 API handoff。
 - [x] `TBLSYSROPROPERTYBASIS` 在 repo 只有推測欄位草稿；桌機受保護 Oracle profile 不存在，未 live 查 MESTEST、未猜 CREATE。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
