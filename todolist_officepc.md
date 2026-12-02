@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 IW101 警示事件設定公司端交付
+- [x] 核對 `frmAlertEventBasis`／Designer、標準／自訂編輯 Form／Designer、`wsIEW`／`clsIEW` 及 IEW worker 參照；完成選單掛載與 Vue DEV 假資料查詢、條件、排程、通知層級、收件者、CRUD、複製及權限模擬。
+- [x] repo 未找到 `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 的同版 DDL／metadata；此桌機的受保護 Oracle profile 不存在，未連 Oracle／猜 CREATE-only。模板 DataSource／SQL 不在 DEV 執行。
+- [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW101 規格與家用端 handoff](docs/modules/IEW/警示事件設定_IW101.md)。下一項依 IEW FunctionKey 為 IW102「警示資料設定」。
+
 ## 公司端協助完整前端型別檢查（2026-12-02）
 - [ ] 家用端本機可用 RAM 不足，RT706 候選 `codex/rt706-route-qa-20261202` commit `1944bb0b1038adf893228f0cb491e126092e9cb4` 及 RT707 候選 `codex/rt707-entry-qa-20261202` commit `24b6815c4bbc31a97f70ef34b69305789659b593` 的完整 App `vue-tsc` 尚未通過；請在資源充足的隔離 checkout 分別確認確切 commit，在 `web` 使用既有 node_modules 或公司端可用 npm 安裝相依套件後執行 `npx --no-install vue-tsc --noEmit`，回報完整輸出、exit code、Node／套件版本與 commit。不要連 Oracle／PostgreSQL 或覆蓋公司開發中的工作；兩候選有交叉影響，僅回報結果，不自行合併。
 
