@@ -1,10 +1,12 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：ISU IU104「簽核明細列表」已完成公司端 DEV／規格／handoff；下一項依清冊為 IU201「簽核狀態查詢」。相關簽核現況／歷程／SQL／附件表缺可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。詳 [IU104 規格](modules/ISU/簽核明細列表_IU104.md)。
+最新接續點（2026-12-03）：ISU IU201「簽核狀態查詢」已完成公司端 DEV／規格／handoff；下一項依清冊為 IU203「送簽者資料查詢」。`TBLISUISSUEJOBSTATE`／Detail 缺可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。詳 [IU201 規格](modules/ISU/簽核狀態查詢_IU201.md)。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU201「簽核狀態查詢」。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU203「送簽者資料查詢」。
 
-2026-12-03 復刻進度：ISU IU104「簽核明細列表」已核對 `frmIssueStateDef`／簽核 detail、未來節點與附件視窗、`wsISSUE`／`clsIssue`；完成依登入者直接群組與最低 serial 的待辦、並行簽核、Approve／Reject、歷程／附件 metadata、AllowChange 未來節點 CRUD／空階 serial 壓縮 DEV。repo 缺來源狀態／歷程／SQL／附件表 Oracle DDL／metadata，桌機沒有受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端須原子驗證登入者與 current assignment，處理動態核准 SQL、狀態／log／通知一致性及附件授權。詳 [IU104 規格](modules/ISU/簽核明細列表_IU104.md)，下一項 ISU IU201「簽核狀態查詢」。
+2026-12-03 復刻進度：ISU IU201「簽核狀態查詢」已核對 `frmIssueState`（inline Designer）、`wsISSUE.LoadIssueJobState`／Detail、`clsIssue` 與 EndIssueProcess；完成 IssueMasterNo／IssueNo／JobNo／Creator 完全相等篩選、單／雙邊 CreateDate、Priority 排序、選取主檔載入全部節點唯讀 DEV。repo 缺 `TBLISUISSUEJOBSTATE`／`TBLISUISSUEJOBSTATEDETAIL` Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端須參數化、ACL、日期邊界、分頁，並區分現況與歷史查詢。詳 [IU201 規格](modules/ISU/簽核狀態查詢_IU201.md)，下一項 ISU IU203「送簽者資料查詢」。
+
+2026-12-03 復刻進度：ISU IU104「簽核明細列表」已核對 `frmIssueStateDef`／簽核 detail、未來節點與附件視窗、`wsISSUE`／`clsIssue`；完成依登入者直接群組與最低 serial 的待辦、並行簽核、Approve／Reject、歷程／附件 metadata、AllowChange 未來節點 CRUD／空階 serial 壓縮 DEV。repo 缺來源狀態／歷程／SQL／附件表 Oracle DDL／metadata，桌機沒有受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端須原子驗證登入者與 current assignment，處理動態核准 SQL、狀態／log／通知一致性及附件授權。詳 [IU104 規格](modules/ISU/簽核明細列表_IU104.md)，IU201 已接續完成，下一項 ISU IU203「送簽者資料查詢」。
 
 2026-12-03 復刻進度：ISU IU102「簽核工作定義」已核對 `frmIssueJob`／Basis Def／Detail Def／AddFlow Draw、`wsISSUE`、`clsIssue`／`clsBasis_UPD`；完成工作主檔、節點 CRUD、流程對應刪除保護、同階並行節點與 DataStamp 全量 Apply Vue DEV。Basis／Detail 表 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API。記錄 Draw 對 NodeText／Description／audit 欄位的寫回差異、整份 replace row count 與 helper 交易核對、來源圖形缺完整 cycle／reachability 驗證；詳 [IU102 規格](modules/ISU/簽核工作定義_IU102.md)。IU103、IU104 已接續完成；下一項 ISU IU201「簽核狀態查詢」。
 
