@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-02 SYS SS310 分批序號規則公司端交付
+- [ ] 家用端已 PPK 只讀核實共用 `YMES.tblsysserialrulebasis`／`tblsysserialruledetail` 已存在，9／13 欄及 PG NULL／default／PK 外觀符合已交 WP801 source reference，app 分別有 SELECT／無 CRUD；不得重建或重索 DDL。`TBLSYSSERIALCONFIG` 在全 schema 未找到，Oracle DDL／mapping 沿 SS309 已有缺件，不重複索取；此影響 Enable=0。請補核 Enable 0／1／2 的選規則路徑、產品／PS 規則優先序、流水號並發／唯一性，以及 Basis+Detail 儲存失敗補償／交易語意；詳 [SS310 盤點](docs/modules/SYS/分批序號規則_SS310.md)。
 - [x] 核對 Standard Form／Designer、Standard／Customer Production `wsSYS` Serial Rule calls、`clsSYSEng.InitSplitLotNo`／`InitNewSerialRuleSplitLot`；完成 `function:SYS:SERIAL SPLITLOT` DEV 三種模式、明細維護、排序、驗證與 Apply。
 - [x] 沿用 SS309／WP801 已有 `TBLSYSSERIALRULEBASIS`／`TBLSYSSERIALRULEDETAIL` source DDL／CREATE-only，無 SS310 專屬表；桌機受保護 Oracle profile 不存在，未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄 Enable 0／1／2 的 Core runtime 差異、舊 Apply 先刪明細後逐筆新增的非原子風險、查無 Basis 時 Core 索引風險；更新索引、清冊、handoff 與兩端 TODO。
