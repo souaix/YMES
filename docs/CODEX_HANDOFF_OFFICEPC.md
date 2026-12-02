@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-**最新接續點（2026-12-03）**：ISU IU202「簽核記錄查詢」已完成公司端 Vue DEV、WinForms／Service／Core 規格及家用端 handoff。JobLog／LogDetail 缺可信 Oracle DDL／metadata，未猜 schema。詳 [IU202 規格](modules/ISU/簽核記錄查詢_IU202.md) 與 [公司端待辦](../todolist_officepc.md)。ISU 已完成；全清冊比對後下一個缺模組規格項目是 OP104「作業站基本資料」。公司桌機持續只做 WinForms source review、Vue DEV 與 handoff，不連 PostgreSQL、不做正式 API/schema／部署。
+**最新接續點（2026-12-03）**：OP104「作業站主檔」主清單已核對 `frmOPBasis`／`frmOPBasisDef`、`wsOP`、`clsOpBasis`，補完 localStorage DEV 查詢、狀態篩選、多選、CRUD、核准／刪除及 OPType／PSNo lookup。既有 Oracle DDL／CREATE reference 沿用；公司端未連 PostgreSQL、未做正式 API/schema／部署。詳 [OP104 規格](modules/OP/作業站主檔.md) 與 [公司端待辦](../todolist_officepc.md)。下一個未完成功能規格為 OPI01「集成電路測試法則設定」；公司桌機持續只做 WinForms source review、Vue DEV 與 handoff。
 
 **SYS SSB01「測試項目主檔」公司端交付完成**：在本機 `D:\iMES` 核對 Industry Base `frmTestRecipeBasis`／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，追 OE／INV／WIP consumers；完成四種 IssueState、查詢、Add／Edit／Copy、DataStamp、逐筆硬／軟刪、direct／Pending／workflow callback 的 Vue DEV。repo 有 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql` 與 PostgreSQL CREATE-only 參考，但桌機沒有可用受保護 Oracle profile，未 live 查 trigger、完整 index、BYTE／CHAR 語意或部署差異；未連 PostgreSQL／未實作正式 API／未執行 DDL。規格交接 class 1／2 動態 Summary／Log table、class 3 Raw Data DB、SSB02 field-conversion dependency、identifier allowlist、workflow／partial failure 與 delete-consumer 檢查，詳 [SSB01 規格](modules/SYS/測試項目主檔_SSB01.md)。依清冊下一項 SSB04「測試項目主檔_測試原始數據」。
 
