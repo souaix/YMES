@@ -1,11 +1,18 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS310 分批序號規則 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS310 規格](docs/modules/SYS/分批序號規則_SS310.md) 及 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 Standard Form／Designer、`wsSYS` 與 Core runtime，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] SS310 沿用 `tblsysserialrulebasis`／`tblsysserialruledetail`，不要新增表或重跑 WP801 schema；唯讀核 live catalog、WP801 migration、constraints／indexes／DataStamp／app grants。
+- [ ] 正式 API 必須保留 `SPLITLOTNO`／`DEFAULT` 與 Enable 0／1／2 語意：0 Follow LOTNO，1 SPLITLOTNO 明細加母批號前綴，2 呼叫新規則生成路徑。Apply 以交易一次替換 Basis + ordered Details，DataStamp CAS；Form 舊流程會先刪明細再分筆插入，失敗可留下部分資料，勿照搬。
+- [ ] 檢查 Core `InitSplitLotNo` Basis 空列存取風險、Enable 0 對 `TBLSYSSERIALCONFIG`／LOTNO Detail 的依賴，以及 lot／partial／OP 查詢、FunctionName allowlist；`TBLSYSSERIALCONFIG` DDL 缺件沿 SS309 handoff 核對。驗證流水號必填與來源欄位／ItemNo 順序，勿把 Enable 壓成 boolean。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS311「序號調整」。
+
 ## HOME SYS SS309 序號規則設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 THEIL Form／Def、兩端 `wsSYS`、Core、THEIL QCSerial BU Service／Core，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES catalog／migration／grants：保留既有 `tblsysserialrulebasis`／`tblsysserialruledetail` 與 WP801 CREATE-only，不重複建表；確認欄位型別／長度／NULL／defaults／PK／index／trigger／DataStamp 及 app grants。`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 沒有可信 source DDL／metadata，先核部署版 Oracle 同版證據及 YMES relation，不可從 Core SQL／DEV fixture 猜 schema。
 - [ ] 若 schema 已符合來源，正式 API 一次交易保存 Basis + ordered Detail，Edit 以 DataStamp CAS 後原子替換明細；Delete 主檔與明細同交易。重驗序號來源種類、年度／月份／流水號唯一限制、啟用必含流水號、FunctionName server allowlist、DataStamp 及 number(2) 範圍；不接 AdditionalXml／任意 SQL 條件。
 - [ ] SerialConfig 僅允許 MONO／LOTNO／ERFNO／COMPONENTNO 各自 mode，以單一交易更新四筆；THEIL BU API 參數化，核實 BU key／Code update／delete 行為後再設衝突語意。不得新增未確認的 Config／BU table migration。
-- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS310「分批序號規則」。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；SS310 已接續完成，公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS308 Bin基本資料 handoff（2026-12-02）
 - [x] `0152_ss308_temp_sample_bin.sql` 已正式建立 `"YMES".tblwiptemp_samplebin`，13 欄／8 個 default、0 constraint／index、app 無權限，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取與 hash 驗證，尚未還原演練。來源 nonunique index 名稱／欄位待公司補充；正式 API 未開，Bin 數量／引用／交易與來源字元語意仍須補核。
@@ -13,7 +20,7 @@
 - [ ] 唯讀檢查 YMES catalog／migrations／grants 與 `tblsysbin`、Bin quantity 儲存表及規格列出的引用表。repo 的 `mestest_prd_bin_source_ddl.sql`／CREATE-only reference 是既有 MESTEST dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571；桌機本輪未 live 查，先核部署版欄位型別／長度／NULL／default、PK／FK／index／trigger，既有 relation 不重建。
 - [ ] API 固定為 BinNo 查詢／清單、POST BinNo＋BinOrder、DELETE 逐筆結果；沒有來源 Edit。Server 驗證安全 BinNo identifier（首字母、最多 10 ASCII 字元／允許字符、拒絕 N/A）、BinOrder 0–999、PK 重複 409；actor／時間由 session／server clock 取得，不接任意 AdditionalXml／表名／欄名。
 - [ ] 刪除前核對所有 legacy Bin 數量欄位與 9 類固定引用（詳規格）；若有正數或引用回 409 並指出阻擋來源。舊 Core 先刪 TBLSYSBIN 再逐表 DROP，部分失敗會留下孤立動態欄並仍回 success；不要照搬，先核 YMES 現有 Bin 數量模型，以既有模型實作一致性與 transaction，任何 migration／rollback 依 live schema 和完整 DDL 編寫。
-- [x] 公司端已交付 DEV、來源規格與 API/schema handoff；SS309 已接續完成，公司端下一項 SYS SS310「分批序號規則」。
+- [x] 公司端已交付 DEV、來源規格與 API/schema handoff；SS309、SS310 已接續完成，公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS307 工單類別設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。公司端已核 Form／Service／Core／Serial Rule 使用並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
