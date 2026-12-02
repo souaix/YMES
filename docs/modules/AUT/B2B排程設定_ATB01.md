@@ -37,6 +37,8 @@
 
 ## 家用端 API／schema handoff
 
+- 2026-12-02 家用端以 PPK／SSH、`BEGIN READ ONLY` 核對 PostgreSQL `ymes` 全 schema 的 `pg_class`，以小寫並去底線比對 `tblbb2bschedulejob`／`tblbb2bschedulequeue`：兩者均無相符 relation；欄位、索引、owner 和 `ymes_app` SELECT 權限因此不適用。無讀取業務列、無修改遠端。當次 repo `database/migrations` 與 `database/reference` 未找到兩表名稱的建表定義；正式開發前仍需重新核對 catalog，並等待同版 Oracle 原生 DDL／metadata。
+
 - 先唯讀確認 PostgreSQL 全 schema／migration／owner／ACL 中兩張直接表是否存在，再取得同版去識別 MESTEST 原生 `tbl_BB2BScheduleJob`、`tbl_BB2BScheduleQueue` 欄位、鍵、index、FK、trigger 與兩個 ValueList 設定。不要從 `SELECT *` 或 Core 動態 INSERT 推測完整 CREATE。
 - 伺服器端重做使用者 Function ACL 與 `B2BADMIN` 刪除授權；client 不能自報 UserNo／群組。建立不可任意選擇 library／endpoint 的 allowlist；以安全 secret vault 管理 remote credential，不回傳明文或寫入 log。
 - Query／CRUD 需參數化、驗證客戶／JobNo 唯一性、排程值、DataStamp／競態及每筆 affected rows。刪除時決定孤兒 Queue 的原子清理／狀態處理與 retention；以交易及審計實作。

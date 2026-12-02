@@ -1,7 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME ATB01 B2B排程設定 handoff（2026-12-02）
-- [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBL_BB2BSCHEDULEJOB`、`TBL_BB2BSCHEDULEQUEUE` 是否存在、欄位、keys／FK／indexes／triggers／DataStamp 與 app 權限；同版去識別 MESTEST 原生 DDL／ValueList metadata 仍缺，勿由 Core 動態 INSERT 猜完整 schema。
+- [x] 以 PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：`TBL_BB2BSCHEDULEJOB`、`TBL_BB2BSCHEDULEQUEUE` 均未找到；當次不存在，欄位、索引、owner 與 app ACL 不適用。未讀業務列或修改遠端，詳 ATB01 模組。
+- [ ] 取得同版去識別 MESTEST 原生 DDL／ValueList metadata 後核對欄位、keys／FK／indexes／triggers／DataStamp 與所需 app 權限；勿由 Core 動態 INSERT 猜完整 schema。
 - [ ] 核實 Function ACL、`B2BADMIN` 使用者群組／刪除限制及 legacy DataStamp 行為。正式 Job／Queue API 參數化並以 server identity 授權；定義 `(CustomerNo, JobNo)` 唯一性、transaction、affected rows、Queue 原子防重複、worker 狀態機及孤兒 queue 清理／retention。
 - [ ] Legacy `DelMesAutoRunJob` 將相同主檔 DELETE 加入 SQL collection 兩次，且不清 `tbl_BB2BScheduleQueue`；不可照搬，先定義交易／FK／queue cleanup。舊 Core 以字串串接 SQL。
 - [ ] RemotePassword 由 Form Base64 後送 Service，Base64 不是加密；Queue 也會複製該欄位。正式 API 不回傳密碼、使用 server-side secret vault，錯誤／稽核 log 遮罩。固定 B2B library／protocol／endpoint allowlist，遠端網址防 SSRF，worker 套 egress policy；不可接受 client 任意 IP／URL／DLL method。
@@ -60,7 +61,7 @@
 
 ## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
 
-- [ ] 家用候選分支 `codex/rt707-entry-qa-20261202` 含 RT707 隱藏選取、數值／日期驗證與單次入口防護。早期版本的隔離 app-browser 操作通過，但加入 TTL／payload 檢核後最終版及實際 App 頁面尚未完成瀏覽器複驗：瀏覽器 service_info 逾時，5245 QA host 另曾有 pre-transform 路徑問題。最終六元件 vue-tsc 通過，完整 App vue-tsc 長時間未完成而中止，較早 production build 成功但不是最終版；重新啟動並驗實際 App、重跑完整檢查後才合併部署。詳 RT707 模組候選分支的維護紀錄。
+- [ ] 家用候選分支 `codex/rt707-entry-qa-20261202`（`24b6815`）含 RT707 隱藏選取、數值／日期驗證與單次入口防護。最終候選實際 App 隔離 app-browser 已驗 Demo、RT706 帶報表與條件進 RT707、假訂閱建立、缺失／舊／過期／未來／格式錯誤入口、合法空條件與重放；六元件 vue-tsc 通過。完整 App vue-tsc 尚未完成、最終版完整 build 未重跑，仍須完整檢查後才合併部署。詳候選分支 RT707 模組紀錄。
 - [x] RT707 DEV 候選已修正相對日期空天數／月年結束時間空值與切換使用者失效草稿；隔離 app-browser 與元件型別檢查通過，已保存於候選分支。此為假資料保護，正式身份與資料授權仍待實作。
 - [x] PPK／SSH 唯讀確認三張訂閱表與共用 ReportBasis／ScriptCondition 全 schema 無同名或去底線別名 relation；owner／app SELECT／欄位／索引不適用。共用 `"YMES".tblusruserbasis` 存在、app 有 SELECT，userno／emailaddress 欄亦可讀；未讀業務列或修改正式庫。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
 - [ ] 三張訂閱表結構沿公司端 RT102 共用 DDL 待辦、ReportBasis／ScriptCondition 沿 RT102／RT706，不重複索取。待來源及 owner/排程契約確認後才規劃 migration／API，不以合成樣本猜表。
@@ -102,6 +103,9 @@
 - [ ] 釐清 Core ProductNo-only 合併跨 ProductVersion 時同一 OP count 被覆寫的缺陷，決定正式版本維度／彙總策略；確認 status 31／5 顯示空白是否維持相容、Report VisibleField 缺省行為及查詢索引。以去識別合成案例驗 status、日期含界、RO／Item pair、lookup 範圍、OP 欄 ACL 與兩層 drilldown。公司端未連 PostgreSQL、未實作或驗收正式 API/schema。
 
 ## HOME RT703 產品良率查詢（ONLINE YIELD）唯讀 API handoff（2026-12-02）
+
+- [x] RT703 純 decimal 公式候選及 15 項合成測試保存在 `tests/isolated/rt703-yield`；跨日先加總、零分母及模式行為詳模組文件，未連正式 API／DB。
+- [ ] 核實 Legacy 未知模式與 nullable SUM／零分母呈現後，才決定是否將此隔離候選整合至正式查詢。
 
 - [x] RT703 五張直接表均存在 YMES、owner postgres、app 有 SELECT，現有 DDL 已交；未讀業務列或設定值、未改正式庫，索引與 nullable 限制見 [RT703 模組](docs/modules/RPT/產品良率查詢_ONLINE_YIELD_RT703.md)。ReportMode 同步及 ACL 尚待核。
 - [x] DEV 隔離 app-browser 驗必填 PS、兩種 YieldContainDefect 合成公式、每日明細、取消 PS 及 RO／Item 配對；單元件 vue-tsc 通過，正式 API 未完成。

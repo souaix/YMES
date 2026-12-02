@@ -70,3 +70,8 @@
 - 使用真實 `RptOnlineYield.vue` wrapper／DEV 元件，loopback 5218 合成資料、fetch／XHR 擋除 API；未連正式資料庫、未部署。wrapper 和 DEV 元件目標 `vue-tsc --noEmit` 通過。
 - app-browser 驗空 PS 必填；PS-SIC、合成參數 `YieldContainDefect=0` 查 38 筆／2 產品，PRD-SIC-04 的 OP110 為 97.34%，選取後可開每日趨勢。切換參數 1 清除舊結果，重查同格為 98.55%。取消 PS 套用會清空欄位並拒查；單填 RO 顯示須填 Item。
 - 本次只驗上述互動與合成數值，不代表正式 API／實際資料或全部操作已驗收。測試服務已停止，5218 無 listener。wrapper SHA-256 `b6b1d74264f32c21cbb4a175ac499b639c4670d8ad0ed511dd87028a492fc4ca`；DEV SHA-256 `4051e77f6d8144498d9cd772382cf75847e90bcc61b3a3a6e92b767e844544f1`。
+
+## 純公式隔離候選（2026-12-02）
+
+- 已在 `tests/isolated/rt703-yield` 保存獨立 decimal 候選：呼叫端先完成授權、篩選及非 NULL 數量彙總；模式 0 為 `(Good-Defect)/(Good+Scrap)`、模式 1 為 `Good/(Good+Scrap)`，跨日先加總再計算。15 項合成測試及獨立靜態複審通過；未接 API、資料庫或部署。
+- 零分母回 null 與拒絕未知模式僅為候選設計；Legacy 未知模式走 Good，正式行為需確認。nullable 數量的 SQL SUM、跨日合併、權限、零分母顯示與格式化尚未核實，不能視為正式報表完成。
