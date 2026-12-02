@@ -1,5 +1,7 @@
 # MES Oracle 選單與功能目錄
 
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS102「系統功能」。
+
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
 WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層翻譯鍵；TBLSYSMODULE 本身沒有 ModuleName 欄位。此目錄以正式繁中資源檔對應 ModuleNoModule，並依 TBLSYSMODULE.ModuleOrder 排序。
@@ -790,6 +792,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 ### SYS — 系統管理（順序 18）
 
 分類：模組 [MODULES]、參數 [PARAMETER]、工程設定 [ENG SETUP]、行業包 [INDUSTRY]、系統紀錄 [SYSTEM LOG]、工具 [TOOLS]、系统监控管理 [MONITOR BASIS]
+
+2026-12-02 復刻進度：SS101「系統模組」已完成公司端 DEV／規格／家用端 handoff。核對標準 `frmSYSModuleBasis`／Def、wsSYS CRUD／LoadModule 及 `clsSYSFunction`／`clsBasis_UPD`；沿用 repo `TBLSYSMODULE` 原生 DDL。舊 Core 重新編排全表 ModuleOrder 的 transaction／併發與刪除模組引用仍待家用端確認；未重新查 Oracle、未連 PostgreSQL。下一項 SS102「系統功能」。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |

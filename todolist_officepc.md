@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS101 系統模組公司端交付
+- [x] 核對標準 `frmSYSModuleBasis`／Def inline Designer、標準 wsSYS `Add/Edit/Del/LoadModule` Service，以及 `clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS MODULE` Vue DEV ModuleNo／ModuleOrder CRUD、複製、多選刪除、順序重排及稽核欄位示意。規格見 [SS101](docs/modules/SYS/系統模組_SS101.md)。
+- [x] Oracle `TBLSYSMODULE` source DDL 與 YMES CREATE-only reference 已在 repo；本次未重新 live 查 MESTEST。表同時供主選單使用，ModuleNo 與 MenuItem／Function／資源鍵的刪除關聯待家用端核實；Core 重排交易／鎖定語意未證實。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、交接與兩端待辦；靜態檢閱後 `git diff --check`、commit/push；未 build／test／browser。下一項 SYS SS102「系統功能」。
+
 ## 2026-12-02 UR304 代理人查詢公司端交付
 - [x] 核對 `frmUserAgentShow` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（方法本文相同），完成 `function:USR:SHOW USER AGENT` DEV 指定 UserNo／All 查詢、四欄 Grid 與 Find 定位；規格見 [UR304](docs/modules/USR/代理人查詢_UR304.md)。
 - [x] Form All 模式省略 UserNo；Service 將空條件傳至 Core。標準 `objUSRSecurity.LoadUserAgent` Core 缺件，無法確認代理方向、有效日期、全量範圍或資料授權。`TBLUSRUSERGROUP` 只屬候選；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
