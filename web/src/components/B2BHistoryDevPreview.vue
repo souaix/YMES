@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type KeyFieldName = 'KeyField1' | 'KeyField2' | 'KeyField3'
 type FlexCriterion = { keyField: KeyFieldName; keyValue: string }
 type TransactionRow = {
+  // UI identity for in-memory test fixtures only; not a database key.
+  fixtureId: string
   transactionId: string
   jobNo: string
   customerNo: string
@@ -29,41 +31,42 @@ function ago(minutes: number): string { return localDateTime(new Date(Date.now()
 
 const demoRows: TransactionRow[] = [
   {
-    transactionId: 'DEV-TX-20261202-0004', jobNo: 'DEV-B2B-001', customerNo: 'DEV-CUST-A',
+    fixtureId: 'fixture-1', transactionId: 'DEV-TX-20261202-0004', jobNo: 'DEV-B2B-001', customerNo: 'DEV-CUST-A',
     programName: 'funDEV_InventoryOutbound', serverName: 'DEV-B2B-FTP',
     keyFields: ['LotNo', 'DocumentNo', 'Warehouse'], keyValues: ['DEV-LOT-1004', 'DEV-DOC-4404', 'DEV-WH-A'],
     executionResult: 'DEV-SUCCESS', startTime: ago(33), endTime: ago(32), runTime: '12.4',
     description: 'DEV 合成交易完成。沒有呼叫外部系統。',
   },
   {
-    transactionId: 'DEV-TX-20261202-0003', jobNo: 'DEV-B2B-002', customerNo: 'DEV-CUST-A',
+    fixtureId: 'fixture-2', transactionId: 'DEV-TX-20261202-0003', jobNo: 'DEV-B2B-002', customerNo: 'DEV-CUST-A',
     programName: 'funDEV_PartnerHealthCheck', serverName: 'DEV-B2B-WORKER',
     keyFields: ['PartnerCode', 'RequestNo', 'Region'], keyValues: ['DEV-PARTNER-02', 'DEV-REQ-3303', 'DEV-NORTH'],
     executionResult: 'DEV-FAILED', startTime: ago(71), endTime: ago(70), runTime: '4.8',
     description: 'DEV 合成失敗說明：範例驗證未通過。',
   },
   {
-    transactionId: 'DEV-TX-20261202-0002', jobNo: 'DEV-B2B-001', customerNo: 'DEV-CUST-B',
+    fixtureId: 'fixture-3', transactionId: 'DEV-TX-20261202-0002', jobNo: 'DEV-B2B-001', customerNo: 'DEV-CUST-B',
     programName: 'funDEV_InventoryOutbound', serverName: 'DEV-B2B-FTP',
     keyFields: ['LotNo', 'DocumentNo', 'Warehouse'], keyValues: ['DEV-LOT-1002', 'DEV-DOC-4402', 'DEV-WH-B'],
     executionResult: 'DEV-SUCCESS', startTime: ago(126), endTime: ago(125), runTime: '8.1',
     description: 'DEV 合成交易完成。',
   },
   {
-    transactionId: 'DEV-TX-20261202-0001', jobNo: 'DEV-B2B-003', customerNo: 'DEV-CUST-B',
+    fixtureId: 'fixture-4', transactionId: 'DEV-TX-20261202-0001', jobNo: 'DEV-B2B-003', customerNo: 'DEV-CUST-B',
     programName: 'funDEV_ReceiptSubmit', serverName: 'DEV-B2B-SAMBA',
     keyFields: ['ReceiptNo', 'PartnerCode', 'Site'], keyValues: ['DEV-RCP-0021', 'DEV-PARTNER-08', 'DEV-SITE-B'],
     executionResult: 'DEV-RETRY', startTime: ago(204), endTime: ago(203), runTime: '31.0',
     description: 'DEV 合成重試記錄。',
   },
   {
-    transactionId: 'DEV-TX-20261202-RUN', jobNo: 'DEV-B2B-002', customerNo: 'DEV-CUST-A',
+    fixtureId: 'fixture-5', transactionId: 'DEV-TX-20261202-RUN', jobNo: 'DEV-B2B-002', customerNo: 'DEV-CUST-A',
     programName: 'funDEV_PartnerHealthCheck', serverName: 'DEV-B2B-WORKER',
     keyFields: ['PartnerCode', 'RequestNo', 'Region'], keyValues: ['DEV-PARTNER-02', 'DEV-REQ-RUN', 'DEV-NORTH'],
     executionResult: 'DEV-RUNNING', startTime: ago(3), endTime: '', runTime: '',
     description: 'DEV 合成執行中記錄。',
   },
 ]
+demoRows.push({ ...demoRows[0], fixtureId: 'fixture-6', description: 'DEV 合成測試：相同交易編號的另一筆說明。' })
 
 const now = new Date()
 const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -77,7 +80,9 @@ const flexCriteria = ref<FlexCriterion[]>([])
 const pendingKeyField = ref<KeyFieldName>('KeyField1')
 const pendingKeyValue = ref('')
 const resultRows = ref<TransactionRow[]>([])
-const selectedTransactionId = ref('')
+const selectedFixtureId = ref('')
+const hasQueried = ref(false)
+const criteriaChanged = ref(false)
 const descriptionText = ref('')
 const notice = ref('使用預設日期範圍按「Query」載入 DEV 合成交易。')
 const noticeTone = ref<'info' | 'success' | 'warning'>('info')
@@ -89,7 +94,7 @@ const resultOptions = [
   { value: 'DEV-RUNNING', label: 'DEV 執行中範例' },
 ]
 const keyFieldOptions: KeyFieldName[] = ['KeyField1', 'KeyField2', 'KeyField3']
-const selectedRow = computed(() => resultRows.value.find((row) => row.transactionId === selectedTransactionId.value) ?? null)
+const selectedRow = computed(() => resultRows.value.find((row) => row.fixtureId === selectedFixtureId.value) ?? null)
 const totalDemoRows = computed(() => demoRows.length)
 const resultLabel = (value: string) => resultOptions.find((item) => item.value === value)?.label ?? value
 const shortDate = (value: string) => value ? value.replace('T', ' ') : '—'
@@ -98,6 +103,9 @@ function showNotice(message: string, tone: 'info' | 'success' | 'warning' = 'inf
   notice.value = message
   noticeTone.value = tone
 }
+watch([filters, flexCriteria], () => {
+  if (hasQueried.value) criteriaChanged.value = true
+}, { deep: true, flush: 'sync' })
 function matchesFlex(row: TransactionRow): boolean {
   const groups = keyFieldOptions
     .map((keyField) => ({ keyField, values: flexCriteria.value.filter((item) => item.keyField === keyField).map((item) => item.keyValue) }))
@@ -111,6 +119,11 @@ function queryRows(): void {
   const from = new Date(filters.value.fromDate)
   const end = new Date(filters.value.endDate)
   if (Number.isNaN(from.getTime()) || Number.isNaN(end.getTime())) {
+    resultRows.value = []
+    selectedFixtureId.value = ''
+    descriptionText.value = ''
+    hasQueried.value = false
+    criteriaChanged.value = false
     showNotice('FromDate 與 EndDate 都需要有效時間。', 'warning')
     return
   }
@@ -124,12 +137,14 @@ function queryRows(): void {
     return matchesFlex(row)
   }).sort((left, right) => left.startTime.localeCompare(right.startTime))
   resultRows.value = rows
-  selectedTransactionId.value = rows[0]?.transactionId ?? ''
+  selectedFixtureId.value = rows[0]?.fixtureId ?? ''
   descriptionText.value = ''
+  hasQueried.value = true
+  criteriaChanged.value = false
   showNotice(`DEV 查詢完成，共 ${rows.length} 筆。依來源 Form 的 StartTime 遞增排序；EndTime 為空的列不符合日期條件。`, 'success')
 }
 function selectRow(row: TransactionRow): void {
-  selectedTransactionId.value = row.transactionId
+  selectedFixtureId.value = row.fixtureId
   descriptionText.value = ''
 }
 function addFlexCriterion(): void {
@@ -194,9 +209,9 @@ function clearFilters(): void {
       </section>
 
       <section class="results-card">
-        <header><div><p class="eyebrow">TRANSACTION LOG</p><h2>交易記錄</h2></div><span class="result-count">{{ resultRows.length }} 筆</span></header>
+        <header><div><p class="eyebrow">TRANSACTION LOG</p><h2>交易記錄</h2></div><span class="result-count">{{ resultRows.length }} 筆<span v-if="criteriaChanged">（條件已變更；顯示上次查詢結果）</span></span></header>
         <div class="table-wrap"><table><thead><tr><th>Transaction ID</th><th>Job No</th><th>CustomerNo</th><th>ProgramName</th><th>Server Name</th><th>ExecutionResult</th><th>StartTime</th><th>EndTime</th><th>RunTime</th></tr></thead><tbody>
-          <tr v-for="row in resultRows" :key="row.transactionId" :class="{ active: selectedTransactionId === row.transactionId }" @click="selectRow(row)"><td class="mono transaction-id">{{ row.transactionId }}</td><td class="mono">{{ row.jobNo }}</td><td class="mono">{{ row.customerNo }}</td><td>{{ row.programName.replace(/^fun_?/, '') }}</td><td>{{ row.serverName }}</td><td><span class="result-pill" :class="row.executionResult.toLowerCase()">{{ resultLabel(row.executionResult) }}</span></td><td class="mono">{{ shortDate(row.startTime) }}</td><td class="mono">{{ shortDate(row.endTime) }}</td><td class="mono right">{{ row.runTime || '—' }}</td></tr>
+          <tr v-for="row in resultRows" :key="row.fixtureId" :class="{ active: selectedFixtureId === row.fixtureId }" @click="selectRow(row)"><td class="mono transaction-id">{{ row.transactionId }}</td><td class="mono">{{ row.jobNo }}</td><td class="mono">{{ row.customerNo }}</td><td>{{ row.programName.replace(/^fun_?/, '') }}</td><td>{{ row.serverName }}</td><td><span class="result-pill" :class="row.executionResult.toLowerCase()">{{ resultLabel(row.executionResult) }}</span></td><td class="mono">{{ shortDate(row.startTime) }}</td><td class="mono">{{ shortDate(row.endTime) }}</td><td class="mono right">{{ row.runTime || '—' }}</td></tr>
           <tr v-if="!resultRows.length"><td colspan="9" class="empty">目前沒有符合條件的合成交易。請調整條件後重新 Query。</td></tr>
         </tbody></table></div>
         <footer><span>KeyField1–3、KeyValue1–3 與 Description 在 WinForms Grid 隱藏。</span><span>來源以 StartTime 遞增排序，Core 沒有列數上限。</span></footer>

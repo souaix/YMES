@@ -1,6 +1,9 @@
 # 公司端待辦
 
 ## 2026-12-02 ATB02 B2B排程歷史紀錄查詢公司端交付
+- [ ] 2026-12-02 家用 PPK／SSH 唯讀查 PostgreSQL 全 schema，兩張 B2B TransactionLog／TransactionDataLog 按小寫去底線均未找到 relation；owner／app SELECT／欄位／索引不適用。repo migrations／reference 未找到兩表名稱；未讀業務列或更動遠端。
+- [ ] 請提供同源同版 Oracle `TBL_BB2BTRANSACTIONLOG`、`TBL_BB2BTRANSACTIONDATALOG` 的原生 `DBMS_METADATA` DDL、owner／名稱／版本，逐欄型別、長度語意、precision／scale、nullable／default、時間型別／精度、LOB／字元編碼及 PK／unique／FK、完整索引／欄位和 trigger dictionary（沒有請附零筆結果）；不需業務列、憑證或真實 payload。
+- [ ] 請提供去識別的 `EXECUTIONRESULT` ValueList 代碼／標籤，確認 TransactionID 唯一性及 DataLog 的對應鍵、RunTime 單位、EndTime NULL 與查詢日期邊界、KeyField1–3 條件語意、Function／客戶資料範圍權限，以及歷程與 Request／Response payload 的敏感性、遮罩、存取稽核和保留政策；必要時只用合成案例。
 - [x] 在 Industry Base 核對 inline Form／Designer `frmB2BScheduleHistory.vb`、`wsAUT_Base.LoadB2BTransactionLog`／`ShowB2BTransactionXmlLog` 與 `clsAUT_Industry_Base`；完成 B2B 平台選單及 Vue DEV 假資料篩選、歷程 Grid、彈性 KeyField 與 Description 明細。
 - [x] `TBL_BB2BTransactionLog`／`TBL_BB2BTransactionDataLog` 同版 Oracle DDL／metadata、ExecutionResult ValueList 缺可信來源；桌機無可用受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。記錄 EndTime NULL 排除、SQL 字串串接、無分頁及隱藏／未呼叫 XML payload 功能。
 - [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。詳 [ATB02 規格與家用端 handoff](docs/modules/AUT/B2B排程歷史紀錄查詢_ATB02.md)。ATB02 公司端交付完成，接著依 FunctionKey 清冊盤點下一個未完成項目。

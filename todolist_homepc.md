@@ -1,7 +1,10 @@
 # 家裡電腦接手清單
 
 ## HOME ATB02 B2B排程歷史紀錄查詢 handoff（2026-12-02）
-- [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBL_BB2BTransactionLog`、`TBL_BB2BTransactionDataLog` 是否存在及欄位、可靠唯一鍵、indexes／FK／triggers／retention；取得同版去識別 MESTEST 原生 DDL／metadata 前，不建立表或猜 CREATE-only。
+- [x] ATB02 DEV 修正無效日期殘留、條件變更的舊結果提示及假列同 TransactionID 的明細錯位；app-browser 驗查詢排序、NULL EndTime 排除、同編號明細、無效日期、假資料條件 OR／AND、重複條件與客戶篩選。單元件型別檢查及獨立複審通過；正式欄位語意與 API 待來源核實。
+- [ ] ATB02 日期起訖反序的 browser 動態驗證尚未完成；正式查詢策略與原生 flex 實際欄位仍待公司確認。
+- [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：`TBL_BB2BTransactionLog`、`TBL_BB2BTransactionDataLog` 均未找到；當次 owner、app ACL、欄位及索引不適用，未讀業務列或修改遠端。詳模組文件。
+- [ ] 取得同版去識別 MESTEST 原生 DDL／metadata 後核對欄位、可靠唯一鍵、indexes／FK／triggers／retention；來源未到前不建立表或猜 CREATE-only。
 - [ ] 取得 `TBL_BB2BTRANSACTIONLOG.EXECUTIONRESULT` ValueList 設定與代碼標籤；確認時間欄位型別／精度、RunTime 單位、EndTime NULL 語意及 Query 權限範圍。
 - [ ] 依 [ATB02 規格](docs/modules/AUT/B2B排程歷史紀錄查詢_ATB02.md)設計登入授權、固定欄位投影、參數化 CustomerNo／JobNo／Result／FromDate／EndDate 與固定 KeyField1–3 條件；固定欄位 allowlist，不接受任意 Additional XML／SQL，增加日期跨度／timeout／分頁／穩定排序。
 - [ ] 評估 `tbl_BB2BTransactionDataLog` payload 敏感性與權限。舊 Form 的 XML 詳細 Service 呼叫已註解，GetXML／SaveXML 按鈕隱藏；若產品需 payload API，另做授權、稽核、遮罩及 retention，列表不回傳 Request／Response。

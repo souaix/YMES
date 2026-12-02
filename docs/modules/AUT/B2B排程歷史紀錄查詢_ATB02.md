@@ -35,8 +35,18 @@
 
 ## 家用端 API／schema handoff
 
+- 2026-12-02 家用端以 PPK／SSH、`BEGIN READ ONLY` 核對 PostgreSQL `ymes` 全 schema 的 `pg_class`，以小寫並去底線比對 `tblbb2btransactionlog`／`tblbb2btransactiondatalog`，兩者均無相符 relation；owner、`ymes_app` SELECT、欄位與索引因此不適用。當次 repo `database/migrations` 與 `database/reference` 未找到兩表名稱；未讀業務列、未修改遠端。正式開發前仍需重查 catalog 並等待同版 Oracle 原生 DDL／metadata。
+
 - 先唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，核對兩張歷程表是否存在及欄位、主鍵／唯一鍵、索引、FK、trigger 與 retention。取得同版去識別 MESTEST 原生 DDL／metadata 及 ExecutionResult ValueList 前，不建表、不猜 CREATE-only。
 - 建立登入授權且只讀的歷程 API，欄位採固定投影；CustomerNo／JobNo／Result、FromDate／EndDate 和最多三組 KeyField 條件都參數化。KeyField 只允許固定的 KeyField1–3；同欄位多值採 OR、跨欄位採 AND。禁止接受任意 Additional XML 或 SQL。
 - 設定最大日期跨度、query timeout、穩定排序及分頁，記錄範圍外拒絕與稽核。確認是否維持 `StartTime >= from AND EndTime <= end` 及 EndTime NULL 排除行為。
 - 預設 API 僅回傳目前 Form Grid／Description 所需資料。若需要 Request／Response payload，先確認 `tbl_BB2BTransactionDataLog` 同版 schema、資料權限、遮罩及 retention，再設獨立授權和稽核的明細端點；不要在列表 API 回傳 payload。
 - 公司桌機未連 PostgreSQL、未實作正式 API／schema、未部署；本項未 build／test／browser，完成靜態檢閱與 `git diff --check`。
+
+## 家用端 DEV 查詢狀態與隔離驗證（2026-12-02）
+
+- 原版 app-browser 先 Query 取得 4 筆合成列並載入 Description，再清空 EndDate 並 Query；雖顯示錯誤，舊結果與明細仍留在畫面。DEV 已在無效日期查詢時清空結果、作用列與說明；條件更動後若尚未重查，結果區明確標示仍為上次查詢結果。未新增日期反序限制。
+- 合成列以僅供頁面使用的 fixture id 管理作用列，並加入兩筆相同 TransactionID、不同 Description 的測試列；fixture id 不是正式資料庫鍵，來源唯一鍵仍待公司提供可信 metadata。
+- 最終 DEV app-browser 複驗使用 loopback 5250、git archive 獨立快照及與工作樹相同 hash 的元件，測試時鐘固定為 2026-12-10 12:00；host 拒絕 fetch，未覆寫 XHR，而此元件靜態檢視沒有 fetch／XHR 調用。初始結果空白；Query 得 5 筆合成列，依 StartTime 遞增並排除 EndTime 空值；分別選取相同 TransactionID 的兩列，可載入各自不同 Description。清空 EndDate 再 Query 後，結果及明細清空；host 已停止且 5250 無 listener。
+- 彈性條件以合成資料驗 KeyField1 的兩值 OR 得 3 筆（含同編號兩列）；增加 KeyField3 後畫面提示條件已變更，重查 AND 得 2 筆；重複條件被拒絕，清除後用 CustomerNo B 查得 2 筆。這只驗證 DEV 的群組運算；目前程式把欄位選擇映射到合成 `keyValues[index]`，實際來源比對 KeyFieldN 或 KeyValueN 尚待公司確認，不宣稱原生欄位 parity。日期反序未動態測試，也未宣稱原生會拒絕。
+- 單元件 vue-tsc 通過、最終元件 SHA-256 `b9af0c3281c3dc1f5b30d2930a0b0a2b66bb235c787a280eb781af6c74416a80`。僅限隔離假資料操作，不代表正式 API、資料庫、Function ACL 或部署驗收。
