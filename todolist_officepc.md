@@ -6,6 +6,12 @@
 - [ ] 唯讀提供 `MESTEST.TBLSYSSERIALCREATEMAX` 各 `VARCHAR2` 欄位 `ALL_TAB_COLUMNS.CHAR_USED`、`CHAR_LENGTH`、`DATA_LENGTH`，確定 BYTE／CHAR 語意；不提供業務列。現有 DDL `VARCHAR2(50)` 與 metadata 未明確該語意，不應猜測建表。
 - [ ] 依可取得的原生程式或授權 metadata 核對 `THSAP.ZPPT0025A/B/C1@SAP_DBLINK` 實際目標結構、介接與錯誤／交易語意；若無權限請列缺口，不讀取或提供業務列。MESTEST 本地 ZPPT DDL 不能代替外部契約。
 
+## 2026-12-02 RT707 訂閱管理公司端交付
+- [x] 核對 `frmSubscriptionManagement`／Designer、`frmSubscriptionReport`／Designer、RT102／RT706 入口、`wsRPT` Add／Upd／Del／Load／RunTime Service 及 `clsRPTBasis` 三表資料路徑。
+- [x] 完成 `/YMES/RPT/SubscriptionManagement` DEV 個人清單、RT102 ReportID 篩選、多筆刪除、編輯表單、六種排程、條件／相對日期期間；RT706 傳入報表及條件開新增表單。更新 [RT707 規格與家用端 handoff](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)、索引、清冊、交接文件及兩端 TODO。
+- [x] `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 的可信 Oracle DDL／metadata 不在 refs；本機歷史受保護 attachment 不存在，未連 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。
+- [x] RT706 已完成；目前下一項依選單清冊為 RT708「報表索引」。
+
 ## 2026-12-02 RT706 描述語言報表查詢（SCRIPT REPORT）公司端交付
 
 - [ ] 家用端已唯讀確認七表 `TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`、`TBLRPTMESCHARTSETTING`、`TBLRPTREPORTQUERYLOG` 在正式 PostgreSQL 所有 schema 均缺，owner／app SELECT／索引不適用，未讀業務列或修改正式庫。請從同版 MESTEST 唯讀提供各表原始 DDL、欄位型別／長度語意／nullable／default、PK／unique／FK／index／trigger 與來源 metadata；不提供業務列或憑證。
@@ -13,7 +19,7 @@
 - [x] 核對 inline `frmRPT_Script`／Designer、`wsReportEngine.Query_ReturnDataSet`／`LoadScriptConditionData`、`clsReportServer.Query_Script` 與 `clsRPTBasis` 動態 ScriptCondition／ChartSetting。
 - [x] 完成 `/YMES/RPT/ScriptReport` DEV 合成報表選擇、動態條件／必要欄位、型別驗證、lookup 單／多選、結果 Grid、圖表分頁、非 SQL 查詢資訊與 UTF-8 CSV 匯出。新增 [RT706 規格與家用端 handoff](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)，更新規格索引、清冊及兩端 TODO。
 - [x] ReportBasis、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、MESChartSetting、ReportQueryLog source DDL／metadata 未在 refs 找到；目前 Windows profile 的歷史受保護 Oracle attachment 不存在，未連 MESTEST／猜 DDL。家用端固定已審報表與 DataSource allowlist、參數化條件、唯讀查詢、row scope／上限，查詢稽核另走受控寫入；RT707 訂閱保持獨立。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
-- [x] RT705「十大不良原因查詢」已完成；下一項 RT707「訂閱管理（SUBSCRIPTION MANAGEMENT）」。
+- [x] RT705「十大不良原因查詢」與 RT707「訂閱管理」已完成；接續 RT708「報表索引」。
 
 ## 2026-12-02 RT705 十大不良原因查詢公司端交付
 - [ ] 家用已確認四張直接業務表存在且 app 可 SELECT，來源 DDL 已交；報表設定表沿 RT101／RT102 共用待辦。請補 `ON_REASONTOPTEN` 的去識別化報表設定與 Function／資料 ACL、ReportMode 同步、同原因／同量排序、零分母、NULL 與 Top 9＋Others 邊界的合成預期；不需業務資料或憑證。

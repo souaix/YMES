@@ -2,7 +2,8 @@
 import { computed, defineAsyncComponent } from 'vue'
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
-const emit = defineEmits<{ close: [] }>()
+type SubscriptionContext = { launchMode: 'report'; reportId: string; reportName: string; exportChart: boolean; conditions: unknown[] }
+const emit = defineEmits<{ close: []; openSubscription: [context: SubscriptionContext] }>()
 const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const DevelopmentPreview = import.meta.env.DEV
   ? defineAsyncComponent(() => import('./RptReportBasisDevPreview.vue'))
@@ -10,7 +11,7 @@ const DevelopmentPreview = import.meta.env.DEV
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" @open-subscription="emit('openSubscription', $event)" />
   <section v-else class="rpt-report-basis-unavailable">
     <p class="eyebrow">RPT / RT102</p>
     <h1>報表基本資料</h1>

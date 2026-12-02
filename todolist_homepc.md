@@ -6,6 +6,12 @@
 - [x] 套用前備份 `/opt/ymes/backups/ymes-before-wp112-0148-kot8RalY.dump` 已完整讀取驗證，尚未還原演練；備份 hash、檔案權限與時間見模組文件。
 - [ ] 依 API 實際需要處理應用帳號權限，等待公司補 `TBLSYSSERIALCREATEMAX` 字元長度語意及外部 THSAP 契約，完成 provider／交易並驗證；不能把建表視為正式功能完成。
 
+## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
+
+- [ ] 唯讀核對 PostgreSQL catalog、owner、migration 與 `ymes_app` 權限。公司端 Form／Core 可確認 `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 欄位名，但 repo refs 沒有可信同版 Oracle CREATE DDL／metadata；RT102 家用端 catalog 紀錄列為未建表。補取可信 DDL 前不要推定欄位型別、長度、PK／FK 或 index，也不要直接建立表。
+- [ ] 按 [RT707 規格與 API handoff](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md) 設計登入者 owner scope、ReportID 管理授權、訂閱 CRUD、條件／期間子列原子更新及排程 runtime 更新 API。RT102 `DefMode=0` 的跨使用者篩選需釐清授權；不可信任 request UserNo、SubscriptionID owner 或 client NextRunTime。
+- [ ] 已核實 DDL 與正式權限後，補 CREATE-only/migration 與 owner-aware API；參數化 SQL，交易涵蓋主表及兩張子表更新／刪除。不要沿用 Core 字串 SQL。背景排程／寄信／XLSX 產檔分離一般 CRUD 權限。
+
 ## HOME RT706 描述語言報表查詢（SCRIPT REPORT）API／schema handoff（2026-12-02）
 
 - [x] DEV 預覽修正良率圖加總、查詢條件摘要、指定圖表頁籤與數值條件；隔離 app-browser 已驗七筆和三筆篩選、加權良率、查詢摘要快照、TargetChartID、數值下限、In 等價數字及錯誤輸入。僅合成資料、未部署；計算方式不能視為正式報表契約，詳 RT706 模組。

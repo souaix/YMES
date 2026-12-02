@@ -2,13 +2,14 @@
 import { computed, defineAsyncComponent } from 'vue'
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
-const emit = defineEmits<{ close: [] }>()
+type SubscriptionContext = { launchMode: 'add'; reportId: string; reportName: string; exportChart: boolean; conditions: unknown[] }
+const emit = defineEmits<{ close: []; openSubscription: [context: SubscriptionContext] }>()
 const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./RptScriptReportDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" @open-subscription="emit('openSubscription', $event)" />
   <section v-else class="rt706-unavailable">
     <p class="eyebrow">RPT / RT706</p>
     <h1>描述語言報表查詢</h1>

@@ -734,7 +734,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | WIP STATE | 產品作業站現況查詢 | 現況 | frmWIPStateReport | RT_WIPStateReport.dll | RT304 | 0 |
 | YIELD REPORT | 產品作業站良率查詢 | 在製品 | frmYieldReport | RT_YieldReport.dll | RT401 | 0 |
 
-公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」已完成 inline Form／Designer、Service、Core 核對與 Vue DEV 假資料互動，規格／兩端 API handoff 已交付；RPT 設定及查詢紀錄表同版 Oracle DDL／metadata 缺件，桌機受保護 profile 不可用，未猜 CREATE。RT705 已完成，下一項 RT707「訂閱管理」。
+公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」與 RT707「訂閱管理」均已完成 Form／Designer／Service／Core 核對、Vue DEV 假資料互動、規格及家用端 handoff。RT706 RPT 設定／查詢紀錄表與 RT707 三張訂閱表同版 Oracle DDL／metadata 缺件；桌機受保護 profile 不可用，未猜 CREATE。下一項 RT708「報表索引」。
 
 ### IEW — 預警管理（順序 16）
 
