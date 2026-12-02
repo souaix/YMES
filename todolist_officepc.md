@@ -1,28 +1,33 @@
 # 公司端待辦
 
+## 2026-12-02 UR302 取消使用者代理人公司端交付
+- [x] 核對 `frmUserAgentDel` inline Form／Designer、標準與 Customer `DelUserAgent`／`LoadUserAgentJoinUserSecurity`（方法本文逐行相同），完成 `function:USR:AGENT DELETE` DEV 全數／單筆取消、代理 Grid、查詢選擇與確認對話框；規格見 [UR302](docs/modules/USR/取消使用者代理人_UR302.md)。
+- [x] 標準 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core 缺件。全部取消時舊 Form 省略 Agent；Core 的空值刪除範圍與 `TBLUSRUSERGROUP` 關係未證實。桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL／未猜 CREATE SQL。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；下一項 UR303「代理現況查詢」。
+
 ## 2026-12-02 UR301 使用者代理人設定公司端交付
 - [x] 核對 `frmUserAgentSet` inline Form／Designer、標準與 Customer `LoadUserSecurity`／`SetUserAgent` Service，完成 `function:USR:AGENT SET` Vue DEV 搜尋／手輸代理人、截止日期、來源檢查與成功回執；規格見 [UR301](docs/modules/USR/使用者代理人設定_UR301.md)。
 - [x] 標準 `objUSRSecurity.SetUserAgent` Core 實作未找到；`TBLUSRUSERGROUP` 雖有既有 source DDL，但是否為 UR301 的寫入目標未證實。桌機無受保護 Oracle profile，未即時查 MESTEST／未猜 schema 或 CREATE SQL；家用端先取得部署同版 Core 並唯讀核實 live relation／權限，再設計正式 API。
-- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；接續 UR302「取消使用者代理人」。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR302 已完成，接續 UR303「代理現況查詢」。
 
 ## 2026-12-02 UR204 廠區工作日曆公司端交付
 - [x] 核對 `frmWorkTime`／inline Designer、`frmWorkTimeCopy`、標準與 Customer 的 `LoadWorkTime`／`AddWorkTime`／`DelWorkTime`／`UpdWorkTime`／Confirm／Cancel Service 方法（本文逐字相同），以及 `clsWorkTime`。完成 `function:USR:SITE WORK TIME` Vue DEV 與 [UR204 規格／家用端 handoff](docs/modules/USR/廠區工作日曆_UR204.md)。
 - [x] DEV 涵蓋 SiteNo／ObjType 0、月曆切換、啟用樣板套用、逐日排班、月份完整性檢查、Confirm 月存、Reset 與未存離開提示；跨午夜工時保留舊 Form DateDiff 負值行為。
 - [x] `tblUSRWorkTime` 的原生 DDL／metadata 不在 repo；`D:\iMES` 來源只見 DML，桌機無受保護 Oracle profile，未 live 查 MESTEST，沒有猜 CREATE SQL。家用端需核 live table、Confirm 年月範圍、Site ACL 與模板關聯。
-- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 通過後 commit/push；下一項 UR301「使用者代理人設定」。
+- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 通過後 commit/push；UR301 已完成，UR302 已完成，下一項 UR303「代理現況查詢」。
 
 ## 2026-12-02 UR203 工作日曆樣板公司端交付
 - [x] 核對 frmWorkTimeTemp／frmWorkTimeTempDef inline Designer、標準／Customer wsUSR Load／Add／Edit／Delete／ApproveWorkTimeTemplate、clsWorkTime 與 clsBasis_UPD；Customer／標準對應 Service 方法區段相同。完成 function:USR:WORKTIME TEMPLATE Vue DEV 與 [UR203 規格／家用端 handoff](docs/modules/USR/工作日曆樣板_UR203.md)。
 - [x] DEV 涵蓋四狀態、TemplateNo 篩選／Find、CRUD／Copy、Apply／Confirm、多選刪除／停用、直接／Issue Management 簽核模擬、跨午夜分鐘計算及色彩選擇。
 - [x] repo 沒有 tblUSRWorkTimeTemplate 原生 DDL／metadata 或可信 CREATE-only；目前只在 navigation seed／menu migration 出現 issuetable 名稱。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；沒有猜測欄位或新增 schema／migration。家用端需核 live table 與 WorkTime TemplateNo 關聯。
-- [x] 已更新規格索引、功能清冊、公司交接檔與兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR204「廠區工作日曆」已接續完成；下一項為 UR301「使用者代理人設定」。
+- [x] 已更新規格索引、功能清冊、公司交接檔與兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR204「廠區工作日曆」已接續完成；UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
 
 
 ## 2026-12-02 UR202 班別基本資料公司端交付
 - [x] 核對標準／Customer frmShiftBasis、frmShiftDef、frmShiftExceptionTime，以及 wsUSR 班別主檔／簽核／異常時數方法、clsUSRDepartment、clsBasis_UPD、clsWorkTime；標準與 Customer 對應 Service 方法區段相同。完成 function:USR:SHIFT BASIS Vue DEV 假資料及 [UR202 規格／家用端 handoff](docs/modules/USR/班別基本資料_UR202.md)。
 - [x] DEV 涵蓋四狀態、部門／班別篩選、11 個資料欄位、Add／Edit／Copy、Apply／Confirm、刪除／停用、直接／外部簽核模擬、Work Time 入口及班別異常時間完整替換；資料只存在元件記憶體。
 - [x] repo first-phase ShiftBasis CREATE 欄位為推測，不當作原生 DDL。家用端先前只讀 catalog 已記錄 YMES.tblusrshiftbasis 存在、複合 PK 與 app SELECT；完整欄位 metadata、ShiftExceptionTime 與 Exception Basis 物件仍待家用端核實。桌機無受保護 Oracle profile，未 live 查 MESTEST；沒有新 CREATE／migration。
-- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR203、UR204 已接續完成；下一項為 UR301「使用者代理人設定」。
+- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR203、UR204 已接續完成；UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
 
 
 ## 2026-12-02 UR201 部門基本資料公司端交付

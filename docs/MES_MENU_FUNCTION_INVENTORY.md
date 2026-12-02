@@ -748,15 +748,15 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR106、UR201–UR204 與 UR301 均已交付，下一項為 UR302「取消使用者代理人」。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR106、UR201–UR204、UR301–UR302 均已交付，下一項為 UR303「代理現況查詢」。
 
 ### USR — 使用者管理（順序 17）
 
 分類：使用者 [USER CONFIG]、部門 [DEPARTMENT]、代理人 [AGENT]
 
-2026-12-02 復刻進度：UR101「使用者基本資料」、UR102「群組基本資料」、UR103「除外工時項目基本資料」、UR104「群組權限設定」、UR105「顯示群組使用者」及 UR106「變更密碼」已完成公司端 DEV／規格／家用端 handoff，規格見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)、[`群組基本資料_UR102.md`](modules/USR/群組基本資料_UR102.md)、[`除外工時項目基本資料_UR103.md`](modules/USR/除外工時項目基本資料_UR103.md)、[`群組權限設定_UR104.md`](modules/USR/群組權限設定_UR104.md)、[`顯示群組使用者_UR105.md`](modules/USR/顯示群組使用者_UR105.md) 與 [`變更密碼_UR106.md`](modules/USR/變更密碼_UR106.md)。UR102 群組主檔／一般權限、UR103 除外項目主檔及 UR104 三張群組權限表的同版原生 DDL 缺件；UR103 基礎 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 缺可讀 Core source。UR105 使用已有 source DDL 的 `TBLUSRUSERGROUP`，家用端記錄 `ymes_app` 無 table-level SELECT；UR106 不新增資料表，沿用 UR101 已記錄的 live 密碼欄 `varchar(255)`，家用端需核實部署版密碼驗證與安全策略。桌機未 live 查 Oracle／未連 PostgreSQL。下一個未完成 FunctionKey 為 UR301「使用者代理人設定」。
+2026-12-02 復刻進度：UR101「使用者基本資料」、UR102「群組基本資料」、UR103「除外工時項目基本資料」、UR104「群組權限設定」、UR105「顯示群組使用者」及 UR106「變更密碼」已完成公司端 DEV／規格／家用端 handoff，規格見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)、[`群組基本資料_UR102.md`](modules/USR/群組基本資料_UR102.md)、[`除外工時項目基本資料_UR103.md`](modules/USR/除外工時項目基本資料_UR103.md)、[`群組權限設定_UR104.md`](modules/USR/群組權限設定_UR104.md)、[`顯示群組使用者_UR105.md`](modules/USR/顯示群組使用者_UR105.md) 與 [`變更密碼_UR106.md`](modules/USR/變更密碼_UR106.md)。UR102 群組主檔／一般權限、UR103 除外項目主檔及 UR104 三張群組權限表的同版原生 DDL 缺件；UR103 基礎 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 缺可讀 Core source。UR105 使用已有 source DDL 的 `TBLUSRUSERGROUP`，家用端記錄 `ymes_app` 無 table-level SELECT；UR106 不新增資料表，沿用 UR101 已記錄的 live 密碼欄 `varchar(255)`，家用端需核實部署版密碼驗證與安全策略。桌機未 live 查 Oracle／未連 PostgreSQL。UR301 已完成，UR302 已完成，下一個未完成 FunctionKey 為 UR303「代理現況查詢」。
 
-2026-12-02 補記：UR201「部門基本資料」已完成 Form／Service／Core 核對、Vue DEV 假資料、規格與家用端 handoff；沿用已存在的 MESTEST 14 欄 DDL／metadata，修正 CREATE-only 目標為 YMES。沒有新增 schema／migration，桌機未連 PostgreSQL。UR202–UR204 已接續完成；本分類下一個未完成項目為 UR301「使用者代理人設定」，詳 docs/modules/USR/部門基本資料_UR201.md。
+2026-12-02 補記：UR201「部門基本資料」已完成 Form／Service／Core 核對、Vue DEV 假資料、規格與家用端 handoff；沿用已存在的 MESTEST 14 欄 DDL／metadata，修正 CREATE-only 目標為 YMES。沒有新增 schema／migration，桌機未連 PostgreSQL。UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，本分類下一個未完成項目為 UR303「代理現況查詢」，詳 docs/modules/USR/部門基本資料_UR201.md。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |
@@ -775,13 +775,15 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | USER EXCEPTIONITEM | 除外工時項目基本資料 | 使用者 | frmUSRExceptionItem | UR_ExceptionItem.dll | UR103 | 0 |
 | WORKTIME TEMPLATE | 工作日曆樣板 | 部門 | frmWorkTimeTemp | UR_WorkTimeTemp.dll | UR203 | 0 |
 
-2026-12-02 補記：UR202「班別基本資料」已核對 Form／Designer、標準與 Customer Service（方法區段一致）、clsUSRDepartment／clsBasis_UPD／clsWorkTime，完成班別 CRUD／簽核／停用及 ShiftExceptionTime DEV 互動。repo 的 first-phase ShiftBasis 欄位是推測；家用端 catalog 已記錄既有 ShiftBasis 複合 PK 與 SELECT，完整欄位 metadata、ShiftExceptionTime／Exception Basis DDL 待家用端核對。桌機沒有受保護 Oracle profile，未查 MESTEST；未連 PostgreSQL／未做正式 API／schema。詳 docs/modules/USR/班別基本資料_UR202.md；UR203、UR204 已完成；下一項 UR301「使用者代理人設定」。
+2026-12-02 補記：UR202「班別基本資料」已核對 Form／Designer、標準與 Customer Service（方法區段一致）、clsUSRDepartment／clsBasis_UPD／clsWorkTime，完成班別 CRUD／簽核／停用及 ShiftExceptionTime DEV 互動。repo 的 first-phase ShiftBasis 欄位是推測；家用端 catalog 已記錄既有 ShiftBasis 複合 PK 與 SELECT，完整欄位 metadata、ShiftExceptionTime／Exception Basis DDL 待家用端核對。桌機沒有受保護 Oracle profile，未查 MESTEST；未連 PostgreSQL／未做正式 API／schema。詳 docs/modules/USR/班別基本資料_UR202.md；UR203、UR204 已完成；UR301 已完成，UR302 已完成，下一項 UR303「代理現況查詢」。
 
-2026-12-02 補記：UR203「工作日曆樣板」已核對 Form／Def、標準／Customer Service、clsWorkTime／clsBasis_UPD 與 UR204 TemplateNo 使用；完成 DEV CRUD／簽核／刪除與跨午夜工時計算。repo 沒有 tblUSRWorkTimeTemplate 原生 DDL，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需核 live 主表與 WorkTime 關聯。詳 docs/modules/USR/工作日曆樣板_UR203.md；UR204 已接續完成；下一項 UR301「使用者代理人設定」。
+2026-12-02 補記：UR203「工作日曆樣板」已核對 Form／Def、標準／Customer Service、clsWorkTime／clsBasis_UPD 與 UR204 TemplateNo 使用；完成 DEV CRUD／簽核／刪除與跨午夜工時計算。repo 沒有 tblUSRWorkTimeTemplate 原生 DDL，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需核 live 主表與 WorkTime 關聯。詳 docs/modules/USR/工作日曆樣板_UR203.md；UR204 已接續完成；UR301 已完成，UR302 已完成，下一項 UR303「代理現況查詢」。
 
-2026-12-02 補記：UR204「廠區工作日曆」已核對 Form／Copy Form、標準／Customer 六個 WorkTime Service 方法與 clsWorkTime，完成 DEV 月曆／樣板逐日套用／整月確認。`tblUSRWorkTime` DDL 不在 repo／D:\iMES，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需唯讀核 YMES schema、Site ACL、模板 FK 與 Confirm 年月範圍；詳 docs/modules/USR/廠區工作日曆_UR204.md；下一項 UR301「使用者代理人設定」。
+2026-12-02 補記：UR204「廠區工作日曆」已核對 Form／Copy Form、標準／Customer 六個 WorkTime Service 方法與 clsWorkTime，完成 DEV 月曆／樣板逐日套用／整月確認。`tblUSRWorkTime` DDL 不在 repo／D:\iMES，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需唯讀核 YMES schema、Site ACL、模板 FK 與 Confirm 年月範圍；詳 docs/modules/USR/廠區工作日曆_UR204.md；UR301 已完成，UR302 已完成，下一項 UR303「代理現況查詢」。
 
-2026-12-02 補記：UR301「使用者代理人設定」已完成 `frmUserAgentSet`、標準／Customer `LoadUserSecurity`／`SetUserAgent` Service 核對與 Vue DEV。`objUSRSecurity.SetUserAgent` Core 缺件；`TBLUSRUSERGROUP` 是候選關聯但寫入方向尚未證實，需家用端取得同版 Core 後再核 YMES catalog／權限；桌機無 Oracle profile，未連 PostgreSQL。詳 `docs/modules/USR/使用者代理人設定_UR301.md`；下一項 UR302「取消使用者代理人」。
+2026-12-02 補記：UR301「使用者代理人設定」已完成 `frmUserAgentSet`、標準／Customer `LoadUserSecurity`／`SetUserAgent` Service 核對與 Vue DEV。`objUSRSecurity.SetUserAgent` Core 缺件；`TBLUSRUSERGROUP` 是候選關聯但寫入方向尚未證實，需家用端取得同版 Core 後再核 YMES catalog／權限；桌機無 Oracle profile，未連 PostgreSQL。詳 `docs/modules/USR/使用者代理人設定_UR301.md`；UR302 已完成，下一項 UR303「代理現況查詢」。
+
+2026-12-02 補記：UR302「取消使用者代理人」已核對 Form／inline Designer、標準／Customer `DelUserAgent` 與 `LoadUserAgentJoinUserSecurity`；兩個 Service 方法本文逐行相同。完成全數／單一代理 DEV 清單與確認互動。標準 Core 兩個實作缺件；省略 Agent 時的刪除條件及關聯表寫入目標待家用端同版來源／live catalog 核實。詳 `docs/modules/USR/取消使用者代理人_UR302.md`；下一項 UR303「代理現況查詢」。
 
 ### SYS — 系統管理（順序 18）
 
