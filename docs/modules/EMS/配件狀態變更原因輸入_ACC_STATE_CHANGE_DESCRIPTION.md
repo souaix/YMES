@@ -32,3 +32,10 @@
 - Core 另外寫入的 `TBLEMSACCESSORYREASONS` 在 `database/reference` 未找到可信 Oracle source DDL／CREATE-only reference；公司桌機本次沒有可用受保護 Oracle profile，未連 MESTEST，也未由 INSERT 欄位猜 DDL。家用端先唯讀比對 live schema，取得同版 DDL／metadata 後才決定是否建立 migration。
 - 建議登入後讀取配件狀態變更上下文及 ReasonType=8 lookup，POST 時傳目標狀態、讀取時的 `AccessoryCurState`、手動 Description 與選取原因。伺服器重新載入 AccessoryCategory／現況、依系統參數套用目標狀態權限、比較目前狀態、驗證原因及描述，再以單一可回復交易完成舊狀態 Log、目前狀態更新及 `TBLEMSACCESSORYREASONS`。回應應帶新 ACCSerialNo／狀態，並為逾時重試定義冪等或重查行為。
 - 公司端未連 YMES PostgreSQL、未實作正式 API／schema／migration／部署；正式權限、交易及 live schema 核對由家用端負責。
+
+## 家用端唯讀 catalog（2026-12-03）
+
+- 家用端透過 PPK／SSH 對 PostgreSQL `ymes`（5432、PG 14.24、system identifier `7483802566828922547`）執行 `BEGIN READ ONLY`，全 schema 按大小寫及去底線等價名稱查 `pg_class`／`pg_type`：`TBLEMSACCESSORYREASONS` 與 `TBLUSRGroupPriv_Class` 均未見。此結果僅涵蓋該資料庫／名稱，不排除其他資料庫或異名物件。
+- 已有 Oracle source DDL 的六張共用表均存在於 `"YMES"`，皆為 postgres owner 的普通表：`TBLEMSACCESSORYSTATE`、`TBLEQPACCSTATEBASIS`、`TBLQCREASONBASIS` 的 `ymes_app` 表級 SELECT 為 true；`TBLEMSACCESSORYSTATELOG`、`TBLEQPACCESSORYBASIS`、`TBLQCREASONSUBTYPEBASIS` 的表級 SELECT／INSERT／UPDATE／DELETE 均 false，且沒有任一欄的 SELECT／INSERT／UPDATE 權限。
+- 上述六表 `ymes_app` 表級 INSERT／UPDATE／DELETE 均 false；但 `TBLQCREASONBASIS` 至少一欄有 UPDATE 權限，不能將表級 UPDATE=false 解讀成完全不可寫。`TBLSYSPARAMETER` 表級 SELECT=true、INSERT／UPDATE／DELETE=false；`TBLUSRUSERGROUP` 表級 SELECT／INSERT／UPDATE／DELETE 均 false，且沒有任一欄的 SELECT／INSERT／UPDATE 權限。這次只盤點權限與名稱，未確認所有欄位結構及 writer。
+- 未讀業務列、未修改遠端資料或權限。`TBLEMSACCESSORYREASONS` 同版 DDL／完整 metadata 已補列公司端 EMS 待辦；`TBLUSRGroupPriv_Class` 的同版 DDL／metadata 沿用公司端 UR104 共用缺件，仍須確認本功能分類／目標狀態權限語意。現有六表 source DDL 不重索；正式資料範圍授權、現況比對、原因與狀態 log 交易及重試／冪等仍未完成。

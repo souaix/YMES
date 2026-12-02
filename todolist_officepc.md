@@ -4,6 +4,7 @@
 - [x] 直接核對 THEIL 主 Form／inline Designer、建立與明細子窗、THEIL `wsPM` Service／`clsPMBasis` Core；另核對通用 `wsPM`／`clsPMBasis` 的核准、刪除、明細編輯 SQL，確認其仍寫標準 `tblPM...` 而 THEIL 查詢／新增寫 `XX_tblPMACC...`。此來源落差已明列，DEV 不呼叫正式服務。
 - [x] 完成 `/YMES/PM/AccWorkOrderBasis` Vue DEV 假資料：PM 計畫轉工單、REQ 特殊需求、狀態分頁、主從清單、核准／刪除保護、Unfrozen 明細編輯／刪除、SOP 檢視；PM Order 與 REQ Order 依來源分流狀態與欄位。
 - [ ] PM_ACC 主檔、明細、maintenance plan／log 及配件 SOP 來源的可信 Oracle DDL／metadata 未取得；本機指定受保護 attachment 不存在，未連 MESTEST，未猜 CREATE。家用端應先確認 View／Trigger／版本部署是否解決通用 mutation 與 PM_ACC 表名落差，再規劃正式 API。
+- [ ] 請提供同部署版本 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplan`、`xx_tblpmaccmaintenanceplanlog` 及實際使用的配件／標準 SOP Basis、Item、Tool、Substitution lookup 之完整 Oracle DDL／metadata：欄位型別、長度與 BYTE／CHAR、charset、NULL/default、PK／UK／FK、index 鍵序及 trigger 定義／狀態。請核實 THEIL 查詢／新增寫 `XX_tblPMACC...`，而通用 approve／delete／detail mutation 指向 `tblPMWoBasis`／`tblPMWoDetail` 的實際服務路由與 View／Trigger 映射、部署版本及交易範圍；若沒有映射請明確註明。僅查結構與來源，不需業務資料；既有 `TBLEQPACCESSORYBASIS` source DDL 已在 repo，無須重交。
 - [x] 新增 [PM099 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)，更新清冊、索引、handoff 與兩端 TODO；完成靜態檢閱及 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
 
 ## 2026-12-03 PM099 PM_ACC 配件保養工單下線 DEV 交付
@@ -21,6 +22,7 @@
 - [x] 核對 `ES_AccessoryStateMonitor` 與 `ES_AccessoryStateMonitorByEQP` 呼叫點、`frmACCStateChangeDescription` inline Designer、`wsEQP`／`wsEMS`／`wsQC`、`clsAccBasis`／`clsAccState`／`clsQCBasis`；確認 ReasonType=8、跨分類勾選、描述產生、OK 必填、狀態權限與 current-state compare。
 - [x] 完成 `/YMES/EMS/AccessoryStateReason` DEV 預覽：配件／目標狀態上下文、原因分類、多原因勾選、Get Description、可編輯描述、OK 驗證及記憶體假歷程。清冊沒有原生 MenuItem，Fallback 項明示 DEV 子窗預覽；未呼叫服務或資料庫。
 - [ ] `TBLEMSACCESSORYREASONS` 未找到可信 Oracle source DDL／CREATE-only reference；桌機無受保護 Oracle profile，本次未 live 查 MESTEST。其他主要表與 QC 原因 lookup 沿用既有 source DDL。家用端須核 live schema、Core 使用者／分類／狀態權限、AccessoryCurState 競態條件與狀態＋Log＋原因原子交易；共用 helper rollback 仍待確認。
+- [ ] 請提供同部署版本 `TBLEMSACCESSORYREASONS` 的 Oracle 原生 DDL／dictionary metadata：逐欄型別／長度／BYTE 或 CHAR／來源 charset、NULL／default、PK／UK／FK、完整 index 鍵序及 trigger 定義／狀態；只讀結構、不需業務資料。權限判斷使用的 `TBLUSRGroupPriv_Class` 同版 DDL／metadata 已在本檔 UR104 共用缺件要求，請沿用該項並補確認 EMS 的配件分類／目標狀態權限 join、Privilege Type 及缺權限行為，不重複索取已有 DDL。`TBLEQPACCESSORYBASIS`、`TBLEMSACCESSORYSTATE`／Log、`TBLEQPACCSTATEBASIS`、QC Reason Basis／SubType 的 source DDL 已在 repo，無須重交。
 - [x] 更新 [ACC 原因輸入規格](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)、選單清冊、索引、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，未執行 build／test/browser。
 - [x] 清冊下一項 INV `CUSRECEIVE` 來源缺件已獨立記錄於 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)，已略過未造 UI，接續 PM `XX_PMACC_WOBASISRELEASE`。
 
