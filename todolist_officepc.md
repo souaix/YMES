@@ -13,6 +13,7 @@
 - [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS311「序號調整」。
 
 ## 2026-12-02 SYS SS309 序號規則設定公司端交付
+- [ ] 家用端 PPK 只讀確認 `YMES.tblsysserialrulebasis`（9 欄）／`tblsysserialruledetail`（13 欄）已存在，PG 欄位、NULL、default、PK 外觀符合已交 WP801 CREATE-only；basis 的 app 有 SELECT、detail 無 CRUD，兩表均不得重建或逕自擴權。全 schema 未找到 `tblsysserialconfig`／`xx_tblspcbulist_theil` 同名或去底線別名 relation，repo 也缺可信來源；請提供這兩張的部署同版 Oracle DDL／dictionary（型別、BYTE／CHAR、NULL／default、PK／UK／FK／index／trigger、字元集），並核四類 SerialConfig 交易與失敗補償、THEIL BU／Code 的鍵／scope 及序號唯一性與並發語意。WP801 已交 Basis／Detail DDL 無須重交。詳 [SS309 盤點](docs/modules/SYS/序號規則設定_SS309.md)。
 - [x] 核對 THEIL Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`、THEIL 廠別清單 `wsSPC`／`clsSPC`；完成 `function:SYS:SERIAL RULE CONFIG` DEV 序號類型、規則／明細編輯、複製／刪除、取樣、四類進階模式及 QCSerial 廠別清單。
 - [x] 沿用 WP801 既有 `TBLSYSSERIALRULEBASIS`／`TBLSYSSERIALRULEDETAIL` MESTEST DDL／CREATE-only；`TBLSYSSERIALCONFIG`、`XX_TBLSPCBULIST_THEIL` 無可信 source DDL，桌機受保護 Oracle profile 不存在，未 live 查、未猜建表。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄主檔／明細多次呼叫非原子、四筆 SerialConfig 非原子、THEIL SQL 字串拼接與 DDL 缺件；更新索引、清冊、handoff 與兩端 TODO。
