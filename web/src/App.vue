@@ -113,6 +113,7 @@ import WipSwrBasis from './components/WipSwrBasis.vue'
 import WipUndoDispatch from './components/WipUndoDispatch.vue'
 import WipOutsourceCreate from './components/WipOutsourceCreate.vue'
 import WipBrOutsourceCheckout from './components/WipBrOutsourceCheckout.vue'
+import EmsAccessoryStateReason from './components/EmsAccessoryStateReason.vue'
 import WipLotReverse from './components/WipLotReverse.vue'
 import WipReleasedLotDelete from './components/WipReleasedLotDelete.vue'
 import WipReleasedLotBatchDelete from './components/WipReleasedLotBatchDelete.vue'
@@ -1159,6 +1160,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:EMS:EQP STATE CONTROL SETTING', label: '設備狀態控制設定', shortLabel: '控', functionNo: 'EQP STATE CONTROL SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:ACC STATE CONTROL SETTING', label: '配件狀態控制設定', shortLabel: '配控', functionNo: 'ACC STATE CONTROL SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:ACC VIOLATIVE STATE SETTING', label: '配件狀態互斥設定', shortLabel: '配件互斥', functionNo: 'ACC VIOLATIVE STATE SETTING', moduleNo: 'EMS' },
+        { id: 'function:EMS:ACC STATE CHANGE DESCRIPTION', label: '配件狀態原因輸入（DEV 預覽；原生為監控子窗）', shortLabel: '配件原因DEV', functionNo: 'ACC STATE CHANGE DESCRIPTION', moduleNo: 'EMS' },
         { id: 'function:EMS:VIOLATIVE STATE SETTING', label: '設備狀態互斥設定', shortLabel: '互斥', functionNo: 'VIOLATIVE STATE SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:EQUIPMENT REASON BASIS', label: '設備狀態變更原因資料', shortLabel: '原因', functionNo: 'EQUIPMENT REASON BASIS', moduleNo: 'EMS' },
         { id: 'function:EMS:EQP CAP BASIS', label: '設備能力項目設定', shortLabel: '能力項目', functionNo: 'EQP CAP BASIS', moduleNo: 'EMS' },
@@ -1235,6 +1237,7 @@ const menuRoutes: Record<string, string> = {
   'function:EMS:EQP STATE CONTROL SETTING': appBasePath + '/EMS/EqpStateControlSet',
   'function:EMS:EQP STATE STATISTICS_EMS': appBasePath + '/EMS/EquipmentStateStatistics',
   'function:EMS:EQUIPMENT REASON BASIS': appBasePath + '/EMS/EquipmentReasonBasis',
+  'function:EMS:ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
   'function:SYS:SYS MODULE': appBasePath + '/SYS/SystemModule',
   'function:SYS:SYS FUNCTION': appBasePath + '/SYS/SystemFunction',
   'function:SYS:SYSTEM TABLE': appBasePath + '/SYS/SystemTable',
@@ -1681,6 +1684,7 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
@@ -2005,6 +2009,7 @@ const isEmsEquipmentStateLogByStatePage = computed(() => activeMasterKey.value =
 const isEmsEquipmentStateControlSettingPage = computed(() => activeMasterKey.value === 'function:EMS:EQP STATE CONTROL SETTING')
 const isEmsEquipmentStateStatisticsPage = computed(() => activeMasterKey.value === 'function:EMS:EQP STATE STATISTICS_EMS')
 const isEmsEquipmentReasonBasisPage = computed(() => activeMasterKey.value === 'function:EMS:EQUIPMENT REASON BASIS')
+const isEmsAccessoryStateReasonPage = computed(() => activeMasterKey.value === 'function:EMS:ACC STATE CHANGE DESCRIPTION')
 const isWipLotBasisCreatePage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT')
 const isWpi05EqpAccessoryBasisPage = computed(() => activeMasterKey.value === 'function:WIP:I_EQP ACCESSORY BASIS')
 const isWipLotBasisBatchPage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT_BATCH')
@@ -5201,6 +5206,7 @@ async function signOut(): Promise<void> {
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotResourceShare v-else-if="isRt608LotResourceSharePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentReasonBasis v-else-if="isEmsEquipmentReasonBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <EmsAccessoryStateReason v-else-if="isEmsAccessoryStateReasonPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipLotOperatorClockIn v-else-if="isWipLotOperatorClockInPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotOperatorClockOut v-else-if="isWipLotOperatorClockOutPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipEquipmentFavorite v-else-if="isWipEquipmentFavoritePage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" @close="navigateHome" />

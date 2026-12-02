@@ -1,11 +1,18 @@
 # 公司端待辦
 
+## 2026-12-03 EMS ACC STATE CHANGE DESCRIPTION 配件狀態原因輸入 DEV 交付
+- [x] 核對 `ES_AccessoryStateMonitor` 與 `ES_AccessoryStateMonitorByEQP` 呼叫點、`frmACCStateChangeDescription` inline Designer、`wsEQP`／`wsEMS`／`wsQC`、`clsAccBasis`／`clsAccState`／`clsQCBasis`；確認 ReasonType=8、跨分類勾選、描述產生、OK 必填、狀態權限與 current-state compare。
+- [x] 完成 `/YMES/EMS/AccessoryStateReason` DEV 預覽：配件／目標狀態上下文、原因分類、多原因勾選、Get Description、可編輯描述、OK 驗證及記憶體假歷程。清冊沒有原生 MenuItem，Fallback 項明示 DEV 子窗預覽；未呼叫服務或資料庫。
+- [ ] `TBLEMSACCESSORYREASONS` 未找到可信 Oracle source DDL／CREATE-only reference；桌機無受保護 Oracle profile，本次未 live 查 MESTEST。其他主要表與 QC 原因 lookup 沿用既有 source DDL。家用端須核 live schema、Core 使用者／分類／狀態權限、AccessoryCurState 競態條件與狀態＋Log＋原因原子交易；共用 helper rollback 仍待確認。
+- [x] 更新 [ACC 原因輸入規格](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)、選單清冊、索引、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，未執行 build／test/browser。
+- [ ] 清冊下一項 INV `CUSRECEIVE`。在 `D:\TP-iMes`／`D:\iMES` 全樹檔名盤點，以及 `D:\TP-iMes\DEV_SILVA\STD\MESWin`／Service／Core 的內容搜尋中，均未找到 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`；先記錄缺件，不造 UI 或資料表，再繼續下一個有來源功能。
+
 ## 2026-12-03 WIP BR_L_COOS_GEN 外包回貨商務規則 DEV 交付
 - [x] 直接核對 `frmBR_L_COOS_GEN` inline Designer、`WP_OSReturnComponent` 子窗、`wsWIP` 的載入／回貨／逐批轉站方法及 `clsLot` Core；區分 BR `DefMode=-999` 與手動 `DefMode=1`，沒有以 WP211 併批或 WP403 一般清單代替。
 - [x] 完成 `/YMES/WIP/BrOutsourceCheckout` Vue DEV 頁：目前批號預選、待回貨與已回貨列、數量守恆、零件 Good／Scrap／狀態編輯、零單價確認、ERP 單別及失敗分支、MES 回貨後逐批轉站成功／略過／錯誤模擬。ERP/MES 均未呼叫；原生未掛選單，僅加明示 DEV 預覽入口。
 - [ ] 家用端須核對 WP401–WP403 live schema／既有 API，補查其他 BR helper 表 DDL／metadata；確認 ERP 冪等與對帳、回貨及成本／報廢／元件／Log 的原子交易範圍，以及 `TransferLot_Multi` 逐批結果介面。公司桌機無受保護 Oracle profile，本次未連 MESTEST、未猜 CREATE；未連 PostgreSQL、未做正式 API/schema。
 - [x] 更新 [BR_L_COOS_GEN 規格](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)、清冊、索引、handoff 與兩端 TODO；靜態檢閱及 `git diff --check` 完成，未執行 build／test/browser。
-- [ ] 下一項 EMS `ACC STATE CHANGE DESCRIPTION`；Form／Designer 原始碼已確認位於 `D:\TP-iMes\DEV_SILVA\STD\MESWin\EMS\ES_ACCStateChangeDescription`，先追呼叫它的配件狀態監控 Form，再核對 Service／Core。
+- [x] EMS `ACC STATE CHANGE DESCRIPTION` 已完成 Form／呼叫端／Service／Core 與 DEV handoff，詳最新交付段落；目前接續 INV `CUSRECEIVE` 來源盤點。
 
 ## 2026-12-03 PRD PD_BATCHMODIFYAREA 產品作業區域批次修改 DEV 交付
 - [x] 直接核對 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 的 Form／Designer、API client、Grid helper、README 與專案設定。Form 是 API consumer；只找到三個 API_NO 及 DTO，該來源樹沒有 handler、SQL、Service/Core 實作，不能由 UI payload 推定實際資料更新範圍。
@@ -13,7 +20,7 @@
 - [ ] 家用端需定位三個 API_NO 的實際設定／handler，確認修改涵蓋列、版本條件、授權、參數化、交易／rollback 及 affected-row 回報；來源未提供 table／SQL，桌機無受保護 Oracle profile，本次沒有猜資料表、DDL 或 schema。
 - [x] 完成 [PD_BATCHMODIFYAREA 規格](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)、清冊、索引、handoff 與兩端 TODO；公司端未連 API／Oracle／PostgreSQL，未實作正式 API/schema／migration／部署，未執行 build／test／browser；完成靜態檢閱與 `git diff --check`。
 - [x] `PDCUSTOMERDEVICE` 來源盤點完成：在兩份 `D:\TP-iMes` clone、`D:\iMES`、部署 MESClient 檔名／原始碼及 iMES_THEIL_TP Git 歷史均未找到清冊所列 Form／DLL；`L:` 公司 DFS share 在目前工作環境拒絕存取。詳 [來源盤點](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。不依相似 ENT 客戶 Form 臆造 DEV 頁；若取得確切原始碼位置再補做。
-- [x] WIP `BR_L_COOS_GEN` 已另行完成來源核對與 DEV handoff，詳本檔最新交付段落及模組規格；下一項為 EMS `ACC STATE CHANGE DESCRIPTION`。
+- [x] WIP `BR_L_COOS_GEN` 與 EMS `ACC STATE CHANGE DESCRIPTION` 均已另行完成來源核對與 DEV handoff；目前接續 INV `CUSRECEIVE` 缺件盤點。
 
 ## 2026-12-03 PRD GBOM 資料匯出 DEV 交付
 - [x] 核對清冊 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`：同指 `frmGBOMEx`／`UR_GBOMEx.dll`，舊入口可見、新入口未掛 MenuItem。啟動器與 `WIPGBOMExport.exe` 的 `.vb/.cs` 原始碼在 `D:\iMES`／`D:\TP-iMes` 未找到；以 PowerShell 5.1 reflection、ILDasm 只讀 DLL／EXE／PDB metadata／IL。
@@ -2958,7 +2965,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### 已完成與驗證
 
-- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成公司端 DEV handoff；PDCUSTOMERDEVICE 來源缺件及 WIP `BR_L_COOS_GEN` 已另行記錄。後續接續 EMS `ACC STATE CHANGE DESCRIPTION`。
+- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成公司端 DEV handoff；PDCUSTOMERDEVICE 來源缺件、WIP `BR_L_COOS_GEN` 與 EMS `ACC STATE CHANGE DESCRIPTION` 均已另行記錄。現接續 INV `CUSRECEIVE` 來源盤點。
 - [x] PD206 已交付父主檔刪除／停用和八種萬用鍵優先順序。QC103 已核對 FUNSA、Type 4／6 ShowFlag、QC301 一般／Wafer 分流，並更新 DEV 定義窗。QC107 已核對 provider，實際選項與 UserDefineAQL 部署值待補。QC108 四個標準 FUNQR 回傳 null，正式可執行版本仍需客製來源。
 - [x] OE 完成 13 項公司端 DEV 功能，OE101／OE102、OE201–OE209、OEB01、OEP01。Vue 入口集中在 `web/src/App.vue`，各項規格在 `docs/modules/OE/`，Oracle DDL 與 PostgreSQL CREATE-only 參考在 `database/reference/mestest_oe_*.sql`。製程、發料、挑片、ERP 與正式簽核的簡化已分項記錄。
 - [x] 截至 `c9de376`，Vue `vue-tsc --noEmit` 通過。各批提交均通過 `git diff --check`，13 份 OE 模組文件的本機連結已檢查。公司端本輪採靜態驗證，瀏覽器操作與正式 API 驗收由各自後續流程處理。
