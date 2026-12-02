@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 UR105 顯示群組使用者公司端交付
+- [x] 核對 `frmUserGroupShow`／inline Designer、標準／Customer `wsUSR.LoadUserGroup` 與 `clsUSRGroup.LoadUserGroup`；確認 UserNo、GroupNo、All 三種唯讀查詢、七個 Grid 欄位、GroupType 0–6 對照、UserNo Find 定位及隱藏 Print。
+- [x] 完成 `function:USR:SHOW GROUP USER` Vue DEV 假資料查詢、使用者／群組選擇、全體成員、GroupType 顯示與 UserNo 定位，不提供編輯功能。
+- [x] 更新 [UR105 規格與家用端 API／schema handoff](docs/modules/USR/顯示群組使用者_UR105.md)、清冊與規格索引。`TBLUSRUSERGROUP` source DDL／CREATE-only 已存在；Form 委派的 `objUSRSecurity.LoadUserGroup` 缺可讀 Core source，家用端先前 metadata 顯示 `ymes_app` 無 table-level SELECT。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR106「變更密碼」。
+
 ## 2026-12-02 UR104 群組權限設定公司端交付
 - [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
 - [x] 完成 `function:USR:GROUP PRIVILEGE` Vue DEV 合成群組、四類權限雙清單、搜尋、加入／移除、ControlPriv／控制項設定、Apply／Confirm／還原。
 - [x] 更新 [UR104 規格與家用端 API／schema handoff](docs/modules/USR/群組權限設定_UR104.md)、清冊與規格索引。`TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class` 原生同版 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜 CREATE-only。家用端核 live PG、Oracle DDL、權限及完整替換 transaction。
-- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR105「顯示群組使用者」。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR105「顯示群組使用者」已接續完成。
 
 ## 2026-12-02 UR103 除外工時項目基本資料公司端交付
 - [x] 核對 `frmUSRExceptionItem`／Def inline Designer、標準及 Customer `wsUSR` 的 Load/Add/Edit/Delete Service；追 `clsWorkTime` 對班別例外與操作員登入例外 `ExceptionItemNo` 的使用。
