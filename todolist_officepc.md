@@ -4578,3 +4578,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 只查 Oracle `ALL_TABLES`、`ALL_TAB_COLUMNS`、`ALL_CONSTRAINTS`、`ALL_INDEXES`、`ALL_TRIGGERS` 及 `DBMS_METADATA.GET_DDL`；確認 `MESTEST` 中 `TBLINVFGDINBIN`、`TBLWIPGOODBINSTATE`、`TBLINVSCRINVENTORY`、`TBLINVSCRINVENTORYCOMPONENT`、`TBLINVSCRINVENTORYFAILBIN` 存在並取得 DDL。未查業務列，未執行 Oracle DDL／DML或連 PostgreSQL。
 - [x] Oracle source DDL、metadata、PostgreSQL CREATE-only handoff 分別在 `database/reference/mestest_wip_wp626_wp627_wp628_source_ddl.sql`、`mestest_wip_wp626_wp627_wp628_metadata.txt`、`mestest_wip_wp626_wp627_wp628_create.sql`。五表均只有 PK index，未見 FK／trigger。
 - [x] 已更新 WP611、WP618、WP619、WP621、WP622、WP623、WP626、WP627、WP628 模組規格與家用端待辦；ERP DDL 結構缺口解除，正式端仍須先核 live PostgreSQL schema／migration，GoodBin 的 `TBLSYSBIN` mapping 及 TipTopICD active 入庫行為仍待家用端核對。
+
+## 2026-12-02 SYS SS403 家用盤點補件
+
+- [ ] 家用端已以 PPK 只讀確認 `ymes` 全 schema 未見 `TBLERPTRANSACTIONLOG`、`TBLERPTRANSACTIONXMLLOG` 及其底線／大小寫別名 relation，repo reference／migration 也未見兩表 DDL；未讀交易或 XML 業務資料。請提供原生部署同版兩表 Oracle CREATE 與 dictionary（欄位型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger），以及兩表 ID 唯一性和關聯、現存寫入者、XML 讀取角色、資料保留與大小限制。勿以 writer 欄位或合成資料推定結構；詳 [SS403 模組](docs/modules/SYS/外部系統整合交易紀錄_SS403.md)。

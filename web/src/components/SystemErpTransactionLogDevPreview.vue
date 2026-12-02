@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type ResultStatus = 'success' | 'fail'
 type XmlTab = 'InXML' | 'OutXML' | 'MessageXML' | 'ExceptionXML'
@@ -109,6 +109,23 @@ const activeTab = ref<XmlTab>('InXML')
 const notice = ref('DEV 合成資料；查詢與 XML 操作只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。')
 const validationError = ref('')
 const isQueried = ref(false)
+const queryInputs = () => JSON.stringify([fromDateInput.value, endDateInput.value, keyValueInput.value, resultInput.value, exceptionFunInput.value, searchXmlInput.value])
+const queriedInputs = ref('')
+const queryDirty = computed(() => isQueried.value && queryInputs() !== queriedInputs.value)
+
+function resetPreview(): void {
+  fromDateInput.value = toLocalInput(todayStart())
+  endDateInput.value = toLocalInput(new Date())
+  keyValueInput.value = ''; resultInput.value = ''; exceptionFunInput.value = ''; searchXmlInput.value = ''
+  queryFilter.value = null; queriedInputs.value = ''; isQueried.value = false
+  selectedId.value = null; xmlLoadedId.value = null; activeTab.value = 'InXML'
+  validationError.value = ''
+  notice.value = 'DEV 合成資料；查詢與 XML 操作只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。'
+}
+watch([usesDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch([fromDateInput, endDateInput, keyValueInput, resultInput, exceptionFunInput, searchXmlInput], () => {
+  selectedId.value = null; xmlLoadedId.value = null; activeTab.value = 'InXML'
+}, { flush: 'sync' })
 
 const exceptionFunOptions = computed(() => [...new Set(seedRows.map((row) => row.exceptionFun).filter(Boolean))].sort())
 const xmlTabs: XmlTab[] = ['InXML', 'OutXML', 'MessageXML', 'ExceptionXML']
@@ -119,7 +136,7 @@ const visibleRows = computed(() => {
     .sort((a, b) => a.sendTime.localeCompare(b.sendTime))
 })
 const selectedRow = computed(() => visibleRows.value.find((row) => row.id === selectedId.value) ?? null)
-const xmlIsLoaded = computed(() => selectedRow.value !== null && xmlLoadedId.value === selectedRow.value.id)
+const xmlIsLoaded = computed(() => !queryDirty.value && selectedRow.value !== null && xmlLoadedId.value === selectedRow.value.id)
 const activeXml = computed(() => {
   const row = selectedRow.value
   if (!row) return ''
@@ -129,7 +146,7 @@ const activeXml = computed(() => {
     MessageXML: row.messageXml,
     ExceptionXML: row.exceptionXml,
   }
-  return values[activeTab.value] || '(無內容)'
+  return values[activeTab.value]
 })
 
 function matchesQuery(row: TransactionLogRow, filter: QueryFilter): boolean {
@@ -148,12 +165,21 @@ function matchesQuery(row: TransactionLogRow, filter: QueryFilter): boolean {
 }
 
 function query(): void {
+  if (!usesDevelopmentPreview.value) return
+  queryFilter.value = null; queriedInputs.value = ''; isQueried.value = false
+  selectedId.value = null; xmlLoadedId.value = null; activeTab.value = 'InXML'
   validationError.value = ''
   if (!fromDateInput.value || !endDateInput.value) {
     validationError.value = '請輸入起訖日期。'
     return
   }
-  if (new Date(fromDateInput.value).getTime() > new Date(endDateInput.value).getTime()) {
+  const from = new Date(fromDateInput.value).getTime()
+  const end = new Date(endDateInput.value).getTime()
+  if (!Number.isFinite(from) || !Number.isFinite(end)) {
+    validationError.value = '請輸入有效的起訖日期。'
+    return
+  }
+  if (from > end) {
     validationError.value = 'From Date 不可晚於 End Date。'
     return
   }
@@ -165,33 +191,38 @@ function query(): void {
     fromDate: fromDateInput.value,
     endDate: endDateInput.value,
   }
+  queriedInputs.value = queryInputs()
   isQueried.value = true
   selectedId.value = visibleRows.value[0]?.id ?? null
   xmlLoadedId.value = null
-  notice.value = searchXmlInput.value.trim()
+  notice.value = searchXmlInput.value
     ? '已套用 XML 內容搜尋；來源會載入四個 XML 欄位比對，再從主清單移除 XML 欄位。'
     : '查詢完成；主清單只載入交易摘要，選取記錄後按 TakeXML 載入 XML 詳細內容。'
 }
 
 function selectRow(row: TransactionLogRow): void {
+  if (!usesDevelopmentPreview.value || queryDirty.value || !visibleRows.value.some((item) => item.id === row.id)) return
   selectedId.value = row.id
   xmlLoadedId.value = null
   notice.value = '已選取交易記錄；TakeXML 會依記錄 ID 取得詳細 XML。'
 }
 
 function takeXml(): void {
-  if (!selectedRow.value) return
+  if (!usesDevelopmentPreview.value || queryDirty.value || !selectedRow.value) return
   xmlLoadedId.value = selectedRow.value.id
   notice.value = '已載入交易 ID ' + selectedRow.value.id + ' 的 InXML、OutXML、MessageXML 與 ExceptionXML。'
 }
 
 function saveXml(): void {
-  if (!selectedRow.value) return
+  if (!usesDevelopmentPreview.value || queryDirty.value || !xmlIsLoaded.value || !selectedRow.value) return
   const row = selectedRow.value
-  let content = activeXml.value
-  if (activeTab.value === 'MessageXML' || activeTab.value === 'ExceptionXML') {
-    content = '<?xml version="1.0"?>\n<Value>' + content + '</Value>'
-  }
+  const xml = activeXml.value
+  const parsed = new DOMParser().parseFromString(xml, 'application/xml')
+  const mustWrap = activeTab.value === 'MessageXML' || activeTab.value === 'ExceptionXML'
+    || parsed.documentElement.localName === 'parsererror'
+  const output = mustWrap ? document.implementation.createDocument('', 'Value') : parsed
+  if (mustWrap) output.documentElement.textContent = xml
+  const content = '<?xml version="1.0" encoding="utf-8"?>\n' + new XMLSerializer().serializeToString(output)
   const blob = new Blob([content], { type: 'application/xml;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
@@ -227,13 +258,14 @@ function saveXml(): void {
       <label><span>ExceptionFun</span><select v-model="exceptionFunInput"><option value="">全部</option><option v-for="name in exceptionFunOptions" :key="name" :value="name">{{ name }}</option></select></label>
       <label><span>Search XML</span><input v-model="searchXmlInput" placeholder="搜尋 XML 文字"></label>
       <div class="query-action"><button class="primary" @click="query">Query</button></div>
+      <p v-if="queryDirty" class="validation-error">條件已變更，請重新查詢後再操作。</p>
       <p v-if="validationError" class="validation-error">{{ validationError }}</p>
     </section>
 
     <section class="panel list-panel">
       <div class="panel-title">
         <div><h2>交易清單</h2><small>{{ isQueried ? '共 ' + visibleRows.length + ' 筆合成資料' : '尚未查詢' }}</small></div>
-        <button :disabled="!selectedRow" @click="takeXml">TakeXML</button>
+        <button :disabled="queryDirty || !selectedRow" @click="takeXml">TakeXML</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -259,7 +291,7 @@ function saveXml(): void {
       <nav class="xml-tabs" aria-label="XML 類型">
         <button v-for="tab in xmlTabs" :key="tab" :class="{ active: tab === activeTab }" @click="activeTab = tab">{{ tab }}</button>
       </nav>
-      <pre class="xml-content">{{ activeXml }}</pre>
+      <pre class="xml-content">{{ activeXml || '(無內容)' }}</pre>
     </section>
     <section v-else class="xml-placeholder">
       <strong>{{ selectedRow ? '尚未載入 XML 詳細內容' : '請先查詢並選取一筆交易記錄' }}</strong>
