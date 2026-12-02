@@ -5147,7 +5147,8 @@ API 工作：
 ### 家用端待辦
 
 - [x] 家用端依字典重建來源，以 0157 在遠端建立空 `YMES.tblprdop`，含 `serialno` PK 與 `(productno, productversion, opno)` 非唯一索引；postverify 通過、四服務身分狀態不變，app 未授本表權限。備份及限制詳 [產品參數模組](docs/modules/PRD/產品參數設定.md)，不得重跑 0157。
-- [ ] 繼續核對 YMES live schema、migration、repository/entity 是否包含產品 Attrib／Rule／Equipment Recipe；來源 CREATE-only 只是結構參照，只對確實缺少的項目新增獨立 migration，勿照檔案一口氣建立 8 張表。產品流程正式 API／本表 app 權限尚未開放。
+- [x] 家用端以 0159 在遠端建立空的 `YMES.tblprdoprule`（9 欄、`serialno/ruleno` PK）與 `YMES.tblprdopeqprecipe`（3 欄、無 PK／unique、保留三欄非唯一索引）；postverify 通過、四服務身分一致、app 未授新表權限。備份與限制詳 [產品參數模組](docs/modules/PRD/產品參數設定.md)，不得重跑 0159。
+- [ ] 繼續核對產品 Attrib 等其他相依項的 live schema、migration、repository/entity；來源 CREATE-only 只是結構參照，只對確實缺少的項目新增獨立 migration，勿照檔案一口氣建立 8 張表。產品流程正式 API／新表 app 權限尚未開放；兩表原生 trigger、BYTE／CHAR 及來源字元集待公司端補證。
 - [ ] 主要 MES 結構為 `TBLPRDOP` (PK SerialNo)、`TBLPRDOPATTRIB` (PK SerialNo/AttribNo/ECNNo/EquipmentType)、`TBLPRDOPRULE` (PK SerialNo/RuleNo)、`TBLPRDOPEQPRECIPE` (無 PK/unique，僅 SerialNo/EquipmentNo/RecipeGroup 非唯一 index)。四表無 DataStamp、IssueState、FK；其中 `TBLPRDOP` 完整原生 trigger inventory 尚未證實，須依公司待辦補查。Oracle 設備關聯表允許資料重複，YMES API 應明確做 duplicate check/交易控制。
 - [ ] `TBLPRDOPRULEXML_CLOB`、`TBLPRDOPBUSINESSRULE`、`TBLPRDOPBUSINESSRULERELATION` 已由公司端依實際 service 查明分別供 Rule XML fallback 與 PD102 Business Rule 使用；請沿用該功能 handoff 並先比對 YMES schema。`TBLPRDOPAREA` 是相鄰功能，需追實際 service 後再決定是否納入；不可因參照 SQL 存在就一併建表。
 - [ ] 建議讀取產品版本的 Parameter tree；至少回傳 PS/OP、OP SerialNo/NodeID/OPScript、Attrib、Rule、EquipmentNo/RecipeGroup、Recipe Detail。實作 Add OP、Add Condition OP、Attrib/Rule/Equipment 關聯 CRUD；SerialNo 由 server 產生。產品 IssueState!=0 全部唯讀；Server 必須重查產品、PS/OP、權限及 Element/Phase/Rule/Equipment lookup。
