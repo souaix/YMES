@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：`PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 已確認共用 `frmGBOMEx`／`UR_GBOMEx.dll` 啟動器；完成 OLD 選單的 Vue DEV 查詢／主明細 Grid／目前及批次 CSV handoff。啟動器／子程式 `.vb/.cs` 原始碼缺席，只能反射部署 DLL／EXE／PDB；完整 SQL、表名及可信 Oracle DDL 未確認，桌機沒有受保護 Oracle profile，未猜 schema。二進位內嵌 FTP 與 Oracle 連線憑證；一個 FTP literal 曾意外顯示於本地工具輸出，沒有提交 repo，視為已曝光並儘速輪替。Oracle 連線字串未輸出或使用。詳 [GBOM 匯出規格](modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。公司端未連 PostgreSQL、未做正式 API/schema／部署；下一項 `PD_BATCHMODIFYAREA`，WinForms／Designer 已在 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 找到。
+最新接續點（2026-12-03）：`PD_BATCHMODIFYAREA`「產品作業區域批次修改」公司端 DEV handoff 已完成，詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。已核對 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 的 Form／Designer／API client；來源樹只有 WinForms client／README，未找到三個 API_NO 的 handler、SQL 或 Service/Core 業務實作。更新 payload 只有 OPNO／AREANO，實際 row scope 待家用端核對；未推測資料表／DDL。公司端未連 API／Oracle／PostgreSQL，未做正式 API/schema／migration／部署；下一項 `PDCUSTOMERDEVICE`，先找 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll` 再核來源。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 
