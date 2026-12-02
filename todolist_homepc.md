@@ -8,6 +8,7 @@
 - [x] 公司端未連 PostgreSQL、未做正式 API／schema／migration／部署；Oracle profile 與可信 DDL 缺件已記錄。
 
 ## HOME handoff：PM099 PM_ACC 配件保養工單結案（2026-12-03）
+- [x] 家用端唯讀 catalog 確認客製 PM_ACC 歷史主檔／明細等價表缺失，相關 DDL／metadata 已列公司待辦；DEV 已補身分、回報目標、storage 與重複鍵保護，局部型檢、獨立複審及指定禁網 app-browser 情境通過。版別、測試限制及待驗 REQ／部分完成見 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)；正式 API／授權／交易仍待完成。
 - [x] 公司端完成 [PM_ACC 配件保養工單結案規格](docs/modules/PM/配件保養工單結案_PM099.md)及 `/YMES/PM/AccWorkOrderFinish` Vue DEV；已核對 THEIL Form／回報子窗／Service／Core。
 - [ ] 先比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`XX_tblPMACCMaintenancePlanLog` 及 `_HIS` 表 live schema／migration／部署版本；公司端沒有可信 Oracle DDL／metadata，也未產生猜測 CREATE SQL。
 - [ ] 正式 API 以登入身分作 Executor，重新驗證 IssueState=2、指定 WOType／WONo 與每筆 WOStatus=2；PM Order 需以 SerialNo 更新恰一筆 Plan Log 為 ExecuteState=4，REQ 不更新。將明細回報、Plan Log 與達成條件的歷史搬移置於同一交易，確保 row-count、重複請求與失敗回滾一致；來源目前是分開呼叫，需先核 Core helper 交易行為。
@@ -15,6 +16,7 @@
 - [x] 公司端未連 PostgreSQL、未實作正式 API/schema、未做 migration／部署；PM_ACC DDL 缺件已記錄。
 
 ## HOME handoff：PM099 PM_ACC 配件保養工單開立（2026-12-03）
+- [x] 家用端已唯讀盤點 PM_ACC 現行主檔、明細、計畫、Plan Log 及 SOP 候選等價名稱；缺失與來源限制見 [開立模組](docs/modules/PM/配件保養工單開立_PM099.md)。DEV 的身分、目標選取、核准、storage 與重複鍵防護已完成局部型檢、獨立複審及分版本禁網 app-browser 指定情境；正式 API／權限／交易仍待完成。
 - [x] 公司端完成 [PM_ACC 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)及 `/YMES/PM/AccWorkOrderBasis` Vue DEV；已核對 THEIL Form／子窗／Service／Core 與通用 PM Service／Core。
 - [ ] 優先核對部署版本是否有 View、Trigger 或客製路由讓 THEIL `XX_tblPMACC...` 資料可由通用 `wsPM.ApprovePMWoBasis`、`DelPMWoBasis`、`EditPMWoDetail`、`DelPMWoDetail` 更新。靜態標準 Core SQL 指向 `tblPMWoBasis`／`tblPMWoDetail`；不要將其直接接成 PM_ACC API。
 - [ ] 比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplan`、`xx_tblpmaccmaintenanceplanlog` 及配件 SOP lookup 的 live schema／既有 migration 與 Oracle metadata。來源只證實程式使用欄位，未提供型別、PK／FK、索引 DDL；不要由欄位清單猜 CREATE。
@@ -22,6 +24,7 @@
 - [x] 公司端未連 PostgreSQL、未實作正式 API/schema、未做 migration／部署；Oracle MESTEST 仍待公司桌機安全配置唯讀 profile 後查 metadata。公司端接續清冊 `XX_PMACC_WOFINISH` 配件保養工單結案。
 
 ## HOME handoff：PM099 PM_ACC 配件保養工單下線（2026-12-03）
+- [x] 家用端已唯讀盤點 PM_ACC 及 SOP 候選等價名稱；缺失與來源限制見 [下線模組](docs/modules/PM/配件保養工單下線_PM099.md)。DEV 的焦點與勾選合併、Release All、身分、storage 及重複鍵防護已完成局部型檢、獨立複審與分版本禁網 app-browser 指定情境；REQ 與正式 API／權限／交易仍待驗。
 - [x] 公司端完成 [PM_ACC 配件保養工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)及 `/YMES/PM/AccWorkOrderRelease` Vue DEV；已直接核對 THEIL Form／Designer、`THEIL.wsPM` Service、`clsPMBasis` Core。
 - [ ] 家用端核對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplanlog` live schema／現有 migration，並確認 SOP Basis／Item／Tool／Substitution 表與既有 API。來源只證實表名與查詢／更新欄位，沒有型別、長度、PK／index DDL；不要直接由欄位清單猜 CREATE SQL。
 - [ ] 正式 API 需固定 IssueState=2 且有 WOStatus=1 明細、查詢支援工單／Creator／類型／建立日期；Release transaction 重新驗證狀態，更新 detail 為 2，PM Order 同步 plan log ExecuteState=3，REQ Order 不更新；回報 row-count／併發衝突及 EventLog。
@@ -32,6 +35,7 @@
 - [x] 當時依清冊接續 PM `XX_PMACC_WOBASISRELEASE`；後續已找到 THEIL 專屬來源並完成交接，詳上方 PM099 handoff。家用端仍只處理 PostgreSQL/API/schema 工作。
 
 ## HOME handoff：ACC STATE CHANGE DESCRIPTION 公司端 DEV 完成（2026-12-03）
+- [x] 家用端唯讀盤點原因表、權限候選與共用表／app 權限；缺件已列公司待辦。DEV 身分／環境及原因選取保護完成局部型檢與分版本禁網 app-browser 指定情境，範圍見 [EMS 模組](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)；正式權限、資料及交易仍未完成。
 - [x] 公司端完成 [配件狀態變更原因輸入](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)，直接核對配件狀態監控呼叫端、WinForms、Service、Core，並完成只用 DEV 假資料的原因子窗預覽。
 - [ ] 家用端核對 `TBLEMSACCESSORYREASONS` live schema／DDL，確認登入者目標狀態權限、配件分類及 expected-current-state compare；狀態目前列、舊狀態 Log、原因明細需單一可回復交易，並確認 timeout 後的 idempotency／requery。共用 Core helper 交易實作尚未確認。
 - [x] 公司端沿用 repo 既有 TBLEQPACCESSORYBASIS／TBLEMSACCESSORYSTATE／LOG、TBLEQPACCSTATEBASIS、QC Reason Basis／SubType Oracle source DDL；缺失的 `TBLEMSACCESSORYREASONS` 未猜 CREATE。桌機無受保護 Oracle profile，本次未連 MESTEST；未連 PostgreSQL、未實作正式 API/schema。
@@ -49,6 +53,7 @@
 - [x] 公司端依清冊繼續 `BR_L_COOS_GEN`，其 Form 原始碼位於 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`；家用端仍只負責 PostgreSQL/API/schema 工作。
 
 ## HOME PRD PD_BATCHMODIFYAREA 產品作業區域批次修改 handoff（2026-12-03）
+- [x] DEV 的 OPNO／身分／環境變更清場與確認目標快照已補強；元件 `9def7738` 通過局部型檢、獨立複審及禁網 app-browser 指定合成操作，包含三列結果、取消／確認、修改條件及切使用者／DEV；詳 [模組紀錄](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。DEV 確認窗及三筆模擬結果不證明正式 API 實際更新範圍，handler、授權與跨版本規則仍待核。
 - [x] 公司端完成 [PD_BATCHMODIFYAREA 規格](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)及 `/YMES/PRD/BatchModifyArea` Vue DEV 假資料頁；核對 Form／Designer、`BatchModifyAreaApiClient.vb`、Grid helper 與 README。
 - [ ] WinForms client 只呼叫三個設定式 API：`THEIL_PRD_BATCH_MODIFY_AREA_GET_AREA_LIST`（`areaNos`）、`THEIL_PRD_BATCH_MODIFY_AREA_GET_AREA_OPNO_LIST`（`OpNo` → `productNo/productVersion`）、`THEIL_PRD_BATCH_MODIFY_AREA_MODIFY_AREA`（`OpNo`,`AreaNo`）。本機來源樹僅有 client／README，未找到 endpoint handler、SQL、Service/Core 業務實作；需在實際設定／後端 repo 核對 endpoint URL 與版本。
 - [ ] Update request 不含 PRODUCTNO／PRODUCTVERSION／selected rows；請確認實際更新的 row scope、跨版本規則及目標表，再決定是否需要 schema。不得由此 handoff 臆造表名或 CREATE SQL。
@@ -56,6 +61,7 @@
 - [ ] 公司端沒有透過此功能連 Oracle/API/PostgreSQL，也沒有受保護 Oracle profile；正式 schema／API／migration／部署與驗收仍由家用端負責。
 
 ## HOME PRD GBOM 資料匯出 handoff（2026-12-03）
+- [x] 家用端 DEV 已補選取／明細範圍、查詢條件失效及身分／環境 gate，局部型檢、單元件 production build、獨立複審與指定禁網 app-browser 情境通過，見 [GBOM 模組](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)；合成 CSV 不代表原生 Excel 或正式查詢／授權。
 - [x] 公司端完成 [GBOM 匯出規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)與 `/YMES/PRD/GbomExport` DEV 假資料頁。`PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 共用 `frmGBOMEx`／`UR_GBOMEx.dll`；舊選單啟動器呼叫 `WIPGBOMExport.exe`。
 - [ ] 啟動器及子程式 `.vb/.cs` 原始碼未找到；目前只有部署 DLL／EXE／PDB metadata／IL。獨立程式直接使用 Oracle ODP.NET、無可核實 Service／Core；完整 SQL、物件名稱、全部欄位及可信 DDL／metadata 未確認。取得同版完整查詢前不要猜表、CREATE-only schema 或 API 欄位契約；此功能本身不需新增資料表。
 - [ ] 由同版原始碼／受控版本完整還原主／明細查詢與 ClosedXML Excel 輸出格式；完成授權、固定 allowlist、參數化 read-only API，保留單筆／批次結果、分頁／批次上限及每筆狀態。不要把舊桌面程式中的 DB 連線字串帶入 Web/API。
@@ -4285,7 +4291,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC405 異常處理群組（公司端 2026-11-17 交接）
 
-- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 已存在且 app 有 SELECT，既有權限未更動，未讀業務列。已知 Oracle DDL／PG CREATE-only 保留，缺逐欄 BYTE/CHAR、來源 charset 與完整 index/constraint/trigger metadata 已列公司 QC405，先不猜建表。
+- [x] 0175 已在正式 `YMES` 建立空的 `tblqcholddispgroupbasis`（10 欄及 GroupNo PK）、postcheck 通過且未授 app 表權限；備份與來源限制見 [QC405 模組](docs/modules/QC/異常處理群組.md)。不可重跑 0175；正式 API、資料範圍授權、成員及簽核仍未完成。
+- [x] QC405 群組清單已有未註冊的 [隔離唯讀候選](tests/isolated/qc405-group-read/README.md)：合成 gate／source 測試 21 項與一次性 PostgreSQL 14／Npgsql 合成 SQL 11 項通過，並完成獨立靜態複審；測試及清理範圍見 [PG 測試](tests/isolated/qc405-group-read-pg/README.md)。尚無正式 route、真登入／Function／資料範圍 ACL、使用者／成員端點或寫入；搜尋 collation、500 筆上限與 HTTP 413 契約仍須核實，不能將此候選視為正式 API 完成。
+- [x] 2026-12-02 建表前正式 PG14 `ymes` 全 schema 唯讀 catalog：當時共用 `tblqcholddispgroupbasis` 不存在，後續已依上方 0175 建立；`tblqcmclassbasis`／`tblopbasis` 已存在且 app 有 SELECT，既有權限未更動，未讀業務列。已知 Oracle DDL／PG CREATE-only 保留，缺逐欄 BYTE/CHAR、來源 charset 與完整 index/constraint/trigger metadata 已列公司 QC405。
 - [x] 本機修復 `QcHoldDispGroupMaster.vue` 開啟修改／複製及 Apply 後對 reactive row 的 DataCloneError，使用純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-GRP 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5190 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC405 模組](docs/modules/QC/異常處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/異常處理群組.md`；公司端已完成 `/YMES/QC/HoldDispGroup` Vue DEV 頁，包含群組主檔及主處理/CC 使用者三 Grid。
