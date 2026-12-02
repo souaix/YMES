@@ -748,13 +748,13 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR105 均已完成，USR 目前接續 UR106。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR106 均已完成，下一項為 UR201「部門基本資料」。
 
 ### USR — 使用者管理（順序 17）
 
 分類：使用者 [USER CONFIG]、部門 [DEPARTMENT]、代理人 [AGENT]
 
-2026-12-02 復刻進度：UR101「使用者基本資料」、UR102「群組基本資料」、UR103「除外工時項目基本資料」、UR104「群組權限設定」及 UR105「顯示群組使用者」已完成公司端 DEV／規格／家用端 API handoff，見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)、[`群組基本資料_UR102.md`](modules/USR/群組基本資料_UR102.md)、[`除外工時項目基本資料_UR103.md`](modules/USR/除外工時項目基本資料_UR103.md)、[`群組權限設定_UR104.md`](modules/USR/群組權限設定_UR104.md) 與 [`顯示群組使用者_UR105.md`](modules/USR/顯示群組使用者_UR105.md)。UR102 群組主檔／一般權限、UR103 除外項目主檔及 UR104 三張群組權限表的同版原生 DDL 缺件；UR103 基礎 `clsUSRSecurity` 方法與 UR105 `objUSRSecurity.LoadUserGroup` 缺可讀來源。UR105 使用已有 source DDL 的 `TBLUSRUSERGROUP`，家用端記錄 `ymes_app` 無 table-level SELECT。桌機未 live 查 Oracle／未連 PostgreSQL。下一個未完成 FunctionKey 為 UR106「變更密碼」。
+2026-12-02 復刻進度：UR101「使用者基本資料」、UR102「群組基本資料」、UR103「除外工時項目基本資料」、UR104「群組權限設定」、UR105「顯示群組使用者」及 UR106「變更密碼」已完成公司端 DEV／規格／家用端 handoff，規格見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)、[`群組基本資料_UR102.md`](modules/USR/群組基本資料_UR102.md)、[`除外工時項目基本資料_UR103.md`](modules/USR/除外工時項目基本資料_UR103.md)、[`群組權限設定_UR104.md`](modules/USR/群組權限設定_UR104.md)、[`顯示群組使用者_UR105.md`](modules/USR/顯示群組使用者_UR105.md) 與 [`變更密碼_UR106.md`](modules/USR/變更密碼_UR106.md)。UR102 群組主檔／一般權限、UR103 除外項目主檔及 UR104 三張群組權限表的同版原生 DDL 缺件；UR103 基礎 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 缺可讀 Core source。UR105 使用已有 source DDL 的 `TBLUSRUSERGROUP`，家用端記錄 `ymes_app` 無 table-level SELECT；UR106 不新增資料表，沿用 UR101 已記錄的 live 密碼欄 `varchar(255)`，家用端需核實部署版密碼驗證與安全策略。桌機未 live 查 Oracle／未連 PostgreSQL。下一個未完成 FunctionKey 為 UR201「部門基本資料」。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |

@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 UR106 變更密碼公司端交付
+- [x] 核對標準／Customer `frmChangePassword` inline Form／Designer 與 `wsUSR.ChangePassword`；確認舊密碼只在桌面端對 `gPassword` 快取比較、Service 只收新密碼與 `ResetPassword=0`，並記錄 Core 實作缺件及呼叫前更新 `gPassword` 的失敗狀態風險。
+- [x] 完成 `function:USR:CHANGE PASSWORD` Vue DEV 遮罩輸入、合成政策檢查、成功／取消清空；不保存、不輸出、不送出密碼，且明示未驗證舊密碼。
+- [x] 更新 [UR106 規格與家用端安全 handoff](docs/modules/USR/變更密碼_UR106.md)、清冊與規格索引。UR101 已記錄 live `TBLUSRUSERBASIS.password` 為 `varchar(255)`；本功能不新增資料表或 CREATE-only SQL。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未使用 Oracle；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR201「部門基本資料」。
+
 ## 2026-12-02 UR105 顯示群組使用者公司端交付
 - [x] 核對 `frmUserGroupShow`／inline Designer、標準／Customer `wsUSR.LoadUserGroup` 與 `clsUSRGroup.LoadUserGroup`；確認 UserNo、GroupNo、All 三種唯讀查詢、七個 Grid 欄位、GroupType 0–6 對照、UserNo Find 定位及隱藏 Print。
 - [x] 完成 `function:USR:SHOW GROUP USER` Vue DEV 假資料查詢、使用者／群組選擇、全體成員、GroupType 顯示與 UserNo 定位，不提供編輯功能。
 - [x] 更新 [UR105 規格與家用端 API／schema handoff](docs/modules/USR/顯示群組使用者_UR105.md)、清冊與規格索引。`TBLUSRUSERGROUP` source DDL／CREATE-only 已存在；Form 委派的 `objUSRSecurity.LoadUserGroup` 缺可讀 Core source，家用端先前 metadata 顯示 `ymes_app` 無 table-level SELECT。
-- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR106「變更密碼」。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR106「變更密碼」已接續完成。
 
 ## 2026-12-02 UR104 群組權限設定公司端交付
 - [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
