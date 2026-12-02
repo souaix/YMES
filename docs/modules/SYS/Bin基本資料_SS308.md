@@ -1,5 +1,11 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 家用端隔離 PostgreSQL 查詢測試（2026-12-02）
+
+未接線候選 `Candidate.cs` SHA-256 `12af24853c2b1c3e169510132aa347cbceec98abc8227edcfb401139bd065e04` 的 `BinCommand`，以實際 Npgsql 和僅監聽 `127.0.0.1:15536` 的本機 disposable PostgreSQL 14.25 執行 13 項合成資料檢查：百分號／底線／反斜線及類 SQL 輸入的字面搜尋、ASCII 大小寫、重音字元／中文／emoji 精確搜尋、BinOrder 同值的 C 排序及 NULL 最後、分頁，以及 nullable／decimal／timestamp(0) 欄位映射。測試叢集 `lc_ctype=C` 下 `upper('é')` 不等於 `É`；Unicode 大小寫取決於資料庫 locale，不能推定 Oracle 或正式環境行為。
+
+本輪未連正式資料庫、註冊 API 或測真實 HTTP、使用者身份／Function ACL／資料範圍、併發／timeout 或 numeric NaN。測後核對叢集身分並停機，合成資料及臨時憑證已刪除、15536 無 listener；測試 harness 留於 `.tools/ss308-bin-read-pgqa/`。此測試不代替正式整合或授權驗收。
+
 ## 0152 Sample Bin 單表正式建置（2026-12-02）
 
 0152 遠端 runner 成功並通過 postverify：`"YMES".tblwiptemp_samplebin` 已建立 13 欄及 8 個 default，0 constraint／index，app 無權限，四容器 ID／健康不變；不得重跑。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取及 hash 驗證，**尚未還原演練**。原生來源一個 nonunique index 的名稱及欄位仍待公司補充；正式 API 未開通，不可因建表開放。
