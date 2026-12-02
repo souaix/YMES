@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type UserOption = { userNo: string; userName: string }
 type AgentRow = {
@@ -10,7 +10,9 @@ type AgentRow = {
   agentCreateDate: string
 }
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const users: UserOption[] = [
   { userNo: 'DEMO01', userName: '示範登入者' },
@@ -99,10 +101,16 @@ function findUser() {
     messageTone.value = 'error'
   }
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  mode.value = 'user'; selectedUserNo.value = ''; rows.value = []; selectedRowKey.value = ''; findUserNo.value = ''
+  userPickerOpen.value = false; userSearch.value = ''
+  message.value = '預設為指定 UserNo 查詢；請先選擇使用者，或切換至全部代理設定。'; messageTone.value = 'info'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="agent-show-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">USR / SHOW USER AGENT / UR304</div>
@@ -185,6 +193,8 @@ function findUser() {
         <footer class="dialog-footer"><span>清單來自 LoadUserSecurity 的合成資料。</span><button class="quiet-button" type="button" @click="userPickerOpen = false">取消</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

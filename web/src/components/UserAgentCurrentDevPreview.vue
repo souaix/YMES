@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type AgentRow = {
   agent: string
@@ -8,8 +8,9 @@ type AgentRow = {
   userNo: string
 }
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const currentUserNo = computed(() => props.currentUserNo?.trim() || 'DEMO01')
 const sourceRows: Omit<AgentRow, 'userNo'>[] = [
@@ -49,10 +50,16 @@ function findAgent() {
     messageTone.value = 'error'
   }
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  rows.value = sourceRows.map((row) => ({ ...row, userNo: currentUserNo.value }))
+  selectedAgent.value = ''; findValue.value = ''
+  message.value = '這是目前使用者的 DEV 合成代理清單。選取一列後可用 Find 精確定位代理人。'; messageTone.value = 'info'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="agent-current-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">USR / SHOW CURRENT AGENT / UR303</div>
@@ -123,6 +130,8 @@ function findAgent() {
     <aside class="source-note">
       標準 Service 將目前 UserNo 傳給 LoadUserAgent；Core 實作未找到，故此畫面的有效期限篩選、代理方向與建立時間欄位來源仍待家用端核實。
     </aside>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

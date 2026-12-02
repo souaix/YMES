@@ -51,21 +51,25 @@
 - [x] 更新規格索引、清冊、交接與兩端待辦；靜態檢閱後 `git diff --check`、commit/push；未 build／test／browser。後續接續 SYS SS102「系統功能」。
 
 ## 2026-12-02 UR304 代理人查詢公司端交付
+- [ ] 家用 PPK／SSH 唯讀確認 UserGroup／UserBasis 兩候選表均已存在；前者 app 無 table CRUD／column SELECT、INSERT、UPDATE，後者有 table SELECT，非系統 schema `%agent%` relation 無結果；未讀業務列或改遠端。已交兩表 DDL 不重索。請沿 UR303 提供部署版 `LoadUserAgent` Core／去識別 SQL，確認空 UserNo 的 All 範圍及跨使用者功能／資料授權、方向、期限與 GroupType 重複列，不得把候選 UserGroup 視為已證實來源。
 - [x] 核對 `frmUserAgentShow` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（方法本文相同），完成 `function:USR:SHOW USER AGENT` DEV 指定 UserNo／All 查詢、四欄 Grid 與 Find 定位；規格見 [UR304](docs/modules/USR/代理人查詢_UR304.md)。
 - [x] Form All 模式省略 UserNo；Service 將空條件傳至 Core。標準 `objUSRSecurity.LoadUserAgent` Core 缺件，無法確認代理方向、有效日期、全量範圍或資料授權。`TBLUSRUSERGROUP` 只屬候選；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
 - [x] 更新規格索引、清冊、交接檔與兩端待辦；未做正式 API／schema／migration／部署，未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；USR 分類交付後接續 SYS「系統模組」（SS101）。
 
 ## 2026-12-02 UR303 代理現況查詢公司端交付
+- [ ] 家用 PPK／SSH 唯讀確認 UserGroup 已存在 6 欄、來源複合 PK／僅 PK index、app 無 table CRUD／column SELECT、INSERT、UPDATE；UserBasis 已存在且 app 有 SELECT，未讀業務列、未改遠端。已有 UserGroup DDL 不重索；請提供部署同版 `objUSRSecurity.LoadUserAgent` Core／去識別 SQL，確認實際 relation、UserNo／Agent／AgentOf 方向、截止與空日期規則、GroupType 重複與授權範圍；此項供 UR301、UR303、UR304 共用。
 - [x] 核對 `frmUserAgentCur` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（本文逐行相同），完成 `function:USR:SHOW CURRENT AGENT` DEV 目前使用者、唯讀代理 Grid 與精確 Find；規格見 [UR303](docs/modules/USR/代理現況查詢_UR303.md)。
 - [x] `objUSRSecurity.LoadUserAgent` 標準 Core 未找到；有效日期過濾、代理方向和回傳關聯未證實。Repo 有 `TBLUSRUSERGROUP` source DDL，但未證實為本功能查詢目標；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
 - [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；下一項 UR304「代理人查詢」。
 
 ## 2026-12-02 UR302 取消使用者代理人公司端交付
+- [ ] 家用 PPK／SSH 唯讀核實 UserGroup 候選表存在且 app 無 table CRUD／column SELECT、INSERT、UPDATE；未讀業務列或改遠端，已交 DDL 不重索。請提供部署同版 `DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core／去識別 SQL，核對實際刪除表與條件、空 Agent／日期、全數／單筆與跨 GroupType 範圍、無資料結果、交易／歷史保留及登入者授權。
 - [x] 核對 `frmUserAgentDel` inline Form／Designer、標準與 Customer `DelUserAgent`／`LoadUserAgentJoinUserSecurity`（方法本文逐行相同），完成 `function:USR:AGENT DELETE` DEV 全數／單筆取消、代理 Grid、查詢選擇與確認對話框；規格見 [UR302](docs/modules/USR/取消使用者代理人_UR302.md)。
 - [x] 標準 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core 缺件。全部取消時舊 Form 省略 Agent；Core 的空值刪除範圍與 `TBLUSRUSERGROUP` 關係未證實。桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL／未猜 CREATE SQL。
 - [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR303 已完成，下一項 UR304「代理人查詢」。
 
 ## 2026-12-02 UR301 使用者代理人設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀核實 UserGroup 候選表存在，6 欄／來源複合 PK、僅 PK index，app 無 table CRUD／column SELECT、INSERT、UPDATE；UserBasis 已存在、app 有 table SELECT；未讀業務列或改遠端。UserGroup／UserBasis 既有 DDL 不重索。請提供部署同版 `SetUserAgent` Core／去識別 SQL，確認實際寫入 relation、Agent／AgentOf 方向、有效期限／建立時間、跨 GroupType、多筆與覆蓋／交易規則；`LoadUserAgent` 共用來源沿 UR303。
 - [x] 核對 `frmUserAgentSet` inline Form／Designer、標準與 Customer `LoadUserSecurity`／`SetUserAgent` Service，完成 `function:USR:AGENT SET` Vue DEV 搜尋／手輸代理人、截止日期、來源檢查與成功回執；規格見 [UR301](docs/modules/USR/使用者代理人設定_UR301.md)。
 - [x] 標準 `objUSRSecurity.SetUserAgent` Core 實作未找到；`TBLUSRUSERGROUP` 雖有既有 source DDL，但是否為 UR301 的寫入目標未證實。桌機無受保護 Oracle profile，未即時查 MESTEST／未猜 schema 或 CREATE SQL；家用端先取得部署同版 Core 並唯讀核實 live relation／權限，再設計正式 API。
 - [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR302 已完成，UR303 已完成，接續 UR304「代理人查詢」。

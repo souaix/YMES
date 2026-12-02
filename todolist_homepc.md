@@ -87,6 +87,9 @@
 - [ ] 公司端 UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR301 使用者代理人設定 handoff（2026-12-02）
+- [x] 修正 DEV 代理設定跨午夜沿用前一天日期：隔離 app-browser 假時鐘驗跨日後拒絕昨日、保留同日較早時間可送，以及換帳號重設當日 23:59:59；未改系統時間或連 API，局部 vue-tsc／獨立靜態複審通過。
+- [x] UR301–UR304 DEV gate 與切換登入者重設：四元件 vue-tsc／獨立靜態複審通過，隔離 app-browser 逐頁驗切離 DEV 隱藏假資料；UR301 選擇視窗開啟時切使用者會關閉。正式代理 API、完整頁面操作與資料庫尚未驗收。
+- [x] UR301–UR304 共同 PPK／SSH 唯讀 catalog：候選 UserGroup 存在，6 欄及來源複合 PK／PK index 與 CREATE-only 一致，但 app 無 table CRUD／column SELECT、INSERT、UPDATE；UserBasis 存在且 app 有 SELECT。非系統 schema 無名稱含 agent 的 relation；實際代理表、方向、期限及授權仍需來源確認，已列公司待辦。未讀業務列或改遠端。
 - [ ] Pull 最新 main，閱讀 [UR301 規格](docs/modules/USR/使用者代理人設定_UR301.md)。取得與部署版一致的 `objUSRSecurity.SetUserAgent`／`LoadUserAgent` Core source、版本或可核實 SQL trace；確認 Service 傳入 UserNo、Agent、AgentDate 後實際新增／替換哪些關聯列，及每個 GroupType、AgentOf 方向與有效期限語意。IC variant 不可代替標準 Core。
 - [ ] 唯讀核對 YMES `tblusrusergroup` 及相關 relation、migration history、owner、欄位／型別／NULL／default／PK／unique／index／trigger 和 `ymes_app` 權限。此表有 MESTEST source DDL 與既有 YMES catalog 記錄，但與 UR301 的實際寫入關係尚未證實；`ymes_app` 目前無 table-level SELECT，勿直接授予任意 membership DML。
 - [ ] 正式 API 以登入 session 定義目前使用者，不信任 request body 的 subject；驗證目標 Agent 有效、不得自我代理、期限與授權範圍，參數化並交易式更新已核實的關聯，回傳清楚結果與稽核。只在有可信原生 DDL 且 live schema 證實缺物件後才新增 migration；公司端僅完成 Vue DEV，未連 PG／實作 API。

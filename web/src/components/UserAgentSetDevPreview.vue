@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type UserOption = {
   userNo: string
@@ -7,8 +7,9 @@ type UserOption = {
   department: string
 }
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const currentUserNo = computed(() => props.currentUserNo?.trim() || 'DEMO01')
 const demoUsers: UserOption[] = [
@@ -23,9 +24,8 @@ function localDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-const today = localDateKey(new Date())
 const agentUserNo = ref('')
-const endAgentDate = ref(`${today}T23:59:59`)
+const endAgentDate = ref(`${localDateKey(new Date())}T23:59:59`)
 const pickerOpen = ref(false)
 const searchText = ref('')
 const errorMessage = ref('')
@@ -57,6 +57,7 @@ function chooseUser(user: UserOption) {
 }
 
 function submit() {
+  if (!usesDevelopmentPreview.value) return
   errorMessage.value = ''
   successMessage.value = ''
 
@@ -64,7 +65,7 @@ function submit() {
     errorMessage.value = '請輸入代理人 UserNo。'
     return
   }
-  if (!endAgentDate.value || endAgentDate.value.slice(0, 10) < today) {
+  if (!endAgentDate.value || endAgentDate.value.slice(0, 10) < localDateKey(new Date())) {
     errorMessage.value = '代理結束日期不可早於今天。'
     return
   }
@@ -76,10 +77,15 @@ function submit() {
   completed.value = true
   successMessage.value = `DEV 已模擬將 ${currentUserNo.value} 的代理人設為 ${agentUserNo.value}，有效至 ${endAgentDate.value.replace('T', ' ')}。`
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  agentUserNo.value = ''; endAgentDate.value = `${localDateKey(new Date())}T23:59:59`; pickerOpen.value = false; searchText.value = ''
+  errorMessage.value = ''; successMessage.value = ''; completed.value = false
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="agent-set-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">USR / AGENT SET / UR301</div>
@@ -136,7 +142,6 @@ function submit() {
             class="text-input date-input"
             type="datetime-local"
             step="1"
-            :min="`${today}T00:00:00`"
             @input="errorMessage = ''"
           >
           <p class="field-hint">舊表單只檢查日期不可早於今天；同一天較早的時間仍可送出。</p>
@@ -198,6 +203,8 @@ function submit() {
         </footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 
