@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type ErrorLogRow = {
   id: string
@@ -52,6 +52,25 @@ const deleteMode = ref<'selected' | 'all' | null>(null)
 const notice = ref('DEV 合成資料；查詢與刪除只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。ErrorCode 欄位是依 Core 寫入程式建立的假資料，DDL 未找到。')
 const validationError = ref('')
 
+const queryInputs = () => JSON.stringify([userIdInput.value, serviceNameInput.value, keyFieldInput.value, keyValueInput.value, fromDateInput.value, toDateInput.value])
+const queriedInputs = ref('')
+const queryDirty = computed(() => !!queryFilter.value && queryInputs() !== queriedInputs.value)
+type DeleteSnapshot = { mode: 'selected' | 'all'; selected: string[]; affected: string[]; fingerprint: string }
+const deleteSnapshot = ref<DeleteSnapshot | null>(null)
+function resetPreview(): void {
+  rows.value = cloneRows(seedRows)
+  userIdInput.value = ''; serviceNameInput.value = ''; keyFieldInput.value = ''; keyValueInput.value = ''
+  fromDateInput.value = dateInput(dayStart(new Date())); toDateInput.value = dateInput(new Date())
+  queryFilter.value = null; queriedInputs.value = ''; selectedIds.value = []
+  deleteMode.value = null; deleteSnapshot.value = null; validationError.value = ''
+  notice.value = 'DEV 合成資料；查詢與刪除只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。'
+}
+watch([usesDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch([userIdInput, serviceNameInput, keyFieldInput, keyValueInput, fromDateInput, toDateInput], () => {
+  selectedIds.value = []; deleteMode.value = null; deleteSnapshot.value = null
+}, { flush: 'sync' })
+
+
 const visibleRows = computed(() => queryFilter.value ? rows.value.filter((row) => matchesQuery(row, queryFilter.value!)).sort((a, b) => a.recordDate.localeCompare(b.recordDate)) : [])
 const selectedRows = computed(() => visibleRows.value.filter((row) => selectedIds.value.includes(row.id)))
 const allVisibleSelected = computed(() => visibleRows.value.length > 0 && selectedIds.value.length === visibleRows.value.length)
@@ -68,11 +87,14 @@ function matchesQuery(row: ErrorLogRow, filter: ErrorLogFilter): boolean {
   return recordTime >= from && recordTime <= to
 }
 function query(): void {
+  if (!usesDevelopmentPreview.value || deleteMode.value) return
+  queryFilter.value = null; queriedInputs.value = ''; selectedIds.value = []
   validationError.value = ''
   if (!fromDateInput.value || !toDateInput.value) { validationError.value = '請輸入起訖日期。'; return }
   const fromDate = new Date(`${fromDateInput.value}T00:00:00`)
   const toDate = new Date(`${toDateInput.value}T00:00:00`)
   const current = new Date()
+  if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) { validationError.value = '請輸入有效日期。'; return }
   if (fromDate > current || toDate > current) { validationError.value = '日期不可晚於現在。'; return }
   if (fromDate > toDate) { validationError.value = 'From Date 不可晚於 End Date。'; return }
   queryFilter.value = {
@@ -83,16 +105,18 @@ function query(): void {
     fromDate: fromDateInput.value,
     toDate: toDateInput.value,
   }
+  queriedInputs.value = queryInputs()
   selectedIds.value = []
   notice.value = `查詢完成：${visibleRows.value.length} 筆 DEV 假資料；KeyValue 使用完全相等條件，ErrorType 不提供篩選且在原 Grid 隱藏。`
 }
 function toggleRow(row: ErrorLogRow): void {
+  if (!usesDevelopmentPreview.value || deleteMode.value || queryDirty.value || !visibleRows.value.some((item) => item.id === row.id)) return
   selectedIds.value = selectedIds.value.includes(row.id) ? selectedIds.value.filter((id) => id !== row.id) : [...selectedIds.value, row.id]
 }
-function toggleAll(): void { selectedIds.value = allVisibleSelected.value ? [] : visibleRows.value.map((row) => row.id) }
-function selectAll(): void { selectedIds.value = visibleRows.value.map((row) => row.id) }
-function confirmSelectedDelete(): void { if (selectedRows.value.length) deleteMode.value = 'selected' }
-function confirmAllDelete(): void { if (visibleRows.value.length) deleteMode.value = 'all' }
+function toggleAll(): void { if (!usesDevelopmentPreview.value || deleteMode.value || queryDirty.value) return; selectedIds.value = allVisibleSelected.value ? [] : visibleRows.value.map((row) => row.id) }
+function selectAll(): void { if (!usesDevelopmentPreview.value || deleteMode.value || queryDirty.value) return; selectedIds.value = visibleRows.value.map((row) => row.id) }
+function confirmSelectedDelete(): void { prepareDelete('selected') }
+function confirmAllDelete(): void { prepareDelete('all') }
 
 function matchesSelectedDelete(row: ErrorLogRow, target: ErrorLogRow): boolean {
   if (row.userId !== target.userId || row.serviceName !== target.serviceName) return false
@@ -113,25 +137,38 @@ function matchesDeleteAll(row: ErrorLogRow, filter: ErrorLogFilter): boolean {
   const recordTime = new Date(row.recordDate).getTime()
   return recordTime >= new Date(`${filter.fromDate}T00:00:00`).getTime() && recordTime <= new Date(`${filter.toDate}T23:59:59.999`).getTime()
 }
-function applyDelete(): void {
-  if (deleteMode.value === 'selected') {
-    const targets = selectedRows.value
-    const before = rows.value.length
-    rows.value = rows.value.filter((row) => !targets.some((target) => matchesSelectedDelete(row, target)))
-    const removed = before - rows.value.length
-    notice.value = `DEV 模擬刪除選取 ${targets.length} 列；來源只以 UserID、ServiceName、RecordDate 刪除，共移除 ${removed} 列。未傳 KeyField／KeyValue；若選取時間為午夜，EndDate 會被 Core 延伸到當日結束。`
-  } else if (deleteMode.value === 'all' && queryFilter.value) {
-    const before = rows.value.length
-    rows.value = rows.value.filter((row) => !matchesDeleteAll(row, queryFilter.value!))
-    notice.value = `DEV 模擬 Delete All：依上次查詢條件移除 ${before - rows.value.length} 列。`
+function affectedFor(mode: 'selected' | 'all'): ErrorLogRow[] {
+  if (mode === 'selected') {
+    return rows.value.filter((row) => selectedRows.value.some((target) => matchesSelectedDelete(row, target)))
   }
+  return queryFilter.value ? rows.value.filter((row) => matchesDeleteAll(row, queryFilter.value!)) : []
+}
+function deleteFingerprint(): string {
+  return JSON.stringify([queryFilter.value, queriedInputs.value, selectedIds.value, rows.value])
+}
+function prepareDelete(mode: 'selected' | 'all'): void {
+  if (!usesDevelopmentPreview.value || deleteMode.value || queryDirty.value || !queryFilter.value) return
+  if (mode === 'selected' ? !selectedRows.value.length : !visibleRows.value.length) return
+  deleteSnapshot.value = { mode, selected: selectedRows.value.map((row) => row.id), affected: affectedFor(mode).map((row) => row.id), fingerprint: deleteFingerprint() }
+  deleteMode.value = mode
+}
+function cancelDelete(): void { deleteMode.value = null; deleteSnapshot.value = null }
+function applyDelete(): void {
+  const snapshot = deleteSnapshot.value
+  if (!usesDevelopmentPreview.value || !snapshot || snapshot.mode !== deleteMode.value || queryDirty.value || snapshot.fingerprint !== deleteFingerprint()) {
+    cancelDelete(); validationError.value = '刪除目標或查詢條件已變更，請重新查詢並確認。'; return
+  }
+  const ids = new Set(snapshot.affected)
+  rows.value = rows.value.filter((row) => !ids.has(row.id))
+  notice.value = `DEV 模擬刪除：選取 ${snapshot.selected.length} 列，依來源條件實際移除 ${snapshot.affected.length} 列。`
   selectedIds.value = []
-  deleteMode.value = null
+  cancelDelete()
 }
 </script>
 
 <template>
   <main v-if="usesDevelopmentPreview" class="error-log-page">
+    <div :inert="!!deleteMode">
     <header class="page-head"><div><p class="eyebrow">SYS · SS402 · SYSTEM LOG</p><h1>錯誤記錄</h1><p>依條件查詢錯誤與警告記錄。</p></div><button class="quiet" @click="emit('close')">關閉</button></header>
     <div class="dev-note">DEV 假資料預覽 · {{ notice }}</div>
 
@@ -143,13 +180,14 @@ function applyDelete(): void {
       <label class="date-filter">From Date<input v-model="fromDateInput" type="date" /></label>
       <label class="date-filter">End Date<input v-model="toDateInput" type="date" /></label>
       <button class="primary" @click="query">查詢</button>
+      <p v-if="queryDirty" class="validation-error">條件已變更，請重新查詢後再操作。</p>
       <p v-if="validationError" class="validation-error">{{ validationError }}</p>
     </section>
 
     <section class="panel list-panel">
-      <div class="panel-title"><div><h2>Error Log</h2><small>{{ queryFilter ? `查詢結果 ${visibleRows.length} 筆` : '請設定條件後查詢' }}</small></div><div class="actions"><button :disabled="!queryFilter || !visibleRows.length" @click="selectAll">全選</button><button :disabled="!selectedRows.length" @click="confirmSelectedDelete">刪除選取</button><button class="danger" :disabled="!visibleRows.length" @click="confirmAllDelete">Delete All</button></div></div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="!visibleRows.length" @change="toggleAll" /></th><th>Record Date</th><th>User ID</th><th>Computer Name</th><th>Service Name</th><th>Key Field</th><th>Key Value</th><th>Description</th><th>Error Code</th></tr></thead><tbody>
-        <tr v-for="row in visibleRows" :key="row.id" :class="{ selected: selectedIds.includes(row.id) }" @click="toggleRow(row)"><td><input type="checkbox" :checked="selectedIds.includes(row.id)" @click.stop @change="toggleRow(row)" /></td><td class="date-cell">{{ formatRecordDate(row.recordDate) }}</td><td>{{ row.userId }}</td><td>{{ row.computerName || '—' }}</td><td>{{ row.serviceName }}</td><td>{{ row.keyField || '—' }}</td><td class="key-cell">{{ row.keyValue || '—' }}</td><td class="description-cell">{{ row.description || '—' }}</td><td>{{ row.errorCode || '—' }}</td></tr>
+      <div class="panel-title"><div><h2>Error Log</h2><small>{{ queryFilter ? `查詢結果 ${visibleRows.length} 筆` : '請設定條件後查詢' }}</small></div><div class="actions"><button :disabled="queryDirty || !queryFilter || !visibleRows.length" @click="selectAll">全選</button><button :disabled="queryDirty || !selectedRows.length" @click="confirmSelectedDelete">刪除選取</button><button class="danger" :disabled="queryDirty || !visibleRows.length" @click="confirmAllDelete">Delete All</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty || !visibleRows.length" @change="toggleAll" /></th><th>Record Date</th><th>User ID</th><th>Computer Name</th><th>Service Name</th><th>Key Field</th><th>Key Value</th><th>Description</th><th>Error Code</th></tr></thead><tbody>
+        <tr v-for="row in visibleRows" :key="row.id" :class="{ selected: selectedIds.includes(row.id) }" @click="toggleRow(row)"><td><input type="checkbox" :checked="selectedIds.includes(row.id)" :disabled="queryDirty" @click.stop @change="toggleRow(row)" /></td><td class="date-cell">{{ formatRecordDate(row.recordDate) }}</td><td>{{ row.userId }}</td><td>{{ row.computerName || '—' }}</td><td>{{ row.serviceName }}</td><td>{{ row.keyField || '—' }}</td><td class="key-cell">{{ row.keyValue || '—' }}</td><td class="description-cell">{{ row.description || '—' }}</td><td>{{ row.errorCode || '—' }}</td></tr>
         <tr v-if="queryFilter && !visibleRows.length"><td colspan="9" class="empty">沒有符合條件的 DEV 假資料。</td></tr><tr v-if="!queryFilter"><td colspan="9" class="empty">尚未查詢。</td></tr>
       </tbody></table></div>
       <div class="panel-foot"><span>結果依 RecordDate 由舊到新排序；來源沒有分頁。</span><span>ErrorType 在來源 Grid 隱藏；本頁不提供其篩選。</span></div>
@@ -157,7 +195,8 @@ function applyDelete(): void {
 
     <footer class="source-foot">來源：STD `frmUserErrorLog`（含 inline Designer）、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`。`ErrorCode`／`ErrorType` 欄位由 Core writer 使用，實際 DDL 尚缺。此 DEV 頁不連 Service、Oracle 或 PostgreSQL。</footer>
 
-    <div v-if="deleteMode" class="overlay" @click.self="deleteMode = null"><section class="dialog"><p class="eyebrow">DELETE ERROR LOG</p><h2>{{ deleteMode === 'all' ? `刪除目前查詢條件的記錄（${visibleRows.length}）` : '刪除選取記錄' }}</h2><p v-if="deleteMode === 'selected'">選取 {{ selectedRows.length }} 列。舊 Service 使用 UserID、ServiceName 與 RecordDate 刪除，不傳 KeyField／KeyValue；午夜時間還可能被 Core 延長為整日。</p><p v-else>Delete All 依上次查詢的使用者、服務、鍵值與日期條件執行，會刪除範圍內所有符合資料。</p><footer class="dialog-actions"><button class="quiet" @click="deleteMode = null">取消</button><button class="danger-button" @click="applyDelete">確認刪除</button></footer></section></div>
+    </div>
+    <div v-if="deleteMode" class="overlay" @click.self="cancelDelete"><section class="dialog"><p class="eyebrow">DELETE ERROR LOG</p><h2>{{ deleteMode === 'all' ? `刪除目前查詢條件的記錄（${visibleRows.length}）` : '刪除選取記錄' }}</h2><p v-if="deleteMode === 'selected'">選取 {{ selectedRows.length }} 列。舊 Service 使用 UserID、ServiceName 與 RecordDate 刪除，不傳 KeyField／KeyValue；午夜時間還可能被 Core 延長為整日。</p><p v-else>Delete All 依上次查詢的使用者、服務、鍵值與日期條件執行，會刪除範圍內所有符合資料。</p><p>依來源刪除條件，本次實際影響 {{ deleteSnapshot?.affected.length ?? 0 }} 筆 DEV 合成記錄：{{ deleteSnapshot?.affected.join('、') || '無' }}。</p><footer class="dialog-actions"><button class="quiet" @click="cancelDelete">取消</button><button class="danger-button" @click="applyDelete">確認刪除</button></footer></section></div>
   </main>
   <main v-else class="preview-off">此模組只提供 DEV 假資料預覽。</main>
 </template>

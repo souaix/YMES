@@ -1,12 +1,14 @@
 # 公司端待辦
 
 ## 2026-12-02 SYS SS402 錯誤記錄公司端交付
+- [ ] 家用端 PPK 僅查 catalog：`tblsyserrorlog` 在全 schema 無同名／去底線別名 relation、repo 無可信 DDL。請提供部署同版 Oracle 原生 DDL／dictionary（完整欄位、型別、BYTE／CHAR／字元集、NULL／default、PK／UK／FK／index／trigger），並確認錯誤記錄的唯一識別／批量刪除語意、刪除授權及保留政策。不得以 EventLog DDL 或 writer 片段推建；詳 [SS402 盤點](docs/modules/SYS/錯誤記錄_SS402.md)。
 - [x] 核對 inline Designer `frmUserErrorLog`、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成 `function:SYS:ERROR LOG` 等值查詢、日期範圍、全選、刪除選取及 Delete All DEV。
 - [x] repo 未找到 `TBLSYSERRORLOG` DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。不要沿用 SS401 event table schema；未連 PostgreSQL／未猜 schema／未做正式 API。
 - [x] 規格記錄 ErrorCode／ErrorType 只由 Core writer 證實、午夜 EndDate 可延伸整日、逐列刪除鍵無唯一識別、Core SQL 字串拼接／無分頁風險；更新索引、清冊、handoff 與兩端 TODO。
 - [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS403「外部系統整合交易紀錄」。
 
 ## 2026-12-02 SYS SS401 事件記錄公司端交付
+- [ ] 家用端已只讀核 `YMES.tblsyseventlog` 7 欄、唯一 `recorddate` 非唯一 index、無主鍵，app 僅 INSERT；已交 WP109 dictionary／PG CREATE-only，不重索 DDL、不重建或直接擴權。請確認部署同版事件保留政策、資料讀取 scope、刪除授權與秒級條件可能影響多筆時的允許／提示規則及使用中事件 writer 影響；詳 [SS401 盤點](docs/modules/SYS/事件記錄_SS401.md)。
 - [x] 核對 inline Designer `frmUserEventLog`、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog`、Core `clsSYSUserLog`；完成 `function:SYS:EVENT LOG` 查詢、全選、刪除選取及 Delete All DEV。
 - [x] 沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only 與 migration 0064 shared provider，無需新表；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄資料表無 PK 證據、秒級刪除可連帶多筆、KeyValue 前綴 LIKE 與 Delete All 等號條件不一致、Core 字串 SQL／無分頁風險；更新索引、清冊、handoff 與兩端 TODO。
