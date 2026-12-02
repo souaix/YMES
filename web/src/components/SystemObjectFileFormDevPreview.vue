@@ -13,7 +13,9 @@ type ObjectRow = {
   descriptions: { en: string; cht: string; chs: string }
 }
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const initialRows: ObjectRow[] = [
   {
     objectId: 'DEV-WP-LOT-DETAIL', fileName: 'WP_LotDetail.dll', formName: 'frmLotDetail',
@@ -63,7 +65,7 @@ const targetRows = computed(() => selectedIds.value.length
 watch(filterText, () => {
   if (!visibleRows.value.some(row => row.objectId === activeId.value)) activeId.value = visibleRows.value[0]?.objectId ?? ''
   selectedIds.value = []
-})
+}, { flush: 'sync' })
 
 function selectRow(row: ObjectRow) { activeId.value = row.objectId }
 function toggleRow(row: ObjectRow) {
@@ -144,10 +146,17 @@ function resetPreview() {
   filterText.value = ''
   notice.value = '已還原 DEV 合成對應資料。'
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  dialogOpen.value = false; deleteDialogOpen.value = false; rows.value = structuredClone(initialRows); filterText.value = ''
+  activeId.value = ''; selectedIds.value = []; dialogMode.value = 'add'; dialogError.value = ''; editingId.value = ''
+  Object.assign(draft, { objectId: '', fileName: '', formName: '', descriptionEn: '', descriptionCht: '', descriptionChs: '' })
+  notice.value = '只使用 DEV 合成對應資料；DLL 與 FormName 僅作文字展示，不會載入或執行。'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="object-file-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS / SYS OBJECT FILE FORM / SS105</div><h1>系統物件對應表</h1><p>管理舊 MES ObjectId 對應的 FileName 與 FormName 設定。</p></div>
       <div class="heading-actions"><span class="dev-pill">DEV 合成資料</span><button class="quiet-button" type="button" @click="emit('close')">關閉</button></div>
@@ -205,6 +214,8 @@ function resetPreview() {
         <footer class="dialog-actions"><button class="quiet-button" type="button" @click="deleteDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDelete">確認刪除</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

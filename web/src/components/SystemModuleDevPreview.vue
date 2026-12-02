@@ -14,7 +14,9 @@ type ModuleRow = {
 
 type EditMode = 'add' | 'edit' | 'copy'
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 let nextModuleId = 0
 
 // ModuleNo/ModuleOrder use the known navigation catalog; audit values are DEV-only.
@@ -212,10 +214,17 @@ function resetPreview() {
   checkedRowIds.value = []
   notice.value = '已還原 20 筆 DEV 合成模組。'
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  editorOpen.value = false; deleteDialogOpen.value = false; rows.value = initialRows.map((row) => ({ ...row })); nextModuleId = 0
+  searchText.value = ''; appliedSearchText.value = ''; activeRowId.value = ''; checkedRowIds.value = []
+  editMode.value = 'add'; editingRowId.value = ''; formError.value = ''; Object.assign(form, { moduleNo: '', moduleOrder: 99 })
+  notice.value = '顯示元件記憶體中的 DEV 合成目錄；離開頁面會還原。'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="system-module-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">SYS / SYS MODULE / SS101</div>
@@ -310,6 +319,8 @@ function resetPreview() {
         </footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

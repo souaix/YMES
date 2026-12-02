@@ -28,7 +28,9 @@ type FunctionRow = {
 type EditMode = 'add' | 'edit' | 'copy'
 type FunctionForm = Omit<FunctionRow, 'id' | 'creator' | 'createDate' | 'reviser' | 'reviseDate' | 'dataStamp' | 'menuState'>
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 let nextId = 0
 
 // The catalog identifiers follow the checked-in menu inventory; all other values are DEV-only fixtures.
@@ -254,10 +256,18 @@ function resetPreview() {
   searchText.value = ''; appliedSearchText.value = ''; moduleFilter.value = ''; activeRowId.value = ''; checkedRowIds.value = []
   notice.value = '已還原 18 筆 DEV 合成功能。'
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  editorOpen.value = false; deleteDialogOpen.value = false; rows.value = initialRows.map((row) => ({ ...row })); nextId = 0
+  searchText.value = ''; appliedSearchText.value = ''; moduleFilter.value = ''; activeRowId.value = ''; checkedRowIds.value = []
+  editMode.value = 'add'; editingRowId.value = ''; formError.value = ''; systemAdmin.value = true
+  Object.assign(form, { functionNo: '', functionName: '', moduleNo: 'SYS', functionOrder: 99, privOption: false, issueOption: false, issueTable: '', executionMode: 0, executionFile: '', formName: '', webUrl: '', functionKey: '' })
+  notice.value = '顯示本頁記憶體中的 DEV 合成資料；離開頁面會還原。'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="system-function-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">SYS / SYS FUNCTION / SS102</div>
@@ -350,6 +360,8 @@ function resetPreview() {
         <footer class="dialog-actions"><button class="quiet-button" type="button" @click="deleteDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDelete">確認刪除</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

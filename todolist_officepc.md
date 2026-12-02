@@ -36,26 +36,31 @@
 - [x] 更新規格索引、清冊、handoff 與兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
 
 ## 2026-12-02 SYS SS105 系統物件對應表公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLSYSOBJECTFILE` 全 schema 無同名／去底線 relation，repo 無可信同版 DDL；未讀業務列或修改遠端。請提供部署版 Oracle DDL／dictionary（欄位型別／長度語意、nullable/default、PK／unique／FK／index／trigger）與 ObjectId／FormName／ExecutionFile 實際引用、刪除及授權規則，不依 Core DML 猜表。
 - [x] 核對 inline `frmObjectFileForm`／Def、Standard `wsSYS` `Load/Add/Edit/DelObjectFileForm`、`clsSYSFunction`／`clsBasis_UPD` 及 runtime `clsObjectFile.LoadObjectFile`；完成 `function:SYS:SYS OBJECT FILE FORM` DEV ObjectId 搜尋、欄位 Grid、三語描述、Add／Edit／多選 Delete 與 DataStamp／audit 示意。詳 [SS105 規格](docs/modules/SYS/系統物件對應表_SS105.md)。
 - [x] Core 目標 `tblSYSObjectFile`；repo 無可信 Oracle DDL／CREATE-only reference，桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不猜 CREATE。舊 runtime 會用 ObjectId 對應 DLL／Form；Web 僅能映射固定 route allowlist。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
 
 ## 2026-12-02 SYS SS104 系統建模公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：FlowBasis／FlowNodeBasis 已存在、9／10 欄、各只有 PK index，app 對前者無 table CRUD／column SELECT、INSERT、UPDATE，後者有 table SELECT；結構僅與 first-phase 推測檔外觀一致，勿視為原生同版。FlowNodeXML_CLOB 全 schema 無同名／去底線 relation；請提供三表部署同版 Oracle DDL／dictionary（包括鍵、長度語意、FK／index／trigger）、CLOB 語系格式和節點替換／交易／併發規則。未讀業務列或改遠端。
 - [x] 核對標準 `frmFlowBasis`／Def／`frmFlowDraw`／節點 Def、`wsSYS`／`wsOP` Service、`clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS FLOW` Vue DEV 流程 CRUD／Copy／多選刪除、圖形預覽與 Function／BR／子流程／連線／AND 群組互動。詳 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。
 - [x] `TBLSYSFLOWBASIS`、`TBLSYSFLOWNODEBASIS`、`TBLSYSFLOWNODEXML_CLOB` 沒有可信同版 DDL；repo first-phase 前兩表欄位註解明示推測。桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不採用猜測 CREATE。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS105「系統物件對應表」。
 
 ## 2026-12-02 SYS SS103 系統資料表公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLSYSTABLEMAP`／`TBLSYSTABLEDESC`／`TBLSYSFORMDESC` 全 schema 無同名／去底線 relation，repo 無可信同版 DDL；未讀業務列或修改遠端。請提供部署同版三表 Oracle DDL／dictionary、附件欄位／物理格式、CRUD／附件／匯出授權、鍵與引用規則；勿依 Core DML 猜表。
 - [x] 核對標準 `frmSystemTable`／Def／Map／MapSelect／export Form、Standard／Customer `wsSYS` wrappers、Standard `clsSYSFunction`；完成 `function:SYS:SYSTEM TABLE` Vue DEV 三頁籤、搜尋／篩選、CRUD／Copy／多選刪除、靜態 Diff Compare、附件文字預覽及 Word 匯出範圍預覽。詳 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。
 - [x] `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC` 在 repo 無可信原生 DDL／CREATE-only reference；桌機無受保護 Oracle profile，本輪未 live 查 MESTEST。未猜 CREATE；家用端先核 PostgreSQL catalog，同版 Oracle DDL／metadata 到位後才產 CREATE-only／migration。未連 PostgreSQL／未做正式 API/schema/deploy。
 - [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS104「系統建模」。
 
 ## 2026-12-02 SYS SS102 系統功能公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`"YMES".tblsysfunction`／`tblsysmenuitem` 已存在、app 有 SELECT 而無 table DML／column INSERT、UPDATE，欄位／nullable／default／PK 與既有正常表 CREATE-only 一致；不重建或重索其已交 DDL。`TBLSYSMENUITEM_DISABLE` 全 schema 無同名／去底線 relation，repo 正常 MenuItem DDL 不含 Disable；請補部署同版 Disable Oracle DDL／dictionary、雙表搬移交易與重複存在時裁決。未讀業務列、未改遠端。Repo 導航 FunctionNo／MenuNo 關聯註明為待確認的暫定匹配，請提供部署版來源語意及排序、刪除與外部引用規則。
 - [x] 核對標準 Form／Def、Standard／Customer Service wrapper、標準 Core；完成 `function:SYS:SYS FUNCTION` Vue DEV 查詢、CRUD／複製、多選刪除、ExecutionMode、FunctionOrder 與 MenuState 隱藏／啟用互動。規格與家用端 handoff 見 [SS102](docs/modules/SYS/系統功能_SS102.md)。
 - [x] 沿用 repo 既有 Oracle source DDL／YMES CREATE-only reference；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST；未連 PostgreSQL／未實作 API/schema/migration/deploy。選單搬移 transaction、跨模組排序、刪除關聯及 FunctionKey／URL server allowlist 待家用端確認。
 - [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS103 已完成，下一項 SYS SS104「系統建模」。
 
 ## 2026-12-02 SYS SS101 系統模組公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`"YMES".tblsysmodule` 已存在、7 欄與既有來源 CREATE-only 的型別／nullable／default／PK 一致，app 有 table SELECT，無 table DML／column INSERT、UPDATE；不重建或重索 DDL。Repo 靜態導航同時引用 Module／MenuItem／Function，Module 與 FunctionNo／MenuNo 的來源關聯、刪除引用／排序交易語意仍請公司核實。未讀業務列、未改遠端。
 - [x] 核對標準 `frmSYSModuleBasis`／Def inline Designer、標準 wsSYS `Add/Edit/Del/LoadModule` Service，以及 `clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS MODULE` Vue DEV ModuleNo／ModuleOrder CRUD、複製、多選刪除、順序重排及稽核欄位示意。規格見 [SS101](docs/modules/SYS/系統模組_SS101.md)。
 - [x] Oracle `TBLSYSMODULE` source DDL 與 YMES CREATE-only reference 已在 repo；本次未重新 live 查 MESTEST。表同時供主選單使用，ModuleNo 與 MenuItem／Function／資源鍵的刪除關聯待家用端核實；Core 重排交易／鎖定語意未證實。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、清冊、交接與兩端待辦；靜態檢閱後 `git diff --check`、commit/push；未 build／test／browser。後續接續 SYS SS102「系統功能」。

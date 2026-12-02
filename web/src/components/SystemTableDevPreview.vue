@@ -15,7 +15,9 @@ type FormDescRow = {
 type TableMapRow = { id: string; moduleNo: string; formName: string; controlName: string; tableName: string }
 type EditorKind = 'table' | 'form' | 'map'
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 let nextId = 0
 
 const knownTables = ['TBLSYSFUNCTION', 'TBLSYSMODULE', 'TBLSYSTABLEDESC', 'TBLSYSFORMDESC', 'TBLSYSTABLEMAP']
@@ -260,10 +262,23 @@ function resetPreview() {
   activeIds.map = ''; activeIds.table = ''; activeIds.form = ''; selectedIds.map = []; selectedIds.table = []; selectedIds.form = []
   notice.value = '已還原 DEV 合成資料。'
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  editorOpen.value = false; deleteOpen.value = false; exportOpen.value = false; compareOpen.value = false
+  tableRows.value = initialTableDesc.map((row) => ({ ...row })); formRows.value = initialFormDesc.map((row) => ({ ...row })); mapRows.value = initialTableMap.map((row) => ({ ...row })); nextId = 0
+  tab.value = 'map'; moduleFilter.value = 'SYS'; formFilter.value = ''; functionFilter.value = ''; tableFilter.value = ''
+  tableSearch.value = ''; appliedTableSearch.value = ''; formSearch.value = ''; mapSearch.value = ''
+  Object.assign(activeIds, { map: '', table: '', form: '' }); Object.assign(selectedIds, { map: [], table: [], form: [] })
+  editorKind.value = 'table'; editMode.value = 'add'; editingId.value = ''; formError.value = ''; exportKind.value = 'table'; checkedMissing.value = []
+  Object.assign(tableForm, { tableName: '', columnName: '', dataType: 0, descriptionCht: '', descriptionEn: '', descriptionChs: '' })
+  Object.assign(formForm, { moduleNo: 'SYS', formName: '', controlName: '', itemName: 'N/A', descriptionCht: '', descriptionEn: '', descriptionChs: '', attachLanguage: 'CHT', attachmentText: '' })
+  Object.assign(mapForm, { moduleNo: 'SYS', formName: '', controlName: '', tableName: '' })
+  notice.value = 'DEV 合成中繼資料只存在本頁記憶體；離開頁面會還原。'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="system-table-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS / SYSTEM TABLE / SS103</div><h1>系統資料表</h1><p>維護資料表欄位說明、表單欄位說明與 Form Control 對應。</p></div>
       <div class="heading-actions"><span class="dev-pill">DEV 合成資料</span><button class="quiet-button" type="button" @click="emit('close')">關閉</button></div>
@@ -363,6 +378,8 @@ function resetPreview() {
     <div v-if="compareOpen" class="modal-backdrop" @click.self="compareOpen = false"><section class="dialog compare-dialog" role="dialog" aria-modal="true"><span class="section-kicker">TABLEMAP DIFF</span><h2>尚未對應的 Form Control</h2><p class="form-hint">依目前載入的 DEV 表單／控制項 fixture 比對本機 TableMap。</p><label class="select-all"><input type="checkbox" :checked="missingControls.length > 0 && checkedMissing.length === missingControls.length" @change="onSelectAllMissing"> 全選 {{ missingControls.length }} 筆</label><div class="missing-list"><label v-for="row in missingControls" :key="row.id"><input :checked="checkedMissing.includes(row.id)" type="checkbox" @change="toggleMissing(row.id)"><span>{{ row.moduleNo }} / {{ row.formName }} / {{ row.controlName }}</span></label><p v-if="!missingControls.length" class="empty-state">目前 fixture 沒有差異。</p></div><p class="form-hint">加入後 TableName 留空，需再用 Edit 指定資料表。</p><footer class="dialog-actions"><button class="quiet-button" type="button" @click="compareOpen = false">關閉</button><button class="primary-button" type="button" :disabled="!checkedMissing.length" @click="addMissingMappings">新增所選對應</button></footer></section></div>
 
     <div v-if="exportOpen" class="modal-backdrop" @click.self="exportOpen = false"><section class="dialog" role="dialog" aria-modal="true"><span class="section-kicker">WORD EXPORT</span><h2>{{ exportKind === 'table' ? '資料表規格匯出' : '表單說明匯出' }}預覽</h2><p class="form-hint">舊 WinForms 使用 Microsoft Word COM 產生文件；DEV 只呈現資料範圍，不啟動 Word。</p><div class="export-summary"><b>預覽範圍</b><span>{{ exportKind === 'table' ? tableFilter || '目前符合條件的資料表欄位' : `${moduleFilter} / ${formFilter || '本模組全部 Form'}` }}</span><b>資料筆數</b><span>{{ exportCount }}</span><b>語系</b><span>繁體中文、English、简体中文</span><b>狀態</b><span>DEV 預覽，未產生檔案</span></div><footer class="dialog-actions"><button class="quiet-button" type="button" @click="exportOpen = false">關閉</button></footer></section></div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 
