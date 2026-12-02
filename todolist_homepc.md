@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SS308 Bin基本資料 handoff（2026-12-02）
+- [x] `0152_ss308_temp_sample_bin.sql` 已正式建立 `"YMES".tblwiptemp_samplebin`，13 欄／8 個 default、0 constraint／index、app 無權限，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取與 hash 驗證，尚未還原演練。來源 nonunique index 名稱／欄位待公司補充；正式 API 未開，Bin 數量／引用／交易與來源字元語意仍須補核。
 - [ ] Pull 最新 `main`，閱讀 [SS308 規格](docs/modules/SYS/Bin基本資料_SS308.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀檢查 YMES catalog／migrations／grants 與 `tblsysbin`、Bin quantity 儲存表及規格列出的引用表。repo 的 `mestest_prd_bin_source_ddl.sql`／CREATE-only reference 是既有 MESTEST dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571；桌機本輪未 live 查，先核部署版欄位型別／長度／NULL／default、PK／FK／index／trigger，既有 relation 不重建。
 - [ ] API 固定為 BinNo 查詢／清單、POST BinNo＋BinOrder、DELETE 逐筆結果；沒有來源 Edit。Server 驗證安全 BinNo identifier（首字母、最多 10 ASCII 字元／允許字符、拒絕 N/A）、BinOrder 0–999、PK 重複 409；actor／時間由 session／server clock 取得，不接任意 AdditionalXml／表名／欄名。
