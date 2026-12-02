@@ -2,6 +2,8 @@
 
 ## 後續最新進度（2026-12-02）
 
+2026-12-02 最新進度：SYS SS404「日誌總覽」公司端已完成來源核對、Vue DEV、規格及家用端 handoff。EventLog 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查／未猜 schema；未連 PostgreSQL／未做正式 API。下一項 SYS SS502「簽核狀態變更」，詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。
+
 2026-12-02 最新進度：SYS SS403「外部系統整合交易紀錄」公司端已完成來源核對、Vue DEV、規格及家用端 handoff。repo 缺 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查、未猜 schema；未連 PostgreSQL／未做正式 API。下一項 SYS SS404「日誌總覽」，詳 [SS403 規格](modules/SYS/外部系統整合交易紀錄_SS403.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。
 
 公司端已完成 SYS SS402「錯誤記錄」來源核對、Vue DEV、規格與家用端 handoff；repo 缺 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，未連 PostgreSQL／未猜 schema。最新接續點 SYS SS403「外部系統整合交易紀錄」，詳 [公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md) 及 [SS402 規格](modules/SYS/錯誤記錄_SS402.md)。

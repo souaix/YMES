@@ -6,6 +6,12 @@
 - [ ] 補 `TBLOPGROUPATTRIB` 與 `TBLPRDACCESSORY` 各 VARCHAR2 欄位的 BYTE／CHAR 語意、char length／data length 與資料庫字元集，只查 schema metadata，不讀業務列；供家用端核對 PostgreSQL 限制與 API 驗證。
 - [x] 家用端已在 YMES 遠端以 0155 建兩張空結構，未授 app 權限，兩模組正式 API 尚未開放；不要重跑 0155 或在 Oracle 執行建表。
 
+## 2026-12-02 SYS SS404 日誌總覽公司端交付
+- [x] 核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／ShowLogSummaryDetail／ShowWebServiceLog／ShowAutoRunLog／ShowERPLog、Core clsSYSUserLog；完成 function:SYS:LOG OVERVIEW 月份查詢、Event／Warning／Error pie、每日趨勢、登入、Top10 錯誤來源，以及四分頁明細 DEV。
+- [x] repo 只有 WP109 TBLSYSEVENTLOG DDL；TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
+- [x] 規格記錄一個月限制僅 UI、Core 字串 SQL、明細 5,000 筆無排序、主圖結束日補零可能漏一天及 Top10 欄位來源差異；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。下一項 SYS SS502「簽核狀態變更」。
+
 ## 2026-12-02 SYS SS403 外部系統整合交易紀錄公司端交付
 - [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog／AddERPTransactionLog、Core clsSYSUserLog；兩端 Service 相關區段一致。完成 function:SYS:ERP TRANSACTION LOG 日期／KeyValue／Result／ExceptionFun／Search XML 查詢、選列、TakeXML 四頁籤及 SaveXML DEV。
 - [x] repo 未找到 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
