@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type AgentRow = {
   agentUserNo: string
@@ -9,8 +9,9 @@ type AgentRow = {
   userNo: string
 }
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const currentUserNo = computed(() => props.currentUserNo?.trim() || 'DEMO01')
 const initialAgents: Omit<AgentRow, 'userNo'>[] = [
@@ -91,10 +92,16 @@ function confirmDelete() {
 function cancelConfirmation() {
   confirmationOpen.value = false
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  agents.value = initialAgents.map((agent) => ({ ...agent, userNo: currentUserNo.value }))
+  selectedAgentNo.value = ''; mode.value = 'all'; pickerOpen.value = false; confirmationOpen.value = false; searchText.value = ''
+  message.value = '選擇一位代理人取消，或取消目前使用者的全部代理設定。'; messageTone.value = 'info'; formError.value = ''; lastAction.value = ''
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="agent-delete-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">USR / AGENT DELETE / UR302</div>
@@ -212,6 +219,8 @@ function cancelConfirmation() {
         </footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

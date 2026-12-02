@@ -4982,10 +4982,10 @@ async function signOut(): Promise<void> {
         <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserAgentShowDevPreview v-else-if="isUr304UserAgentShowPage" class="framework-content" @close="navigateHome" />
+        <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentShowDevPreview v-else-if="isUr304UserAgentShowPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemModuleDevPreview v-else-if="isSs101SystemModulePage" class="framework-content" @close="navigateHome" />
         <SystemFunctionDevPreview v-else-if="isSs102SystemFunctionPage" class="framework-content" @close="navigateHome" />
         <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" @close="navigateHome" />
