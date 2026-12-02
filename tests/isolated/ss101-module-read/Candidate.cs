@@ -31,13 +31,28 @@ public static class CandidateHandler
         try
         {
             if (!await permission.CanReadAsync(actor, cancellationToken)) return new(403);
-            if (page < 1 || page > 100000 || pageSize < 1 || pageSize > 100 || (search?.Length ?? 0) > 10)
+            if (page < 1 || page > 100000 || pageSize < 1 || pageSize > 100 || (search?.Length ?? 0) > 10 || !ValidSearch(search))
                 return new(400);
             var query = new ModuleQuery(search ?? "", page, pageSize);
             return new(200, await source.ReadAsync(query, cancellationToken));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { return new(503); } // Sanitized failure; do not leak provider or policy details.
+    }
+
+    private static bool ValidSearch(string? search)
+    {
+        if (search is null) return true;
+        for (var i = 0; i < search.Length; i++)
+        {
+            if (search[i] == '\0') return false;
+            if (char.IsHighSurrogate(search[i]))
+            {
+                if (++i >= search.Length || !char.IsLowSurrogate(search[i])) return false;
+            }
+            else if (char.IsLowSurrogate(search[i])) return false;
+        }
+        return true;
     }
 }
 
