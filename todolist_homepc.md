@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU103 簽核流程對應 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU103 規格](docs/modules/ISU/簽核流程對應_IU103.md)。公司端完成 Form／Def／Detail Def、Service／Core／StartIssueProcess source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
+- [ ] 唯讀核對 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 與同名／底線等價 `tblisuissuejobmap`／`tblisuissuejobmapdetail`；另核 `tblisuissuejobbasis`／`tblisuissuejobdetail`、`tblsysfunction` 關係。公司端缺兩張 Map 表可信 Oracle DDL／metadata，禁止從 C# SELECT／INSERT 猜 CREATE SQL。
+- [ ] 設計 IssueNo 查詢、Function／Job／Form lookup、Map Add／expected DataStamp Edit／Delete、多筆結果、Map Detail 查詢／expected DataStamp Edit；參數化 SQL、server-side 權限與欄位驗證。
+- [ ] JobNo 變更會刪除並重建 Map Detail，需在單一 transaction 執行並明確告知節點覆寫重置。檢查執行中／歷史簽核對 Map 的引用；來源刪除沒有使用檢查，正式端需採安全引用策略及原子刪除。
+- [ ] 查清 `ExecuteSQLNoneQuery_ChkRowCount` 交易／rollback 邊界；expected DataStamp stale conflict、空字串不能清除欄位、FormName 實際客製 DLL lookup、LimitTime／HurryTime 小時語意均納入正式契約。
+- [ ] 同部署版 Oracle DDL／metadata 未提供前不建立 migration；先查 YMES live catalog，若後續取得來源再比對 schema 並只擬 CREATE-only migration。
+
 ## HOME ISU IU102 簽核工作定義 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [IU102 規格](docs/modules/ISU/簽核工作定義_IU102.md)。公司端完成 Form／Basis Def／Detail Def／Draw、Service／Core source review 與 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀檢查 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 及同名／等價表。repo 缺 `TBLISUISSUEJOBBASIS`、`TBLISUISSUEJOBDETAIL` Oracle DDL／metadata；不得由 C# INSERT 欄位推測 CREATE SQL。
