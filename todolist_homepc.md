@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME OPP01 晶圓測試法則設定 handoff（2026-12-03）
+- [x] 家用 PPK／SSH 唯讀指定 ymes 全非系統 schema 的 relation/type：`TBL_CPOPCONTROLRULE`、`TBL_CPOPCONTROLRULECONDITION`、`TBL_CPDEFAULTRULEBASIS` 同名及去底線等價物均未見；未讀業務列或修改遠端，不涵蓋外部 DB。缺可信 DDL 已列公司待辦。
+- [x] OPP01 DEV 選取、身分／環境切換、刪除確認、storage 失敗與合成數量驗證候選 `2709c10c` 通過局部型檢、獨立複審及指定 app-browser 假資料情境；非跨分頁原子 CAS、非正式 API／登入／ACL。詳 [OPP01 模組](docs/modules/OP/晶圓測試法則設定_OPP01.md)。
 - [x] 公司端完成 [OPP01 規格](docs/modules/OP/晶圓測試法則設定_OPP01.md)與 Vue DEV 假資料頁；直接核對 CP WinForms／Service／Core 原始碼。共用 TBLOPCONTROLRULE 沿用 OP101 DDL，CP extension／condition／default-basis 缺可信 Oracle DDL；公司端未連 PostgreSQL、未做正式 API/schema。
 - [ ] 先取得可信同版 TBL_CPOPCONTROLRULE、TBL_CPOPCONTROLRULECONDITION、TBL_CPDEFAULTRULEBASIS Oracle DDL／metadata。家用端唯讀核對 YMES schema、migrations、writers、constraints／indexes／triggers；不要依 Core INSERT 欄位推 CREATE，也不要重建共用 tblopcontrolrule。
 - [ ] 設計登入及 OPP01 FunctionKey 權限保護的 RuleClass=1 查詢、Default Rule Basis lookup、conditions、Add／Update／Delete API。Create／Update／Delete 對共用主表、CP extension、條件明細要有單一可回復交易及明確 concurrency；RuleNo 參數化等值查詢。

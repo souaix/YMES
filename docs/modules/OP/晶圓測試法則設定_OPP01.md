@@ -85,3 +85,12 @@
 | DELETE | /api/cp-operation-control-rules/{ruleNo} | 核實引用與外鍵後，以單一交易刪除共用主表、CP extension、condition rows；回傳明確衝突／部分失敗結果 |
 
 正式 DTO 請保留 RuleNo、RuleName、RuleScript、RuleClass、RuleType、DefineType、RuleMode、RuleModeQty、RuleSource、Description、SendMail、HoldDispGroup 及條件明細；Creator／CreateDate 由 server identity 管理。General Rule 的 RuleScript 由經核對的 Default Rule Basis 產生，只保存，不執行。另確認資料表 RuleSource 的 legacy 寫入條件、Update 是否保留 CreateDate、Delete／Update transaction rollback 及主清單多筆刪除的部分成功語意。
+
+
+## 家用端 DEV 操作與 catalog 核對（2026-12-03）
+
+家用端修正 DEV 可見選取與作用列一致、篩選後不保留隱藏選取、多選禁止單筆修改／複製；刪除使用列明對象的確認視窗並在保存前核對快照。切換 DEV 或使用者時同步關閉表單與確認並清選取；視窗開啟時背景不可操作。localStorage 寫入成功才更新畫面，避免寫入失敗顯示假成功；同步 check-then-set 並非跨分頁原子 CAS，不能保證同時寫入不覆蓋。
+
+`CpOperationRuleMaster.vue` 最終 SHA-256 `2709c10cc14a8c4f27246d6a4572e8dc0ed33fc23b6dabea9fe404c88ec71efa`，局部 vue-tsc、獨立靜態複審及隔離真 Vue app-browser 指定情境通過：多選後取消第二列再修改第一列；切換使用者／DEV 關窗；Script Continuous 數量 1.5 拒絕、7 可保存；General Continuous 數量 abc／0 拒絕；模擬 storage 寫入失敗保留原清單；兩筆刪除確認目標、取消與確認；篩選清除後舊選取不復活。數值 1–99 整數為 DEV 合成規則與共用數值欄位界線，不宣稱完整原生商業規則；測試使用本機假資料及禁網 host，未驗正式 API／登入／Function ACL。
+
+家用端以 PPK／SSH 唯讀核對指定 `ymes` PostgreSQL 叢集全部非系統 schema 的 `pg_class`／`pg_type`：`TBL_CPOPCONTROLRULE`、`TBL_CPOPCONTROLRULECONDITION`、`TBL_CPDEFAULTRULEBASIS` 的同名與去底線等價 relation/type 均未見；未讀業務列、未修改遠端、不涵蓋外部資料庫。三表可信來源 DDL 與 metadata 已列公司待辦，取得前不從程式推測建表。
