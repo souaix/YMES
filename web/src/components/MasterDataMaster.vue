@@ -16,7 +16,7 @@ const appBase = import.meta.env.BASE_URL.replace(/\/+$/, '')
 const configs: Record<MasterKey, { title: string; plural: string; endpoint: string; keyFields: string[]; columns: Field[]; sections: { title: string; fields: Field[] }[] }> = {
   'operation-master': {
     title: '作業站主檔', plural: '作業站', endpoint: 'operations', keyFields: ['operationNo'],
-    columns: [{ key: 'operationNo', label: '作業編號' }, { key: 'operationName', label: '作業名稱' }, { key: 'shortName', label: '簡稱' }, { key: 'operationType', label: '作業類別' }, { key: 'operationClass', label: '作業分類' }, { key: 'productionSegmentNo', label: '製程段' }, { key: 'operationOrder', label: '工序順序' }, { key: 'countOperationUnitQty', label: '單位批量' }, { key: 'standardUnitRunTime', label: '標準工時' }, { key: 'standardQueueTime', label: '標準等待時間' }, { key: 'materialOption', label: '物料選項' }, { key: 'multiOperatorMode', label: '多人作業' }, { key: 'printOutOnRunCard', label: 'Run Card' }, { key: 'spcInspAbnormalHoldLot', label: 'SPC Hold' }, { key: 'errorQtyToSpc', label: 'SPC 異常數量' }],
+    columns: [{ key: 'operationNo', label: '作業編號' }, { key: 'operationName', label: '作業名稱' }, { key: 'shortName', label: '簡稱' }, { key: 'operationType', label: '作業類別' }, { key: 'operationClass', label: '作業分類' }, { key: 'productionSegmentNo', label: '製程段' }, { key: 'operationOrder', label: '工序順序' }, { key: 'countOperationUnitQty', label: '單位批量' }, { key: 'standardUnitRunTime', label: '標準工時' }, { key: 'standardQueueTime', label: '標準等待時間' }, { key: 'materialOption', label: '物料選項' }, { key: 'multiOperatorMode', label: '多人作業' }, { key: 'osOption', label: 'OS 選項' }, { key: 'printOutOnRunCard', label: 'Run Card' }, { key: 'spcInspAbnormalHoldLot', label: 'SPC Hold' }, { key: 'erpNo', label: 'ERP 編號' }, { key: 'erpPdLineNo', label: 'ERP 產線' }, { key: 'creator', label: '建立人' }, { key: 'createDate', label: '建立日期' }, { key: 'reviser', label: '修改人' }, { key: 'reviseDate', label: '修改日期' }],
     sections: [
       { title: '作業識別', fields: [{ key: 'operationNo', label: '作業編號', required: true, yellow: true }, { key: 'operationType', label: '作業類別', required: true, yellow: true, readonly: true, lookup: true }, { key: 'operationName', label: '作業名稱', required: true, yellow: true, wide: true }, { key: 'operationClass', label: '作業分類', type: 'select', options: [{ label: '一般作業站', value: 0 }, { label: '品質管理', value: 1 }, { label: '其他作業站', value: 2 }] }, { key: 'shortName', label: '簡稱' }, { key: 'productionSegmentNo', label: '製程段', required: true, readonly: true, lookup: true }, { key: 'operationOrder', label: '工序順序', type: 'number' }, { key: 'description', label: '說明', type: 'textarea', wide: true }] },
       { title: '製程與品質設定', fields: [{ key: 'standardUnitRunTime', label: '標準單位工時', type: 'number', step: '0.01', min: 0 }, { key: 'standardQueueTime', label: '標準等待時間', type: 'number', step: '0.01', min: 0 }, { key: 'countOperationUnitQty', label: '作業單位批量', type: 'number', min: 1 }, { key: 'materialOption', label: '物料選項', type: 'select' }, { key: 'multiOperatorMode', label: '多人作業模式', type: 'select' }, { key: 'printOutOnRunCard', label: '列印於 Run Card', type: 'checkbox' }, { key: 'spcInspAbnormalHoldLot', label: 'SPC 異常時 Hold Lot', type: 'checkbox' }] },
@@ -49,6 +49,7 @@ const pageTitle = computed(() => config.value.title)
 const rows = ref<Row[]>([])
 const selected = ref<Row | null>(null)
 const selectedMaterialKeys = ref(new Set<string>())
+const selectedOperationKeys = ref(new Set<string>())
 const issueState = ref(0)
 const keyword = ref('')
 const busy = ref(false)
@@ -72,6 +73,7 @@ const newEdge = ref({ fromNodeId: '', toNodeId: '', action: 'pass' })
 let initialSelection = ''
 
 const selectedKey = computed(() => selected.value ? config.value.keyFields.map((key) => String(selected.value?.[key] ?? '')).join('/') : '')
+const gridColumnCount = computed(() => config.value.columns.length + 1)
 const unsupportedGraphNodeTypes = computed(() => graph.value.nodes.filter((node) => !['START', 'OP', 'END'].includes(String(node.nodeType).toUpperCase())))
 const availableProcessNos = computed(() => [...new Set(availableProcesses.value.map((item) => String(item.processNo ?? '')))].filter(Boolean))
 const availableProcessVersions = computed(() => availableProcesses.value.filter((item) => String(item.processNo) === String(processDraft.value.processNo)).map((item) => String(item.processVersion ?? '')).filter(Boolean))
@@ -79,6 +81,10 @@ const isEditable = computed(() => selected.value?.issueState === 0)
 const selectedRouteKey = (row: Row) => config.value.keyFields.map((key) => String(row[key] ?? '')).join('/')
 function materialActionRows(): Row[] {
   const checked = rows.value.filter((row) => selectedMaterialKeys.value.has(selectedRouteKey(row)))
+  return checked.length ? checked : selected.value ? [selected.value] : []
+}
+function operationActionRows(): Row[] {
+  const checked = rows.value.filter((row) => selectedOperationKeys.value.has(selectedRouteKey(row)))
   return checked.length ? checked : selected.value ? [selected.value] : []
 }
 function sortMaterialRows(items: Row[]): Row[] {
@@ -94,10 +100,25 @@ function changeMaterialSelection(row: Row, event: Event): void {
   else next.delete(key)
   selectedMaterialKeys.value = next
 }
+function changeOperationSelection(row: Row, event: Event): void {
+  selectMasterRow(row)
+  const next = new Set(selectedOperationKeys.value)
+  const key = selectedRouteKey(row)
+  if ((event.target as HTMLInputElement).checked) next.add(key)
+  else next.delete(key)
+  selectedOperationKeys.value = next
+}
 const stateLabel = (value: Value) => ({ 0: '未簽核', 1: '簽核中', 2: '已簽核', '-1': '不使用' } as Record<string, string>)[String(value)] ?? '未知'
 const displayValue = (value: Value) => typeof value === 'boolean' ? (value ? '是' : '否') : value === null || value === undefined || value === '' ? '—' : String(value)
 function displayMasterCell(row: Row, field: Field): string {
   const value = row[field.key]
+  if (props.masterKey === 'operation-master') {
+    if (field.key === 'operationClass') return ({ 0: '一般作業站', 1: '品質管理', 2: '其他作業站' } as Record<string, string>)[String(value)] ?? displayValue(value)
+    if (['materialOption', 'multiOperatorMode'].includes(field.key)) {
+      const option = optionsForField(field).find((item) => String(item.value) === String(value ?? ''))
+      if (option) return option.label
+    }
+  }
   if (props.masterKey === 'material-master') {
     if (['putInPlace', 'countWay', 'checkLotNo'].includes(field.key)) {
       const option = optionsForField(field).find((item) => String(item.value) === String(value ?? ''))
@@ -153,6 +174,12 @@ const vendorRows = ref<Row[]>([])
 const selectedVendor = ref<Row | null>(null)
 const materialLookupField = ref<string | null>(null)
 const isMaterialPreview = computed(() => props.masterKey === 'material-master' && Boolean(props.developmentPreview))
+const isOperationPreview = computed(() => props.masterKey === 'operation-master' && Boolean(props.developmentPreview))
+const isFrozenOperationEdit = computed(() => props.masterKey === 'operation-master' && formMode.value === 'edit' && Number(form.value.issueState) !== 0)
+const frozenOperationEditableFields = new Set(['standardUnitRunTime', 'countOperationUnitQty', 'standardQueueTime'])
+function operationFieldDisabled(fieldKey: string): boolean {
+  return isFrozenOperationEdit.value && !frozenOperationEditableFields.has(fieldKey)
+}
 type MaterialOption = { value: string; label: string }
 type MaterialOptions = {
   materialTypes: MaterialOption[]
@@ -170,6 +197,17 @@ const materialGumTypes = computed(() => isMaterialPreview.value ? ['GUM'] : mate
 const isGumMaterial = (row: Row | null | undefined) => Boolean(row && materialGumTypes.value.some((type) => type.toUpperCase() === String(row.materialType ?? '').toUpperCase()))
 const materialFeatureKeys = new Set<MaterialFeature>(['property', 'qc-item', 'import', 'gum-hour'])
 const devMaterialStorageKey = 'ymes:dev:master-data:materials:v1'
+const devOperationStorageKey = 'ymes:dev:master-data:operations:v1'
+const devOperationTypeOptions: MaterialOption[] = [
+  { value: 'FT', label: 'FT 封測作業類別（DEV）' },
+  { value: 'QC', label: 'QC 品質作業類別（DEV）' },
+  { value: 'PKG', label: 'PKG 包裝作業類別（DEV）' },
+]
+const devProductionSegmentOptions: MaterialOption[] = [
+  { value: 'FRONT', label: 'FRONT 前段（DEV）' },
+  { value: 'BACK', label: 'BACK 後段（DEV）' },
+  { value: 'FINAL', label: 'FINAL 成品段（DEV）' },
+]
 
 function seedDevMaterials(): Row[] {
   return [
@@ -194,6 +232,32 @@ function writeDevMaterials(items: Row[]): void {
   window.localStorage.setItem(devMaterialStorageKey, JSON.stringify(items))
 }
 
+function seedDevOperations(): Row[] {
+  return [
+    { operationNo: 'OP-DEV-001', operationName: '晶圓外觀檢查（DEV）', shortName: '外觀檢', operationType: 'FT', operationClass: 0, productionSegmentNo: 'FRONT', operationOrder: 10, description: '本機合成資料', standardUnitRunTime: 0.5, countOperationUnitQty: 1, standardQueueTime: 0, materialOption: 0, multiOperatorMode: 0, osOption: 0, printOutOnRunCard: true, spcInspAbnormalHoldLot: true, erpNo: 'ERP-DEV-001', erpPdLineNo: 'LINE-DEV-01', creator: 'DEV', createDate: '2026-12-01 09:00', reviser: 'DEV', reviseDate: '2026-12-01 09:00', issueState: 0, dataStamp: 1, isNetFlow: false },
+    { operationNo: 'OP-DEV-002', operationName: '電性測試（DEV）', shortName: '電測', operationType: 'FT', operationClass: 1, productionSegmentNo: 'BACK', operationOrder: 20, description: '已核准合成列；模擬群組引用阻擋刪除', standardUnitRunTime: 1.25, countOperationUnitQty: 1, standardQueueTime: 0.5, materialOption: 1, multiOperatorMode: 2, osOption: 0, printOutOnRunCard: false, spcInspAbnormalHoldLot: false, erpNo: 'ERP-DEV-002', erpPdLineNo: 'LINE-DEV-02', creator: 'DEV', createDate: '2026-11-28 10:00', reviser: 'DEV', reviseDate: '2026-12-01 10:00', issueState: 2, dataStamp: 2, isNetFlow: false, hasOperationGroupReference: true },
+    { operationNo: 'OP-DEV-003', operationName: '最終外觀（DEV）', shortName: '終檢', operationType: 'QC', operationClass: 1, productionSegmentNo: 'FINAL', operationOrder: 30, description: '簽核流程示意', standardUnitRunTime: 0, countOperationUnitQty: 1, standardQueueTime: 0, materialOption: 2, multiOperatorMode: 1, osOption: 0, printOutOnRunCard: true, spcInspAbnormalHoldLot: false, erpNo: '', erpPdLineNo: '', creator: 'DEV', createDate: '2026-11-29 11:00', reviser: 'DEV', reviseDate: '2026-11-29 11:00', issueState: 1, dataStamp: 1, isNetFlow: false },
+    { operationNo: 'OP-DEV-004', operationName: '停用站點（DEV）', shortName: '停用', operationType: 'PKG', operationClass: 2, productionSegmentNo: 'FINAL', operationOrder: 40, description: '不使用狀態示意', standardUnitRunTime: 0, countOperationUnitQty: 1, standardQueueTime: 0, materialOption: 3, multiOperatorMode: 4, osOption: 0, printOutOnRunCard: false, spcInspAbnormalHoldLot: false, erpNo: '', erpPdLineNo: '', creator: 'DEV', createDate: '2026-11-25 08:00', reviser: 'DEV', reviseDate: '2026-11-30 08:00', issueState: -1, dataStamp: 3, isNetFlow: false },
+  ]
+}
+
+function readDevOperations(): Row[] {
+  try {
+    const stored = window.localStorage.getItem(devOperationStorageKey)
+    if (stored) {
+      const parsed = JSON.parse(stored) as unknown
+      if (Array.isArray(parsed)) return parsed as Row[]
+    }
+  } catch { /* keep the local preview usable with its seed data */ }
+  const seeded = seedDevOperations()
+  try { window.localStorage.setItem(devOperationStorageKey, JSON.stringify(seeded)) } catch { /* this page session can still use the seed */ }
+  return seeded
+}
+
+function writeDevOperations(items: Row[]): void {
+  window.localStorage.setItem(devOperationStorageKey, JSON.stringify(items))
+}
+
 function devVendorStorageKey(materialNo: string): string {
   return `ymes:dev:material-vendors:${encodeURIComponent(materialNo)}:v1`
 }
@@ -212,6 +276,7 @@ function readDevVendorRows(materialNo: string): Row[] {
 
 function loadVendorRows(): void {
   selectedVendor.value = null
+  if (props.masterKey !== 'material-master') { vendorRows.value = []; return }
   if (!selected.value) { vendorRows.value = []; return }
   if (isMaterialPreview.value) { vendorRows.value = readDevVendorRows(String(selected.value.materialNo ?? '')); return }
   void api<Row[]>(`materials/${encodeURIComponent(String(selected.value.materialNo ?? ''))}/vendors`)
@@ -253,6 +318,8 @@ function handleMaterialFeatureSaved(): void {
 }
 
 const materialLookupOptions = computed(() => {
+  if (isOperationPreview.value && materialLookupField.value === 'operationType') return devOperationTypeOptions
+  if (isOperationPreview.value && materialLookupField.value === 'productionSegmentNo') return devProductionSegmentOptions
   if (!isMaterialPreview.value && materialLookupField.value === 'materialType') return materialOptions.value.materialTypes
   if (!isMaterialPreview.value && materialLookupField.value === 'unitType') return materialOptions.value.unitTypes
   if (!isMaterialPreview.value && materialLookupField.value === 'unitNo') return materialOptions.value.units
@@ -268,7 +335,15 @@ const materialLookupOptions = computed(() => {
   return []
 })
 function materialLookupTitle(fieldKey: string | null): string {
-  return ({ materialType: '物料類別', unitType: '單位類別', unitNo: '單位編號' } as Record<string, string>)[fieldKey ?? ''] ?? '系統選項'
+  return ({ materialType: '物料類別', unitType: '單位類別', unitNo: '單位編號', operationType: '作業類別', productionSegmentNo: '製程段' } as Record<string, string>)[fieldKey ?? ''] ?? '系統選項'
+}
+const isMasterLookupPreview = computed(() => isMaterialPreview.value || isOperationPreview.value)
+function lookupButtonDisabled(fieldKey: string): boolean {
+  if (isOperationPreview.value) return !['operationType', 'productionSegmentNo'].includes(fieldKey)
+  if (isMaterialPreview.value) return false
+  return !(fieldKey === 'materialType' ? materialOptions.value.materialTypes.length
+    : fieldKey === 'unitType' ? materialOptions.value.unitTypes.length
+      : fieldKey === 'unitNo' ? materialOptions.value.units.length : 0)
 }
 const masterActionSets: Record<MasterKey, MasterAction[]> = {
   'operation-master': [
@@ -317,6 +392,12 @@ function actionDisabled(key: string): boolean {
       ? !targets.some((item) => Number(item.issueState) === 0)
       : !targets.some((item) => [0, 2, -1].includes(Number(item.issueState)))
   }
+  if (props.masterKey === 'operation-master' && isOperationPreview.value) {
+    const targets = operationActionRows()
+    if (key === 'edit' || key === 'copy') return !row
+    if (key === 'approve') return !targets.length || targets.some((item) => Number(item.issueState) !== 0)
+    if (key === 'delete') return !targets.length || targets.some((item) => ![0, 2, -1].includes(Number(item.issueState)))
+  }
   if (props.masterKey === 'operation-master' && operationFeatureKeys.has(key as OperationFeature)) {
     if (!props.developmentPreview) return true
     return key !== 'import' && !row
@@ -327,6 +408,7 @@ function actionDisabled(key: string): boolean {
     if (key === 'gum-hour' && (!materialMultiTimeControl.value || !isGumMaterial(row))) return true
   } else if (operationFeatureKeys.has(key as OperationFeature)) return true
   if (['edit', 'copy', 'approve', 'delete', 'new-version', 'set-current'].includes(key) && !row) return true
+  if (key === 'edit' && props.masterKey === 'operation-master') return false
   if (key === 'edit' || key === 'approve') return row?.issueState !== 0
   if (key === 'delete') return ![0, 2, -1].includes(Number(row?.issueState))
   if (key === 'new-version') return props.masterKey !== 'product-master' || row?.issueState !== 2
@@ -358,6 +440,11 @@ function runToolbarAction(key: string): void {
 }
 
 function openMaterialLookup(fieldKey: string): void {
+  if (isOperationPreview.value) {
+    if (['operationType', 'productionSegmentNo'].includes(fieldKey)) materialLookupField.value = fieldKey
+    return
+  }
+  if (props.masterKey !== 'material-master') return
   if (!isMaterialPreview.value && !materialOptions.value.materialTypes.length && !materialOptions.value.units.length && !materialOptions.value.unitTypes.length) return
   materialLookupField.value = fieldKey
 }
@@ -430,6 +517,7 @@ async function loadRows(): Promise<void> {
   busy.value = true
   error.value = ''
   if (props.masterKey === 'material-master') selectedMaterialKeys.value = new Set()
+  if (props.masterKey === 'operation-master') selectedOperationKeys.value = new Set()
   try {
     if (isMaterialPreview.value) {
       const url = new URL(window.location.href)
@@ -438,6 +526,23 @@ async function loadRows(): Promise<void> {
       const needle = keyword.value.trim().toUpperCase()
       rows.value = sortMaterialRows(readDevMaterials().filter((row) => Number(row.issueState) === issueState.value
         && (!needle || String(row.materialNo ?? '').toUpperCase().includes(needle))))
+      selected.value = rows.value.find((row) => selectedRouteKey(row) === wanted) ?? rows.value[0] ?? null
+      initialSelection = ''
+      loadVendorRows()
+      if (!hasAddressForm) writeAddress()
+      restoreFormFromAddress()
+      return
+    }
+    if (isOperationPreview.value) {
+      const url = new URL(window.location.href)
+      const hasAddressForm = url.searchParams.has('form')
+      const wanted = url.searchParams.get('selected') || initialSelection
+      const needle = keyword.value.trim().toUpperCase()
+      rows.value = readDevOperations()
+        .filter((row) => Number(row.issueState) === issueState.value
+          && (!needle || String(row.operationNo ?? '').toUpperCase().includes(needle)))
+        .sort((left, right) => String(left.operationNo ?? '').localeCompare(String(right.operationNo ?? ''), undefined, { sensitivity: 'base' })
+          || Number(left.operationOrder ?? 0) - Number(right.operationOrder ?? 0))
       selected.value = rows.value.find((row) => selectedRouteKey(row) === wanted) ?? rows.value[0] ?? null
       initialSelection = ''
       loadVendorRows()
@@ -586,6 +691,41 @@ function validateMasterForm(): boolean {
     error.value = '作業編號不可包含逗號，也不可使用 LOTCREATE。'
     return false
   }
+  if (props.masterKey === 'operation-master') {
+    const operationNo = key.toUpperCase()
+    if (devOperationTypeOptions.some((item) => String(item.value).toUpperCase() === operationNo)) {
+      error.value = '作業編號不可與作業類別代碼重複。'
+      return false
+    }
+    const oldOperationNo = String(selected.value?.operationNo ?? '').toUpperCase()
+    const duplicate = readDevOperations().some((item) => String(item.operationNo ?? '').toUpperCase() === operationNo
+      && !(formMode.value === 'edit' && String(item.operationNo ?? '').toUpperCase() === oldOperationNo))
+    if (duplicate) {
+      error.value = `作業編號 ${operationNo} 已存在於 DEV 假資料。`
+      return false
+    }
+    if (!String(form.value.operationName ?? '').trim() || !String(form.value.operationType ?? '').trim()
+      || !String(form.value.productionSegmentNo ?? '').trim() || form.value.operationClass === null || form.value.operationClass === undefined || form.value.operationClass === '') {
+      error.value = '作業名稱、作業類別、作業分類與製程段為必填欄位。'
+      return false
+    }
+    if (formMode.value === 'copy' && String(form.value.productionSegmentNo) !== String(selected.value?.productionSegmentNo ?? '')) {
+      error.value = '複製作業站時，製程段必須與來源作業站相同。'
+      return false
+    }
+    const runTime = String(form.value.standardUnitRunTime ?? '').trim()
+    const queueTime = String(form.value.standardQueueTime ?? '').trim()
+    const unitQty = String(form.value.countOperationUnitQty ?? '').trim()
+    if ((runTime && (!Number.isFinite(Number(runTime)) || Number(runTime) < 0))
+      || (queueTime && (!Number.isFinite(Number(queueTime)) || Number(queueTime) < 0))) {
+      error.value = '標準單位工時與標準等待時間必須是大於或等於 0 的數值。'
+      return false
+    }
+    if (unitQty && (!Number.isInteger(Number(unitQty)) || Number(unitQty) < 1)) {
+      error.value = '作業單位批量必須是大於或等於 1 的整數。'
+      return false
+    }
+  }
   if (props.masterKey === 'process-master' && /[&<>]/.test(key)) {
     error.value = '流程編號不可包含 &、<、> 特殊字元。'
     return false
@@ -615,6 +755,44 @@ async function save(): Promise<void> {
   busy.value = true; error.value = ''
   try {
     const isEdit = formMode.value === 'edit'
+    if (isOperationPreview.value) {
+      const items = readDevOperations()
+      const operationNo = String(form.value.operationNo ?? '').trim().toUpperCase()
+      const oldOperationNo = String(selected.value?.operationNo ?? '')
+      const old = isEdit ? items.find((item) => String(item.operationNo ?? '').toUpperCase() === oldOperationNo.toUpperCase()) : undefined
+      if (isEdit && !old) throw new Error('找不到選取的 DEV 作業站資料。')
+      const now = new Date().toLocaleString('sv-SE')
+      const locked = Boolean(old && Number(old.issueState) !== 0)
+      const saved: Row = {
+        ...(old ?? form.value),
+        ...(locked ? {
+          standardUnitRunTime: Number(form.value.standardUnitRunTime || 0),
+          countOperationUnitQty: Number(form.value.countOperationUnitQty || 1),
+          standardQueueTime: Number(form.value.standardQueueTime || 0),
+        } : form.value),
+        operationNo,
+        standardUnitRunTime: Number(form.value.standardUnitRunTime || 0),
+        countOperationUnitQty: Number(form.value.countOperationUnitQty || 1),
+        standardQueueTime: Number(form.value.standardQueueTime || 0),
+        issueState: old ? Number(old.issueState) : 0,
+        creator: old?.creator ?? 'DEV',
+        createDate: old?.createDate ?? now,
+        reviser: 'DEV',
+        reviseDate: now,
+        dataStamp: Number(old?.dataStamp ?? 0) + (old ? 1 : 0),
+      }
+      writeDevOperations(old
+        ? items.map((item) => String(item.operationNo ?? '').toUpperCase() === oldOperationNo.toUpperCase() ? saved : item)
+        : [...items, saved])
+      issueState.value = Number(saved.issueState ?? 0)
+      keyword.value = ''
+      notice.value = `DEV 假資料：作業站 ${operationNo} 已${isEdit ? '更新' : '建立'}。`
+      closeForm()
+      await loadRows()
+      selected.value = rows.value.find((item) => String(item.operationNo).toUpperCase() === operationNo) ?? saved
+      writeAddress()
+      return
+    }
     if (isMaterialPreview.value) {
       const items = readDevMaterials()
       const materialNo = String(form.value.materialNo ?? '').trim().toUpperCase()
@@ -663,6 +841,38 @@ async function save(): Promise<void> {
 async function command(action: 'approve' | 'delete' | 'new-version' | 'set-current'): Promise<void> {
   if (props.masterKey === 'material-master' && (action === 'approve' || action === 'delete')) {
     await commandMaterialBatch(action)
+    return
+  }
+  if (isOperationPreview.value && (action === 'approve' || action === 'delete')) {
+    const targets = operationActionRows()
+    if (!targets.length || busy.value) return
+    const targetNos = new Set(targets.map((item) => String(item.operationNo ?? '').toUpperCase()))
+    if (action === 'delete') {
+      const actionText = targets.some((item) => Number(item.issueState) === 2) ? '刪除或設為不使用' : '刪除'
+      if (!window.confirm(`確定${actionText} ${targets.map((item) => String(item.operationNo)).join('、')}？`)) return
+    } else if (!window.confirm(`確定核准 ${targets.map((item) => String(item.operationNo)).join('、')}？`)) return
+    busy.value = true; error.value = ''
+    try {
+      const items = readDevOperations()
+      const currentTargets = items.filter((item) => targetNos.has(String(item.operationNo ?? '').toUpperCase()))
+      if (currentTargets.length !== targets.length) throw new Error('選取的 DEV 作業站資料已變更，請重新查詢。')
+      if (action === 'approve' && currentTargets.some((item) => Number(item.issueState) !== 0)) throw new Error('只有未簽核作業站可以核准。')
+      if (action === 'delete' && currentTargets.some((item) => ![0, 2, -1].includes(Number(item.issueState)))) throw new Error('此簽核狀態不允許刪除。')
+      if (action === 'delete' && currentTargets.some((item) => Boolean(item.hasOperationGroupReference))) throw new Error('作業站仍被作業站群組引用，不能刪除。')
+      const next = items.flatMap((item) => {
+        if (!targetNos.has(String(item.operationNo ?? '').toUpperCase())) return [item]
+        if (action === 'approve') return [{ ...item, issueState: 2, dataStamp: Number(item.dataStamp ?? 0) + 1 }]
+        if (Number(item.issueState) === 2) return [{ ...item, issueState: -1, dataStamp: Number(item.dataStamp ?? 0) + 1 }]
+        return []
+      })
+      writeDevOperations(next)
+      selectedOperationKeys.value = new Set()
+      notice.value = action === 'approve'
+        ? `DEV 假資料：${targets.length} 筆作業站已核准。`
+        : `DEV 假資料：${targets.length} 筆作業站已依狀態刪除或設為不使用。`
+      await loadRows()
+    } catch (reason) { error.value = reason instanceof Error ? reason.message : 'DEV 作業站操作失敗。' }
+    finally { busy.value = false }
     return
   }
   const item = selected.value
@@ -921,24 +1131,26 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
     </form>
     <p v-if="error" class="md-message error" role="alert">{{ error }}</p><p v-if="notice" class="md-message" role="status">{{ notice }}</p>
     <p v-if="isMaterialPreview" class="md-message md-dev-note">開發區本機假資料：只存於目前瀏覽器，不會寫入 MES 或 YMES 資料庫。</p>
+    <p v-else-if="isOperationPreview" class="md-message md-dev-note">作業站清單與查找選項使用本機 DEV 合成資料；核准、刪除與修改僅更新此瀏覽器的 localStorage。</p>
 
     <section class="md-screen" :class="{ 'md-screen-process': masterKey === 'process-master', 'md-screen-product': masterKey === 'product-master' }">
       <div class="md-list-panel">
         <header class="md-panel-heading"><h2>{{ config.plural }}</h2><span>{{ config.title }}</span></header>
         <div class="md-table-scroll"><table>
-          <thead><tr><th v-if="masterKey === 'material-master'" class="md-select-col">選取</th><th v-for="col in config.columns" :key="col.key">{{ col.label }}</th><th v-if="masterKey !== 'material-master'">狀態</th></tr></thead>
+          <thead><tr><th v-if="masterKey === 'material-master' || masterKey === 'operation-master'" class="md-select-col">選取</th><th v-for="col in config.columns" :key="col.key">{{ col.label }}</th><th v-if="masterKey !== 'material-master' && masterKey !== 'operation-master'">狀態</th></tr></thead>
           <tbody>
             <tr v-for="row in rows" :key="selectedRouteKey(row)" :class="{ selected: selectedKey === selectedRouteKey(row) }" :aria-selected="selectedKey === selectedRouteKey(row)" tabindex="0"
                 @click="selectMasterRow(row)" @keydown.enter.prevent="selectMasterRow(row)" @keydown.space.prevent="selectMasterRow(row)"
-                @dblclick="row.issueState === 0 && openForm('edit', row)">
+                @dblclick="(masterKey === 'operation-master' || row.issueState === 0) && openForm('edit', row)">
               <td v-if="masterKey === 'material-master'" class="md-select-col"><input class="md-row-select" type="checkbox" :checked="selectedMaterialKeys.has(selectedRouteKey(row))" :aria-label="`選取物料 ${row.materialNo}`" @click.stop @change="changeMaterialSelection(row, $event)" /></td>
-              <td v-for="col in config.columns" :key="col.key">{{ displayMasterCell(row, col) }}</td><td v-if="masterKey !== 'material-master'">{{ stateLabel(row.issueState) }}</td>
+              <td v-if="masterKey === 'operation-master'" class="md-select-col"><input class="md-row-select" type="checkbox" :checked="selectedOperationKeys.has(selectedRouteKey(row))" :aria-label="`選取作業站 ${row.operationNo}`" @click.stop @change="changeOperationSelection(row, $event)" /></td>
+              <td v-for="col in config.columns" :key="col.key">{{ displayMasterCell(row, col) }}</td><td v-if="masterKey !== 'material-master' && masterKey !== 'operation-master'">{{ stateLabel(row.issueState) }}</td>
             </tr>
-            <tr v-if="!busy && rows.length === 0"><td :colspan="config.columns.length + 1" class="empty">沒有符合條件的{{ config.plural }}資料</td></tr>
-            <tr v-if="busy && rows.length === 0"><td :colspan="config.columns.length + 1" class="empty">資料載入中…</td></tr>
+            <tr v-if="!busy && rows.length === 0"><td :colspan="gridColumnCount" class="empty">沒有符合條件的{{ config.plural }}資料</td></tr>
+            <tr v-if="busy && rows.length === 0"><td :colspan="gridColumnCount" class="empty">資料載入中…</td></tr>
           </tbody>
         </table></div>
-        <footer>資料總筆數 <b>{{ rows.length }}</b><span v-if="masterKey === 'material-master'" class="md-selection-count">多選 {{ selectedMaterialKeys.size }} 筆</span></footer>
+        <footer>資料總筆數 <b>{{ rows.length }}</b><span v-if="masterKey === 'material-master'" class="md-selection-count">多選 {{ selectedMaterialKeys.size }} 筆</span><span v-else-if="masterKey === 'operation-master'" class="md-selection-count">多選 {{ selectedOperationKeys.size }} 筆</span></footer>
       </div>
 
       <section v-if="masterKey === 'process-master'" class="md-process-preview">
@@ -1041,10 +1253,10 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
     <OperationFeatureDialog v-if="operationFeature && masterKey==='operation-master'" :feature="operationFeature" :operation-no="String(selected?.operationNo ?? '')" :operation-name="String(selected?.operationName ?? '')" @close="operationFeature=null" @saved="notice='作業站子功能的 DEV 假資料已更新。'" />
     <MaterialFeatureDialog v-if="materialFeature && masterKey==='material-master'" :feature="materialFeature.feature" :material="selected" :mode="materialFeature.mode" :vendor="materialFeature.vendor" :api-base-url="apiBaseUrl" :development-preview="isMaterialPreview" @close="materialFeature=null" @saved="handleMaterialFeatureSaved" />
 
-    <div v-if="materialLookupField && masterKey==='material-master'" class="md-modal-backdrop" @click.self="materialLookupField=null">
+    <div v-if="materialLookupField && (masterKey==='material-master' || masterKey==='operation-master')" class="md-modal-backdrop" @click.self="materialLookupField=null">
       <section class="md-form-dialog md-lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="material-lookup-title">
-        <header><div><small>{{ isMaterialPreview ? '開發區假資料選項' : '正式資料庫選項' }}</small><h2 id="material-lookup-title">{{ materialLookupTitle(materialLookupField) }}</h2></div><button type="button" aria-label="關閉" @click="materialLookupField=null">×</button></header>
-        <div class="md-form-scroll"><div class="md-lookup-list"><button v-for="option in materialLookupOptions" :key="option.value" type="button" class="md-button" @click="chooseMaterialLookup(option.value)">{{ option.label }}</button></div><p v-if="!materialLookupOptions.length" class="md-field-note">目前資料庫沒有可選項目。</p><p v-else-if="isMaterialPreview" class="md-field-note">這些選項只供 Development 操作。</p></div>
+        <header><div><small>{{ isMasterLookupPreview ? '開發區假資料選項' : '正式資料庫選項' }}</small><h2 id="material-lookup-title">{{ materialLookupTitle(materialLookupField) }}</h2></div><button type="button" aria-label="關閉" @click="materialLookupField=null">×</button></header>
+        <div class="md-form-scroll"><div class="md-lookup-list"><button v-for="option in materialLookupOptions" :key="option.value" type="button" class="md-button" @click="chooseMaterialLookup(option.value)">{{ option.label }}</button></div><p v-if="!materialLookupOptions.length" class="md-field-note">目前沒有可選項目。</p><p v-else-if="isMasterLookupPreview" class="md-field-note">這些選項只供 Development 操作。</p></div>
         <footer><button class="md-button" type="button" @click="materialLookupField=null">關閉</button></footer>
       </section>
     </div>
@@ -1056,18 +1268,18 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
           <fieldset v-for="section in config.sections" :key="section.title" class="md-form-section"><legend>{{ section.title }}</legend><div class="md-form-grid">
             <div v-for="field in section.fields" :key="field.key" class="md-form-field" :class="{wide:field.wide, checkbox:field.type==='checkbox' || field.type==='radio', yellow:field.yellow}">
               <span :id="'md-label-' + field.key">{{ field.label }}<i v-if="field.required">*</i></span>
-              <input v-if="field.type==='checkbox'" :aria-labelledby="'md-label-' + field.key" type="checkbox" :checked="Boolean(form[field.key])" @change="updateCheckboxField(field.key,$event)" />
-              <div v-else-if="field.type==='radio'" class="md-radio-options"><label v-for="option in field.options || []" :key="String(option.value)"><input type="radio" :name="field.key" :value="String(option.value)" :checked="String(form[field.key]) === String(option.value)" @change="updateFormField(field,$event)" />{{ option.label }}</label></div>
-              <select v-else-if="field.type==='select'" :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" :required="field.required" :disabled="!hasFieldOptions(field)" @change="updateFormField(field,$event)"><option v-if="!hasFieldOptions(field)" :value="fieldValue(field)">{{ fieldValue(field) || '系統選項 API 尚未提供' }}</option><option v-for="option in optionsForField(field)" :key="String(option.value)" :value="option.value">{{ option.label }}</option></select>
+              <input v-if="field.type==='checkbox'" :aria-labelledby="'md-label-' + field.key" type="checkbox" :checked="Boolean(form[field.key])" :disabled="operationFieldDisabled(field.key)" @change="updateCheckboxField(field.key,$event)" />
+              <div v-else-if="field.type==='radio'" class="md-radio-options"><label v-for="option in field.options || []" :key="String(option.value)"><input type="radio" :name="field.key" :value="String(option.value)" :checked="String(form[field.key]) === String(option.value)" :disabled="operationFieldDisabled(field.key)" @change="updateFormField(field,$event)" />{{ option.label }}</label></div>
+              <select v-else-if="field.type==='select'" :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" :required="field.required" :disabled="!hasFieldOptions(field) || operationFieldDisabled(field.key)" @change="updateFormField(field,$event)"><option v-if="!hasFieldOptions(field)" :value="fieldValue(field)">{{ fieldValue(field) || '系統選項 API 尚未提供' }}</option><option v-for="option in optionsForField(field)" :key="String(option.value)" :value="option.value">{{ option.label }}</option></select>
               <div v-else-if="field.type==='quantity'" class="md-quantity-field"><div class="md-radio-options"><label><input type="radio" name="lotStdQtyMode" :checked="!lotStdQtyEnabled" @change="setLotStdQtyEnabled(false)" />Not Set</label><label><input type="radio" name="lotStdQtyMode" :checked="lotStdQtyEnabled" @change="setLotStdQtyEnabled(true)" />Std Qty</label></div><input :value="fieldValue(field)" type="number" :step="field.step" :min="field.min" :disabled="!lotStdQtyEnabled" @input="updateFormField(field,$event)" /></div>
-              <textarea v-else-if="field.type==='textarea'" :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" rows="3" :required="field.required" @input="updateFormField(field,$event)" />
-              <div v-else class="md-field-control"><input :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" :type="field.type || 'text'" :step="field.step" :min="field.min" :max="field.max" :required="field.required" :readonly="(field.readonly && !(masterKey==='material-master' && ['materialType','unitType','unitNo'].includes(field.key))) || (formMode==='edit' && config.keyFields.includes(field.key))" @input="updateFormField(field,$event)" @blur="normalizeKeyField(field.key)" /><button v-if="field.lookup" type="button" :disabled="isMaterialPreview ? false : !(field.key==='materialType' ? materialOptions.materialTypes.length : field.key==='unitType' ? materialOptions.unitTypes.length : materialOptions.units.length)" :title="isMaterialPreview ? '選擇開發區假資料' : '選擇資料庫選項'" @click="openMaterialLookup(field.key)">…</button><small v-if="field.lookup">{{ isMaterialPreview ? 'DEV 選項' : '資料庫選項，可直接輸入' }}</small></div>
+              <textarea v-else-if="field.type==='textarea'" :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" rows="3" :required="field.required" :disabled="operationFieldDisabled(field.key)" @input="updateFormField(field,$event)" />
+              <div v-else class="md-field-control"><input :aria-labelledby="'md-label-' + field.key" :value="fieldValue(field)" :type="field.type || 'text'" :step="field.step" :min="field.min" :max="field.max" :required="field.required" :readonly="(field.readonly && !(masterKey==='material-master' && ['materialType','unitType','unitNo'].includes(field.key))) || (formMode==='edit' && config.keyFields.includes(field.key)) || operationFieldDisabled(field.key)" @input="updateFormField(field,$event)" @blur="normalizeKeyField(field.key)" /><button v-if="field.lookup" type="button" :disabled="operationFieldDisabled(field.key) || lookupButtonDisabled(field.key)" :title="isMasterLookupPreview ? '選擇開發區假資料' : '選擇資料庫選項'" @click="openMaterialLookup(field.key)">…</button><small v-if="field.lookup">{{ isMasterLookupPreview ? 'DEV 選項' : '資料庫選項，可直接輸入' }}</small></div>
               <small v-if="field.type==='select' && !hasFieldOptions(field)" class="md-field-note">ValueList API 尚未提供</small>
             </div>
           </div></fieldset>
           <fieldset v-if="masterKey==='product-master'" class="md-form-section"><legend>Detail Source</legend><div class="md-copy-source"><label><input type="radio" disabled />Copy from ProductType</label><label><input type="radio" :checked="formMode==='copy'" disabled />Copy from Other Product</label><label><input type="radio" :checked="formMode!=='copy'" disabled />None</label><label>ProductNo<input readonly :value="selected ? String(selected.productNo) : '—'" /></label><label>ProductVersion<input readonly :value="selected ? String(selected.productVersion) : '—'" /><button type="button" disabled title="產品複製 API 尚未提供">…</button></label><small>目前 API 尚未提供關聯明細複製功能。</small></div></fieldset>
           <fieldset v-if="masterKey==='product-master'" class="md-form-section"><legend>產品圖片</legend><div class="md-product-picture"><label>PictureName<div class="md-field-control"><input readonly value="API 尚未提供" /><button type="button" disabled title="產品圖片 API 尚未提供">…</button></div></label><div class="md-picture-preview">產品圖片預覽<br />圖片 API 尚未提供</div></div></fieldset>
-          <div class="md-audit"><label>建立人<input readonly value="—" /></label><label>建立日期<input readonly :value="form.createdAt ? String(form.createdAt) : '—'" /></label><label>修改人<input readonly value="—" /></label><label>修改日期<input readonly :value="form.revisedAt ? String(form.revisedAt) : '—'" /></label></div>
+          <div class="md-audit"><label>建立人<input readonly :value="form.creator ? String(form.creator) : '—'" /></label><label>建立日期<input readonly :value="form.createDate ? String(form.createDate) : '—'" /></label><label>修改人<input readonly :value="form.reviser ? String(form.reviser) : '—'" /></label><label>修改日期<input readonly :value="form.reviseDate ? String(form.reviseDate) : '—'" /></label></div>
         </div>
         <footer><button class="md-button primary" type="submit" :disabled="busy">{{ busy ? '儲存中…' : '確定' }}</button><button class="md-button" type="button" @click="closeForm()">關閉</button><button class="md-button" type="button" disabled>套用</button></footer>
       </form>

@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME OP104 作業站主檔公司端更新（2026-12-03）
+- [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
+- [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
+- [ ] 公司端接續 OPI01「集成電路測試法則設定」；家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署。
+
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 
 - [x] 家用 PPK／SSH 唯讀指定 ymes 全 schema：IssueJobLog／LogDetail 同名及去底線等價 relation／type 均未見；repo 無可信來源 DDL，公司待辦已有補件。未讀業務列、不涵蓋外部 DB。
@@ -9,7 +14,7 @@
 - [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
 - [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。
 - [ ] 設計 JobLogDetail 明細 API，先驗證主記錄位於呼叫者授權範圍，再回傳 JobSerialNo／UserNo／Description／CheckInDate／IssueGroupNo／IssueState 並排序；防止 IssueMasterNo IDOR。確認 NULL FinishDate 及狀態 -1／0／1 顯示語意。
-- [ ] 未取得可信同版 DDL／確認 live catalog 前不建 migration；公司端下一項為 OP104「作業站基本資料」。
+- [ ] 未取得可信同版 DDL／確認 live catalog 前不建 migration；公司端 OP104「作業站基本資料」主清單 DEV 已補完，下一項為 OPI01「集成電路測試法則設定」。
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
 - [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。

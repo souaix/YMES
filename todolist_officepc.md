@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 OP104 作業站主檔 DEV 補完
+- [x] 直接核對 `frmOPBasis`／`frmOPBasisDef` Form／inline Designer、`wsOP`、`clsOpBasis`；完成本機 localStorage 假資料查詢、狀態篩選、多選、CRUD、核准／刪除、OPType／PSNo DEV lookup 與非 0 IssueState 的受限修改。
+- [x] DEV 核准／刪除及群組引用阻擋只模擬 UI 狀態，不呼叫 API；OP 主清單隱藏來源隱藏的 IssueState／ErrorQtyToSPC，補 OSOption、ERP 與 audit 欄位。
+- [x] 更新 [OP104 規格](docs/modules/OP/作業站主檔.md)、索引、選單清冊、handoff 與兩端 TODO；使用既有 Oracle DDL／CREATE reference，未連 Oracle／PostgreSQL，未實作正式 API/schema，未 build／test／browser；`git diff --check` 靜態檢閱。
+- [ ] 下一個未完成功能規格為 OPI01「集成電路測試法則設定」；先核對目標 FunctionKey 的 Form／Designer／Service／Core，再完成 Vue DEV 及 handoff。
+
 ## 2026-12-03 ISU IU202 簽核記錄查詢公司端交付
 - [x] 在 `D:\iMES` 核對 inline `frmIssueLog`／Designer、`wsISSUE.LoadIssueJobLog`／`LoadIssueJobLogDetail`、`clsIssue` 同名 Core 查詢；Vue DEV 頁與 App route 已完成。
 - [x] 完成手動 Query、IssueMasterNo／IssueNo／JobNo／Creator 精確條件、建立／結案日期獨立區間、IssueMasterNo 主清單排序、選取列載入 JobSerialNo 排序只讀節點明細。
 - [ ] `tblIsuIssueJobLog`／`tblIsuIssueJobLogDetail` 缺可信 Oracle DDL／metadata；桌機無受保護 profile。取得設定後僅用 PowerShell 5.1 + ODP.NET 唯讀查同版 MESTEST DDL／columns／constraints／indexes／triggers，不讀業務列、不寫 Oracle、不猜 CREATE。
-- [x] 更新 IU202 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱與 `git diff --check`，不跑 build／test／browser。全清冊比對後下一個缺模組規格項目為 OP104「作業站基本資料」，接續核對來源。
+- [x] 更新 IU202 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱與 `git diff --check`，不跑 build／test／browser。OP104「作業站基本資料」已補完主清單 DEV 互動；下一個未完成功能規格為 OPI01「集成電路測試法則設定」。
 
 ## 2026-12-03 ISU IU203 送簽者資料查詢公司端交付
 - [x] 在 `D:\iMES` 核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue.LoadIssueJobLog`／Show Issue Log／State Detail；完成 Vue DEV 與 App route。
