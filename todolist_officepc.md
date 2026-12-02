@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS308 Bin基本資料公司端交付
+- [x] 核對 inline Form／Def、Standard／Customer Production Bin Service（兩段一致）、`clsSYSEng`／`clsBasis_UPD`；完成 `function:SYS:BIN BASIS` DEV BinNo 查詢、BinOrder 排序、新增／複製／Apply／Confirm、多選逐筆刪除與刪除守門提示。
+- [x] 引用 repo 既有 `TBLSYSBIN` MESTEST source DDL／CREATE-only；該 source 是 dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571，桌機受保護 Oracle profile 不存在，本輪未 live 查。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 規格記錄 Bin 刪除的 19／20 張動態欄位更新、9 類固定引用檢查、逐筆非原子與 Service 缺 identifier 驗證；家用端先核部署 schema 再設計 API／schema。更新規格索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS309「序號規則設定」。
+
 ## 2026-12-02 SYS SS307 工單類別設定公司端交付
 - [ ] 家用端只讀盤點：`YMES.tblsysmotypebasis` 已存在，10 欄、app 無 CRUD，但來源的 `issuestate`／`datastamp` 兩個 `DEFAULT 0` 未設；`tbloemobasis` 已存在、app 有 SELECT，callback 目標 `tblsysmotype` 在全 schema 無同名／去底線別名 relation。已交 `TBLSYSMOTYPEBASIS` source DDL 不重索、不重建；請核部署同版 Issue Approve／Reject callback 真正目標、MTC 序號與工單引用的刪除邊界、MOTypeNo 範圍／MOTypeCode 唯一性、通知／交易失敗補償，以及原生 snapshot 的 BYTE／CHAR、字元集及部署版本相容性；勿猜建 callback 目標。詳 [SS307 盤點](docs/modules/SYS/工單類別設定_SS307.md)。
 - [x] 核對 Standard／Customer Production `frmMOTypeBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveMOType`、`clsSYSEng`／`clsBasis_UPD` 與 Serial Rule `MTC` 使用 MOTypeCode；完成 `function:SYS:MOTYPE BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve。

@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS308 Bin基本資料 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS308 規格](docs/modules/SYS/Bin基本資料_SS308.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀檢查 YMES catalog／migrations／grants 與 `tblsysbin`、Bin quantity 儲存表及規格列出的引用表。repo 的 `mestest_prd_bin_source_ddl.sql`／CREATE-only reference 是既有 MESTEST dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571；桌機本輪未 live 查，先核部署版欄位型別／長度／NULL／default、PK／FK／index／trigger，既有 relation 不重建。
+- [ ] API 固定為 BinNo 查詢／清單、POST BinNo＋BinOrder、DELETE 逐筆結果；沒有來源 Edit。Server 驗證安全 BinNo identifier（首字母、最多 10 ASCII 字元／允許字符、拒絕 N/A）、BinOrder 0–999、PK 重複 409；actor／時間由 session／server clock 取得，不接任意 AdditionalXml／表名／欄名。
+- [ ] 刪除前核對所有 legacy Bin 數量欄位與 9 類固定引用（詳規格）；若有正數或引用回 409 並指出阻擋來源。舊 Core 先刪 TBLSYSBIN 再逐表 DROP，部分失敗會留下孤立動態欄並仍回 success；不要照搬，先核 YMES 現有 Bin 數量模型，以既有模型實作一致性與 transaction，任何 migration／rollback 依 live schema 和完整 DDL 編寫。
+- [x] 公司端已交付 DEV、來源規格與 API/schema handoff；公司端下一項 SYS SS309「序號規則設定」。
+
 ## HOME SYS SS307 工單類別設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。公司端已核 Form／Service／Core／Serial Rule 使用並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀比對 YMES catalog／migration／`ymes_app` grants 與 `tblsysmotypebasis`、`tblemobasis` 欄位、型別／長度／NULL／default、PK／unique／FK／index／trigger／引用；`TBLSYSMOTYPEBASIS` source DDL／CREATE-only 已在 WP201 references，既有表不重建。
