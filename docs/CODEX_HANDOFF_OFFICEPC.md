@@ -4,9 +4,9 @@
 
 ## 目前接續點（2026-12-02）
 
-**UR102「群組基本資料」公司端交付完成**：核對 THEIL BU1 Form／Def／WaitPrivilege、標準 `wsUSR`／`clsUSRGroup` 與 THEIL Service／Core；完成 `function:USR:GROUP BASIS` Vue DEV 合成群組、四態 CRUD／複製／刪除／核准、成員雙清單與等待權限面板。[UR102 規格](modules/USR/群組基本資料_UR102.md)。`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 有 repo Oracle source DDL／PG CREATE-only reference；缺 `TBLUSRGroupBasis`、`TBLUSRGroupPriv` 原生 DDL，舊 first-phase GroupBasis block 標為推測，不作 schema 依據。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／做正式 API/schema／部署。下一項依清冊為 UR103「除外工時項目基本資料」。
+**UR103「除外工時項目基本資料」公司端交付完成**：核對 `frmUSRExceptionItem`／Def、標準／Customer `wsUSR` Load/Add/Edit/Delete Service 與下游 `clsWorkTime` 引用；完成 `function:USR:USER EXCEPTIONITEM` Vue DEV 清單、單字元數字代碼、原因 CRUD／複製／多選刪除及 Confirm／Apply。[UR103 規格](modules/USR/除外工時項目基本資料_UR103.md)。基礎 `clsUSRSecurity` 的四個 Core 方法及主檔 DDL／metadata 不在可讀 source／repo references；已找到班別與登入例外紀錄的代碼引用，正式刪除前需核對關聯。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／做正式 API/schema／部署。下一項依清冊為 UR104「群組權限設定」。
 
-最新狀態：IEW IW101–IW105 與 USR UR101–UR102 已完成公司端 Vue DEV／來源規格／家用端 API handoff。UR102 共用成員表與 THEIL 等待權限表沿用已核實的 repo DDL；群組主檔與一般權限表缺原生 DDL，桌機沒有受保護 Oracle profile，未 live 查 MESTEST。全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR103「除外工時項目基本資料」。
+最新狀態：IEW IW101–IW105 與 USR UR101–UR103 已完成公司端 Vue DEV／來源規格／家用端 API handoff。UR102 成員表／THEIL 等待權限表沿用已核實 DDL；UR103 基礎 `clsUSRSecurity` 方法及主檔 DDL 缺可讀來源，並已記錄下游工時記錄引用。桌機沒有受保護 Oracle profile，未 live 查 MESTEST。全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR104「群組權限設定」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 UR103 除外工時項目基本資料公司端交付
+- [x] 核對 `frmUSRExceptionItem`／Def inline Designer、標準及 Customer `wsUSR` 的 Load/Add/Edit/Delete Service；追 `clsWorkTime` 對班別例外與操作員登入例外 `ExceptionItemNo` 的使用。
+- [x] 完成 `function:USR:USER EXCEPTIONITEM` Vue DEV 合成清單、單字元數字代碼／50 字原因、CRUD／複製／多選刪除與 Confirm／Apply 互動；不加來源沒有的 IssueState／核准流程。
+- [x] 更新 [UR103 規格與家用端 API／schema handoff](docs/modules/USR/除外工時項目基本資料_UR103.md)。基礎 `clsUSRSecurity` 實作與 ExceptionItem 主檔原生 DDL／metadata 不在可讀 source／repo references；直接表名不猜。刪除的下游使用與外鍵仍待家用端核對。
+- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；下一項依清冊為 UR104「群組權限設定」。
+
 ## 2026-12-02 UR102 群組基本資料公司端交付
 - [x] 核對 THEIL BU1 `frmGroupBasis_THEIL_BU1`／Def／WaitPrivilege Form、標準 `wsUSR`／`clsUSRGroup`、THEIL `wsUSR`／`clsUSRGroup`；確認四態、GroupLeader level、DataStamp、GROUP BASIS IssueManagement 分支、刪除及成員／等待權限流程。
 - [x] 完成 `function:USR:GROUP BASIS` Vue DEV 合成清單、四態搜尋、CRUD／複製、多選核准／刪除、成員雙清單及 THEIL 等待權限面板；一般群組權限明示為 UR104 示意。
 - [x] 更新 [UR102 規格與家用端 API／schema handoff](docs/modules/USR/群組基本資料_UR102.md)。成員 `TBLUSRUSERGROUP` 與等待權限 `XX_TBLWAITPRIV` 沿用 repo 已核 source DDL／CREATE-only；`TBLUSRGroupBasis`、`TBLUSRGroupPriv` 同版原生 DDL／metadata 缺件，既有 first-phase GroupBasis 欄位標為推測，不當作 schema。
-- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；下一項依清冊為 UR103「除外工時項目基本資料」。
+- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；當時下一項 UR103「除外工時項目基本資料」現已完成。
 
 ## 2026-12-02 UR101 使用者基本資料公司端交付
 - [ ] 家用端 2026-12-02 PPK／SSH 唯讀 PostgreSQL catalog：UserBasis／UserGroup／Department／Shift／Customer 表均存在於 `"YMES"`，不重建。UserBasis live 有 21 欄及 `userno` PK，密碼欄 `varchar(255)` 為 YMES 雜湊使用需要；四個來源 defaults live 未設，群組表四欄 PK 含 `agentof`。未讀使用者／密碼或其他業務列、未修改遠端。
