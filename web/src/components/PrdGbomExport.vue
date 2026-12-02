@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface GbomHeaderRow {
   gbom: string
@@ -18,7 +18,7 @@ interface GbomDetailRow {
   ftNo: string
 }
 
-const props = defineProps<{ developmentPreview: boolean }>()
+const props = defineProps<{ developmentPreview: boolean; currentUserNo?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const fixtures: GbomHeaderRow[] = [
@@ -36,21 +36,33 @@ const detailFixtures: GbomDetailRow[] = [
 const inputText = ref('DEV-GBOM-1001\r\nDEV-GBOM-1002')
 const headers = ref<GbomHeaderRow[]>([])
 const details = ref<GbomDetailRow[]>([])
+const selectedHeaderKey = ref('')
 const selectedGbom = ref('')
+const devAllowed = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
 const notice = ref('DEV 使用合成 GBOM 資料；查詢與匯出不連 Oracle 或正式 API。')
 const error = ref('')
 const batchProgress = ref('')
-const queryKeys = computed(() => [...new Set(inputText.value.split(/\r?\n/).map((value) => value.trim()).filter(Boolean))])
+const queryKeys = computed(() => [...new Set(inputText.value.split(/\r?\n/).map((value) => value.trim().toUpperCase()).filter(Boolean))])
+function headerKey(row: GbomHeaderRow): string { return JSON.stringify([row.gbom, row.mbomNo, row.processNo]) }
+function resetResults(): void { headers.value = []; details.value = []; selectedHeaderKey.value = ''; selectedGbom.value = ''; error.value = ''; batchProgress.value = ''; notice.value = 'DEV 使用合成 GBOM 資料；查詢與匯出不連 Oracle 或正式 API。' }
+watch(inputText, resetResults, { flush: 'sync' })
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  resetResults()
+  inputText.value = 'DEV-GBOM-1001\r\nDEV-GBOM-1002'
+  notice.value = 'DEV 使用合成 GBOM 資料；查詢與匯出不連 Oracle 或正式 API。'
+}, { flush: 'sync' })
 
-function loadDetails(gbom: string): void {
-  selectedGbom.value = gbom
-  details.value = detailFixtures.filter((row) => row.gbom === gbom)
+function loadDetails(header: GbomHeaderRow): void {
+  if (!devAllowed.value || !headers.value.includes(header)) return
+  selectedGbom.value = header.gbom
+  selectedHeaderKey.value = headerKey(header)
+  details.value = detailFixtures.filter((row) => row.gbom === header.gbom && row.mbomNo === header.mbomNo && row.processNo === header.processNo)
 }
 
 function search(): void {
   error.value = ''
   batchProgress.value = ''
-  if (!props.developmentPreview) {
+  if (!devAllowed.value) {
     headers.value = []
     details.value = []
     error.value = '正式 GBOM 查詢 API 尚未接入。'
@@ -71,7 +83,7 @@ function search(): void {
     error.value = 'DEV 假資料沒有符合的 GBOM。'
     return
   }
-  loadDetails(headers.value[0].gbom)
+  loadDetails(headers.value[0])
   notice.value = `查詢 ${keys.length} 個 GBOM，取得 ${headers.value.length} 筆主清單。`
 }
 
@@ -104,19 +116,19 @@ function currentCsvBlock(headerRows: GbomHeaderRow[], detailRows: GbomDetailRow[
 
 function exportCurrent(): void {
   error.value = ''
-  if (!selectedGbom.value || !headers.value.length) {
+  if (!devAllowed.value || !selectedHeaderKey.value || !selectedGbom.value || !headers.value.length) {
     error.value = '請先查詢並選取 GBOM。'
     return
   }
-  downloadCsv(`${selectedGbom.value}_GBOM_DEV.csv`, [currentCsvBlock(headers.value.filter((row) => row.gbom === selectedGbom.value), details.value, selectedGbom.value)])
-  notice.value = `已下載 ${selectedGbom.value} 的 DEV CSV；正式程式輸出 Excel 活頁簿。`
+  downloadCsv(`${selectedGbom.value}_GBOM_DEV.csv`, [currentCsvBlock(headers.value.filter((row) => headerKey(row) === selectedHeaderKey.value), details.value, selectedGbom.value)])
+  notice.value = `已下載 ${selectedGbom.value} 所選列 DEV CSV；正式程式輸出 Excel 活頁簿。`
 }
 
 function exportBatch(): void {
   error.value = ''
   const keys = queryKeys.value
-  if (!props.developmentPreview || !keys.length) {
-    error.value = props.developmentPreview ? '請輸入一個或多個 GBOM，每行一筆。' : '正式 GBOM 匯出 API 尚未接入。'
+  if (!devAllowed.value || !keys.length) {
+    error.value = devAllowed.value ? '請輸入一個或多個 GBOM，每行一筆。' : '正式 GBOM 匯出 API 尚未接入。'
     return
   }
   const blocks: string[][] = []
@@ -146,17 +158,18 @@ function exportBatch(): void {
       <button type="button" @click="emit('close')">返回</button>
     </header>
 
-    <p class="gbom-export-notice">{{ notice }}</p>
-    <p v-if="!developmentPreview" class="gbom-export-warning">正式 API 尚未接入；目前只提供 DEV 假資料預覽。</p>
+    <p v-if="devAllowed" class="gbom-export-notice">{{ notice }}</p>
+    <p v-if="!devAllowed" class="gbom-export-warning">正式 API 尚未接入；目前只提供 DEV 假資料預覽。</p>
     <p v-if="error" class="gbom-export-error" role="alert">{{ error }}</p>
 
+    <template v-if="devAllowed">
     <section class="gbom-export-query">
       <label for="gbom-export-input">GBOM（每行一筆）</label>
-      <textarea id="gbom-export-input" v-model="inputText" rows="4" placeholder="輸入 GBOM，每行一筆" :disabled="!developmentPreview" />
+      <textarea id="gbom-export-input" v-model="inputText" rows="4" placeholder="輸入 GBOM，每行一筆" :disabled="!devAllowed" />
       <div class="gbom-export-actions">
-        <button class="primary" type="button" :disabled="!developmentPreview" @click="search">查詢</button>
-        <button type="button" :disabled="!developmentPreview || !selectedGbom" @click="exportCurrent">匯出目前 GBOM</button>
-        <button type="button" :disabled="!developmentPreview || !queryKeys.length" @click="exportBatch">批次匯出</button>
+        <button class="primary" type="button" :disabled="!devAllowed" @click="search">查詢</button>
+        <button type="button" :disabled="!devAllowed || !selectedGbom" @click="exportCurrent">匯出選取列</button>
+        <button type="button" :disabled="!devAllowed || !queryKeys.length" @click="exportBatch">批次匯出</button>
         <span v-if="batchProgress" class="gbom-export-progress">批次進度 {{ batchProgress }}</span>
       </div>
     </section>
@@ -164,7 +177,7 @@ function exportBatch(): void {
     <section class="gbom-export-grid">
       <header><div><h2>GBOM 主清單</h2><small>Core SQL 片段可確認 MBOMNO、PROCESSNO；DEV 其餘資料均為合成值。</small></div><span>{{ headers.length }} 筆</span></header>
       <div class="gbom-export-table"><table><thead><tr><th>GBOM</th><th>MBOMNO</th><th>PROCESSNO</th></tr></thead><tbody>
-        <tr v-for="(row, index) in headers" :key="`${row.gbom}-${row.processNo}-${index}`" :class="{ selected: selectedGbom === row.gbom }" @click="loadDetails(row.gbom)"><td>{{ row.gbom }}</td><td>{{ row.mbomNo }}</td><td>{{ row.processNo }}</td></tr>
+        <tr v-for="(row, index) in headers" :key="`${row.gbom}-${row.processNo}-${index}`" :class="{ selected: selectedHeaderKey === headerKey(row) }" @click="loadDetails(row)"><td>{{ row.gbom }}</td><td>{{ row.mbomNo }}</td><td>{{ row.processNo }}</td></tr>
         <tr v-if="!headers.length"><td colspan="3" class="empty">查詢後顯示 GBOM 主清單。</td></tr>
       </tbody></table></div>
     </section>
@@ -178,6 +191,7 @@ function exportBatch(): void {
     </section>
 
     <aside class="gbom-export-handoff"><strong>DEV 界線：</strong>假資料及匯出皆在瀏覽器完成。來源程式由 WIPGBOMExport.exe 直接呼叫 Oracle ODP.NET；公司端沒有受保護的 Oracle profile，本頁不連 Oracle，亦不建立正式 API、schema 或 CREATE SQL。</aside>
+    </template>
   </section>
 </template>
 

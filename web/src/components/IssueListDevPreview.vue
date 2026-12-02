@@ -12,8 +12,8 @@ type Issue = { issueMasterNo: string; issueNo: string; jobNo: string; issueSubje
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
-const userNo = computed(() => props.currentUserNo.trim() || 'DEV01')
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
+const userNo = computed(() => props.currentUserNo.trim())
 const fixtureDate = '2026-12-03'
 const groupOptions = ['QUALITY_REVIEW', 'LAB_REVIEW', 'ENGINEERING_REVIEW', 'PRODUCTION_LEAD', 'FINANCE_REVIEW', 'SHIFT_MANAGER']
 const functionOptions = ['DEV_QC_RELEASE', 'DEV_ECN_APPROVAL', 'DEV_SCRAP_APPROVAL', 'DEV_MO_HOLD_RELEASE']
