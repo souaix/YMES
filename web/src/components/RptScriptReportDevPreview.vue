@@ -105,6 +105,22 @@ const reportCatalog: ReportDefinition[] = [
     ],
     charts: [],
   },
+  {
+    id: 'PRODUCT OPRESOURCE QUERY', name: '產品作業站資源檢視', description: 'RT903 DEV 合成報表；此條件與結果結構尚未由原生 ReportBasis／ScriptCondition 設定核實。', level: 0, reportMode: 'DEV 合成資料',
+    conditions: [
+      { itemNo: 1, field: 'ProductNo', description: '產品編號', dataType: 1, operand: '=', defaultValue: '', hint: '合成條件；正式欄位及必要性待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 2, field: 'ProductVersion', description: '產品版本', dataType: 1, operand: '=', defaultValue: '', hint: '合成條件；正式欄位及運算子待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 3, field: 'OPNo', description: '作業站', dataType: 1, operand: '=', defaultValue: '', hint: '合成條件；正式欄位及運算子待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 4, field: 'ResourceNo', description: '資源編號', dataType: 1, operand: 'Like', defaultValue: '', hint: '合成條件；正式欄位待來源設定核實', necessary: false, insertName: '' },
+    ],
+    rows: [
+      { ProductNo: 'PRD-SIC-04', ProductVersion: 'A', OPNo: 'OP110', ResourceNo: 'EQ-110-01', ResourceName: '外觀檢查設備（合成）', ResourceType: '設備' },
+      { ProductNo: 'PRD-SIC-04', ProductVersion: 'A', OPNo: 'OP230', ResourceNo: 'EQ-230-02', ResourceName: '雷射切割設備（合成）', ResourceType: '設備' },
+      { ProductNo: 'PRD-SIC-04', ProductVersion: 'B', OPNo: 'OP420', ResourceNo: 'EQ-420-03', ResourceName: '電性測試設備（合成）', ResourceType: '設備' },
+      { ProductNo: 'PRD-PROB-02', ProductVersion: 'A', OPNo: 'OP610', ResourceNo: 'EQ-610-01', ResourceName: '封裝前檢驗設備（合成）', ResourceType: '設備' },
+    ],
+    charts: [],
+  },
 ]
 
 const selectedReportId = ref('')
@@ -127,10 +143,15 @@ const targetReportId = new URLSearchParams(window.location.search).get('TargetID
 const functionReportId = new URLSearchParams(window.location.search).get('functionReportId') ?? ''
 const targetChartId = new URLSearchParams(window.location.search).get('TargetChartID') ?? ''
 const launchReportId = functionReportId || targetReportId
+const functionReportPageContext: Record<string, { title: string; eyebrow: string }> = {
+  'MO OPRESOURCE QUERY': { title: '工單作業站資源檢視', eyebrow: 'REPORT ENGINE / RT902' },
+  'PRODUCT OPRESOURCE QUERY': { title: '產品作業站資源檢視', eyebrow: 'REPORT ENGINE / RT903' },
+}
 
 const selectedReport = computed(() => reportCatalog.find((report) => report.id === selectedReportId.value) ?? null)
-const pageTitle = computed(() => functionReportId.toUpperCase() === 'MO OPRESOURCE QUERY' ? '工單作業站資源檢視' : '描述語言報表查詢')
-const pageEyebrow = computed(() => functionReportId.toUpperCase() === 'MO OPRESOURCE QUERY' ? 'REPORT ENGINE / RT902' : 'REPORT ENGINE / RT706')
+const pageContext = computed(() => functionReportPageContext[functionReportId.toUpperCase()] ?? { title: '描述語言報表查詢', eyebrow: 'REPORT ENGINE / RT706' })
+const pageTitle = computed(() => pageContext.value.title)
+const pageEyebrow = computed(() => pageContext.value.eyebrow)
 const lockedByTarget = computed(() => Boolean(launchReportId && selectedReportId.value.toUpperCase() === launchReportId.toUpperCase()))
 const levelLabel = computed(() => selectedReport.value ? ['Public', 'Private', 'Constricted'][selectedReport.value.level] : '')
 const reportOptions = computed(() => reportCatalog.filter((report) => `${report.id} ${report.name} ${report.description}`.toLowerCase().includes(reportSearch.value.trim().toLowerCase())))

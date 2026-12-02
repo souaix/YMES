@@ -37,6 +37,7 @@ const methods: MethodRow[] = [
   { group: '報表管理', sub: '訂閱設定', order: 6 },
   { group: '報表管理', sub: '基本資料', order: 7 },
   { group: '資源分析', sub: '工單作業站資源', order: 8 },
+  { group: '資源分析', sub: '產品作業站資源', order: 9 },
 ]
 
 const functions: Record<string, FunctionEntry[]> = {
@@ -54,6 +55,7 @@ const functions: Record<string, FunctionEntry[]> = {
     { functionNo: 'RPT REPORT GROUP', label: '報表群組基本資料', order: 4 },
   ],
   'RESOURCE|資源分析|工單作業站資源': [{ functionNo: 'MO OPRESOURCE QUERY', label: '工單作業站資源檢視', order: 1 }],
+  'RESOURCE|資源分析|產品作業站資源': [{ functionNo: 'PRODUCT OPRESOURCE QUERY', label: '產品作業站資源檢視', order: 1 }],
 }
 
 const searchText = ref('')
