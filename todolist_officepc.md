@@ -1,12 +1,17 @@
 # 公司端待辦
 
+## 2026-12-02 ATB02 B2B排程歷史紀錄查詢公司端交付
+- [x] 在 Industry Base 核對 inline Form／Designer `frmB2BScheduleHistory.vb`、`wsAUT_Base.LoadB2BTransactionLog`／`ShowB2BTransactionXmlLog` 與 `clsAUT_Industry_Base`；完成 B2B 平台選單及 Vue DEV 假資料篩選、歷程 Grid、彈性 KeyField 與 Description 明細。
+- [x] `TBL_BB2BTransactionLog`／`TBL_BB2BTransactionDataLog` 同版 Oracle DDL／metadata、ExecutionResult ValueList 缺可信來源；桌機無可用受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。記錄 EndTime NULL 排除、SQL 字串串接、無分頁及隱藏／未呼叫 XML payload 功能。
+- [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。詳 [ATB02 規格與家用端 handoff](docs/modules/AUT/B2B排程歷史紀錄查詢_ATB02.md)。ATB02 公司端交付完成，接著依 FunctionKey 清冊盤點下一個未完成項目。
+
 ## 2026-12-02 ATB01 B2B排程設定公司端交付
 - [ ] 家用端於 2026-12-02 以 PPK／SSH 和唯讀交易盤點 PostgreSQL 全 schema，兩張 B2B Job／Queue 以小寫去底線比對均未找到 relation；owner、app SELECT、欄位與索引無從核對。repo migration／reference 亦未找到兩表 DDL，仍需下列 Oracle 來源；當次未讀業務列或修改遠端。
 - [ ] 請提供同源同版 Oracle `TBL_BB2BSCHEDULEJOB`、`TBL_BB2BSCHEDULEQUEUE` 的原生 `DBMS_METADATA` DDL、owner／實際名稱與來源版本，以及逐欄型別、長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／精度、PK／unique／FK、索引／欄位與 trigger dictionary；不存在的項目請附零筆結果。不需憑證、密碼或業務列。
 - [ ] 請提供去識別的 `RunFrequent`、`RemoteAuthentication` 原生 ValueList 設定及值／標籤；釐清 `(CustomerNo, JobNo)` 唯一性、DataStamp、`B2BADMIN`／功能與資料範圍權限、Queue 狀態及原子防重、刪除與孤兒 queue 處理／保留、worker claim／重試／逾時和遠端憑證使用契約。需要案例時請提供合成資料，不提供真實 endpoint 或密碼。
 - [x] 在 Industry Base 原始碼核對 frmB2BScheduleSet／Designer、frmB2BScheduleSetDef／Designer、Industry_Base.wsAUT 與 clsAUT_Industry_Base；完成 fallback B2B平台設定選單及 Vue DEV 客戶別排程 CRUD、排程／協定欄位、10 個參數、遮罩密碼與 Queue 模擬。
 - [x] `TBL_BB2BSCHEDULEJOB`／`TBL_BB2BSCHEDULEQUEUE` 同版 Oracle DDL／metadata 不在 repo；桌機沒有可用受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。
-- [x] 記錄 Core Delete 重複加入主檔 DELETE、刪除不清 Queue、RemotePassword 僅 Base64 編碼與 client 端 B2BADMIN 限制等風險；詳 [ATB01 規格與家用端 handoff](docs/modules/AUT/B2B排程設定_ATB01.md)。ATB01 公司端交付完成；下一項 ATB02「B2B排程歷史紀錄查詢」。
+- [x] 記錄 Core Delete 重複加入主檔 DELETE、刪除不清 Queue、RemotePassword 僅 Base64 編碼與 client 端 B2BADMIN 限制等風險；詳 [ATB01 規格與家用端 handoff](docs/modules/AUT/B2B排程設定_ATB01.md)。ATB01／ATB02 公司端交付完成。
 
 ## 2026-12-02 AT102 排程歷史紀錄查詢公司端交付
 - [ ] 家用端先前於 2026-12-02 以 PPK／SSH 唯讀查詢 PostgreSQL 全 schema 的 `pg_class`，以去底線後的 `tblmesautorun%` 比對結果為 0 筆；當次未找到 `TBLMESAUTORUNLOG` 或去底線後相同的 relation，owner、app 權限、欄位及索引無從核對。此為當時快照，正式開發前需重查；未讀取業務資料、未修改遠端。
