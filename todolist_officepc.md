@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-02 SYS SS304 工單屬性設定公司端交付
+- [ ] 家用端已只讀核對：`YMES.tblsysmopropertybasis` 已存在但只有 first-phase 推測來源，請提供部署同版 MESTEST 原生 DDL／dictionary（逐欄 datatype、BYTE／CHAR、NULL／default、PK／UK／FK／index／trigger、DataStamp 初值）；請勿以已存在的 YMES 表反推來源。`TBLOEMOPROPERTY` 與 `TBLOEMOPROPERTY_RECIVE` 已有 source DDL，無須重交 DDL；請補兩表逐欄 BYTE／CHAR、資料庫字元集、index／trigger 原始 metadata 及同版證據。另沿 SS302 ValueList 既有缺件補 `TBLSYSVALUELIST` DDL／顯示列與翻譯；確認 MO Property Issue Job／Detail、下線狀態與值更新的交易／失敗補償、固定 `TBLOEMOBASIS` 欄位 allowlist、DateTime／Numeric 與授權語意。詳 [SS304 盤點](docs/modules/SYS/工單屬性設定_SS304.md)。
 - [x] 核對 Standard `frmMOPropertyBasis`／inline Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD` 及 OE `frmMOPropertyDef`／工單下線 runtime；完成 `function:SYS:MO PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table 表單。詳 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。
 - [x] 值表 `TBLOEMOPROPERTY`／`TBLOEMOPROPERTY_RECIVE` 沿用 repo 原生 DDL；`TBLSYSMOPROPERTYBASIS` 只有 first-phase 推測草稿。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST、未猜 basis CREATE；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 記錄 Core Load TableType filter 誤用 DataType、下線 MOState=3 套用 `TBLOEMOBASIS`、DateTime format／空值處理、dynamic identifier／交易風險及家用端 handoff。
