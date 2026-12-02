@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 UR304 代理人查詢公司端交付
+- [x] 核對 `frmUserAgentShow` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（方法本文相同），完成 `function:USR:SHOW USER AGENT` DEV 指定 UserNo／All 查詢、四欄 Grid 與 Find 定位；規格見 [UR304](docs/modules/USR/代理人查詢_UR304.md)。
+- [x] Form All 模式省略 UserNo；Service 將空條件傳至 Core。標準 `objUSRSecurity.LoadUserAgent` Core 缺件，無法確認代理方向、有效日期、全量範圍或資料授權。`TBLUSRUSERGROUP` 只屬候選；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
+- [x] 更新規格索引、清冊、交接檔與兩端待辦；未做正式 API／schema／migration／部署，未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；USR 分類交付後接續 SYS「系統模組」（SS101）。
+
 ## 2026-12-02 UR303 代理現況查詢公司端交付
 - [x] 核對 `frmUserAgentCur` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（本文逐行相同），完成 `function:USR:SHOW CURRENT AGENT` DEV 目前使用者、唯讀代理 Grid 與精確 Find；規格見 [UR303](docs/modules/USR/代理現況查詢_UR303.md)。
 - [x] `objUSRSecurity.LoadUserAgent` 標準 Core 未找到；有效日期過濾、代理方向和回傳關聯未證實。Repo 有 `TBLUSRUSERGROUP` source DDL，但未證實為本功能查詢目標；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
