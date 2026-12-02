@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS304 工單屬性設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。公司已完成來源核對與 DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀核 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsysmopropertybasis` 存在狀態、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；first-phase 草稿全為推測，不要用來建表或補欄。
+- [ ] 取得部署同版 MESTEST `TBLSYSMOPROPERTYBASIS` 原生 DDL／dictionary metadata 與正式 `TBLSYSVALUELIST` rows／翻譯。桌機受保護 Oracle attachment 不存在、未 live 查 MESTEST。已知 `TBLOEMOPROPERTY`／`TBLOEMOPROPERTY_RECIVE` 值表原生 DDL 在 `database/reference/mestest_oe_work_order_source_ddl.sql`，仍須與 live schema 比對，不重建既有表。
+- [ ] 核 `MO Property` Issue Job／Detail；服務端使用固定 DTO、參數化 SQL、session actor／server time、PropertyNo case-insensitive 唯一檢查、DataStamp CAS／409、Active 退役、Pending 拒絕、硬刪前查引用。不要接受任意 TableName／FieldName／AdditionalXml／client actor／SQL。
+- [ ] 核工單下線 MOState=3 的 `tblOEMOProperty_Recive` → `tblOEMOBasis` 寫入同交易；固定 allowlist 欄位，Numeric 累加、DateTime format／空值及權限需按來源相容且避免 SQL 字串注入。
+- [x] 公司端已交付 Vue DEV 與來源/API/schema handoff；未連 PostgreSQL／未做正式 API。公司端接續 SYS SS305「生產批屬性設定」。
+
 ## HOME SYS SS303 訂單屬性設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)。公司端已核對 Form／Service／Core／訂單建立 runtime 並交 DEV；公司未連 PostgreSQL、未實作正式 API/schema。
 - [ ] 唯讀盤點所有 PostgreSQL schema／migration／catalog 及 `ymes_app` 權限：確認 `tblsysropropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；不得用 first-phase 推測草稿重建或補欄。
