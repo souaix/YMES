@@ -156,6 +156,7 @@ const selectedGranted = ref<string[]>([])
 const message = ref('畫面資料為本機合成範例；本頁不呼叫 API 或資料庫。')
 const controlDialogOpen = ref(false)
 const controlTarget = ref<FunctionRow | null>(null)
+const controlGroupNo = ref('')
 const controlDraft = ref<string[]>([])
 const controlDialogDirty = ref(false)
 watch(usesDevelopmentPreview, (enabled) => {
@@ -164,7 +165,7 @@ watch(usesDevelopmentPreview, (enabled) => {
     selectedGroupNo.value = 'DEV-WIP'; draft.value = cloneBundle(savedBundles[selectedGroupNo.value]); dirty.value = false
     activeTab.value = 'system'; moduleNo.value = 'WIP'; accessoryCategory.value = 'FIXTURE'
     availableSearch.value = ''; grantedSearch.value = ''; selectedAvailable.value = []; selectedGranted.value = []
-    controlDialogOpen.value = false; controlTarget.value = null; controlDraft.value = []; controlDialogDirty.value = false
+    controlDialogOpen.value = false; controlTarget.value = null; controlGroupNo.value = ''; controlDraft.value = []; controlDialogDirty.value = false
     message.value = '畫面資料為本機合成範例；本頁不呼叫 API 或資料庫。'
   }
 }, { flush: 'sync' })
@@ -188,8 +189,22 @@ const availableAccessories = computed(() => accessoryCatalog.filter((item) => it
 const visibleAccessories = computed(() => draft.value.accessory.filter((item) => item.accessoryCategory === accessoryCategory.value)
   .filter((item) => `${item.accessoryState} ${item.accessoryStateName}`.toLowerCase().includes(grantedSearch.value.toLowerCase())))
 const controlOptions = computed(() => controlTarget.value ? (controlCatalog[controlTarget.value.functionNo] ?? []) : [])
+const visibleAvailableIds = computed(() => activeTab.value === 'system' ? availableFunctions.value.map((item) => item.functionNo)
+  : activeTab.value === 'operation' ? availableOperations.value
+    : activeTab.value === 'segment' ? availableSegments.value : availableAccessories.value.map((item) => item.accessoryState))
+const visibleGrantedIds = computed(() => activeTab.value === 'system' ? visibleGrantedFunctions.value.map((item) => item.functionNo)
+  : activeTab.value === 'operation' ? visibleOperations.value
+    : activeTab.value === 'segment' ? visibleSegments.value : visibleAccessories.value.map((item) => `${item.accessoryCategory}:${item.accessoryState}`))
+watch([visibleAvailableIds, visibleGrantedIds], () => {
+  const available = new Set(visibleAvailableIds.value)
+  const granted = new Set(visibleGrantedIds.value)
+  selectedAvailable.value = selectedAvailable.value.filter((id) => available.has(id))
+  selectedGranted.value = selectedGranted.value.filter((id) => granted.has(id))
+}, { flush: 'sync' })
+const canInteract = () => usesDevelopmentPreview.value && !controlDialogOpen.value
 
 function selectGroup(group: GroupRow) {
+  if (!canInteract()) return
   if (group.groupNo === selectedGroupNo.value) return
   if (dirty.value) {
     message.value = '目前有尚未套用的修改；請先套用或還原，再切換群組。'
@@ -208,6 +223,7 @@ function markChanged(description: string) {
 }
 
 function toggleSelection(target: 'available' | 'granted', value: string) {
+  if (!canInteract() || !(target === 'available' ? visibleAvailableIds.value : visibleGrantedIds.value).includes(value)) return
   const selection = target === 'available' ? selectedAvailable : selectedGranted
   selection.value = selection.value.includes(value)
     ? selection.value.filter((item) => item !== value)
@@ -215,63 +231,74 @@ function toggleSelection(target: 'available' | 'granted', value: string) {
 }
 
 function grantSelectedFunctions() {
-  for (const functionNo of selectedAvailable.value) {
+  if (!canInteract() || activeTab.value !== 'system') return
+  const values = selectedAvailable.value.filter((id) => visibleAvailableIds.value.includes(id))
+  for (const functionNo of values) {
     const item = functionCatalog.find((row) => row.functionNo === functionNo)
     if (item && !draft.value.system.some((row) => row.functionNo === functionNo)) {
       draft.value.system.push({ ...item, controlPriv: false, controlNames: [] })
     }
   }
-  if (selectedAvailable.value.length) markChanged(`已將 ${selectedAvailable.value.length} 個系統功能移至已授權清單`)
+  if (values.length) markChanged(`已將 ${values.length} 個系統功能移至已授權清單`)
   selectedAvailable.value = []
 }
 
 function revokeSelectedFunctions() {
-  const deleting = new Set(selectedGranted.value)
+  if (!canInteract() || activeTab.value !== 'system') return
+  const deleting = new Set(selectedGranted.value.filter((id) => visibleGrantedIds.value.includes(id)))
   draft.value.system = draft.value.system.filter((item) => !deleting.has(item.functionNo))
   if (deleting.size) markChanged(`已移除 ${deleting.size} 個系統功能權限`)
   selectedGranted.value = []
 }
 
 function moveStringPrivileges(kind: 'operation' | 'segment', direction: 'grant' | 'revoke') {
-  const values = selectedAvailable.value
+  if (!canInteract() || activeTab.value !== kind) return
+  const values = selectedAvailable.value.filter((id) => visibleAvailableIds.value.includes(id))
+  const selectedToRemove = selectedGranted.value.filter((id) => visibleGrantedIds.value.includes(id))
   const granted = kind === 'operation' ? draft.value.operation : draft.value.productionSegment
   if (direction === 'grant') {
     for (const value of values) if (!granted.includes(value)) granted.push(value)
   } else {
-    const deleting = new Set(selectedGranted.value)
+    const deleting = new Set(selectedToRemove)
     if (kind === 'operation') draft.value.operation = draft.value.operation.filter((item) => !deleting.has(item))
     else draft.value.productionSegment = draft.value.productionSegment.filter((item) => !deleting.has(item))
   }
-  const changedCount = direction === 'grant' ? values.length : selectedGranted.value.length
+  const changedCount = direction === 'grant' ? values.length : selectedToRemove.length
   if (changedCount) markChanged(`${kind === 'operation' ? '作業站' : '製程段'}權限清單已修改`)
   selectedAvailable.value = []
   selectedGranted.value = []
 }
 
 function moveAccessory(direction: 'grant' | 'revoke') {
+  if (!canInteract() || activeTab.value !== 'accessory') return
+  const available = selectedAvailable.value.filter((id) => visibleAvailableIds.value.includes(id))
+  const granted = selectedGranted.value.filter((id) => visibleGrantedIds.value.includes(id))
   if (direction === 'grant') {
-    for (const state of selectedAvailable.value) {
+    for (const state of available) {
       const item = availableAccessories.value.find((row) => row.accessoryState === state)
       if (item) draft.value.accessory.push({ ...item })
     }
   } else {
-    const deleting = new Set(selectedGranted.value)
+    const deleting = new Set(granted)
     draft.value.accessory = draft.value.accessory.filter((item) => !deleting.has(`${item.accessoryCategory}:${item.accessoryState}`))
   }
-  const changedCount = direction === 'grant' ? selectedAvailable.value.length : selectedGranted.value.length
+  const changedCount = direction === 'grant' ? available.length : granted.length
   if (changedCount) markChanged('模治具狀態權限清單已修改')
   selectedAvailable.value = []
   selectedGranted.value = []
 }
 
 function openControlEditor(grant: FunctionRow) {
-  controlTarget.value = grant
+  if (!canInteract() || activeTab.value !== 'system' || !visibleGrantedFunctions.value.includes(grant)) return
+  controlTarget.value = { ...grant, controlNames: [...grant.controlNames] }
+  controlGroupNo.value = selectedGroupNo.value
   controlDraft.value = [...grant.controlNames]
   controlDialogDirty.value = false
   controlDialogOpen.value = true
 }
 
 function toggleControl(controlName: string) {
+  if (!usesDevelopmentPreview.value || !controlDialogOpen.value || !controlOptions.value.some((item) => item.controlName === controlName)) return
   controlDraft.value = controlDraft.value.includes(controlName)
     ? controlDraft.value.filter((item) => item !== controlName)
     : [...controlDraft.value, controlName]
@@ -279,19 +306,28 @@ function toggleControl(controlName: string) {
 }
 
 function saveControlEditor() {
-  if (!controlTarget.value) return
-  controlTarget.value.controlNames = [...controlDraft.value]
-  if (controlDialogDirty.value) markChanged(`已設定 ${controlTarget.value.functionNo} 的控制項授權清單`)
+  const target = controlTarget.value
+  if (!usesDevelopmentPreview.value || !controlDialogOpen.value || !target) return
+  const matches = visibleGrantedFunctions.value.filter((item) => item.functionNo === target.functionNo && item.moduleNo === target.moduleNo)
+  const current = matches.length === 1 ? matches[0] : null
+  if (selectedGroupNo.value !== controlGroupNo.value || activeTab.value !== 'system' || !current || current.controlPriv !== target.controlPriv || JSON.stringify(current.controlNames) !== JSON.stringify(target.controlNames)) {
+    controlDialogOpen.value = false; controlTarget.value = null; controlGroupNo.value = ''; controlDraft.value = []; message.value = '群組或功能目標已變更，請重新選取。'; return
+  }
+  current.controlNames = [...controlDraft.value]
+  if (controlDialogDirty.value) markChanged(`已設定 ${target.functionNo} 的控制項授權清單`)
   controlDialogOpen.value = false
+  controlTarget.value = null; controlGroupNo.value = ''; controlDraft.value = []
 }
 
 function applyChanges() {
+  if (!canInteract()) return
   savedBundles[selectedGroupNo.value] = cloneBundle(draft.value)
   dirty.value = false
   message.value = `已將 ${selectedGroupNo.value} 的變更套用至目前頁面的 DEV 暫存。重新整理後不保留。`
 }
 
 function resetChanges() {
+  if (!canInteract()) return
   draft.value = cloneBundle(savedBundles[selectedGroupNo.value])
   dirty.value = false
   selectedAvailable.value = []
@@ -300,6 +336,7 @@ function resetChanges() {
 }
 
 function confirmAndClose() {
+  if (!canInteract()) return
   if (dirty.value) applyChanges()
   emit('close')
 }
@@ -308,6 +345,7 @@ function confirmAndClose() {
 <template>
   <main class="group-privilege-page">
     <template v-if="usesDevelopmentPreview">
+    <div :inert="controlDialogOpen">
     <header class="page-header">
       <div>
         <p class="eyebrow">USR / UR104</p>
@@ -392,9 +430,10 @@ function confirmAndClose() {
       <footer class="panel-footer"><span>目前群組：{{ selectedGroup.groupNo }} · 僅限 DEV 管理者示例</span><div><button type="button" @click="emit('close')">關閉</button><button class="primary" type="button" @click="confirmAndClose">確認</button></div></footer>
     </section>
 
+    </div>
     <div v-if="controlDialogOpen" class="modal-backdrop" @click.self="controlDialogOpen = false">
       <section class="control-dialog" role="dialog" aria-modal="true" aria-labelledby="control-title">
-        <header><div><p class="eyebrow">{{ controlTarget?.functionNo }}</p><h2 id="control-title">功能控制項授權</h2></div><button type="button" @click="controlDialogOpen = false">×</button></header>
+        <header><div><p class="eyebrow">{{ controlGroupNo }} · {{ controlTarget?.functionNo }}</p><h2 id="control-title">功能控制項授權</h2></div><button type="button" @click="controlDialogOpen = false">×</button></header>
         <p class="modal-copy">勾選此群組可操作的表單控制項。下列名稱為本機 DEV 合成資料，實際清單由系統功能控制項定義提供。</p>
         <div class="control-list"><label v-for="item in controlOptions" :key="item.controlName"><input type="checkbox" :checked="controlDraft.includes(item.controlName)" @change="toggleControl(item.controlName)"><span><b>{{ item.controlName }}</b><small>{{ item.description }}</small></span></label><p v-if="!controlOptions.length" class="empty-state">此合成功能沒有控制項示例</p></div>
         <footer><button type="button" @click="controlDialogOpen = false">取消</button><button class="primary" type="button" @click="saveControlEditor">確定</button></footer>

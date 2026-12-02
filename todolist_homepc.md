@@ -102,6 +102,7 @@
 - [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR104 群組權限設定 handoff（2026-12-02）
+- [x] DEV 修正搜尋隱藏勾選及控制項對話框目標／背景；隔離 app-browser 驗功能與作業站搜尋隱藏選取、WAIT DISPOSITION 控制項修改並套用，以及 DEV gate。單元件 vue-tsc／獨立靜態複審通過；其餘類別的 browser 操作及正式 API／DB 未驗收。
 - [x] PPK／SSH 唯讀盤點：三張 GroupPriv 相關表在 PostgreSQL 全 schema 未找到；Function／Module／OP／ProductionSegment 與候選 AccessoryState 存在且 app 有 SELECT，候選 FunctionControl／AccessoryCategory 同名缺。未讀業務列、未改遠端；缺 DDL 與實際 lookup 名稱已列公司待辦，詳模組。
 - [ ] 依 [UR104 規格](docs/modules/USR/群組權限設定_UR104.md) 唯讀盤點 PostgreSQL 全 schema／migration history、owner／權限，以及 `TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class`、UR102 群組主檔和 Function／OP／PS／Accessory lookup 的實際 relation、欄位、PK／unique／FK／index、defaults 與使用狀態。公司端只有 Core SQL 欄位引用，沒有完整 schema 證據。
 - [ ] 取得部署 MES 同版以上三張權限表的 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata；現桌機無可用受保護 Oracle profile，未 live 查 MESTEST。核對型別、長度、nullable、default、key、index、trigger、audit 欄位後再決定 migration；不從程式 INSERT 欄位推成完整 CREATE。
