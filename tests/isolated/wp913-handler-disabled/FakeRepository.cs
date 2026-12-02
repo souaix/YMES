@@ -7,7 +7,8 @@ namespace YMes.Api.Wip;
 public sealed class Wp913LotPropertyAdjustRepository
 {
     public int ReadCalls { get; private set; }
-    public int WriteCalls { get; private set; }
+    private int writeCalls;
+    public int WriteCalls => Volatile.Read(ref writeCalls);
     public string? LastLot { get; private set; }
     public Task<Wp913LotDto> LotAsync(string lot, CancellationToken ct)
     { ReadCalls++; LastLot = lot; return Task.FromResult(new Wp913LotDto(lot)); }
@@ -23,7 +24,7 @@ public sealed class Wp913LotPropertyAdjustRepository
     public Task<Wp913MutationResult> AddAsync(Wp913PropertyChange request, string actor, string? address, CancellationToken ct) => Write();
     public Task<Wp913MutationResult> EditAsync(Wp913PropertyChange request, string actor, string? address, CancellationToken ct) => Write();
     public Task<Wp913MutationResult> DeleteAsync(Wp913PropertyChange request, string actor, string? address, CancellationToken ct) => Write();
-    private Task<Wp913MutationResult> Write() { WriteCalls++; throw new InvalidOperationException("Fake writer must never be called"); }
+    private Task<Wp913MutationResult> Write() { Interlocked.Increment(ref writeCalls); throw new InvalidOperationException("Fake writer must never be called"); }
 }
 public sealed record Wp913LotDto(string LotNo);
 public sealed record Wp913PropertyDto(string PropertyNo);

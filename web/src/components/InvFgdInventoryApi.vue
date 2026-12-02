@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type Page<T> = { items: T[]; totalCount: number; page: number; pageSize: number }
 type Inventory = { inventoryNo: string; inventoryName: string | null }
@@ -63,59 +63,92 @@ async function request<T>(path: string, query?: Record<string, string | number>)
   return body as T
 }
 
+let requestEpoch = 0
+function invalidateRequests(): void { requestEpoch += 1; loading.value = false }
+function beginRequest(): number { requestEpoch += 1; loading.value = true; error.value = ''; return requestEpoch }
+function currentRequest(epoch: number): boolean { return epoch === requestEpoch }
+
 async function loadInventoryOptions(page = 1): Promise<void> {
-  loading.value = true; error.value = ''
+  const epoch = beginRequest()
   try {
-    inventoryOptions.value = await request<Page<Inventory>>('lookups/inventories', { page, pageSize: 100 })
+    const result = await request<Page<Inventory>>('lookups/inventories', { page, pageSize: 100 })
+    if (!currentRequest(epoch)) return
+    inventoryOptions.value = result
     inventoryLookupPage.value = page
-    if (!inventoryNo.value && inventoryOptions.value.items.length) inventoryNo.value = inventoryOptions.value.items[0].inventoryNo
-  } catch (cause) { error.value = cause instanceof Error ? cause.message : '讀取成品庫房失敗。' }
-  finally { loading.value = false }
+    if (!result.items.some(item => item.inventoryNo === inventoryNo.value)) inventoryNo.value = result.items[0]?.inventoryNo ?? ''
+  } catch (cause) { if (currentRequest(epoch)) error.value = cause instanceof Error ? cause.message : '讀取成品庫房失敗。' }
+  finally { if (currentRequest(epoch)) loading.value = false }
 }
 
 async function queryStock(page = 1): Promise<void> {
   const selected = inventoryNo.value
   if (!selected.trim()) { error.value = '請先選擇成品庫房。'; return }
   if (selected !== selected.trim()) { error.value = '庫房代碼前後不可有空白，請確認原始代碼。'; return }
-  loading.value = true; error.value = ''; selectedStock.value = null; inventoryDetails.value = null
+  const epoch = beginRequest()
+  appliedInventoryNo.value = selected; stockPage.value = null; selectedStock.value = null; inventoryDetails.value = null
   try {
-    appliedInventoryNo.value = selected
-    stockPageNumber.value = page
-    stockPage.value = await request<Page<StockRow>>('', { inventoryNo: selected, page, pageSize: 100 })
-    notice.value = `查詢完成：${stockPage.value.totalCount.toLocaleString()} 筆正數庫存。`
-  } catch (cause) { stockPage.value = null; error.value = cause instanceof Error ? cause.message : '查詢成品庫存失敗。' }
-  finally { loading.value = false }
+    const result = await request<Page<StockRow>>('', { inventoryNo: selected, page, pageSize: 100 })
+    if (!currentRequest(epoch)) return
+    stockPageNumber.value = page; stockPage.value = result
+    notice.value = `查詢完成：${result.totalCount.toLocaleString()} 筆正數庫存。`
+  } catch (cause) { if (currentRequest(epoch)) { stockPage.value = null; error.value = cause instanceof Error ? cause.message : '查詢成品庫存失敗。' } }
+  finally { if (currentRequest(epoch)) loading.value = false }
 }
 
 async function selectStock(row: StockRow): Promise<void> {
-  selectedStock.value = row; inventoryDetails.value = null; error.value = ''; loading.value = true
+  if (tab.value !== 'stock' || !stockPage.value?.items.includes(row) || row.inventoryNo !== appliedInventoryNo.value) return
+  const epoch = beginRequest()
+  selectedStock.value = row; inventoryDetails.value = null
   try {
-    inventoryDetails.value = await request<InventoryDetails>(`${encodeURIComponent(row.inventoryNo)}/${encodeURIComponent(row.lotNo)}/${encodeURIComponent(row.locatorNo)}/details`)
-  } catch (cause) { error.value = cause instanceof Error ? cause.message : '讀取庫存明細失敗。' }
-  finally { loading.value = false }
+    const result = await request<InventoryDetails>(`${encodeURIComponent(row.inventoryNo)}/${encodeURIComponent(row.lotNo)}/${encodeURIComponent(row.locatorNo)}/details`)
+    if (currentRequest(epoch)) inventoryDetails.value = result
+  } catch (cause) { if (currentRequest(epoch)) error.value = cause instanceof Error ? cause.message : '讀取庫存明細失敗。' }
+  finally { if (currentRequest(epoch)) loading.value = false }
 }
 
 async function loadConfirmations(page = 1): Promise<void> {
-  loading.value = true; error.value = ''; selectedFgdInNo.value = ''; confirmationDetails.value = null
+  const epoch = beginRequest()
+  confirmations.value = null; selectedFgdInNo.value = ''; confirmationDetails.value = null
   try {
-    confirmationPageNumber.value = page
-    confirmations.value = await request<Page<FgdIn>>('confirmations', { page, pageSize: 100 })
-    notice.value = `待確認入庫單：${confirmations.value.totalCount.toLocaleString()} 筆。`
-  } catch (cause) { confirmations.value = null; error.value = cause instanceof Error ? cause.message : '讀取待確認入庫單失敗。' }
-  finally { loading.value = false }
+    const result = await request<Page<FgdIn>>('confirmations', { page, pageSize: 100 })
+    if (!currentRequest(epoch)) return
+    confirmationPageNumber.value = page; confirmations.value = result
+    notice.value = `待確認入庫單：${result.totalCount.toLocaleString()} 筆。`
+  } catch (cause) { if (currentRequest(epoch)) { confirmations.value = null; error.value = cause instanceof Error ? cause.message : '讀取待確認入庫單失敗。' } }
+  finally { if (currentRequest(epoch)) loading.value = false }
 }
 
 async function selectConfirmation(row: FgdIn): Promise<void> {
-  selectedFgdInNo.value = row.fgdInNo; confirmationDetails.value = null; error.value = ''; loading.value = true
-  try { confirmationDetails.value = await request<FgdInDetails>(`confirmations/${encodeURIComponent(row.fgdInNo)}`) }
-  catch (cause) { error.value = cause instanceof Error ? cause.message : '讀取入庫單明細失敗。' }
-  finally { loading.value = false }
+  if (tab.value !== 'confirmations' || !confirmations.value?.items.includes(row)) return
+  const epoch = beginRequest()
+  selectedFgdInNo.value = row.fgdInNo; confirmationDetails.value = null
+  try {
+    const result = await request<FgdInDetails>(`confirmations/${encodeURIComponent(row.fgdInNo)}`)
+    if (currentRequest(epoch)) confirmationDetails.value = result
+  } catch (cause) { if (currentRequest(epoch)) error.value = cause instanceof Error ? cause.message : '讀取入庫單明細失敗。' }
+  finally { if (currentRequest(epoch)) loading.value = false }
 }
 
 function switchTab(next: 'stock' | 'confirmations'): void {
+  if (tab.value === next) return
+  invalidateRequests(); error.value = ''
+  selectedStock.value = null; inventoryDetails.value = null; selectedFgdInNo.value = ''; confirmationDetails.value = null
   tab.value = next
   if (next === 'confirmations' && !confirmations.value) void loadConfirmations(1)
+  if (next === 'stock' && !inventoryOptions.value) void loadInventoryOptions(1)
 }
+watch(inventoryNo, (next, previous) => {
+  if (next === previous || !appliedInventoryNo.value || next === appliedInventoryNo.value) return
+  invalidateRequests(); appliedInventoryNo.value = ''; stockPage.value = null; selectedStock.value = null; inventoryDetails.value = null
+  error.value = ''; notice.value = '庫房已變更，請重新查詢。'
+}, { flush: 'sync' })
+watch(() => props.apiBaseUrl, () => {
+  invalidateRequests(); appliedInventoryNo.value = ''; inventoryNo.value = ''; inventoryOptions.value = null; stockPage.value = null
+  selectedStock.value = null; inventoryDetails.value = null; confirmations.value = null; selectedFgdInNo.value = ''; confirmationDetails.value = null
+  tab.value = 'stock'; error.value = ''; notice.value = '選擇成品庫房後查詢；資料為正式資料庫唯讀結果。'
+  void loadInventoryOptions(1)
+}, { flush: 'sync' })
+onBeforeUnmount(invalidateRequests)
 function fmt(value: string | null | undefined): string { return value ? value.replace('T', ' ').replace(/\.\d+$/, '') : '—' }
 function fmtQty(value: number | null | undefined): string { return value == null ? '—' : value.toLocaleString(undefined, { maximumFractionDigits: 4 }) }
 function itemRange(page: Page<unknown> | null): string {
@@ -156,7 +189,7 @@ onMounted(() => { void loadInventoryOptions(1) })
       <section class="iv501-api__panel">
         <header class="iv501-api__section-head"><h2>庫存</h2><span>{{ itemRange(stockPage) }}</span></header>
         <div class="iv501-api__table-wrap"><table><thead><tr><th>產品</th><th>儲位</th><th>批號</th><th>數量</th><th>單位</th><th>來源</th><th>來源單號</th><th>入庫日期</th><th>入庫單號</th></tr></thead>
-          <tbody><tr v-for="row in stockPage?.items ?? []" :key="`${row.inventoryNo}|${row.lotNo}|${row.locatorNo}`" :class="{ selected: selectedStock?.lotNo === row.lotNo && selectedStock?.locatorNo === row.locatorNo }" @click="selectStock(row)">
+          <tbody><tr v-for="row in stockPage?.items ?? []" :key="JSON.stringify([row.inventoryNo, row.lotNo, row.locatorNo])" :class="{ selected: selectedStock?.lotNo === row.lotNo && selectedStock?.locatorNo === row.locatorNo }" @click="selectStock(row)">
             <td>{{ row.productNo }}</td><td>{{ row.locatorNo }}</td><td>{{ row.lotNo }}</td><td class="numeric">{{ fmtQty(row.locQty) }}</td><td>{{ row.unitNo || '—' }}</td><td>{{ row.belongToType === 0 ? 'MO' : '—' }}</td><td>{{ row.belongToNo || '—' }}</td><td>{{ fmt(row.inputDate) }}</td><td>{{ row.fgdInNo || '—' }}</td>
           </tr><tr v-if="stockPage && !stockPage.items.length"><td colspan="9" class="empty">查無正數庫存。</td></tr><tr v-if="!stockPage"><td colspan="9" class="empty">選擇庫房後查詢。</td></tr></tbody>
         </table></div>
@@ -188,11 +221,11 @@ onMounted(() => { void loadInventoryOptions(1) })
       <section v-if="confirmationDetails" class="iv501-api__panel">
         <header class="iv501-api__section-head"><h2>入庫單明細</h2><span>{{ confirmationDetails.basis.fgdInNo }} · {{ confirmationDetails.basis.inventoryNo }}</span></header>
         <div class="iv501-api__table-wrap"><table><thead><tr><th>產品</th><th>版次</th><th>批號</th><th>數量</th><th>單位</th><th>儲位</th><th>Base Lot</th><th>來源庫房</th></tr></thead><tbody>
-          <tr v-for="row in confirmationDetails.details" :key="`${row.lotNo}|${row.locatorNo}`"><td>{{ row.productNo }}</td><td>{{ row.productVersion }}</td><td>{{ row.lotNo }}</td><td class="numeric">{{ fmtQty(row.qty) }}</td><td>{{ row.unitNo }}</td><td>{{ row.locatorNo }}</td><td>{{ row.baseLotNo }}</td><td>{{ row.fromInventoryNo || '—' }}</td></tr>
+          <tr v-for="row in confirmationDetails.details" :key="JSON.stringify([row.lotNo, row.locatorNo])"><td>{{ row.productNo }}</td><td>{{ row.productVersion }}</td><td>{{ row.lotNo }}</td><td class="numeric">{{ fmtQty(row.qty) }}</td><td>{{ row.unitNo }}</td><td>{{ row.locatorNo }}</td><td>{{ row.baseLotNo }}</td><td>{{ row.fromInventoryNo || '—' }}</td></tr>
           <tr v-if="!confirmationDetails.details.length"><td colspan="8" class="empty">此單沒有明細。</td></tr>
         </tbody></table></div>
         <div v-if="confirmationDetails.components.length" class="iv501-api__table-wrap iv501-api__component-table"><table><thead><tr><th>Lot</th><th>Component</th><th>Good Qty</th><th>Scrap Qty</th><th>Unit</th></tr></thead><tbody>
-          <tr v-for="row in confirmationDetails.components" :key="`${row.lotNo}|${row.componentNo}`"><td>{{ row.lotNo }}</td><td>{{ row.componentNo }}</td><td class="numeric">{{ fmtQty(row.goodQty) }}</td><td class="numeric">{{ fmtQty(row.scrapQty) }}</td><td>{{ row.unitNo || '—' }}</td></tr>
+          <tr v-for="row in confirmationDetails.components" :key="JSON.stringify([row.lotNo, row.componentNo])"><td>{{ row.lotNo }}</td><td>{{ row.componentNo }}</td><td class="numeric">{{ fmtQty(row.goodQty) }}</td><td class="numeric">{{ fmtQty(row.scrapQty) }}</td><td>{{ row.unitNo || '—' }}</td></tr>
         </tbody></table></div>
       </section>
       <p class="iv501-api__readonly-note">此版本僅提供查詢。確認過帳功能尚未開放。</p>
