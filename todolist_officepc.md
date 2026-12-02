@@ -6,6 +6,12 @@
 - [x] 規格記錄自由格式 SQL、TableName allowlist、SELECT * 無上限、逐列更新非原子、DataStamp row-count 差異及 MOState／ROState 特殊值；更新清冊、索引、handoff 與兩端 TODO。
 - [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。下一項 SYS SS503「簽核控制表單」。
 
+## 2026-12-02 OPB01／PD102 資料字典補件
+
+- [ ] 以同版 Oracle MESTEST 唯讀字典確認 `TBLOPGROUPATTRIB` 的完整 trigger 清單（含無 trigger 的明確結果與定義），並交付可重現的 metadata 證據；目前已交來源 DDL 未證實 trigger 狀態，不要依空缺猜測。`TBLPRDACCESSORY` 原生 trigger 查無的證據已在產品配件模組記錄，不必重取。
+- [ ] 補 `TBLOPGROUPATTRIB` 與 `TBLPRDACCESSORY` 各 VARCHAR2 欄位的 BYTE／CHAR 語意、char length／data length 與資料庫字元集，只查 schema metadata，不讀業務列；供家用端核對 PostgreSQL 限制與 API 驗證。
+- [x] 家用端已在 YMES 遠端以 0155 建兩張空結構，未授 app 權限，兩模組正式 API 尚未開放；不要重跑 0155 或在 Oracle 執行建表。
+
 ## 2026-12-02 SYS SS404 日誌總覽公司端交付
 - [x] 核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／ShowLogSummaryDetail／ShowWebServiceLog／ShowAutoRunLog／ShowERPLog、Core clsSYSUserLog；完成 function:SYS:LOG OVERVIEW 月份查詢、Event／Warning／Error pie、每日趨勢、登入、Top10 錯誤來源，以及四分頁明細 DEV。
 - [x] repo 只有 WP109 TBLSYSEVENTLOG DDL；TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata 缺件。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
@@ -4594,3 +4600,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 SYS SS403 家用盤點補件
 
 - [ ] 家用端已以 PPK 只讀確認 `ymes` 全 schema 未見 `TBLERPTRANSACTIONLOG`、`TBLERPTRANSACTIONXMLLOG` 及其底線／大小寫別名 relation，repo reference／migration 也未見兩表 DDL；未讀交易或 XML 業務資料。請提供原生部署同版兩表 Oracle CREATE 與 dictionary（欄位型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger），以及兩表 ID 唯一性和關聯、現存寫入者、XML 讀取角色、資料保留與大小限制。勿以 writer 欄位或合成資料推定結構；詳 [SS403 模組](docs/modules/SYS/外部系統整合交易紀錄_SS403.md)。
+
+## 2026-12-02 SYS SS404 家用盤點補件
+
+- [ ] 家用 PPK 唯讀 catalog 確認僅 `YMES.tblsyseventlog` 存在，`ymes_app` 無 SELECT；`TBLSYSERRORLOG`、`TBLMESAUTORUNLOG`、`TBLERPTRANSACTIONLOG` 的全 schema 同名／底線別名均未見。三張缺表的同版 Oracle DDL／完整 dictionary 已分別列入 SS402、AT102、SS403 待辦，請沿既有項目提供，不重索 EventLog。另請確認 SS404 各來源 Status／Result／ErrorType 分類與日期邊界、跨來源查詢角色和資料保留政策，詳 [SS404 模組](docs/modules/SYS/日誌總覽_SS404.md)。未讀取日誌、未更動遠端。
