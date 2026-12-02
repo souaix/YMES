@@ -76,13 +76,13 @@ function cancel() {
         <div class="card-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h2>更新登入密碼</h2></div><span class="user-chip">{{ userNo }}</span></div>
 
         <label class="field-label" for="ur106-old-password">舊密碼</label>
-        <div class="password-input"><input id="ur106-old-password" v-model="oldPassword" :type="revealOld ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="輸入目前密碼"><button type="button" :aria-label="revealOld ? '隱藏舊密碼' : '顯示舊密碼'" @click="revealOld = !revealOld">{{ revealOld ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-old-password" v-model="oldPassword" :type="revealOld ? 'text' : 'password'" maxlength="4096" autocomplete="off" placeholder="輸入目前密碼"><button type="button" :aria-label="revealOld ? '隱藏舊密碼' : '顯示舊密碼'" @click="revealOld = !revealOld">{{ revealOld ? '隱藏' : '顯示' }}</button></div>
 
         <label class="field-label" for="ur106-new-password">新密碼</label>
-        <div class="password-input"><input id="ur106-new-password" v-model="newPassword" :type="revealNew ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="4–128 個字元"><button type="button" :aria-label="revealNew ? '隱藏新密碼' : '顯示新密碼'" @click="revealNew = !revealNew">{{ revealNew ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-new-password" v-model="newPassword" :type="revealNew ? 'text' : 'password'" maxlength="4096" autocomplete="off" placeholder="4–128 個字元"><button type="button" :aria-label="revealNew ? '隱藏新密碼' : '顯示新密碼'" @click="revealNew = !revealNew">{{ revealNew ? '隱藏' : '顯示' }}</button></div>
 
         <label class="field-label" for="ur106-confirm-password">確認新密碼</label>
-        <div class="password-input"><input id="ur106-confirm-password" v-model="confirmPassword" :type="revealConfirm ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="再次輸入新密碼"><button type="button" :aria-label="revealConfirm ? '隱藏確認密碼' : '顯示確認密碼'" @click="revealConfirm = !revealConfirm">{{ revealConfirm ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-confirm-password" v-model="confirmPassword" :type="revealConfirm ? 'text' : 'password'" maxlength="4096" autocomplete="off" placeholder="再次輸入新密碼"><button type="button" :aria-label="revealConfirm ? '隱藏確認密碼' : '顯示確認密碼'" @click="revealConfirm = !revealConfirm">{{ revealConfirm ? '隱藏' : '顯示' }}</button></div>
 
         <div class="form-actions"><button class="secondary-button" type="button" @click="cancel">取消</button><button class="primary-button" type="submit">模擬變更</button></div>
         <p class="page-message" :class="result" role="status">{{ message }}</p>

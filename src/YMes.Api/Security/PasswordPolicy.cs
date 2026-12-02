@@ -6,6 +6,8 @@ public static class PasswordPolicy
 {
     public const int MinimumLength = 4;
     public const int MaximumLength = 128;
+    // Limit work before Unicode normalization; policy length is measured after NFC.
+    public const int MaximumInputCodeUnits = 4096;
 
     private static readonly HashSet<string> BlockedPasswords = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -29,6 +31,25 @@ public static class PasswordPolicy
 
     public static string NormalizeForHash(string password) => password.Normalize(NormalizationForm.FormC);
 
+    public static bool TryNormalizeInput(string password, out string normalizedPassword)
+    {
+        normalizedPassword = string.Empty;
+        if (password.Length > MaximumInputCodeUnits)
+        {
+            return false;
+        }
+
+        try
+        {
+            normalizedPassword = NormalizeForHash(password);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
     public static int CountCodePoints(string value)
     {
         var count = 0;
@@ -42,7 +63,10 @@ public static class PasswordPolicy
 
     public static string? GetValidationError(string password, string? userNo = null)
     {
-        var normalizedPassword = NormalizeForHash(password);
+        if (!TryNormalizeInput(password, out var normalizedPassword))
+        {
+            return "密碼格式無效或輸入過長。";
+        }
         var length = CountCodePoints(normalizedPassword);
         if (length < MinimumLength)
         {

@@ -1,0 +1,7 @@
+# UR106 Unicode password candidate: isolated tests
+
+This executable links the actual `PasswordPolicy.cs` and `AuthEndpoints.cs` from this checkout. It replaces the repository and authentication service with memory-only test doubles and invokes the endpoint handlers directly. It uses generated synthetic inputs and does not print passwords or hashes; it never connects to a real API, database, or network service.
+
+Run with `dotnet run --project tests/isolated/ur106-password-unicode/Ur106PasswordUnicode.csproj` from the repository root. Tests include legacy short-password authentication and old-password verification; four/128/129 normalized-code-point boundaries; three/four normalized characters; a raw input exceeding the former 256 UTF-16 limit that NFC composes into 128 characters; canonical-equivalent authentication; supplementary Unicode characters; invalid UTF-16 and the 4096 UTF-16 input guard. The tests use the actual Identity password hasher, entirely in memory.
+
+This does not run a real HTTP server, middleware, frontend, database, production account migration, or deployment. Other existing password-policy restrictions remain in place. Login deliberately does not impose the new-password minimum on legacy credentials. The separate raw input limit bounds normalization work; it is measured in UTF-16 code units before NFC. Frontend confirmation compares the original input exactly, while server hashing and verification continue using NFC.

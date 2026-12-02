@@ -73,6 +73,7 @@
 - [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS202「MES參數」。
 
 ## HOME SYS SS101 系統模組 handoff（2026-12-02）
+- [x] 已建立 `tests/isolated/ss101-module-read` 唯讀查詢候選，24 項合成 handler／Npgsql command 檢查與獨立靜態複審通過；固定 SQL／參數、假 ACL fail-closed、排序分頁及 timeout 已測。尚未連隔離 PostgreSQL、真 HTTP 或正式 route／授權，詳模組。
 - [x] SS101–105 加入開發環境與身份切換保護，五元件局部 vue-tsc／獨立靜態複審通過；隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，SS101 新增與 SS104 流程圖視窗切離後關閉。拖曳中切離、完整 CRUD 與正式 API／DB 尚未驗收。
 - [x] SS101–105 PPK／SSH 唯讀 catalog：Module／Function／MenuItem 存在，欄位與來源 CREATE-only 對齊，app 有 SELECT 無 DML；MenuItem_Disable 缺表且 repo 無其可信 DDL。FlowBasis／NodeBasis 已存在但僅與推測檔相符，XML CLOB、SS103 三表與 SS105 ObjectFile 均未找到；詳各模組。未讀業務列或改遠端，缺件已列公司待辦。
 - [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。
@@ -108,6 +109,7 @@
 - [ ] 公司端 UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」；該功能會另行交付 Form／Service／Core 行為與 handoff。
 
 ## HOME UR106 變更密碼安全 handoff（2026-12-02）
+- [x] 已修登入／改密碼候選的 NFC 與長度順序，保留既有 hash 驗證與舊短密碼；真端點隔離合成測試及獨立靜態複審通過。實際 App 隔離 app-browser 驗四字元、NFC 128 可送假 POST，超過 4096 與確認不符不送。未部署，正式 HTTP／DB 驗收仍待處理。
 - [x] UR102–UR106 預覽加開發環境閘門，五元件單獨 vue-tsc／獨立靜態複審通過；UR106 隔離 app-browser 驗合成 `1234` 可通過示範、確認欄精確比對及切帳號／DEV 清空。UR103–UR105 的個別瀏覽器操作和其他選取問題仍待處理，正式 API／密碼流程未驗收。
 - [ ] 修復並隔離驗證 repo 登入／改密碼的正規化與長度不一致：`ChangePasswordAsync` 對 NFC 後密碼驗 4–128 Unicode code points；`LoginAsync` 卻在 NFC 前拒絕原始字串超過 256 UTF-16 units 或 128 code points。例 `a\u030a\u0301` 重複 128 次，NFC 後 128 code points，可通過改密碼長度但相同原始輸入登入被拒。需採一致規則並測正規化等價、原始長度邊界與現有密碼相容，先用合成資料及隔離環境，不直接修改正式登入或帳號。`ymes`／`1234` 在目前 repo 的改密碼 policy 不被長度、封鎖清單或帳號字串規則拒絕；登入另需正確 hash 與有效帳號狀態。使用者已要求不強制額外複雜度。
 - [ ] 依 [UR106 規格](docs/modules/USR/變更密碼_UR106.md) 取得部署版 `objUSRSecurity.EditUserSecurity`／登入驗證／PasswordRule source 與版本，核實 `DateFeq`、`WrongNum`、歷史密碼、`ResetPassword`、密碼儲存、交易及 session 失效語意；公司端可讀 Core 缺基礎實作。
