@@ -1,0 +1,90 @@
+# SSB01 測試項目主檔
+
+## 目的與範圍
+
+SSB01 管理 MES 測試參數定義，供來料測試、廠內測試與 EDC 製程使用。公司端交付包含 WinForms 行為核對、Vue 3 DEV 合成資料互動、規格和家用端 API／schema handoff；不連 YMES PostgreSQL、不實作正式 API、不執行 Oracle DDL。
+
+功能清冊：`B_TEST RECIPE BASIS`／`frmTestRecipeBasis`／`SS_B_TESTRECIPEBASIS.DLL`／FunctionKey `SSB01`。
+
+## 原始碼核對
+
+本機來源為 `D:\iMES` Industry Base：
+
+- Form：`CSiMES/Industry_Base/MESWin_Industry_Base/SYS/SS_B_TestRecipeBasis/frmTestRecipeBasis.vb`
+- Form／Designer：`.../frmTestRecipeBasisDef.vb`
+- Service：`CSiMES/Industry_Base/MESws_Industry_Base/wsSYS/wsSYS_Base.cs`，`LoadTestRecipe`、`AddTestRecipe`、`EditTestRecipe`、`DelTestRecipe`、`ApproveTestRecipe`、`LoadTestRecipeTypeBasis`、`funPsno`
+- Core：`CSiMES/Industry_Base/MEStc_Industry_Base/tcSYS/clsSYSMesParameter_Industry_Base.cs`，`ShowTestRecipe`、CRUD、`TestRecipeTypeBasis`、`SetTestRecipeIssueState`
+- Core update：`CSiMES/Industry_Base/MEStc_B_Basis_UPD/clsB_Basis_UPD.cs`，`EditTestRecipe`／`SetTestRecipeIssueState`
+- Consumers：Industry Base `tcOE/clsOE_Industry_Base.cs`、`tcINV/clsInventory_Industry_Base.cs`、`tcWIP/clsLot_Industry_Base.cs`
+
+未取得桌機受保護 Oracle profile 的本次可用連線，因此沒有 live 查詢 MESTEST metadata。repo 既有 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql` 是 MESTEST 邏輯 DDL 參考，`database/reference/mestest_oe_wafer_test_recipe_create.sql` 是 PostgreSQL CREATE-only 參考；兩者都不是本次 live schema 驗證，也不能證明部署端 trigger、完整索引、BYTE／CHAR 語意或版本相同。
+
+## 畫面與互動
+
+- 預設停在 Unfrozen；可切換 Unfrozen（0）、Pending（1）、Active（2）、Unused（-1）。Form 隱藏 grid 原生 IssueState context menu，改由主畫面狀態按鈕過濾。
+- 查詢欄位為 TestRecipeType、TestRecipeNo；主 grid 顯示分類、PSNo、Type、No、名稱、DataType、SummaryTableName、建立／修改者與時間。TransferType、DefaultValue、DataStamp、IssueState 在來源 grid 隱藏。
+- 新增、編輯、複製、刪除選取與多筆 Approve。編輯只允許 Unfrozen；編輯鎖定 TestRecipeClass、PSNo、TestRecipeType、TestRecipeNo，可改名稱、DataType、TransferType、DefaultValue、Description。
+- 複製以來源資料預填 Add dialog；新資料以 Unfrozen 建立。TestRecipeType 從 Active recipe type lookup 提供建議；Core 對 class 1／2 加分類條件，但 class 3 未加分類條件，儲存時另以跨分類一致性檢查把關。PSNo 由 Active PS lookup 提供。廠內測試必須有 PSNo；來料測試、EDC 製程留白時使用 `N/A`。
+- 刪除為逐筆處理：Unfrozen／Unused 硬刪；Active 呼叫狀態更新改為 Unused；Pending 不在 Form 的刪除允許集合。多筆處理遇失敗會停止，因此可能部分完成。
+- Approve 僅對 Unfrozen 執行。Service 查 `IssueNo = "Test Recipe"`：未設定 Job 或沒有 Job detail 時直接核准為 Active；有簽核明細則啟動 Issue workflow 並轉 Pending，簽核完成轉 Active，退回轉回 Unfrozen。
+- DEV 畫面在 [TestRecipeBasisDevPreview.vue](../../../web/src/components/TestRecipeBasisDevPreview.vue)，掛載 FunctionKey `B_TEST RECIPE BASIS`。以明確標記的假資料模擬搜尋、四種狀態、Add／Edit／Copy、欄位驗證、DataStamp 衝突、逐筆刪除、直接核准／Pending／workflow callback；不連 MES、Oracle、PostgreSQL 或 Issue Service。
+
+## 欄位規則與來源邏輯
+
+Recipe class：`1` 來料測試、`2` 廠內測試、`3` EDC 製程。TestRecipeType 大寫、英文字母開頭，只允許英文字母／數字／底線，最多 10 字元；同一 TestRecipeType 不可跨 TestRecipeClass。TestRecipeType lookup 的 Core query 只對 class 1／2 套分類條件，class 3 未套分類條件；儲存時仍以完整 recipe rows 檢查同 type 不可跨類別。TestRecipeNo 大寫、英文字母開頭，只允許英文字母／數字／底線。Type 與 No 以底線組合後長度不可超過 30（來源用途是資料庫動態欄位名稱限制）。名稱必填；Type／No／Name、DefaultValue、Description 需符合參考表欄位長度。
+
+DataType：0 String、1 Numeric、2 DateTime。TransferType：0 Not Change、1 Upper Case、2 Lower Case。非空 DefaultValue 必須與 DataType 相符。新增成功狀態為 0。Edit 與 `SetTestRecipeIssueState` 的初始狀態寫入帶 DataStamp；update SQL 以舊 DataStamp 作條件並遞增。Issue Job 的 callback SQL 只改 IssueState，來源沒有增加 DataStamp／Reviser／ReviseDate。桌機 DEV 在編輯、直接核准及初始 Pending 寫入模擬 DataStamp；callback 僅切狀態，以保留來源行為。
+
+特殊字元／欄名轉換依賴 SSB02 `TBLSYSFIELDCONVERTBASIS`：Core 查詢 `DocumentField = TestRecipeNo`，若有對應但狀態非 Active（2）即拒絕；若沒有對應，recipe number 含來源判定的特殊字元時拒絕。Form 最終亦要求英文、數字、底線格式。不要把轉換欄位直接當未驗證 SQL identifier。
+
+## 資料表參考
+
+來源 DDL 指向 `MESTEST.TBLSYSTESTRECIPEBASIS`，17 欄，複合 PK `(TestRecipeType, TestRecipeNo)`：
+
+| 欄位 | 來源型別／規則 |
+|---|---|
+| TestRecipeType | VARCHAR2(20)，NOT NULL |
+| TestRecipeNo | VARCHAR2(50)，NOT NULL |
+| TestRecipeName | VARCHAR2(100)，NOT NULL |
+| TestRecipeClass | NUMBER(1)，NOT NULL |
+| PSNo | VARCHAR2(50)，NOT NULL |
+| Description | VARCHAR2(255) |
+| DefaultValue | VARCHAR2(255) |
+| TransferType | NUMBER(1)，NOT NULL |
+| DataType | NUMBER(1)，NOT NULL |
+| SummaryTableName | VARCHAR2(30) |
+| Creator／CreateDate | VARCHAR2(10)／DATE，NOT NULL |
+| IssueState | NUMBER(1)，NOT NULL；使用 0、1、2、-1 |
+| Reviser／ReviseDate | VARCHAR2(10)／DATE |
+| ConversionField | VARCHAR2(50)，預設 `N/A`，NOT NULL |
+| DataStamp | NUMBER(11)，預設 0 |
+
+此表是定義表。Approve 另會建立或補齊 runtime 結果表／欄位，並非單純更新狀態：
+
+- class 1（來料）與 class 2（廠內測試）使用 `TBLWIPTESTSUM_<TYPE>` 及 `TBLWIPTESTSUMLOG_<TYPE>`。Core 在兩表建立 datatype 對應的 TestRecipeNo／ConversionField 欄位，並把 SummaryTableName 回寫至主檔。
+- class 3（EDC）使用 Raw Data DB 的 `TBLWIPEQPEDC_<TYPE>`，建立動態結果欄位；連線和 owner 來自受保護 Raw Data 設定。
+- runtime table 的欄型別依 DataType 對應文字、數值或日期。Core 會用 schema metadata 判斷表／欄位是否存在，並動態組出 Create／Alter SQL。
+- Active 轉 Unused 不會刪除歷史摘要資料或 runtime 欄位；硬刪除沒有在此 Service 中執行 consumer reference check。
+
+## Consumer 與風險
+
+- OE `clsOE_Industry_Base` 讀取 Active recipes，檢查 SummaryTableName、SSB02 ConversionField 對應及摘要表欄位是否存在。
+- INV `clsInventory_Industry_Base` 讀取 class 1 的 Active recipes、PSNo、Type、ConversionField／DataType，再用 Type 決定摘要／log table。
+- WIP `clsLot_Industry_Base` 使用測試項目／摘要欄位規則。SSB04 原始測試數據表單亦消費同一 recipe basis family，後續按清冊另行核對，不在此重做。
+- Core 動態拼接 table／column identifiers。家用端不得接受前端任意 identifier 或 SQL；recipe type、field name 必須在 server-side 驗證、allowlist 和 catalog 檢查下使用。
+- Pending 的 Service delete 分支沒有明確拒絕回應（Form 會跳過 Pending）；新 API 必須明確回 409／validation error，不能仿成成功但不做事。
+- 多選 Delete／Approve 來源是逐筆呼叫，非整批交易，可能部分成功。正式 API 應回傳每筆結果、稽核 actor/time，並明定原子性或明確 partial result。Issue callback 的 SQL 僅更新 IssueState、沒有 DataStamp predicate，家用端需確認如何處理重複／過期 callback 及稽核。
+- `SetTestRecipeIssueState` 會觸及 MES 與可能獨立的 Raw Data DB。schema 建立、主檔狀態更新、workflow 啟動若分屬不同交易，需設計可重試、補償和部分失敗記錄；不得在 Vue 或一般 CRUD 端點執行任意 DDL。
+
+## 家用端 API／schema handoff
+
+1. Pull 最新 main；先唯讀比對所有 YMES schema、migration、index、constraint、trigger、grant、同名／等價表及 writers。若 `tblsystestrecipebasis` 已存在則沿用；不能只看 migration 未出現就推定未建。
+2. 將 Oracle DDL 參考與 `mestest_oe_wafer_test_recipe_create.sql` 對照 live schema，再決定遷移。核對 17 欄、長度／nullability、複合 PK、`ConversionField`／`DataStamp` defaults、IssueState 範圍、timestamp／numeric 映射、索引、trigger、部署版本；migration 使用 CREATE-only、可重跑前檢查與 down／rollback 說明。公司桌機沒有 live 驗證 trigger、BYTE／CHAR、完整 index 的資料。
+3. API 建議：分頁／可篩狀態查詢；Create；Update（Composite key + expected DataStamp）；逐筆 Delete；Approve；Issue callback。欄位以 request DTO allowlist 管理，不接受 AdditionalXml、raw SQL、table／column name。每個狀態轉換做 server-side authorization、來源狀態驗證及 audit。
+4. 由 server-side service 控管 summary table／column provisioning。僅允許符合 TestRecipeType／TestRecipeNo 規則且已註冊的 identifier；用 catalog 檢查現況，採交易／migration 或受控 schema provisioning 流程，記錄已建立表欄位及失敗補償。不要讓一般使用者的 Create/Edit API 直接跑任意 DDL。
+5. 接上 SSB02 Active field-conversion lookup 與現有 Issue workflow。class 3 的 Raw Data DB 是另一個受保護資料來源；家用端確認可用性、交易邊界與部署設定，不把 credentials 帶入 Vue／repo。先處理 runtime schema 無法建立、跨 DB 部分成功、workflow callback 重送／重複核准。
+6. Hard delete 前查明 INV／OE／WIP／SSB04 和歷史測試資料依賴；提供可追蹤結果及必要的保留／停用政策。確認 DataStamp 零筆更新能回報 conflict。
+
+## 檢閱界線
+
+本次為靜態來源核對與 DEV 假資料 implementation；未執行 build、test 或 browser，未查 live Oracle／PostgreSQL，未修改正式 API、schema 或 migration，未部署。

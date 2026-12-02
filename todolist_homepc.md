@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。公司端已核對 `D:\iMES` Industry Base Form／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD` 與 OE／INV／WIP consumers，並完成 Vue DEV；公司端未連 PostgreSQL／未做正式 API/schema／未執行 runtime DDL。
+- [ ] 唯讀核對 YMES 所有 schema、migration、constraint、index、grant、trigger、writers 及同名／等價表。Oracle 參考為 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql`；CREATE-only 為 `database/reference/mestest_oe_wafer_test_recipe_create.sql`。桌機沒有可用受保護 Oracle profile，未 live 核 trigger、BYTE／CHAR、完整 index 或部署版本。
+- [ ] 若需 migration，先比對 17 欄與複合 PK `(testrecipetype, testrecipeno)`、nullability／長度、ConversionField N/A 與 DataStamp defaults、時間／數值類型、IssueState 0／1／2／-1，檢查目前 live schema 後再用受控 CREATE-only migration；不因既有 migration 缺項推定 table 不存在。
+- [ ] API 僅用 DTO 欄位 allowlist／參數化 SQL；Update 用 `(TestRecipeType, TestRecipeNo, expected DataStamp)`；server-side 驗狀態、權限、audit。Add／Edit／Copy 與逐筆 Delete／Approve／Issue callback 明確定義衝突與每筆結果。Pending Delete 在舊 Service 無拒絕分支，API 必須明確拒絕。
+- [ ] 控管 class 1／2 `TBLWIPTESTSUM_<TYPE>` + Log，class 3 Raw Data DB `TBLWIPEQPEDC_<TYPE>` 建表／欄位副作用；限制 recipe type／conversion column identifiers、查 catalog 後以受控 schema provisioning 執行。接 SSB02 Active ConversionField lookup 與 Issue workflow，處理跨 DB partial failure、callback 重送及可補償性。
+- [ ] Delete 前檢查 OE／INV／WIP／SSB04 與歷史摘要資料 consumer；確認 DataStamp stale-update 回報、保留／軟刪政策及 runtime 欄位不能隨主檔刪除。
+- [x] 公司端已完成 SSB01 DEV／規格交接；公司端清冊接續 SSB04「測試項目主檔_測試原始數據」。
+
 ## HOME SYS SSB03 工單挑片資料來源維護表主檔 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [SSB03 規格](docs/modules/SYS/工單挑片資料來源維護表主檔_SSB03.md)。公司端已在本機 D:\iMES 核對 Form／Def、Industry Base wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE／挑片規則 consumers；已完成 Vue DEV，未連 PostgreSQL／未做正式 API/schema。
 - [ ] 唯讀檢查 YMES 全 schema、migrations、indexes、grants、triggers、writers 及等價表；確認 tblsysmochoosewafertable 是否已存在。Oracle 來源 DDL 和 CREATE-only 已在 database/reference/mestest_prd_choose_wafer_source_ddl.sql、database/reference/mestest_prd_choose_wafer_create.sql，如需建表先比對 live schema 再沿用既有 CREATE-only，不重複造 DDL。

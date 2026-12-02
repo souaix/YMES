@@ -4,6 +4,12 @@
 
 - [ ] `MESTEST.TBLOPBUSINESSRULERELATION` 已有 `database/reference/mestest_operation_and_system_source_ddl.sql` 的 GET_DDL（5 欄／四欄 PK），不需重取同一 CREATE。請以部署同版 Oracle 唯讀字典補完整 trigger、constraint／unique／FK、索引及鍵序清單（含無項目與查詢範圍），並確認各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 及來源資料庫字元集；只查 metadata，不讀業務列、不執行 Oracle DDL／DML。
 
+## 2026-12-03 SYS SSB01 測試項目主檔公司端交付
+- [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 OE／INV／WIP consumers。
+- [x] 完成四種 IssueState、TestRecipeType／TestRecipeNo 查詢、Add／Edit／Copy、欄位驗證、DataStamp 衝突、逐筆 Delete 與 direct／Pending／Issue callback 的 Vue DEV；不執行 runtime DDL。
+- [x] 使用 repo 既有 MESTEST logical DDL 與 CREATE-only reference；桌機沒有可用受保護 Oracle profile，未 live 查 trigger／BYTE-CHAR／完整 index，未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
+- [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。完成同步、commit／push 後接續 SSB04「測試項目主檔_測試原始數據」。
+
 ## 2026-12-03 SYS SSB03 工單挑片資料來源維護表主檔公司端交付
 - [x] 在本機 D:\iMES 核對 inline frmMOChooseWaferTableBasis／Def、wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE 及挑片規則 consumer；完成 Vue DEV 假資料與 App route。
 - [x] 規格記錄 FunctionNo、料號、供應商、PS、測試摘要表 lookup 篩選／單多選、Add／Edit／Copy、硬刪、DataStamp、runtime metadata 查詢及來源 0／1 註解差異。
