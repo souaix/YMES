@@ -6,6 +6,12 @@
 - [ ] RT708 DDL、Function ACL 及 RT902／903 實際 Script、設定及資料範圍沿公司端待辦補件，勿用 DEV 假資料推定正式資料表或授權。
 - [ ] RT706／RT902／RT903 共用路徑切換 query 的畫面重建修正在候選分支 `codex/rt706-route-qa-20261202`；實際 App 隔離 app-browser 已驗選單切換、RT902／RT903 直接相鄰 query、歷史前進／後退、TargetID／TargetChartID 與結果清空。候選快照 Vite production build 通過，但完整 vue-tsc 因 Node 預設約 2 GB heap OOM 中止；目前可用記憶體不足以安全調高，待資源充足時複驗完整型別檢查後再合併部署。
 
+## HOME AT101 排程設定 handoff（2026-12-02）
+- [ ] 按 [AT101 規格與 handoff](docs/modules/AUT/排程設定_AT101.md) 唯讀盤點 PostgreSQL 全部 schema、migration、owner 與 ymes_app 權限；不要讀業務列或用 DEV fixtures 推 schema。
+- [ ] 取得去識別 MESTEST TBLMESAUTORUNJOB、TBLMESAUTORUNQUEUE 的 source DDL／metadata，核對 primary／unique keys、DataStamp、RunFrequent、參數／說明欄位、Queue 狀態與時間欄位、索引及交易行為，再映射至已存在的 PostgreSQL schema。可信 DDL／metadata 未到前不建立表、不提供猜測 CREATE-only SQL。
+- [ ] 確認 legacy UserPriv／FunctionKey 授權，在服務端固定 JobName allowlist、型別化參數與 schedule validation；設計受權限保護的 Job CRUD／enable／queue API、原子防重複 queue 與審計。不可接受 client 任意 DLL method、SQL、worker server 或 Queue status。
+- [ ] 把 AutoRun worker 的身份、原子 claim／鎖定、錯誤重試、逾時恢復、結果 log、參數來源與 Job allowlist 定為獨立後續工作；AT101 DEV 手動 Run 只模擬 Queue，沒有執行 Job。公司端下一項為 AT102「排程歷史紀錄查詢」。
+
 ## HOME RT903 產品作業站資源檢視 handoff（2026-12-02）
 - [ ] 按 [RT903 規格與 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md) 唯讀核 PostgreSQL 全部 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。
 - [ ] 提供去識別 MESTEST ReportBasis（固定 `ReportId=PRODUCT OPRESOURCE QUERY`）、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、ReportMode／DataSource／Chart 設定及原始 ReportScript。查明實際產品作業站資源來源、join、欄位、排序、lookup、列級範圍及運算結果後，再映射 PostgreSQL 並補可信 CREATE-only refs；目前 repo 只有 FunctionNo seed，沒有 RT903 報表設定列。

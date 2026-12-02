@@ -14,6 +14,12 @@
 以上三表在家用端 2026-12-02 的正式 PostgreSQL catalog 唯讀快照中均無同名或去底線別名；未讀業務列、不建表，建立前仍需重核 live catalog。上述均只需 metadata 或去識別合成案例，不提供憑證或業務列。
 
 
+## 2026-12-02 AT101 排程設定公司端交付
+- [x] 核對 AT101 的 frmScheduleSet／Designer、frmScheduleSetDef／Designer、wsAUT AutoRun Job／Queue methods、clsAUT CRUD／Queue Core；JobName 由 ActiveModule 對應 AutoRunLib DLL 反射取得。
+- [x] 完成 /YMES/AUT/ScheduleSet fallback 選單與 Vue DEV 搜尋、Add／Edit／Copy／多選 Delete、啟停、頻率欄位、10 個參數及記憶體 Queue 狀態模擬。手動排程不呼叫 worker／API／DB，也不執行 library method；合成 job 與參數說明明確標 DEV。詳 [AT101 規格與家用端 handoff](docs/modules/AUT/排程設定_AT101.md)。
+- [x] TBLMESAUTORUNJOB／TBLMESAUTORUNQUEUE 同版 Oracle DDL／metadata 缺件；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。未連 PostgreSQL、未做正式 API/schema／部署、未 build／test／browser；已做靜態檢閱及 git diff --check。
+- [x] AT101 公司端交付完成；下一項依 FunctionKey 清冊為 AT102「排程歷史紀錄查詢」。
+
 ## 2026-12-02 RT903 產品作業站資源檢視公司端交付
 
 - [ ] 家用端已唯讀確認 RT706 共用七個報表設定／稽核表正式 PG 全 schema 均缺；其同版 DDL／metadata 沿 RT706／RT102 共用待辦，不重複索取。
