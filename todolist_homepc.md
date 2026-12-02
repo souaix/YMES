@@ -1,12 +1,19 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU101 簽核群組資料 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU101 規格](docs/modules/ISU/簽核群組資料_IU101.md)。公司端完成 WinForms／Service／Core／簽核 consumer source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
+- [ ] 先核 YMES live catalog、migrations、所有 Issue／UserGroup writers、同名／等價主表、PK／unique、index、trigger、grant 與 FK。repo 缺 `TBLISUISSUEGROUPBASIS` 可信 Oracle DDL／metadata；不得從 C# 欄位推測完整 CREATE SQL。
+- [ ] `TBLUSRUSERGROUP` 為既有共享表；先查 live owner／欄位／複合 PK／grant／所有用途與 migration 歷史，不要為 IU101 重建或覆蓋。現有 Oracle source DDL／CREATE-only reference 見 `database/reference/mestest_equipment_engineer_group_member_source_ddl.sql`、`mestest_equipment_engineer_group_member_create.sql`。
+- [ ] 設計群組查詢／新增／DataStamp 編輯／複製／刪除及成員 Replace API；以 transaction／鎖定或等價機制處理群組引用檢查競態、Copy 與成員替換的 partial failure，明確定義代理人列、使用者狀態、權限與清空欄位語意。正式 API/schema 由家用端負責。
+- [x] 公司端已接續清冊下一項 ISU IU102「簽核工作定義」。
+
 ## HOME SYS SSB04 測試項目主檔_測試原始數據 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)。公司端完成 WinForms／Service／Core／AutoLoader source review 及 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 runtime DDL。
 - [ ] 先核 YMES live catalog、migration、writers、PK／unique、index、trigger、grant、分庫與同名／等價表。公司端沒有可信 Oracle DDL／metadata／CREATE-only，未提供任何推測性 CREATE SQL。
 - [ ] 若確認主表缺少且取得可信同版 Oracle DDL／metadata，再擬 CREATE-only migration；核對型別／長度／nullability／default／複合鍵、DataStamp、IssueState 0／1／2／-1、trigger、BYTE／CHAR 與字元集。未核證前不建 schema。
 - [ ] 規劃 Type／No 查詢、Add、Unfrozen Edit + expected DataStamp、Copy-as-Add、Active 軟刪、Unfrozen／Unused 硬刪、Approve／受保護 callback；server 驗證狀態、權限、每筆結果與冪等性。
 - [ ] Class 2 核對受控 TestData DB 與 fallback MES DB 的 runtime `TBLWIPRAWDATA_<TYPE>`／`TBLWIPRAWRECORD_<TYPE>` provisioning、SSB02 Active ConversionField、identifier allowlist、跨 DB partial failure 與 Issue workflow 最終核准行為；Class 1 不套用廠內 runtime table 副作用。不得從 WinForms 動態 SQL 臆造固定 schema。
-- [x] 公司端依清冊接續 ISU IU101「簽核群組資料」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
+- [x] 公司端已完成 IU101，依清冊接續 ISU IU102「簽核工作定義」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
 
 ## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
 - [ ] 家用端已完成 DEV 候選修正、局部型檢和指定隔離 app-browser 操作；測試與版本分界見 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。最終版仍需逐一補測其餘編輯／複製、刪除實際分支、各核准路徑／callback、欄位邊界與錯誤情境；目前均為合成資料，不代表正式 API 或 workflow 已完成。
@@ -16,7 +23,7 @@
 - [ ] API 僅用 DTO 欄位 allowlist／參數化 SQL；Update 用 `(TestRecipeType, TestRecipeNo, expected DataStamp)`；server-side 驗狀態、權限、audit。Add／Edit／Copy 與逐筆 Delete／Approve／Issue callback 明確定義衝突與每筆結果。Pending Delete 在舊 Service 無拒絕分支，API 必須明確拒絕。
 - [ ] 控管 class 1／2 `TBLWIPTESTSUM_<TYPE>` + Log，class 3 Raw Data DB `TBLWIPEQPEDC_<TYPE>` 建表／欄位副作用；限制 recipe type／conversion column identifiers、查 catalog 後以受控 schema provisioning 執行。接 SSB02 Active ConversionField lookup 與 Issue workflow，處理跨 DB partial failure、callback 重送及可補償性。
 - [ ] Delete 前檢查 OE／INV／WIP／SSB04 與歷史摘要資料 consumer；確認 DataStamp stale-update 回報、保留／軟刪政策及 runtime 欄位不能隨主檔刪除。
-- [x] 公司端已完成 SSB01 DEV／規格交接；SSB04 已接續完成，現在接續清冊 ISU IU101「簽核群組資料」。
+- [x] 公司端已完成 SSB01 DEV／規格交接；SSB04、IU101 已接續完成，現在接續清冊 ISU IU102「簽核工作定義」。
 
 ## HOME SYS SSB03 工單挑片資料來源維護表主檔 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [SSB03 規格](docs/modules/SYS/工單挑片資料來源維護表主檔_SSB03.md)。公司端已在本機 D:\iMES 核對 Form／Def、Industry Base wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE／挑片規則 consumers；已完成 Vue DEV，未連 PostgreSQL／未做正式 API/schema。

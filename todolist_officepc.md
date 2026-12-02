@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 ISU IU101 簽核群組資料公司端交付
+- [x] 在 `D:\iMES` 核對 `frmIssueGroup`／Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 Issue Job／Issue State 消費者；完成 Vue DEV 與 App route。
+- [x] 完成群組查詢、Add／Edit／Copy、DataStamp、多選逐筆刪除與流程使用阻擋、Group-User 雙清單／多選／雙擊／精確 UserNo 輸入 DEV；記錄 Copy 代理人列與整組刪除重建的非原子風險。
+- [x] `TBLISUISSUEGROUPBASIS` 缺可信 Oracle DDL／metadata；桌機沒有可用受保護 Oracle profile，未猜 DDL。`TBLUSRUSERGROUP` 沿用 repo 既有共享表 DDL／CREATE-only reference，未連 PostgreSQL／未做正式 API/schema。
+- [x] 更新 IU101 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU102「簽核工作定義」，直接接續。
+
 ## 2026-12-03 SYS SSB04 測試項目主檔_測試原始數據公司端交付
 - [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis_RawData`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 `frmRawDataSet` consumer；完成 Vue DEV 與 App route。
 - [x] 完成四種 IssueState、Type／No 查詢、Add／Edit／Copy、欄位驗證、DataStamp、逐筆軟／硬刪、direct／Pending／callback DEV；記錄廠內類別核准對動態 RawData／RawRecord 的副作用，不執行 runtime DDL。
 - [x] 主表與動態 runtime table 的 Oracle DDL／metadata／CREATE-only 在 repo 缺件；桌機沒有可用受保護 Oracle profile，未 live 查、未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
-- [x] 更新 SSB04 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU101「簽核群組資料」，直接接續。
+- [x] 更新 SSB04 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。IU101 已接續完成，下一項 ISU IU102「簽核工作定義」。
 
 ## 2026-12-03 EP201 配件分類來源補查
 
@@ -20,7 +26,7 @@
 - [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 OE／INV／WIP consumers。
 - [x] 完成四種 IssueState、TestRecipeType／TestRecipeNo 查詢、Add／Edit／Copy、欄位驗證、DataStamp 衝突、逐筆 Delete 與 direct／Pending／Issue callback 的 Vue DEV；不執行 runtime DDL。
 - [x] 使用 repo 既有 MESTEST logical DDL 與 CREATE-only reference；桌機沒有可用受保護 Oracle profile，未 live 查 trigger／BYTE-CHAR／完整 index，未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
-- [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。SSB04 已接續完成，下一個未完成清冊項目為 ISU IU101。
+- [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。SSB04、IU101 已接續完成，下一項 ISU IU102。
 
 ## 2026-12-03 SYS SSB03 工單挑片資料來源維護表主檔公司端交付
 - [x] 在本機 D:\iMES 核對 inline frmMOChooseWaferTableBasis／Def、wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE 及挑片規則 consumer；完成 Vue DEV 假資料與 App route。

@@ -2,7 +2,7 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SSB01、SSB04 已完成公司端 Vue DEV、來源規格與家用端 handoff。SSB04 主表及動態 RawData／RawRecord 缺可信 Oracle DDL／metadata／CREATE-only；桌機沒有可用受保護 Oracle profile，未猜 schema。詳 [SSB04 規格](modules/SYS/測試項目主檔_測試原始數據_SSB04.md) 與 [公司端待辦](../todolist_officepc.md)。下一個尚未交付 FunctionKey 為 ISU IU101「簽核群組資料」。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署；完成一項即正常 commit/push，再接續清冊下一項。
+SYS SSB01／SSB04 與 ISU IU101 已完成公司端 Vue DEV、來源規格與家用端 handoff。IU101 主表缺可信 Oracle DDL／metadata；共享 `TBLUSRUSERGROUP` 沿用 repo reference，未猜 DDL。詳 [IU101 規格](modules/ISU/簽核群組資料_IU101.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。下一個尚未交付 FunctionKey 為 ISU IU102「簽核工作定義」。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署；完成一項即正常 commit/push，再接續清冊下一項。
 
 ## 後續最新進度（2026-12-02）
 
