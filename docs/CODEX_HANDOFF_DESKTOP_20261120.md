@@ -2,9 +2,11 @@
 
 ## 後續最新進度（2026-12-02）
 
+公司端已完成 SYS SS310「分批序號規則」來源核對、Vue DEV、規格與家用端 handoff；沿用 SS309／WP801 SerialRule Basis／Detail，未連 PostgreSQL／未做正式 API/schema。最新接續點 SS311「序號調整」，詳 [公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md) 及 [SS310 規格](modules/SYS/分批序號規則_SS310.md)。
+
 公司端已完成 RT706「描述語言報表查詢」、RT707「訂閱管理」、RT708「報表索引」、RT902「工單作業站資源檢視」、RT903「產品作業站資源檢視」、AT101「排程設定」、AT102「排程歷史紀錄查詢」、ATB01「B2B排程設定」及 ATB02「B2B排程歷史紀錄查詢」的 WinForms／Service／Core 核對、Vue DEV 假資料互動、規格與家用端 API handoff，見各自模組規格及兩端 TODO。RT706／RT902／RT903 共用設定／稽核表與 RT707 三張訂閱表、RT708 三張索引表、AT101 的 TBLMESAUTORUNJOB／TBLMESAUTORUNQUEUE、AT102 的 TBLMESAutoRunLog、ATB01 的 TBL_BB2BSCHEDULEJOB／TBL_BB2BSCHEDULEQUEUE、ATB02 的 TBL_BB2BTransactionLog／TBL_BB2BTransactionDataLog 同版 DDL／metadata 未找到；RT902／RT903 固定 ReportID 的實際 ReportBasis／ScriptCondition／ReportScript／業務表設定也未在 repo，且本機受保護 Oracle attachment 不存在；未連 MESTEST，也未猜 DDL。ATB02 靜態檢閱完成，接著依 FunctionKey 清冊盤點下一個未完成項目。以下 2026-11-24 以下的進度為當時交接史，當前狀態以本段及最新待辦為準。
 
-2026-12-02 最新進度：SYS SS309「序號規則設定」已完成 THEIL WinForms／Service／Core 核對、Vue DEV、規格與家用端 handoff；沿用 WP801 Basis／Detail DDL，`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 原生 DDL 缺件，桌機沒有受保護 Oracle profile，未 live 查／未猜 DDL。未連 PostgreSQL／未做正式 API/schema，詳 [SS309 規格](modules/SYS/序號規則設定_SS309.md)、[家用端待辦](../todolist_homepc.md) 與 [公司端待辦](../todolist_officepc.md)。下一項為 SYS SS310「分批序號規則」。
+2026-12-02 前項進度：SYS SS309「序號規則設定」已完成 THEIL WinForms／Service／Core 核對、Vue DEV、規格與家用端 handoff；沿用 WP801 Basis／Detail DDL，`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 原生 DDL 缺件，桌機沒有受保護 Oracle profile，未 live 查／未猜 DDL。未連 PostgreSQL／未做正式 API/schema，詳 [SS309 規格](modules/SYS/序號規則設定_SS309.md)、[家用端待辦](../todolist_homepc.md) 與 [公司端待辦](../todolist_officepc.md)。SS310 已接續完成。
 
 2026-12-02 前項進度：SYS SS308「Bin基本資料」已完成 Vue DEV／規格／handoff；確認 Bin 刪除會檢查 19／20 張動態欄位表與 9 類固定引用，桌機缺受保護 Oracle profile，沿用 repo dictionary-derived DDL 並記錄 GET_DDL 失敗限制。未連 PostgreSQL／未做正式 API/schema，詳 [SS308 規格](modules/SYS/Bin基本資料_SS308.md)。SS309 已接續完成。
 
