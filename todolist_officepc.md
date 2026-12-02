@@ -3458,6 +3458,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ### 2026-11-17 MTL ML101 物料供應商基本資料
 
+- [ ] 請提供 `LoadMaterialVendorMapWithVendorName` 的原生完整查詢／比對依據，確認 VendorNo 大小寫敏感性、大小寫不同鍵是否可並存，以及對應供應商不存在時是否保留空名稱。家用端已將錯誤設備供應商 join 改為物料供應商表；目前沿用 `lower(vendorno)`，合成 `DUP`／`dup` 會使單一對應展開兩筆，正式語意未確認。
+
 - [x] 使用 PowerShell 5.1 + Oracle.ManagedDataAccess 透過本機受保護連線唯讀查得 `TBLMTLMATERIALVENDOR`、`TBLMTLMATERIALVENDORCONTACTOR` 完整欄位、NULL/default、主鍵、索引及 FK；沒有讀取 MES 業務資料或在 Oracle 執行 DDL。
 - [x] 對照 `frmMaterialVendor`、主檔/連絡人 Def、`wsMTL`、`clsMTLBasis`，完成四狀態查詢、雙 Grid、CRUD/複製/多筆刪除/核准、連絡人 Mail、Issue/Job、audit 與 DataStamp 規格；新增 Oracle source DDL、PostgreSQL 空表 CREATE SQL 及獨立規格文件。
 - [x] 新增 `web/src/components/MaterialVendorMaster.vue`，依 WinForms 雙 Grid 與 KD 黃色欄位完成 DEV localStorage 互動；新增 MTL fallback 三層選單與 `MTL VENDOR` 路由 `/YMES/MTL/MaterialVendors`。

@@ -219,10 +219,10 @@ public sealed partial class PostgresMasterDataRepository
     public IReadOnlyList<MaterialVendorDto> GetMaterialVendors(string no)
     {
         EnsureMaterialExists(no);
-        using var directoryCommand = _dataSource.CreateCommand("""SELECT to_regclass('"YMES".tbleqpvendor') IS NOT NULL;""");
+        using var directoryCommand = _dataSource.CreateCommand("""SELECT to_regclass('"YMES".tblmtlmaterialvendor') IS NOT NULL;""");
         var hasVendorDirectory = directoryCommand.ExecuteScalar() is true;
         var sql = hasVendorDirectory
-            ? "SELECT v.materialno,v.vendorno,COALESCE(d.vendorname,''),COALESCE(v.description,''),COALESCE(v.datastamp,0)::int FROM \"YMES\".tblmtlmaterialvendormap v LEFT JOIN \"YMES\".tbleqpvendor d ON lower(d.vendorno)=lower(v.vendorno) WHERE lower(v.materialno)=lower(@no) ORDER BY v.vendorno;"
+            ? "SELECT v.materialno,v.vendorno,COALESCE(d.vendorname,''),COALESCE(v.description,''),COALESCE(v.datastamp,0)::int FROM \"YMES\".tblmtlmaterialvendormap v LEFT JOIN \"YMES\".tblmtlmaterialvendor d ON lower(d.vendorno)=lower(v.vendorno) WHERE lower(v.materialno)=lower(@no) ORDER BY v.vendorno;"
             : "SELECT materialno,vendorno,''::varchar,COALESCE(description,''),COALESCE(datastamp,0)::int FROM \"YMES\".tblmtlmaterialvendormap WHERE lower(materialno)=lower(@no) ORDER BY vendorno;";
         using var command = _dataSource.CreateCommand(sql); AddVarchar(command, "no", no.Trim()); using var reader = command.ExecuteReader();
         var rows = new List<MaterialVendorDto>(); while (reader.Read()) rows.Add(new(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetInt32(4))); return rows;
