@@ -17,7 +17,8 @@ type ReportDefinition = {
 }
 type ChartPoint = { label: string; value: number; width: number; color: string }
 
-const emit = defineEmits<{ close: [] }>()
+type SubscriptionContext = { launchMode: 'add'; reportId: string; reportName: string; exportChart: boolean; conditions: { itemNo: number; condField: string; condDesc: string; condDataType: number; condOperand: Operand; defaultValue: string; checkNecessary: boolean; checked: boolean; insertName: string }[] }
+const emit = defineEmits<{ close: []; openSubscription: [context: SubscriptionContext] }>()
 const operands: Operand[] = ['=', '<>', '>', '>=', '<', '<=', 'Like', 'In']
 const today = new Date()
 const dateValue = (dayOffset = 0, hour = 0) => {
@@ -342,6 +343,22 @@ function formatCell(column: string, value: string | number) {
 }
 
 function closeLookup() { lookupItemNo.value = null }
+function openSubscriptionFromReport() {
+  if (!selectedReport.value) return
+  const context: SubscriptionContext = {
+    launchMode: 'add',
+    reportId: selectedReport.value.id,
+    reportName: selectedReport.value.name,
+    exportChart: selectedReport.value.charts.length > 0,
+    conditions: conditions.value.map((condition) => ({
+      itemNo: condition.itemNo, condField: condition.field, condDesc: condition.description, condDataType: condition.dataType,
+      condOperand: condition.operand, defaultValue: condition.value, checkNecessary: condition.necessary,
+      checked: condition.checked, insertName: condition.insertName,
+    })),
+  }
+  subscriptionOpen.value = false
+  emit('openSubscription', context)
+}
 </script>
 
 <template>
@@ -407,7 +424,7 @@ function closeLookup() { lookupItemNo.value = null }
 
     <div v-if="scriptOpen" class="modal-backdrop" @click.self="scriptOpen = false"><section class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="script-modal-title"><header class="modal-header"><div><p class="eyebrow">DEV QUERY PLAN</p><h2 id="script-modal-title">合成查詢資訊</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="scriptOpen = false">×</button></header><p class="modal-note warning-note">此內容是 DEV 篩選摘要，不是 ReportScript，也不可執行。</p><pre>{{ mockScriptSummary }}</pre><footer class="modal-footer"><button class="primary-button" type="button" @click="scriptOpen = false">關閉</button></footer></section></div>
 
-    <div v-if="subscriptionOpen" class="modal-backdrop" @click.self="subscriptionOpen = false"><section class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-title"><header class="modal-header"><div><p class="eyebrow">RT707 · SEPARATE MODULE</p><h2 id="subscription-title">報表訂閱</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="subscriptionOpen = false">×</button></header><p class="modal-note">舊 Form 會將目前報表與條件交給 RT707「訂閱管理」。本頁只呈現模組邊界，不建立訂閱、不寄送郵件。</p><div class="subscription-summary"><span>Report ID</span><strong>{{ selectedReport?.id }}</strong><span>報表</span><strong>{{ selectedReport?.name }}</strong><span>目前條件</span><strong>{{ conditions.filter((condition) => condition.checked).length }} 個</strong></div><footer class="modal-footer"><button class="primary-button" type="button" @click="subscriptionOpen = false">關閉</button></footer></section></div>
+    <div v-if="subscriptionOpen" class="modal-backdrop" @click.self="subscriptionOpen = false"><section class="modal info-modal" role="dialog" aria-modal="true" aria-labelledby="subscription-title"><header class="modal-header"><div><p class="eyebrow">RT707 · SUBSCRIPTION ENTRY</p><h2 id="subscription-title">報表訂閱</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="subscriptionOpen = false">×</button></header><p class="modal-note">舊 Form 會把目前的 Script 報表與條件交給 RT707 訂閱表單。DEV 會開啟合成排程編輯器。</p><div class="subscription-summary"><span>Report ID</span><strong>{{ selectedReport?.id }}</strong><span>報表</span><strong>{{ selectedReport?.name }}</strong><span>已勾選條件</span><strong>{{ conditions.filter((condition) => condition.checked).length }} 個</strong></div><footer class="modal-footer"><button class="secondary-button" type="button" @click="subscriptionOpen = false">取消</button><button class="primary-button" type="button" :disabled="!selectedReport" @click="openSubscriptionFromReport">新增訂閱</button></footer></section></div>
   </main>
 </template>
 

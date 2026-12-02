@@ -181,6 +181,7 @@ import RptOnlineYield from './components/RptOnlineYield.vue'
 import RptOnlineProductOperationLot from './components/RptOnlineProductOperationLot.vue'
 import RptOnlineReasonTopTen from './components/RptOnlineReasonTopTen.vue'
 import RptScriptReport from './components/RptScriptReport.vue'
+import RptSubscriptionManagement from './components/RptSubscriptionManagement.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1099,6 +1100,7 @@ const menuRoutes: Record<string, string> = {
   'function:RPT:ONLINE PRD OP LOT': appBasePath + '/RPT/OnlineProductOperationLot',
   'function:RPT:ONLINE REASON TOP TEN': appBasePath + '/RPT/OnlineReasonTopTen',
   'function:RPT:SCRIPT REPORT': appBasePath + '/RPT/ScriptReport',
+  'function:RPT:SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
   'function:RPT:SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'function:RPT:LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1535,6 +1537,7 @@ const functionRoutes: Record<string, string> = {
   'ONLINE PRD OP LOT': appBasePath + '/RPT/OnlineProductOperationLot',
   'ONLINE REASON TOP TEN': appBasePath + '/RPT/OnlineReasonTopTen',
   'SCRIPT REPORT': appBasePath + '/RPT/ScriptReport',
+  'SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
   'SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1953,6 +1956,7 @@ const isRt703OnlineYieldPage = computed(() => activeMasterKey.value === 'functio
 const isRt704OnlineProductOperationLotPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE PRD OP LOT')
 const isRt705OnlineReasonTopTenPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE REASON TOP TEN')
 const isRt706ScriptReportPage = computed(() => activeMasterKey.value === 'function:RPT:SCRIPT REPORT')
+const isRt707SubscriptionManagementPage = computed(() => activeMasterKey.value === 'function:RPT:SUBSCRIPTION MANAGEMENT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -2494,6 +2498,17 @@ function closeWp602(): void {
 function openInvStockerManager(stockerNo: string): void {
   const route = menuRoutes['function:INV:STOCKER MANAGER']
   window.history.pushState({}, '', `${route}?stockerNo=${encodeURIComponent(stockerNo)}`)
+  syncRouteState()
+}
+
+function openRt707Subscription(context: { launchMode: 'report' | 'add'; reportId: string; reportName: string; exportChart: boolean; conditions: unknown[] }): void {
+  const route = menuRoutes['function:RPT:SUBSCRIPTION MANAGEMENT']
+  if (!route) return
+  const mode = context.launchMode
+  if (import.meta.env.DEV && mode === 'add') {
+    try { sessionStorage.setItem('ymes-dev-rt707-launch', JSON.stringify(context)) } catch { /* DEV handoff is optional. */ }
+  }
+  window.history.pushState({}, '', `${route}?mode=${mode}&ReportID=${encodeURIComponent(context.reportId)}`)
   syncRouteState()
 }
 
@@ -4807,7 +4822,7 @@ async function signOut(): Promise<void> {
         <EmsEquipmentStateControlSetting v-else-if="isEmsEquipmentStateControlSettingPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentStateStatistics v-else-if="isEmsEquipmentStateStatisticsPage || isRt414EqpStateStatisticsPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptReportGroupBasis v-else-if="isRt101ReportGroupBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <RptReportBasis v-else-if="isRt102ReportBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptReportBasis v-else-if="isRt102ReportBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-subscription="openRt707Subscription" />
         <RptReportPrinciple v-else-if="isRt103ReportPrinciplePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptUserDefinedReport v-else-if="isRt104UserDefinedReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptMoStateReport v-else-if="isRt301MoStateReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
@@ -4832,7 +4847,8 @@ async function signOut(): Promise<void> {
         <RptOnlineYield v-else-if="isRt703OnlineYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineProductOperationLot v-else-if="isRt704OnlineProductOperationLotPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineReasonTopTen v-else-if="isRt705OnlineReasonTopTenPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <RptScriptReport v-else-if="isRt706ScriptReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptScriptReport v-else-if="isRt706ScriptReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-subscription="openRt707Subscription" />
+        <RptSubscriptionManagement v-else-if="isRt707SubscriptionManagementPage" class="framework-content office-wip-module" :current-user-no="currentUser?.userNo || 'DEV-USER'" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

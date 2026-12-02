@@ -6,7 +6,7 @@ type ReportLevel = 0 | 1 | 2
 type SubscribeType = 0 | 1
 type ReportDbType = 0 | 1
 type FormMode = 'add' | 'edit' | 'copy' | null
-type SettingMode = 'catch' | 'script' | 'chart' | 'subscription' | null
+type SettingMode = 'catch' | 'script' | 'chart' | null
 
 interface ScriptCondition {
   condField: string
@@ -17,6 +17,7 @@ interface ScriptCondition {
   dataSource: string
   necessary: boolean
   hint: string
+  insertName?: string
 }
 interface CatchRelation { fromTable: string; fromField: string; toTable: string; toField: string; relationType: string }
 interface ChartSettings {
@@ -115,7 +116,8 @@ function reportTypeName(value: ReportType): string { return ['Catch', 'Online', 
 function reportLevelName(value: ReportLevel): string { return ['Public', 'Private', 'Constricted'][value] ?? 'Unknown' }
 function dbTypeName(value: ReportDbType): string { return value === 0 ? 'RealtimeDB' : 'HistoryDB' }
 
-const emit = defineEmits<{ close: [] }>()
+type SubscriptionContext = { launchMode: 'report'; reportId: string; reportName: string; exportChart: boolean; conditions: { itemNo: number; condField: string; condDesc: string; condDataType: number | string; condOperand: string; defaultValue: string; checkNecessary: boolean; checked: boolean; insertName: string }[] }
+const emit = defineEmits<{ close: []; openSubscription: [context: SubscriptionContext] }>()
 const rows = ref<ReportRow[]>(clone(seedRows))
 const searchText = ref('')
 const appliedSearch = ref('')
@@ -304,6 +306,32 @@ function resetData(): void {
   setNotice('RT102 DEV 假資料已重設。')
 }
 function simulatePrint(): void { setNotice('原生主畫面未見有效列印輸出；此處僅顯示模擬訊息，未呼叫列印。') }
+function launchSubscriptionFromReport(): void {
+  const row = activeRow.value
+  if (!row) return
+  if (row.reportType !== 2) {
+    setNotice('原生 RT102 只允許 Script 類報表進入訂閱管理。')
+    return
+  }
+  emit('openSubscription', {
+    launchMode: 'report',
+    reportId: row.reportId,
+    reportName: row.reportName,
+    exportChart: Boolean(row.chart.title),
+    conditions: row.conditions.map((item, index) => ({
+      itemNo: index + 1,
+      condField: item.condField,
+      condDesc: item.condDesc,
+      condDataType: item.condDataType,
+      condOperand: item.condOperand,
+      defaultValue: item.defaultValue,
+      checkNecessary: item.necessary,
+      checked: item.necessary,
+      insertName: item.insertName ?? '',
+    })),
+  })
+  settingMode.value = null
+}
 
 onMounted(() => {
   rows.value = readRows()
@@ -359,7 +387,7 @@ onMounted(() => {
           <button type="button" :disabled="!activeRow || activeRow.reportType !== 0" @click="openSetting('catch')">Catch Table</button>
           <button type="button" :disabled="!activeRow || activeRow.reportType !== 2" @click="openSetting('script')">Set Script</button>
           <button type="button" :disabled="!activeRow || activeRow.reportType !== 2" @click="openSetting('chart')">Chart Setting</button>
-          <button type="button" :disabled="!activeRow || activeRow.reportType !== 2" @click="openSetting('subscription')">Subscription Management</button>
+          <button type="button" :disabled="!activeRow" @click="launchSubscriptionFromReport">Subscription Management</button>
         </div>
       </div>
       <p class="child-note">Catch Table 僅適用 Type=0；Script、Chart 與訂閱管理僅適用 Type=2。子編輯器是 DEV 假資料互動，與 RT707 訂閱管理分開。</p>
@@ -418,9 +446,6 @@ onMounted(() => {
             <label>Legend Position<select v-model="chartDraft.legendPosition"><option>Top</option><option>Bottom</option><option>Left</option><option>Right</option></select></label>
           </div>
           <footer class="dialog-actions"><button type="button" @click="settingMode = null">取消</button><button type="button" class="primary" @click="saveChart">儲存假設定</button></footer>
-        </template>
-        <template v-else>
-          <div class="rt707-card"><strong>訂閱管理是獨立選單 RT707。</strong><p>原生 RT102 以 ObjectFileHandler 開啟 RT_SubscriptionManagement，傳入 DefMode=0 與 ReportId。此處保留邊界提示；不建立訂閱資料。</p><button type="button" @click="settingMode = null">返回 RT102</button></div>
         </template>
       </section>
     </div>

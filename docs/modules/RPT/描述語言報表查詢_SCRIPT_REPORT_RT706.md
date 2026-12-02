@@ -8,7 +8,7 @@
 
 ## 範圍
 
-此功能依 `SCRIPT REPORT`／`frmRPT_Script`／`RT_Script.dll`，以報表設定載入動態條件，執行使用者可見的報表並顯示結果表與設定圖表。RT707「訂閱管理」是獨立功能，本模組僅保留前往訂閱的入口提示，不建立訂閱或寄信。
+此功能依 `SCRIPT REPORT`／`frmRPT_Script`／`RT_Script.dll`，以報表設定載入動態條件，執行使用者可見的報表並顯示結果表與設定圖表。RT707「訂閱管理」是獨立功能；訂閱入口將目前報表、條件與圖表可用狀態交給 RT707 DEV 新增表單，僅模擬、不建立正式訂閱或寄信。
 
 公司端交付為 Vue DEV 合成資料與互動；不連 YMES PostgreSQL，不實作正式 API/schema。桌機目前沒有可用的 Oracle 受保護 profile，因此沒有連 MESTEST；未從文件猜測 Oracle／PostgreSQL DDL。
 
@@ -48,7 +48,7 @@
 - DEV 合成良率在投入總數為零時顯示 0%，現有樣本沒有零投入列；正式端遇到零分母時的顯示及語意需依報表契約確認。
 - 數值條件的輸入保持字串供驗證；`In` 的有效逗號值按數值相等比較，因此 `480`、`480.0`、`0480` 可匹配相同的合成數值。字串欄位仍以不分大小寫的文字相等比較。
 - 匯出按鈕下載 UTF-8 CSV，屬於無 XLSX 套件時的 DEV 簡化；正式端應按 WinForms 輸出 `.xlsx` 與圖表圖片。
-- 訂閱入口只顯示 RT707 分工提示，不寫入資料、不送信。所有列、報表、lookup 和圖表均為元件內假資料；未呼叫 API、Oracle 或 PostgreSQL。
+- 訂閱入口開啟 RT707 假新增表單，帶入目前報表、已勾條件與其值；新增後只放在 RT707 元件記憶體。所有列、報表、lookup 和圖表均為合成資料；未呼叫 API、Oracle 或 PostgreSQL。
 
 ### 2026-12-02 家用端隔離驗證
 
@@ -68,5 +68,5 @@
 ## 尚未完成
 
 - 尚無可用的 Oracle 受保護 profile，因此未查 MESTEST 表結構，也無法從其唯讀確認實際報表／條件／圖表設定列。
-- DEV 使用三個匿名合成樣本；尚未接正式報表、正式 ACL、Chart 設定、Excel 匯出或 RT707 訂閱。
+- DEV 使用三個匿名合成樣本；尚未接正式報表、正式 ACL、Chart 設定、Excel 匯出或 RT707 正式訂閱 API。RT707 假新增入口已接通。
 - 公司端僅靜態檢閱及 `git diff --check`；未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser。
