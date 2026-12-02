@@ -1,12 +1,19 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS503 簽核控制表單 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS503 規格](docs/modules/SYS/簽核控制表單_SS503.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 與 `ExeIssueControl` runtime，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 先取得部署同版 `TBLSYSISSUECONTROLFORM` Oracle DDL／dictionary metadata，核欄位型別／BYTE-CHAR、NULL／default、PK／UK／FK、indexes、triggers，並核 `Control` vs `ControlName` 真實欄位名及多呼叫儲存是否具交易原子性。桌機無受保護 Oracle profile、repo 無可信 DDL；不得按程式欄位猜 CREATE。
+- [ ] 唯讀核 YMES 全 schema 同名／等價表、migration、indexes、grants 及現有 writers。確認已存在則沿用，不重建、不逕自擴權；若缺表，等原生 Oracle DDL 證據齊備後才評估 CREATE-only migration。
+- [ ] API 建議以授權 ModuleNo + FormName 讀取整份規則；PUT 在單一交易中整份替換控制項設定，DELETE 明確刪除該 Form 全部規則。加入版本衝突、操作者稽核與服務端 Module／Form／Control allowlist，不接受任意 DLL／EXE 路徑、不動態載入程式集；確認缺 metadata 時拒絕未知 Control。
+- [x] 公司端已交付 DEV 與規格；公司端依清冊續做 SYS SSP02「晶圓針測等級基本資料」。
+
 ## HOME SYS SS502 簽核狀態變更 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS502 規格](docs/modules/SYS/簽核狀態變更_SS502.md)。公司端已核 inline WinForms／兩端 wsSYS／Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 取得部署端 IssueOption=1 FunctionNo／IssueTable／ModuleNo 清單與角色 grants；桌機缺受保護 Oracle profile，repo 僅能證實 TBLOEMOBASIS、TBLOEROBASIS 特別處理與兩表 DDL。逐表比對來源 DDL、database/reference Create-only、YMES live catalog／migrations／indexes／grants／writers，不重複建立既有表；其餘 IssueTable 缺同版來源 DDL 時不得猜。
 - [ ] 設計只接受有權限 FunctionNo 的 API，伺服器端解析 IssueTable，不接受任意 table name 或 raw SQL condition；欄位清單從 verified allowlist 取得。以 filter AST 和參數化查詢預覽，設 page／row limit、穩定排序與 totalCount。
 - [ ] 寫入 API 驗證 IssueState -1／0／1／2、expected state／DataStamp、操作者權限與每列唯一鍵；決定整批原子交易或逐列結果、並處理 stale conflict／idempotency。另核實來源 ExecuteSQLNoneQuery(..., 1, true) helper 的 row-count 語意。依來源規則核實 TBLOEMOBASIS 的 MOState=0、TBLOEROBASIS 的 ROState=0；保存必要 audit，不照搬 raw condition logging。
 - [ ] 依既有 live schema 決定是否需要 CREATE-only；管理工具本身不需新表。不得只憑示例欄位新增 generic issue table。
-- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS503「簽核控制表單」。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；SS503 已接續完成，詳 [SS503 規格](docs/modules/SYS/簽核控制表單_SS503.md)。
 
 ## HOME SYS SS404 日誌總覽 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS404 規格](docs/modules/SYS/日誌總覽_SS404.md)。公司端已核 overview/detail inline WinForms、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。

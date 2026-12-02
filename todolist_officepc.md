@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS503 簽核控制表單公司端交付
+- [x] 核對 inline `frmIssueForm`／Def、Standard／Customer Production wsSYS 三個方法、Core `clsSYSIssueTool` 及 runtime `clsKit.ExeIssueControl`；完成 Module 篩選、控制項規則清單、EditFlag 編輯、Apply／Confirm 與整份 Form 刪除 DEV。
+- [x] repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
+- [x] 規格記錄整份替換／刪除與交易語意、執行期 IssueState 規則、`Control`／`ControlName` 欄位疑點及家用端 API/schema handoff；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
+
 ## 2026-12-02 PD102 產品作業站來源補查
 
 - [ ] `MESTEST.TBLPRDOP` 的現有 source 檔依 Oracle 欄位／約束／索引字典重建，因 GET_DDL 中斷，未見完整 trigger 清單證據；雖家用舊 handoff 有「無 Trigger」概述，請以同版 Oracle 字典唯讀核對所有 trigger（含明確零筆，若有則含定義／啟用狀態）並交付證據，不讀業務列、不執行 DDL/DML。

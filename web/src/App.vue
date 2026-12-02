@@ -233,6 +233,7 @@ import SystemErrorLogDevPreview from './components/SystemErrorLogDevPreview.vue'
 import SystemErpTransactionLogDevPreview from './components/SystemErpTransactionLogDevPreview.vue'
 import SystemLogOverviewDevPreview from './components/SystemLogOverviewDevPreview.vue'
 import IssueStateChangeDevPreview from './components/IssueStateChangeDevPreview.vue'
+import IssueFormControlDevPreview from './components/IssueFormControlDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2090,6 +2091,7 @@ const isSs402ErrorLogPage = computed(() => activeMasterKey.value === 'function:S
 const isSs403ErpTransactionLogPage = computed(() => activeMasterKey.value === 'function:SYS:ERP TRANSACTION LOG')
 const isSs404SystemLogOverviewPage = computed(() => activeMasterKey.value === 'function:SYS:LOG OVERVIEW')
 const isSs502IssueStateChangePage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE CHANGE')
+const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE FORM')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5048,6 +5050,7 @@ async function signOut(): Promise<void> {
         <SystemErpTransactionLogDevPreview v-else-if="isSs403ErpTransactionLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
