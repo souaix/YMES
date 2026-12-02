@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU102 簽核工作定義 handoff（2026-12-03）
+- [ ] DEV 元件已修選取、Apply、節點刪除確認、未儲存草稿與身份／環境隔離，局部型檢及指定隔離 app-browser 結果見 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)；節點確認刪除、主檔多筆／拒刪、新版已補測節點 Add 連續 Apply 與 1.6 正規化顯示 2；節點 Copy 連續 Apply、切 DEV、空流程與衝突等分支仍需操作驗證。正式 API／workflow 尚未完成。
+- [ ] PPK／SSH 唯讀 ymes 全 schema：工作 Basis／Detail／JobMap／JobMapDetail 無同名或去底線 relation／type，相關 Issue 主檔／明細與 `tblisuissue*` 前綴表／view 亦未見；`YMES.tblsysfunction` app 有 SELECT。未讀業務列、未查外部 DB。來源 DDL、writers、引用與正式 ACL 仍待核，詳 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)。
 - [ ] Pull 最新 main，閱讀 [IU102 規格](docs/modules/ISU/簽核工作定義_IU102.md)。公司端完成 Form／Basis Def／Detail Def／Draw、Service／Core source review 與 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀檢查 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 及同名／等價表。repo 缺 `TBLISUISSUEJOBBASIS`、`TBLISUISSUEJOBDETAIL` Oracle DDL／metadata；不得由 C# INSERT 欄位推測 CREATE SQL。
 - [ ] 核對 `tblIsuIssueJobMap`、Map Detail、現況／歷史 Issue 使用引用與所有 Delete writers；以交易或鎖定處理 `ChkIssueJobUsed` 與刪除競態，確認刪主檔及節點明細一致 rollback。
