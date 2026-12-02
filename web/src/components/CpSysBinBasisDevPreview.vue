@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 interface CpSysBinRow {
   binNo: string
@@ -29,6 +29,7 @@ const rows = ref<CpSysBinRow[]>([
   { binNo: 'OS001', binOrder: 25, creator: 'DEV04', createDate: fixtureDate + ' 09:05:00', reviser: '', reviseDate: '', dataStamp: 0 },
   { binNo: 'PAS001', binOrder: 50, creator: 'DEV01', createDate: fixtureDate + ' 09:24:00', reviser: '', reviseDate: '', dataStamp: 0 },
 ])
+const seedRows = rows.value.map((row) => ({ ...row }))
 
 const searchInput = ref('')
 const searchText = ref('')
@@ -37,6 +38,7 @@ const activeBinNo = ref('')
 const editorOpen = ref(false)
 const deleteConfirmOpen = ref(false)
 const deleteSnapshot = ref<string[]>([])
+const deleteFingerprint = ref('')
 const editorMode = ref<EditorMode>('add')
 const editSnapshot = ref<CpSysBinRow | null>(null)
 const formError = ref('')
@@ -48,9 +50,28 @@ const form = reactive({ binNo: '', binOrder: 1 })
 const visibleRows = computed(() => [...rows.value]
   .sort((a, b) => a.binOrder - b.binOrder || a.binNo.localeCompare(b.binNo))
   .filter((row) => !searchText.value || row.binNo.includes(searchText.value)))
-const activeRow = computed(() => rows.value.find((row) => row.binNo === activeBinNo.value) || null)
+const activeRow = computed(() => visibleRows.value.find((row) => row.binNo === activeBinNo.value && selectedBinNos.value.length === 1 && selectedBinNos.value[0] === row.binNo) || null)
 const allVisibleSelected = computed(() => visibleRows.value.length > 0 && visibleRows.value.every((row) => selectedBinNos.value.includes(row.binNo)))
 const editorTitle = computed(() => ({ add: '新增 Bin', edit: '編輯 Bin', copy: '複製 Bin' })[editorMode.value])
+const queryDirty = computed(() => searchInput.value.trim().toUpperCase() !== searchText.value)
+
+function resetPreview(): void {
+  rows.value = seedRows.map((row) => ({ ...row })); searchInput.value = ''; searchText.value = ''
+  selectedBinNos.value = []; activeBinNo.value = ''; editorOpen.value = false; deleteConfirmOpen.value = false
+  deleteSnapshot.value = []; deleteFingerprint.value = ''; editorMode.value = 'add'; editSnapshot.value = null
+  formError.value = ''; dirty.value = false; Object.assign(form, { binNo: '', binOrder: 1 })
+  notice.value = '合成 DEV 假資料；查詢、新增、編輯、複製與刪除只改瀏覽器記憶體。'
+  audit.value = ['載入 5 筆合成 Bin；未呼叫 Service 或資料庫。']
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch(searchInput, () => { selectedBinNos.value = []; activeBinNo.value = '' }, { flush: 'sync' })
+function selectedFingerprint(keys: string[]): string {
+  return JSON.stringify(keys.map((key) => rows.value.find((row) => row.binNo === key) ?? null))
+}
+function selectSaved(binNo: string): void {
+  if (!queryDirty.value && visibleRows.value.some((row) => row.binNo === binNo)) { activeBinNo.value = binNo; selectedBinNos.value = [binNo] }
+  else { activeBinNo.value = ''; selectedBinNos.value = [] }
+}
 
 function runQuery(): void {
   if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value) return
@@ -61,12 +82,13 @@ function runQuery(): void {
 }
 
 function chooseRow(row: CpSysBinRow): void {
-  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || queryDirty.value || !visibleRows.value.some((item) => item.binNo === row.binNo)) return
   activeBinNo.value = row.binNo
-  if (!selectedBinNos.value.includes(row.binNo)) selectedBinNos.value = [row.binNo]
+  selectedBinNos.value = [row.binNo]
 }
 
 function toggleRow(row: CpSysBinRow, event: Event): void {
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || queryDirty.value || !visibleRows.value.some((item) => item.binNo === row.binNo)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedBinNos.value = target.checked
@@ -76,6 +98,7 @@ function toggleRow(row: CpSysBinRow, event: Event): void {
 }
 
 function toggleVisible(event: Event): void {
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visible = visibleRows.value.map((row) => row.binNo)
@@ -86,10 +109,10 @@ function toggleVisible(event: Event): void {
 }
 
 function openEditor(mode: EditorMode, source?: CpSysBinRow): void {
-  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value) return
-  if ((mode === 'edit' || mode === 'copy') && !source) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || queryDirty.value) return
+  if ((mode === 'edit' || mode === 'copy') && (!source || !activeRow.value || activeRow.value.binNo !== source.binNo)) return
   editorMode.value = mode
-  editSnapshot.value = mode === 'edit' && source ? { ...source } : null
+  editSnapshot.value = mode !== 'add' && source ? { ...source } : null
   form.binNo = source?.binNo || ''
   form.binOrder = source?.binOrder ?? 1
   formError.value = ''
@@ -121,19 +144,23 @@ function validateBinNo(value: string): string {
 
 function saveForm(closeAfterSave: boolean): void {
   if (!isDevelopmentPreview.value || !editorOpen.value) return
-  const binNo = form.binNo.trim().toUpperCase()
+  const binNo = editorMode.value === 'edit' ? editSnapshot.value?.binNo ?? '' : form.binNo.trim().toUpperCase()
   const binOrder = Number(form.binOrder)
   const binNoError = editorMode.value === 'edit' ? '' : validateBinNo(binNo)
   if (binNoError) { formError.value = binNoError; return }
-  if (!Number.isInteger(binOrder) || binOrder < 0 || binOrder > 99999) {
+  if (!String(form.binOrder).trim() || !Number.isInteger(binOrder) || binOrder < 0 || binOrder > 99999) {
     formError.value = 'BinOrder 須為 0–99999 的整數。'
     return
   }
 
   const now = new Date().toLocaleString('sv-SE', { hour12: false }).replace('T', ' ')
+  if (editorMode.value === 'copy') {
+    const source = editSnapshot.value && rows.value.find((row) => row.binNo === editSnapshot.value?.binNo)
+    if (!source || JSON.stringify(source) !== JSON.stringify(editSnapshot.value)) { formError.value = '複製來源已變更，請重新開啟。'; return }
+  }
   if (editorMode.value === 'edit') {
     const current = editSnapshot.value && rows.value.find((row) => row.binNo === editSnapshot.value?.binNo)
-    if (!editSnapshot.value || !current || current.dataStamp !== editSnapshot.value.dataStamp) {
+    if (!editSnapshot.value || !current || form.binNo !== editSnapshot.value.binNo || JSON.stringify(current) !== JSON.stringify(editSnapshot.value)) {
       formError.value = '此 Bin 已變更或不存在，請關閉後重新載入。'
       return
     }
@@ -144,8 +171,7 @@ function saveForm(closeAfterSave: boolean): void {
     editSnapshot.value = { ...current }
     audit.value.unshift('編輯 ' + current.binNo + '；DataStamp=' + current.dataStamp + '。')
     notice.value = 'DEV 已更新 ' + current.binNo + '，DataStamp 遞增。'
-    activeBinNo.value = current.binNo
-    selectedBinNos.value = [current.binNo]
+    selectSaved(current.binNo)
   } else {
     const newRow: CpSysBinRow = {
       binNo,
@@ -157,10 +183,10 @@ function saveForm(closeAfterSave: boolean): void {
       dataStamp: 0,
     }
     rows.value.push(newRow)
-    activeBinNo.value = binNo
-    selectedBinNos.value = [binNo]
+    selectSaved(binNo)
     audit.value.unshift((editorMode.value === 'copy' ? '複製新增 ' : '新增 ') + binNo + '，BinOrder=' + binOrder + '。')
     notice.value = 'DEV 已新增 ' + binNo + '；只寫入本頁合成資料。'
+    if (!closeAfterSave) { editorMode.value = 'edit'; editSnapshot.value = { ...newRow } }
   }
   form.binNo = binNo
   dirty.value = false
@@ -169,13 +195,21 @@ function saveForm(closeAfterSave: boolean): void {
 }
 
 function requestDelete(): void {
-  if (!selectedBinNos.value.length || editorOpen.value || deleteConfirmOpen.value) return
-  deleteSnapshot.value = [...selectedBinNos.value]
+  if (!isDevelopmentPreview.value || queryDirty.value || !selectedBinNos.value.length || editorOpen.value || deleteConfirmOpen.value) return
+  const visible = new Set(visibleRows.value.map((row) => row.binNo))
+  deleteSnapshot.value = selectedBinNos.value.filter((key) => visible.has(key))
+  if (!deleteSnapshot.value.length) return
+  deleteFingerprint.value = selectedFingerprint(deleteSnapshot.value)
   deleteConfirmOpen.value = true
 }
 
 function deleteSelected(): void {
-  if (!deleteConfirmOpen.value) return
+  if (!isDevelopmentPreview.value || !deleteConfirmOpen.value || queryDirty.value ||
+      JSON.stringify(selectedBinNos.value) !== JSON.stringify(deleteSnapshot.value) || selectedFingerprint(deleteSnapshot.value) !== deleteFingerprint.value ||
+      deleteSnapshot.value.some((key) => !visibleRows.value.some((row) => row.binNo === key))) {
+    deleteConfirmOpen.value = false; deleteSnapshot.value = []; deleteFingerprint.value = ''
+    notice.value = '刪除目標已變更，請重新選取。'; return
+  }
   const targets = deleteSnapshot.value
   let deleted = 0
   for (const binNo of targets) {
@@ -191,6 +225,7 @@ function deleteSelected(): void {
   selectedBinNos.value = []
   activeBinNo.value = ''
   deleteSnapshot.value = []
+  deleteFingerprint.value = ''
   deleteConfirmOpen.value = false
 }
 
@@ -199,6 +234,7 @@ function close(): void { emit('close') }
 
 <template>
   <main v-if="isDevelopmentPreview" class="cp-bin-page">
+    <div :inert="editorOpen || deleteConfirmOpen">
     <header class="page-head">
       <div><p class="eyebrow">SYS SSP02 · P_CP BIN BASIS</p><h1>晶圓針測等級基本資料</h1><p>維護晶圓針測 Bin 代碼及排序。</p></div>
       <button @click="close">Close</button>
@@ -210,15 +246,16 @@ function close(): void { emit('close') }
         <label>Find BinNo<input v-model="searchInput" placeholder="輸入 BinNo" @keyup.enter="runQuery"></label>
         <button class="primary" @click="runQuery">Query</button>
         <span class="spacer"></span>
-        <button class="primary" @click="openEditor('add')">Add</button>
-        <button :disabled="!activeRow || selectedBinNos.length !== 1" @click="activeRow && openEditor('edit', activeRow)">Edit</button>
-        <button :disabled="!activeRow || selectedBinNos.length !== 1" @click="activeRow && openEditor('copy', activeRow)">Copy</button>
-        <button class="danger" :disabled="!selectedBinNos.length" @click="requestDelete">Delete ({{ selectedBinNos.length }})</button>
+        <button class="primary" :disabled="queryDirty" @click="openEditor('add')">Add</button>
+        <button :disabled="queryDirty || !activeRow || selectedBinNos.length !== 1" @click="activeRow && openEditor('edit', activeRow)">Edit</button>
+        <button :disabled="queryDirty || !activeRow || selectedBinNos.length !== 1" @click="activeRow && openEditor('copy', activeRow)">Copy</button>
+        <button class="danger" :disabled="queryDirty || !selectedBinNos.length" @click="requestDelete">Delete ({{ selectedBinNos.length }})</button>
         <button @click="close">Close</button>
       </div>
-      <div class="table-wrap"><table><thead><tr><th class="check"><input type="checkbox" :checked="allVisibleSelected" aria-label="選取可見資料" @change="toggleVisible"></th><th>BinNo</th><th>BinOrder</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead><tbody>
+      <p v-if="queryDirty" class="helper">條件已變更，請重新查詢後再操作。</p>
+      <div class="table-wrap"><table><thead><tr><th class="check"><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty" aria-label="選取可見資料" @change="toggleVisible"></th><th>BinNo</th><th>BinOrder</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead><tbody>
         <tr v-for="row in visibleRows" :key="row.binNo" :class="{ selected: activeBinNo === row.binNo }" @click="chooseRow(row)">
-          <td class="check" @click.stop><input type="checkbox" :checked="selectedBinNos.includes(row.binNo)" :aria-label="'選取 ' + row.binNo" @change="toggleRow(row, $event)"></td>
+          <td class="check" @click.stop><input type="checkbox" :checked="selectedBinNos.includes(row.binNo)" :disabled="queryDirty" :aria-label="'選取 ' + row.binNo" @change="toggleRow(row, $event)"></td>
           <td class="code">{{ row.binNo }}</td><td class="number">{{ row.binOrder }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td>
         </tr>
         <tr v-if="!visibleRows.length"><td colspan="7" class="empty">沒有符合條件的 DEV 假資料。</td></tr>
@@ -228,6 +265,7 @@ function close(): void { emit('close') }
 
     <section class="audit-panel"><h2>DEV 操作紀錄</h2><ul><li v-for="(item, index) in audit.slice(0, 5)" :key="index">{{ item }}</li></ul></section>
 
+    </div>
     <div v-if="editorOpen" class="overlay">
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title">
         <header class="dialog-head"><div><p class="eyebrow">{{ editorMode.toUpperCase() }}</p><h2 id="editor-title">{{ editorTitle }}</h2></div><button @click="closeEditor">Close</button></header>
@@ -246,7 +284,8 @@ function close(): void { emit('close') }
       <section class="dialog confirm" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <p class="eyebrow">DEV MOCK ONLY</p><h2 id="delete-title">刪除 {{ deleteSnapshot.length }} 筆 Bin？</h2>
         <p>來源會依 BinNo 逐筆呼叫刪除；若中途失敗，先前已成功的資料不會復原。</p>
-        <div class="actions"><button @click="deleteConfirmOpen = false">Cancel</button><button class="danger" @click="deleteSelected">Delete selected</button></div>
+        <p>目標：{{ deleteSnapshot.join('、') }}</p>
+        <div class="actions"><button @click="deleteConfirmOpen = false; deleteSnapshot = []; deleteFingerprint = ''">Cancel</button><button class="danger" @click="deleteSelected">Delete selected</button></div>
       </section>
     </div>
   </main>
