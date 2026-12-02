@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS307 工單類別設定公司端交付
+- [x] 核對 Standard／Customer Production `frmMOTypeBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveMOType`、`clsSYSEng`／`clsBasis_UPD` 與 Serial Rule `MTC` 使用 MOTypeCode；完成 `function:SYS:MOTYPE BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve。
+- [x] 沿用 `mestest_wip_wp201_unresolved_source_ddl.sql` 的原生 `TBLSYSMOTYPEBASIS` DDL 與 `mestest_wip_wp201_create.sql` CREATE-only；受保護 Oracle profile 不存在，本輪未 live 查 Oracle。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 記錄 Add Service 未驗 MOTypeNo 0–99、Edit／Approve 非 Unfrozen 假 success、Issue callback 寫錯 `tblSYSMOType`、硬刪引用風險；詳 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。更新規格索引、功能清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS308「Bin基本資料」。
+
 ## 2026-12-02 SYS SS306 元件屬性設定公司端交付
 - [x] 核對 Standard／Customer Production `frmComponentPropertyBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveComponentProperty`、`clsSYSEng`／`clsBasis_UPD` 與 `clsLot.UpdComponentProperty` 單筆／批次 overload；完成 `function:SYS:COMPONENT PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table。
 - [x] 沿用 repo 內 `TBLSYSCOMPONENTPROPERTY`、`TBLWIPCOMPONENTPROPERTY`、`TBLWIPCOMPONENTSTATE` 的原生 MESTEST DDL／CREATE-only refs；桌機受保護 Oracle profile 不存在，本輪未 live 查 Oracle。未連 PostgreSQL／未做正式 API/schema/migration/deploy。

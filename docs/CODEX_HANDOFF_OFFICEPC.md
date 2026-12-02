@@ -4,6 +4,8 @@
 
 ## 目前接續點（2026-12-02）
 
+**SYS SS307「工單類別設定」公司端交付完成**：核對 Standard／Customer Production `frmMOTypeBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveMOType`、`clsSYSEng`／`clsBasis_UPD`；追到 Serial Rule `MTC` 對 `MOTypeCode` 的取碼行為。完成 `function:SYS:MOTYPE BASIS` DEV 四狀態、MOTypeNo 搜尋、CRUD／Copy、多選逐筆 Delete／Approve。沿用 2026-11-19 MESTEST `TBLSYSMOTYPEBASIS` 原生 DDL／WP201 CREATE-only；受保護 Oracle profile 不存在，本輪未 live 查 Oracle。記錄 Add Service 沒驗 0–99、Edit／Approve 狀態假 success、Issue callback 表名 `tblSYSMOType`／`tblSYSMOTypeBasis` 不一致及刪除引用風險，詳 [SS307 規格](modules/SYS/工單類別設定_SS307.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS308「Bin基本資料」。
+
 **SYS SS306「元件屬性設定」公司端交付完成**：核對 Standard／Customer Production `frmComponentPropertyBasis`／Def、`wsSYS`、`clsSYSEng`／`clsBasis_UPD` 與 `clsLot.UpdComponentProperty` 單筆／批次 runtime；完成 `function:SYS:COMPONENT PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選逐筆 Delete／Approve 與 System／Other Table。三張表的 MESTEST source DDL 與 CREATE-only 已沿用 WP201／WP101 refs；桌機受保護 Oracle profile 不存在，本輪未 live 查 Oracle。記錄 ValueList key 誤指 MO、Core `ShowComponentProperty` TableType 篩選 typo、Other Table 只支援 `tblWIPComponentState`、動態欄位安全及 `COMPONENT PROPERTY` Issue flow，詳 [SS306 規格](modules/SYS/元件屬性設定_SS306.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS307「工單類別設定」。
 
 **SYS SS305「生產批屬性設定」公司端交付完成**：核對 Standard／Customer Production `frmLotPropertyBasis`／Def、`wsSYS`、`clsSYSEng`／`clsBasis_UPD` 及 `clsLot.UpdLotProperty_LotCreate`／`UpdLotProperty_OtherTable`；完成 `function:SYS:LOT PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選逐筆 Delete／Approve、System／Other Table。Repo 已有 2026-11-19 唯讀取得的 MESTEST `TBLSYSLOTPROPERTYBASIS` 原生 DDL 與 WP201 CREATE-only；批屬性值表沿用 WP101 refs。桌機受保護 Oracle profile 不存在，本輪未 live 查 Oracle。記錄無 Controlled 欄、Grid ValueList key 誤用 MO、`ShowLotProperty` TableType 篩選 typo、`LOT PROPERTY` 簽核及動態欄位 handoff，詳 [SS305 規格](modules/SYS/生產批屬性設定_SS305.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS306「元件屬性設定」。
@@ -38,7 +40,7 @@
 
 2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
-最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS306 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件；公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS307「工單類別設定」。
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS307 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件；公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS308「Bin基本資料」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 
