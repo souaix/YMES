@@ -2,7 +2,7 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SSB01／SSB04 與 ISU IU101–IU104、IU201、IU203 已完成公司端 Vue DEV、來源規格與家用端 handoff。IU203 的 JobLog／LogDetail／StateDetail 表缺可信 Oracle DDL／metadata，未猜 DDL。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。下一個尚未交付 FunctionKey 為 ISU IU202「簽核記錄查詢」。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署；完成一項即正常 commit/push，再接續清冊下一項。
+SYS SSB01／SSB04 與 ISU IU101–IU104、IU201–IU203 已完成公司端 Vue DEV、來源規格與家用端 handoff。IU202 的 JobLog／LogDetail 缺可信 Oracle DDL／metadata，未猜 DDL。詳 [IU202 規格](modules/ISU/簽核記錄查詢_IU202.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。全清冊比對後下一個缺模組規格項目為 OP104「作業站基本資料」。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署；完成一項即正常 commit/push，再接續下一個缺規格模組。
 
 ## 後續最新進度（2026-12-02）
 
