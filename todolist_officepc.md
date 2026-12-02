@@ -1,12 +1,17 @@
 # 公司端待辦
 
+## 2026-12-02 IW102 警示資料設定公司端交付
+- [x] 核對 `frmAlertBasis`／Designer、`frmAlertBasisDef`、`frmTestScript`、`wsIEW`／`clsIEW` 及 `kcBasis_UPD.EditAlertBasis`；完成 Vue DEV 查詢、CRUD／複製、多選刪除、八種警示類型、Real-time／History 選擇、Script 文字檢核與合成假資料欄位預覽。
+- [x] `TBLIEWALERTBASIS` 同版 DDL／metadata 不在 repo；桌機受保護 Oracle profile 不存在，未連 Oracle／猜 CREATE-only。舊 Form 會在 Test 與 Save 執行使用者 SQL；DEV 不執行 SQL 或連資料庫。
+- [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW102 規格與家用端 handoff](docs/modules/IEW/警示資料設定_IW102.md)。下一項依 IEW FunctionKey 為 IW103「查詢警示觸發記錄」。
+
 ## 2026-12-02 IW101 警示事件設定公司端交付
 - [ ] 2026-12-02 家用端 PPK／SSH 唯讀查 PostgreSQL 全 schema：`TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 以小寫去底線比對均未找到 relation，owner／app SELECT／欄位／索引不適用；repo migrations／reference 無五表名稱。未讀業務列或修改遠端。
 - [ ] 請提供五表同源同版 Oracle 原生 `DBMS_METADATA` DDL、owner／實際名稱／來源版本、逐欄型別與 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、precision／scale、nullable／default、時間型別／精度與 LOB；另提供 PK／unique／FK、完整索引／欄位及 trigger dictionary，無項目請附零筆結果。不需提供業務列、憑證或真實通知內容。
 - [ ] 請以去識別合成例提供通知方式／層級、收件者類型、狀態與排程 ValueList、父子關聯鍵與條件語意，並釐清 IW101 Function／資料範圍及 Creator／Level 0 契約、主檔與條件／收件者交易、批次刪除結果、模板／lookup 授權、通知與 worker 邊界；如有預設模板僅交去識別配置結構，勿提供任意 SQL、真實地址或敏感資料。
 - [x] 核對 `frmAlertEventBasis`／Designer、標準／自訂編輯 Form／Designer、`wsIEW`／`clsIEW` 及 IEW worker 參照；完成選單掛載與 Vue DEV 假資料查詢、條件、排程、通知層級、收件者、CRUD、複製及權限模擬。
 - [x] repo 未找到 `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 的同版 DDL／metadata；此桌機的受保護 Oracle profile 不存在，未連 Oracle／猜 CREATE-only。模板 DataSource／SQL 不在 DEV 執行。
-- [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW101 規格與家用端 handoff](docs/modules/IEW/警示事件設定_IW101.md)。下一項依 IEW FunctionKey 為 IW102「警示資料設定」。
+- [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW101 規格與家用端 handoff](docs/modules/IEW/警示事件設定_IW101.md)。IW102 已接續完成，下一項依 IEW FunctionKey 為 IW103「查詢警示觸發記錄」。
 
 ## 公司端協助完整前端型別檢查（2026-12-02）
 - [ ] 家用端本機可用 RAM 不足，RT706 候選 `codex/rt706-route-qa-20261202` commit `1944bb0b1038adf893228f0cb491e126092e9cb4` 及 RT707 候選 `codex/rt707-entry-qa-20261202` commit `24b6815c4bbc31a97f70ef34b69305789659b593` 的完整 App `vue-tsc` 尚未通過；請在資源充足的隔離 checkout 分別確認確切 commit，在 `web` 使用既有 node_modules 或公司端可用 npm 安裝相依套件後執行 `npx --no-install vue-tsc --noEmit`，回報完整輸出、exit code、Node／套件版本與 commit。不要連 Oracle／PostgreSQL 或覆蓋公司開發中的工作；兩候選有交叉影響，僅回報結果，不自行合併。
