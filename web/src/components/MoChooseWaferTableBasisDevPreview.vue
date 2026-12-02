@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type YesNo = 0 | 1
 type EditMode = 'add' | 'edit' | 'copy'
@@ -59,14 +59,16 @@ function makeRow(functionNo: string, assingInventoryNo: string, assingVendorNo: 
   }
 }
 
-const rows = ref<ChooseWaferRow[]>([
+function makeSeed(): ChooseWaferRow[] { return [
   makeRow('B_MO BASIS PKG', 'DEV_RAW_001,DEV_SEMI_002', 'DEV_VENDOR_A', 'DEV_TEST_SUMMARY_COW,DEV_TEST_SUMMARY_EPI', 'DEV_PS_COW', 1, 1, 'Y', 'DEV 合成資料：封裝工單挑片來源', 3, 'DEV02', '08:10:00', 'DEV01', '09:02:00'),
   makeRow('DEV_FN_123_MOCLASS_A', 'DEV_RAW_004', '', 'DEV_TEST_SUMMARY_CP', 'DEV_PS_CP', 1, 0, 'N', 'DEV 合成資料：晶圓測試來源', 1, 'DEV03', '08:35:00'),
   makeRow('DEV_FN_123_MOCLASS_B', 'DEV_SEMI_008', 'DEV_VENDOR_B', 'DEV_TEST_SUMMARY_FT', 'DEV_PS_FT', 0, 1, 'N', 'DEV 合成資料：成品測試來源', 6, 'DEV04', '09:20:00', 'DEV02', '10:05:00'),
-])
+] }
+const rows = ref<ChooseWaferRow[]>(makeSeed())
 
 const searchDraft = ref('')
 const searchApplied = ref('')
+const queryDirty = computed(() => searchDraft.value.trim() !== searchApplied.value)
 const selectedKeys = ref<string[]>([])
 const activeKey = ref('')
 const notice = ref('DEV 假資料；不連資料庫、不執行工單開立或挑片。')
@@ -83,7 +85,7 @@ const deleteConfirmOpen = ref(false)
 const editMode = ref<EditMode>('add')
 const editSnapshot = ref<ChooseWaferRow | null>(null)
 const editorError = ref('')
-const deleteSnapshot = ref<string[]>([])
+const deleteSnapshot = ref<ChooseWaferRow[]>([])
 const form = reactive<EditorForm>({
   functionNo: '', assingInventoryNo: '', assingVendorNo: '', assingTableName: '', psNo: '',
   mustChooseWafer: 1, mustSameCassette: 0, useDoubleUnit: 'N', moClass: '', description: '',
@@ -144,7 +146,7 @@ function recordAction(message: string): void {
 }
 
 function runQuery(): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value) return
   searchApplied.value = searchDraft.value.trim()
   selectedKeys.value = []
   activeKey.value = filteredRows.value[0]?.functionNo ?? ''
@@ -152,6 +154,7 @@ function runQuery(): void {
 }
 
 function resetQuery(): void {
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value) return
   searchDraft.value = ''
   searchApplied.value = ''
   selectedKeys.value = []
@@ -160,25 +163,30 @@ function resetQuery(): void {
 }
 
 function selectRow(row: ChooseWaferRow): void {
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value || !filteredRows.value.includes(row)) return
   activeKey.value = row.functionNo
+  selectedKeys.value = [row.functionNo]
 }
 
 function toggleRow(row: ChooseWaferRow, event: Event): void {
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value || !filteredRows.value.includes(row)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedKeys.value = target.checked
     ? [...new Set([...selectedKeys.value, row.functionNo])]
     : selectedKeys.value.filter((key) => key !== row.functionNo)
-  activeKey.value = row.functionNo
+  activeKey.value = target.checked ? row.functionNo : selectedKeys.value[0] ?? ''
 }
 
 function toggleVisible(event: Event): void {
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visibleKeys = filteredRows.value.map((row) => row.functionNo)
   selectedKeys.value = target.checked
     ? [...new Set([...selectedKeys.value.filter((key) => !visibleKeys.includes(key)), ...visibleKeys])]
     : selectedKeys.value.filter((key) => !visibleKeys.includes(key))
+  activeKey.value = selectedKeys.value[0] ?? ''
 }
 
 function defaultDoubleUnit(functionNo: string): 'Y' | 'N' {
@@ -191,9 +199,9 @@ function onFunctionNoChanged(): void {
 }
 
 function openEditor(mode: EditMode, source: ChooseWaferRow | null = null): void {
-  if (!isDevelopmentPreview.value || ((mode === 'edit' || mode === 'copy') && !source)) return
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value || ((mode === 'edit' || mode === 'copy') && (!source || selectedRows.value.length !== 1 || selectedRows.value[0] !== source || !filteredRows.value.includes(source)))) return
   editMode.value = mode
-  editSnapshot.value = source ? structuredClone(source) : null
+  editSnapshot.value = source ? { ...source } : null
   form.functionNo = source?.functionNo ?? functionOptions[0] ?? ''
   form.assingInventoryNo = source?.assingInventoryNo ?? ''
   form.assingVendorNo = source?.assingVendorNo ?? ''
@@ -222,11 +230,19 @@ function validateForm(): string {
 }
 
 function saveEditor(closeAfterSave: boolean): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || !editorOpen.value || lookupOpen.value || deleteConfirmOpen.value) return
+  if (editMode.value !== 'add') {
+    const snapshot = editSnapshot.value
+    const source = snapshot && rows.value.find((row) => row.functionNo === snapshot.functionNo)
+    if (!snapshot || !source || JSON.stringify(source) !== JSON.stringify(snapshot) || selectedKeys.value.length !== 1 || selectedKeys.value[0] !== snapshot.functionNo || !filteredRows.value.includes(source)) {
+      editorError.value = '來源或選取已變更，請關閉後重新選取。'
+      return
+    }
+  }
   editorError.value = validateForm()
   if (editorError.value) return
   const now = new Date().toLocaleString('sv-SE', { hour12: false }).replace('T', ' ')
-  const functionNo = form.functionNo.trim().toUpperCase()
+  const functionNo = editMode.value === 'edit' && editSnapshot.value ? editSnapshot.value.functionNo : form.functionNo.trim().toUpperCase()
   const values = {
     functionNo,
     assingInventoryNo: form.assingInventoryNo.trim().toUpperCase(),
@@ -246,7 +262,7 @@ function saveEditor(closeAfterSave: boolean): void {
       return
     }
     Object.assign(row, values, { reviser: currentUserNo.value, reviseDate: now, dataStamp: row.dataStamp + 1 })
-    editSnapshot.value = structuredClone(row)
+    editSnapshot.value = { ...row }
     activeKey.value = row.functionNo
     recordAction('已模擬編輯 ' + row.functionNo + '；DataStamp 遞增。')
   } else {
@@ -255,22 +271,31 @@ function saveEditor(closeAfterSave: boolean): void {
     row.reviser = ''
     row.reviseDate = ''
     rows.value.unshift(row)
+    searchDraft.value = ''
+    searchApplied.value = ''
     activeKey.value = row.functionNo
     recordAction((editMode.value === 'copy' ? '已模擬複製 ' : '已模擬新增 ') + row.functionNo + '。')
+    editSnapshot.value = { ...row }
+    editMode.value = 'edit'
   }
-  selectedKeys.value = []
+  selectedKeys.value = editSnapshot.value ? [editSnapshot.value.functionNo] : []
   if (closeAfterSave) editorOpen.value = false
   editorError.value = ''
 }
 
 function requestDelete(): void {
-  if (!isDevelopmentPreview.value || selectedRows.value.length === 0) return
-  deleteSnapshot.value = selectedRows.value.map((row) => row.functionNo)
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value || selectedRows.value.length === 0 || selectedRows.value.some((row) => !filteredRows.value.includes(row))) return
+  deleteSnapshot.value = selectedRows.value.map((row) => ({ ...row }))
   deleteConfirmOpen.value = true
 }
 
 function confirmDelete(): void {
-  const deleting = new Set(deleteSnapshot.value)
+  if (!isDevelopmentPreview.value || !deleteConfirmOpen.value || editorOpen.value) return
+  if (deleteSnapshot.value.length !== selectedKeys.value.length || deleteSnapshot.value.some((snapshot, index) => {
+    const row = rows.value.find((item) => item.functionNo === snapshot.functionNo)
+    return selectedKeys.value[index] !== snapshot.functionNo || !row || !filteredRows.value.includes(row) || JSON.stringify(row) !== JSON.stringify(snapshot)
+  })) { deleteConfirmOpen.value = false; notice.value = '刪除目標已變更，請重新選取。'; return }
+  const deleting = new Set(deleteSnapshot.value.map((row) => row.functionNo))
   rows.value = rows.value.filter((row) => !deleting.has(row.functionNo))
   selectedKeys.value = []
   activeKey.value = filteredRows.value[0]?.functionNo ?? ''
@@ -279,7 +304,7 @@ function confirmDelete(): void {
 }
 
 function openLookup(field: LookupField): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || !editorOpen.value || lookupOpen.value) return
   lookupField.value = field
   lookupSearch.value = ''
   const currentValue = field === 'inventory' ? form.assingInventoryNo : field === 'vendor' ? form.assingVendorNo : field === 'ps' ? form.psNo : form.assingTableName
@@ -288,6 +313,7 @@ function openLookup(field: LookupField): void {
 }
 
 function toggleLookup(value: string, event: Event): void {
+  if (!isDevelopmentPreview.value || !editorOpen.value || !lookupOpen.value || !visibleLookupRows.value.some((row) => row.value === value)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   if (!currentLookup.value.multi) {
@@ -300,6 +326,7 @@ function toggleLookup(value: string, event: Event): void {
 }
 
 function applyLookup(): void {
+  if (!isDevelopmentPreview.value || !editorOpen.value || !lookupOpen.value) return
   const value = lookupSelection.value.join(',')
   if (lookupField.value === 'inventory') form.assingInventoryNo = value
   else if (lookupField.value === 'vendor') form.assingVendorNo = value
@@ -307,10 +334,20 @@ function applyLookup(): void {
   else form.assingTableName = value
   lookupOpen.value = false
 }
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  rows.value = makeSeed(); searchDraft.value = ''; searchApplied.value = ''; selectedKeys.value = []; activeKey.value = ''
+  editorOpen.value = false; deleteConfirmOpen.value = false; lookupOpen.value = false; editMode.value = 'add'; editSnapshot.value = null; deleteSnapshot.value = []
+  Object.assign(form, { functionNo: '', assingInventoryNo: '', assingVendorNo: '', assingTableName: '', psNo: '', mustChooseWafer: 1, mustSameCassette: 0, useDoubleUnit: 'N', moClass: '', description: '' })
+  editorError.value = ''; lookupSearch.value = ''; lookupSelection.value = []; lookupField.value = 'inventory'
+  notice.value = 'DEV 假資料；不連資料庫、不執行工單開立或挑片。'; audit.value = ['載入 3 筆合成工單挑片來源設定。']
+}, { flush: 'sync' })
+watch(searchDraft, () => { selectedKeys.value = []; activeKey.value = '' }, { flush: 'sync' })
 </script>
 
 <template>
   <main class="wafer-source-page">
+    <template v-if="isDevelopmentPreview">
+    <div :inert="editorOpen || deleteConfirmOpen">
     <header class="page-heading">
       <div>
         <p class="eyebrow">SYS · SSB03</p>
@@ -335,6 +372,7 @@ function applyLookup(): void {
         <button class="button quiet" type="button" @click="resetQuery">清除</button>
       </div>
     </section>
+    <p v-if="queryDirty" role="status">查詢條件已變更，請重新查詢後操作。</p>
 
     <section class="workbench">
       <div class="list-panel">
@@ -344,17 +382,17 @@ function applyLookup(): void {
             <p>{{ filteredRows.length }} 筆資料 · 多選 {{ selectedRows.length }} 筆</p>
           </div>
           <div class="button-row">
-            <button class="button primary" type="button" :disabled="!isDevelopmentPreview" @click="openEditor('add')">新增</button>
-            <button class="button" type="button" :disabled="!isDevelopmentPreview || selectedRows.length !== 1" @click="openEditor('edit', selectedRows[0] ?? null)">編輯</button>
-            <button class="button" type="button" :disabled="!isDevelopmentPreview || selectedRows.length !== 1" @click="openEditor('copy', selectedRows[0] ?? null)">複製</button>
-            <button class="button danger" type="button" :disabled="!isDevelopmentPreview || selectedRows.length === 0" @click="requestDelete">刪除</button>
+            <button class="button primary" type="button" :disabled="!isDevelopmentPreview || queryDirty" @click="openEditor('add')">新增</button>
+            <button class="button" type="button" :disabled="!isDevelopmentPreview || queryDirty || selectedRows.length !== 1" @click="openEditor('edit', selectedRows[0] ?? null)">編輯</button>
+            <button class="button" type="button" :disabled="!isDevelopmentPreview || queryDirty || selectedRows.length !== 1" @click="openEditor('copy', selectedRows[0] ?? null)">複製</button>
+            <button class="button danger" type="button" :disabled="!isDevelopmentPreview || queryDirty || selectedRows.length === 0" @click="requestDelete">刪除</button>
           </div>
         </div>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th><input type="checkbox" :checked="allVisibleSelected" aria-label="選取目前清單" @change="toggleVisible"></th>
+                <th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty" aria-label="選取目前清單" @change="toggleVisible"></th>
                 <th>FunctionNo</th>
                 <th>AssingInventoryNo</th>
                 <th>AssingVendorNo</th>
@@ -372,7 +410,7 @@ function applyLookup(): void {
             </thead>
             <tbody>
               <tr v-for="row in filteredRows" :key="row.functionNo" :class="{ 'row-active': activeKey === row.functionNo }" @click="selectRow(row)">
-                <td><input type="checkbox" :checked="selectedKeys.includes(row.functionNo)" :aria-label="'選取 ' + row.functionNo" @click.stop @change="toggleRow(row, $event)"></td>
+                <td><input type="checkbox" :checked="selectedKeys.includes(row.functionNo)" :disabled="queryDirty" :aria-label="'選取 ' + row.functionNo" @click.stop @change="toggleRow(row, $event)"></td>
                 <td class="key-cell">{{ row.functionNo }}</td>
                 <td>{{ row.assingInventoryNo }}</td>
                 <td>{{ row.assingVendorNo || '—' }}</td>
@@ -420,9 +458,10 @@ function applyLookup(): void {
       <h2>操作紀錄（DEV）</h2>
       <ul><li v-for="(item, index) in audit" :key="index">{{ item }}</li></ul>
     </section>
+    </div>
 
     <div v-if="editorOpen" class="modal-backdrop" @click.self="editorOpen = false">
-      <section class="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <section class="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title" :inert="lookupOpen">
         <header class="modal-heading"><div><p class="eyebrow">{{ editMode.toUpperCase() }}</p><h2 id="editor-title">{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="editorOpen = false">×</button></header>
         <p class="modal-help">必填欄位以 * 標示；選取按鈕只使用本頁 DEV lookup fixtures。</p>
         <div v-if="editorError" class="form-error" role="alert">{{ editorError }}</div>
@@ -461,9 +500,12 @@ function applyLookup(): void {
       <section class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <p class="eyebrow">確認刪除</p><h2 id="delete-title">硬刪除 {{ deleteSnapshot.length }} 筆挑片設定？</h2>
         <p>WinForms 會逐筆呼叫 DelMOChooseWaferTable 並直接刪除資料。刪除前沒有引用檢查；正式 API 需先查消費端及歷史工單影響。</p>
+        <ul><li v-for="row in deleteSnapshot" :key="row.functionNo">{{ row.functionNo }}</li></ul>
         <footer class="modal-actions"><button class="button quiet" type="button" @click="deleteConfirmOpen = false">取消</button><button class="button danger" type="button" @click="confirmDelete">確認硬刪（DEV）</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else class="preview-note preview-note--readonly">此功能尚未接入正式 API，僅可在本機開發區使用 DEV 假資料預覽。<button class="button quiet" type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

@@ -75,3 +75,13 @@
 
 - Oracle DDL 與 CREATE-only 參考已在 repo，因此欄位結構不是缺件；此桌機沒有受保護 Oracle profile，沒有額外 live 查 MESTEST 的 trigger／完整索引／部署版本差異。家用端 live YMES schema 尚未核對。
 - 未執行 build／tests／browser；僅做程式碼與文件靜態檢閱。
+
+## 家用端 DEV 防護候選（2026-12-03）
+
+- 本機 DEV 與開發區雙重 gate；切換 DEV 或登入者同步重置合成資料、查詢、選取、各視窗及表單。非 DEV 僅顯示尚未接入提示，不呼叫正式 API。
+- 編輯／複製的 scalar 快照不再對 Vue Proxy 使用 structuredClone；保存前核對來源、可見選取及快照，新增／複製套用後轉編輯並更新快照。查詢條件變動清選取及暫停操作；刪除視窗列出目標並重驗整筆快照，彈窗與 lookup 分層鎖背景。
+- 元件 SHA-256 `976fbfbb2cb169be9454d0f1ab7677a11d47092cdacadec70b41d57dc9034f26`，單元件 vue-tsc 與獨立靜態複審通過；隔離 app-browser 實測另行記錄。以上僅 DEV 合成資料，不表示來源正式資料、DB、API 或權限已完成。
+
+## 家用端 app-browser 隔離測試（2026-12-03）
+
+在禁止 API 的合成 Vue host 操作元件 SHA-256 `976fbfbb2cb169be9454d0f1ab7677a11d47092cdacadec70b41d57dc9034f26`：選取資料可開啟編輯、修改並套用；切換 QA 使用者後編輯視窗關閉並重置為原 3 筆。多選刪除確認列出兩個 FunctionNo，取消後資料仍在；變更搜尋草稿清除兩筆選取並停用操作。切離 DEV 顯示尚未接入正式 API；重啟 DEV 後複製視窗可開啟並保留來源欄位。僅驗上述合成操作，未驗完整新增／刪除或正式 API。
