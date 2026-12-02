@@ -12,6 +12,12 @@ SSB01 管理 MES 測試參數定義，供來料測試、廠內測試與 EDC 製�
 
 這次只建立空表，未開正式 API、未授 app 權限，亦未實作 recipe 的 runtime 表／欄位、Raw Data DB、簽核或 callback。來源 trigger、額外索引、BYTE／CHAR、字元集與部署版本仍待公司端核實；不要重跑 0163。發行記錄見家用端 `.tools/ssb01-recipe-0163-release-review/README.md`。
 
+## 家用端唯讀候選隔離 PostgreSQL 驗證（2026-12-03）
+
+`PostgresTestRecipeBasisReadSource` 的來源 SHA-256 `57e6aaf3399997d41888db3e87a9de324b4d8ce6bf8f3f56b05540157644ab38` 已 source-link 至 [隔離測試](../../../tests/isolated/ssb01-read-pg/README.md)，在全新 loopback PG14 與合成資料完成 16 項測試：17 欄映射／nullable／數值／時間、四種狀態、雙鍵 C 排序、字面搜尋與 ASCII 大小寫、500／501 筆邊界、撤 SELECT 後 503。測試前檢查 live 叢集 ID、DB、port、data directory；完成後核身分與路徑，清除測試叢集、資料與一次性憑證。實際結果僅涵蓋 C locale，中文搜尋未驗；不代表正式資料庫、HTTP、授權或 app 權限已完成。on-disk hash 不能單獨證明 DLL 位元組來源。
+
+此候選沒有預設註冊真 gate／source；現有 source 為全資料範圍，只有能授權完整結果的 gate 才可搭配。正式部分資料範圍須另行實作與驗證 server-derived scope，不能依靠客戶端參數。來源 trigger／版本與簽核、runtime schema 等未完成事項維持待辦。
+
 ## 原始碼核對
 
 本機來源為 `D:\iMES` Industry Base：
@@ -96,6 +102,12 @@ DataType：0 String、1 Numeric、2 DateTime。TransferType：0 Not Change、1 U
 本次為靜態來源核對與 DEV 假資料 implementation；未執行 build、test 或 browser，未查 live Oracle／PostgreSQL，未修改正式 API、schema 或 migration，未部署。
 
 ## 家用端 DEV 預覽候選（2026-12-03）
+
+### 家用端唯讀 API 候選
+
+`GET /api/system/test-recipe-basis` 候選固定讀取 0163 的 17 欄，以狀態及 Type／No 字面查詢、型別化參數、C 排序並限制最多 500 筆；超過上限回 413，不回傳部分資料。gate 和 source 均未在正式 DI 註冊，缺任一回 503；actor 取登入 principal，權限拒絕回 403。布林 gate 只有在授權完整資料範圍時才能配合未過濾 source；若僅部分資料可讀，需由可信 server-side 權限範圍及 source 實際篩選，不能信任 client 指定。正式 Function／資料範圍、資料庫角色及查詢契約尚未完成。
+
+真 controller／合成身分、gate 和 source 的本機 loopback HTTP／handler／SQL-command 測試 19 項通過，範圍及指令見 `tests/isolated/ssb01-read-http/README.md`。隔離 app-browser `127.0.0.1:5311` 實測 gate 缺省回 503、拒絕回 403、允許回 200，顯示 QA-TYPE/QA-ITEM 的 17 欄合成資料；這是假 gate／source，沒有連正式 DB 或正式 API。尚未執行真 PostgreSQL、正式 cookie／ACL 或部署，現有 DEV 畫面未接線。此候選沒有寫入、動態 DDL 或 workflow 行為，搜尋與排序仍須核來源語意。
 
 家用端修正勾選單筆時以所勾選資料作編輯目標，編輯／複製檢查來源快照；刪除／核准確認重驗所選資料及核准路徑，彈窗開啟時背景不可互動。新增或複製 Apply 後切為同筆編輯，避免重複新增；切換使用者或離開 DEV 同步清除視窗、草稿與選取並重置合成資料；查詢條件變更時清除選取並停用舊結果操作，點選列與勾選單筆保持一致。元件自身仍以 build DEV 與預覽旗標雙重限定，沒有接 API 或資料庫。
 
