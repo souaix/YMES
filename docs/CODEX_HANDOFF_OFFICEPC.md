@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PM099 `XX_PMACC_WOBASIS` 配件保養工單開立已完成 THEIL Form／子窗／Service／Core 核對與 Vue DEV，詳 [開立規格](modules/PM/配件保養工單開立_PM099.md)。須優先留意：主 Form 的核准、刪除、明細編輯／刪除呼叫標準 PM Service，標準 Core 寫 `tblPMWoBasis`／`tblPMWoDetail`，但 THEIL 查詢／新增使用 `XX_tblPMACC...`；家用端應先核對部署 View／Trigger／客製路由，不能直接照通用 mutation 建 API。PM_ACC DDL／metadata 仍缺，本桌機受保護 attachment 不存在，未連 MESTEST／猜 CREATE。下一項 `XX_PMACC_WOFINISH` 配件保養工單結案，接著直接找 WinForms、Service、Core 並完成 DEV／handoff。公司端只做 DEV 假資料及唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。較早完成的 WIP `BR_L_COOS_GEN`、EMS `ACC STATE CHANGE DESCRIPTION` 及 INV `CUSRECEIVE` 缺件盤點詳各自規格與待辦。
+最新接續點（2026-12-03）：PM099 `XX_PMACC_WOFINISH` 配件保養工單結案已完成 THEIL Form／回報子窗／Service／Core 核對與 Vue DEV，詳 [結案規格](modules/PM/配件保養工單結案_PM099.md)。核實 Core 先更新 WOStatus／PM Plan Log，再另行檢查及移入歷史；家用端需確認 helper 交易邊界並將結案和歸檔原子化。PM_ACC DDL／metadata 仍缺，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。配件工單開立、下線亦已完成，來源差異與 API 注意事項見各自規格。公司端只做 DEV 假資料及唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署；缺少 DDL 時記錄後續做。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 
