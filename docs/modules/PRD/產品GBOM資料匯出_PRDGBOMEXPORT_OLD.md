@@ -34,6 +34,13 @@
 - DEV 只使用程式內合成資料；可輸入多筆 GBOM、依選取列看明細、下載目前／批次 CSV。瀏覽器單檔分段 CSV 取代原程式的 ClosedXML 多活頁簿 XLSX，方便在不加套件、不連資料庫的環境模擬匯出。
 - 欄位標籤只呈現 IL 可確認的有限欄位／literal；表資料及其關聯是合成展示值，並非正式 schema。DEV 不使用 `localStorage`、不呼叫 Oracle／FTP／API，不修改產品或 BOM 資料。
 
+## 家用端 DEV 防護（2026-12-03）
+
+- 合成主列選取採 GBOM／MBOM／Process 三欄辨識；明細只顯示該合成主列，DEV 的「匯出選取列」CSV 只含該主列及對應明細，避免混入別筆。此關聯與 CSV 定義僅供合成預覽，不宣稱同正式 SQL 或 Excel 輸出。
+- 變更輸入即清除先前查詢結果、選取與提示；多行 GBOM 不分大小寫去重。只有實際 DEV build、開發區及有效使用者才能使用預覽，切換身份或離開開發區清理畫面。單元件 vue-tsc、隔離 production build 與獨立靜態複審通過；此不等同整站完整 build 或正式資料驗收。
+
+- 隔離 app-browser（5314、元件 SHA-256 `48d7a51e563604b0cc92ed820193b3df2aed7357706991273f0f4ec126001c4d`）使用合成資料驗證：查詢取得三筆主列，選 OP-020 後實際 CSV 的 HEADER 僅該列、DETAIL 僅 MAT-0102；修改輸入後清空主／明細與舊成功提示，選列匯出停用。批次輸入相同 GBOM 不同大小寫時只處理一組並輸出兩筆明細；切換 qa-b 清資料，關閉 DEV 僅顯示正式 API 尚未接入提示。此測試不連正式 API／DB，也未驗原生 Excel 格式、正式查詢與資料授權。
+
 ## 家用端 API／資料來源 handoff
 
 - 原始執行程式是桌面直連 Oracle 的唯讀匯出工具；公司端尚未得到可信完整 SQL／來源 Form／Oracle DDL metadata，也沒有受保護 Oracle profile。此模組不需要新建資料表；不要由 partial IL literal 猜 PostgreSQL schema／CREATE SQL。

@@ -5291,6 +5291,7 @@ async function signOut(): Promise<void> {
           v-else-if="isProductGbomExportPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <FtProgramMaster
