@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME WP112 0148 正式建表（2026-12-02）
+
+- [x] 依 MESTEST 原生 DDL／metadata 正式套用 0148，建立空表 `"YMES".xx_tbloemo_os_bu1`，套用後 catalog／ACL 檢查通過；未授權 `ymes_app`，四容器狀態不變。不要重跑；詳 [WP112 模組](docs/modules/WIP/工單撤派工.md)。
+- [x] 套用前備份 `/opt/ymes/backups/ymes-before-wp112-0148-kot8RalY.dump` 已完整讀取驗證，尚未還原演練；備份 hash、檔案權限與時間見模組文件。
+- [ ] 依 API 實際需要處理應用帳號權限，等待公司補 `TBLSYSSERIALCREATEMAX` 字元長度語意及外部 THSAP 契約，完成 provider／交易並驗證；不能把建表視為正式功能完成。
+
 ## HOME RT705 十大不良原因查詢（ONLINE REASON TOP TEN）唯讀 API／schema handoff（2026-12-02）
 
 - [x] RT705 四張直接業務表在 YMES 均存在且 app 有 SELECT，Oracle／PG refs 已交；四張 RPT 設定表缺，沿 RT101／RT102 待辦，不重建直接表。未讀業務列或變更資料庫，索引與 nullable 詳 [RT705 模組](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)。

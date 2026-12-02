@@ -1,4 +1,10 @@
 # 公司端待辦
+
+## 公司端來源補充：WP112（2026-12-02）
+
+- [x] 已交付 MESTEST `XX_TBLOEMO_OS_BU1` 原始 DDL／metadata；家用端已正式套用 0148 建立對應空表並完成事後檢查，`ymes_app` 尚未取得此表權限，WP112 正式 API／SAP provider 仍未完成。
+- [ ] 唯讀提供 `MESTEST.TBLSYSSERIALCREATEMAX` 各 `VARCHAR2` 欄位 `ALL_TAB_COLUMNS.CHAR_USED`、`CHAR_LENGTH`、`DATA_LENGTH`，確定 BYTE／CHAR 語意；不提供業務列。現有 DDL `VARCHAR2(50)` 與 metadata 未明確該語意，不應猜測建表。
+- [ ] 依可取得的原生程式或授權 metadata 核對 `THSAP.ZPPT0025A/B/C1@SAP_DBLINK` 實際目標結構、介接與錯誤／交易語意；若無權限請列缺口，不讀取或提供業務列。MESTEST 本地 ZPPT DDL 不能代替外部契約。
 ## 2026-12-02 RT705 十大不良原因查詢公司端交付
 - [ ] 家用已確認四張直接業務表存在且 app 可 SELECT，來源 DDL 已交；報表設定表沿 RT101／RT102 共用待辦。請補 `ON_REASONTOPTEN` 的去識別化報表設定與 Function／資料 ACL、ReportMode 同步、同原因／同量排序、零分母、NULL 與 Top 9＋Others 邊界的合成預期；不需業務資料或憑證。
 - [x] 核對 inline `frmRPT_On_ReasonTopTen`／Designer、RO／Item、MO、Product／Version、Customer、BaseLot、Lot、OP lookup、`wsReportEngine.Query` 報表設定 dispatch，以及 `clsOnlineFunction.funRPTReasonTopTen`。
@@ -2088,7 +2094,7 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 三個新EMS功能的WinForms來源整理、DEV原型與模組.md已整合至Home分支；Home正式Web284目前只呈現未開放guard，沒有宣稱正式API或資料庫已完成。office8e1的原生表單來源與原有三層選單仍由公司端繼續核對。
 
 - [x] ES102設備狀態控制設定、ES409設備狀態期間統計查詢、ES106設備狀態變更原因資料DEV原型及各自維護.md已在正常merge 6cadf433…；正式站驗收範圍見 docs/qa/20261121-office8e1-web284.md。
-- [x] 已依新的選單游標改從 WP916 後續接做；WP301、WP629、WP112 已完成並略過，當前最新狀態見本檔最上方。
+- [x] 已依新的選單游標改從 WP916 後續接做；WP301、WP629、WP112 的公司端 DEV／來源交接已完成並略過；WP112 正式 provider、交易及資料庫狀態另見本檔最新交接。
 - [ ] 補齊ES204原生來源細節：CHAR_USED／CHAR_LENGTH、互斥key、InitEQPSerialNo、Reverse／結算／簽退及Adapter行為。
 - [ ] 補Lot39精確DDL與舊CREATE38差異的原生來源證據；不要以Home PostgreSQL推測Oracle結構。
 - [ ] 公司電腦維持DEV UI／按鈕邏輯與原生來源核對角色；不連Home PostgreSQL、不做SSH部署。
