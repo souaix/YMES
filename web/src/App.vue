@@ -1547,6 +1547,7 @@ const functionRoutes: Record<string, string> = {
   'SCRIPT REPORT': appBasePath + '/RPT/ScriptReport',
   'SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
   'REPORT MAP': appBasePath + '/RPT/ReportMap',
+  'MO OPRESOURCE QUERY': appBasePath + '/RPT/ScriptReport',
   'SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -2524,9 +2525,13 @@ function openRt707Subscription(context: { launchMode: 'report' | 'add'; reportId
 
 function openReportMapFunction(functionNo: string): void {
   if (!isDevelopmentPreview.value) return
-  const route = functionRoutes[functionNo.trim().toUpperCase()]
-  if (!route || !findMenuNodeByRoute(menuTree.value, route)) return
-  window.history.pushState({}, '', route)
+  const normalizedFunctionNo = functionNo.trim().toUpperCase()
+  const route = functionRoutes[normalizedFunctionNo]
+  if (!route) return
+  const isSyntheticScriptShortcut = normalizedFunctionNo === 'MO OPRESOURCE QUERY'
+  if (!isSyntheticScriptShortcut && !findMenuNodeByRoute(menuTree.value, route)) return
+  const destination = isSyntheticScriptShortcut ? `${route}?functionReportId=${encodeURIComponent(normalizedFunctionNo)}` : route
+  window.history.pushState({}, '', destination)
   syncRouteState()
 }
 

@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 RT902 工單作業站資源檢視公司端交付
+- [x] 核對 RT902 是選單清冊未掛 MenuItem 的 `MO OPRESOURCE QUERY` FunctionNo，`RT_Script.dll` 啟動共用 `frmRPT_Script`；確認 `ReportId=FunctionNo`、ReportType 2、條件驗證、Query DataSet／Chart／QueryLog 共用行為，以及 `wsRPT`、`wsReportEngine`、`clsRPTBasis`、`clsReportServer` 路徑。
+- [x] 完成 RT708 DEV 索引的固定 RT902 快捷；共用 Script Report 頁由 URL 固定帶 `MO OPRESOURCE QUERY`，載入清楚標示的合成條件及結果，支援查詢篩選與 CSV。未把未知設定或合成欄位當作實際 RT902 契約。詳 [RT902 規格與家用端 handoff](docs/modules/RPT/工單作業站資源檢視_RT902.md)。
+- [x] repo 沒有 RT902 ReportBasis／ScriptCondition／原始 ReportScript／資料來源設定列，故實際查詢條件、欄位、直接表及 DDL 均無法確認；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。
+- [x] RT902 已完成公司端交付；下一項依 FunctionKey 清冊為 RT903「產品作業站資源檢視」，同樣是共用 Script Report 固定 ReportID。
+
 ## 公司端來源補充：WP102 NVARCHAR2（2026-12-02）
 
 - [ ] `TBLWIPLOTPROPERTY_TEMP` 的 DDL、四欄與 PK 已交付，勿重交 DDL；無額外索引／FK／trigger 為歷史交接說法，repo 尚未定位 WP102 專屬原始 dictionary 結果。請唯讀提供原始 constraints／indexes／index columns／triggers metadata（含明確零筆結果），以及同源同版 Oracle 版本、`NLS_NCHAR_CHARACTERSET`、四欄 `DATA_TYPE`／`CHAR_LENGTH`／`CHAR_USED`／`DATA_LENGTH` 與來源鍵值 collation／比較設定，核對 2026-11-19 抽取與現存版本的關係。
@@ -8,7 +14,7 @@
 - [x] 核對 `frmReportMap`／Designer、`wsRPT.LoadReportMap*` 與 `clsRPTBasis.LoadReportMap*`；確認 Target／Method／Map 三份清單、`AnalysisOrder` 矩陣、主方法合併列與 `LoadUserPriv` FunctionNo 啟動路徑。
 - [x] 完成 `/YMES/RPT/ReportMap` DEV 合成矩陣、搜尋及已登錄 YMES 頁面路由互動；資料明示為合成分類、不代替實際 Oracle 索引或 ACL。新增 fallback 報表引擎節點。詳 [RT708 規格與家用端 handoff](docs/modules/RPT/報表索引_RT708.md)。
 - [x] `TBLRPTREPORTMAP`、`TBLRPTREPORTMAP_TARGET`、`TBLRPTREPORTMAP_METHOD` 同版 Oracle DDL／metadata 與實際分類列未在可信 refs 找到；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。
-- [x] RT708 已完成；下一項依 FunctionKey 清冊為 RT902「工單作業站資源檢視」（未掛入 MenuItem，需核查共用 Script 報表來源）。
+- [x] RT708 已完成；RT902 已接續交付，下一項依 FunctionKey 清冊為 RT903「產品作業站資源檢視」。
 
 ## 公司端來源補充：WP112（2026-12-02）
 
@@ -23,7 +29,7 @@
 - [x] 核對 `frmSubscriptionManagement`／Designer、`frmSubscriptionReport`／Designer、RT102／RT706 入口、`wsRPT` Add／Upd／Del／Load／RunTime Service 及 `clsRPTBasis` 三表資料路徑。
 - [x] 完成 `/YMES/RPT/SubscriptionManagement` DEV 個人清單、RT102 ReportID 篩選、多筆刪除、編輯表單、六種排程、條件／相對日期期間；RT706 傳入報表及條件開新增表單。更新 [RT707 規格與家用端 handoff](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)、索引、清冊、交接文件及兩端 TODO。
 - [x] `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 的可信 Oracle DDL／metadata 不在 refs；本機歷史受保護 attachment 不存在，未連 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。
-- [x] RT708「報表索引」已接續完成；目前下一項依 FunctionKey 清冊為 RT902「工單作業站資源檢視」。
+- [x] RT708「報表索引」與 RT902「工單作業站資源檢視」已接續完成；目前下一項依 FunctionKey 清冊為 RT903「產品作業站資源檢視」。
 
 ## 2026-12-02 RT706 描述語言報表查詢（SCRIPT REPORT）公司端交付
 
@@ -32,7 +38,7 @@
 - [x] 核對 inline `frmRPT_Script`／Designer、`wsReportEngine.Query_ReturnDataSet`／`LoadScriptConditionData`、`clsReportServer.Query_Script` 與 `clsRPTBasis` 動態 ScriptCondition／ChartSetting。
 - [x] 完成 `/YMES/RPT/ScriptReport` DEV 合成報表選擇、動態條件／必要欄位、型別驗證、lookup 單／多選、結果 Grid、圖表分頁、非 SQL 查詢資訊與 UTF-8 CSV 匯出。新增 [RT706 規格與家用端 handoff](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)，更新規格索引、清冊及兩端 TODO。
 - [x] ReportBasis、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、MESChartSetting、ReportQueryLog source DDL／metadata 未在 refs 找到；目前 Windows profile 的歷史受保護 Oracle attachment 不存在，未連 MESTEST／猜 DDL。家用端固定已審報表與 DataSource allowlist、參數化條件、唯讀查詢、row scope／上限，查詢稽核另走受控寫入；RT707 訂閱保持獨立。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
-- [x] RT705「十大不良原因查詢」、RT707「訂閱管理」與 RT708「報表索引」均已完成；接續 RT902「工單作業站資源檢視」。
+- [x] RT705「十大不良原因查詢」、RT707「訂閱管理」、RT708「報表索引」與 RT902「工單作業站資源檢視」均已完成；接續 RT903「產品作業站資源檢視」。
 
 ## 2026-12-02 RT705 十大不良原因查詢公司端交付
 - [ ] 家用已確認四張直接業務表存在且 app 可 SELECT，來源 DDL 已交；報表設定表沿 RT101／RT102 共用待辦。請補 `ON_REASONTOPTEN` 的去識別化報表設定與 Function／資料 ACL、ReportMode 同步、同原因／同量排序、零分母、NULL 與 Top 9＋Others 邊界的合成預期；不需業務資料或憑證。

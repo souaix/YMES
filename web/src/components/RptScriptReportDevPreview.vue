@@ -89,6 +89,22 @@ const reportCatalog: ReportDefinition[] = [
       { id: 'defect-share', title: '產品不良占比', type: 'donut', category: 'ProductNo', metric: 'DefectQty' },
     ],
   },
+  {
+    id: 'MO OPRESOURCE QUERY', name: '工單作業站資源檢視', description: 'RT902 DEV 合成報表；此條件與結果結構尚未由原生 ReportBasis／ScriptCondition 設定核實。', level: 0, reportMode: 'DEV 合成資料',
+    conditions: [
+      { itemNo: 1, field: 'MONo', description: '工單編號', dataType: 1, operand: 'Like', defaultValue: '', hint: '合成條件；正式欄位及必要性待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 2, field: 'ProductNo', description: '產品編號', dataType: 1, operand: '=', defaultValue: '', hint: '合成條件；正式運算子待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 3, field: 'OPNo', description: '作業站', dataType: 1, operand: '=', defaultValue: '', hint: '合成條件；正式欄位及運算子待來源設定核實', necessary: false, insertName: '' },
+      { itemNo: 4, field: 'ResourceNo', description: '資源編號', dataType: 1, operand: 'Like', defaultValue: '', hint: '合成條件；正式欄位待來源設定核實', necessary: false, insertName: '' },
+    ],
+    rows: [
+      { MONo: 'MO-DEV-26001', ProductNo: 'PRD-SIC-04', ProductVersion: 'A', OPNo: 'OP110', ResourceNo: 'EQ-110-01', ResourceName: '外觀檢查設備（合成）', ResourceType: '設備' },
+      { MONo: 'MO-DEV-26001', ProductNo: 'PRD-SIC-04', ProductVersion: 'A', OPNo: 'OP230', ResourceNo: 'EQ-230-02', ResourceName: '雷射切割設備（合成）', ResourceType: '設備' },
+      { MONo: 'MO-DEV-26002', ProductNo: 'PRD-PROB-02', ProductVersion: 'B', OPNo: 'OP420', ResourceNo: 'EQ-420-01', ResourceName: '電性測試設備（合成）', ResourceType: '設備' },
+      { MONo: 'MO-DEV-26003', ProductNo: 'PRD-LED-08', ProductVersion: 'C', OPNo: 'OP610', ResourceNo: 'EQ-610-03', ResourceName: '封裝前檢驗設備（合成）', ResourceType: '設備' },
+    ],
+    charts: [],
+  },
 ]
 
 const selectedReportId = ref('')
@@ -108,10 +124,14 @@ const lookupSelection = ref<string[]>([])
 const scriptOpen = ref(false)
 const subscriptionOpen = ref(false)
 const targetReportId = new URLSearchParams(window.location.search).get('TargetID') ?? new URLSearchParams(window.location.search).get('reportId') ?? ''
+const functionReportId = new URLSearchParams(window.location.search).get('functionReportId') ?? ''
 const targetChartId = new URLSearchParams(window.location.search).get('TargetChartID') ?? ''
+const launchReportId = functionReportId || targetReportId
 
 const selectedReport = computed(() => reportCatalog.find((report) => report.id === selectedReportId.value) ?? null)
-const lockedByTarget = computed(() => Boolean(targetReportId && selectedReportId.value.toUpperCase() === targetReportId.toUpperCase()))
+const pageTitle = computed(() => functionReportId.toUpperCase() === 'MO OPRESOURCE QUERY' ? '工單作業站資源檢視' : '描述語言報表查詢')
+const pageEyebrow = computed(() => functionReportId.toUpperCase() === 'MO OPRESOURCE QUERY' ? 'REPORT ENGINE / RT902' : 'REPORT ENGINE / RT706')
+const lockedByTarget = computed(() => Boolean(launchReportId && selectedReportId.value.toUpperCase() === launchReportId.toUpperCase()))
 const levelLabel = computed(() => selectedReport.value ? ['Public', 'Private', 'Constricted'][selectedReport.value.level] : '')
 const reportOptions = computed(() => reportCatalog.filter((report) => `${report.id} ${report.name} ${report.description}`.toLowerCase().includes(reportSearch.value.trim().toLowerCase())))
 const activeCondition = computed(() => conditions.value.find((condition) => condition.itemNo === lookupItemNo.value) ?? null)
@@ -177,7 +197,7 @@ const mockScriptSummary = computed(() => {
 })
 
 onMounted(() => {
-  const report = reportCatalog.find((item) => item.id.toUpperCase() === targetReportId.toUpperCase())
+  const report = reportCatalog.find((item) => item.id.toUpperCase() === launchReportId.toUpperCase())
   if (!report) return
   chooseReport(report)
   const targetChart = report.charts.find((chart) => chart.id.toUpperCase() === targetChartId.toUpperCase())
@@ -364,7 +384,7 @@ function openSubscriptionFromReport() {
 <template>
   <main class="rt706-page">
     <header class="page-head">
-      <div><p class="eyebrow">REPORT ENGINE / RT706</p><h1>描述語言報表查詢</h1><p class="subtitle">依報表設定帶入動態條件、資料欄位與圖表</p></div>
+      <div><p class="eyebrow">{{ pageEyebrow }}</p><h1>{{ pageTitle }}</h1><p class="subtitle">依報表設定帶入動態條件、資料欄位與圖表</p></div>
       <button class="close-button" type="button" @click="emit('close')">返回</button>
     </header>
 

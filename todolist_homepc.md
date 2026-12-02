@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT902 工單作業站資源檢視 handoff（2026-12-02）
+
+- [ ] 按 [RT902 規格與 handoff](docs/modules/RPT/工單作業站資源檢視_RT902.md) 先唯讀核 PostgreSQL 所有 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。
+- [ ] 提供去識別 MESTEST ReportBasis（固定 `ReportId=MO OPRESOURCE QUERY`）、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、ReportMode／DataSource／Chart 設定及原始 ReportScript。從 ReportScript 查明實際業務來源表、join、欄位、排序、lookup、列級範圍及運算結果後，再映射 PostgreSQL 並補可信 CREATE-only refs；目前 repo 只有 FunctionNo seed，沒有 RT902 報表設定列。
+- [ ] 查詢 API 固定 ReportId／已核准資料來源，登入者服務端檢查 RT902 entitlement／資料範圍；只收核准後的工單／產品／OP／資源條件，參數化唯讀查詢，限制列數／timeout，依授權欄位回傳。不得收 client ReportScript／DataSource／SQL／任意欄位／InsertName／ReportMode。
+- [ ] 若要稽核，user、ReportId、時間及條件摘要由 server 產生並走受控寫入；不要照搬 Core SQL 字串拼接。公司端沒有連 PostgreSQL、未實作 API/schema。
+
 ## HOME RT708 報表索引 handoff（2026-12-02）
 
 - [ ] 唯讀核對 PostgreSQL 全 schema 的 `tblrptreportmap`、`tblrptreportmap_target`、`tblrptreportmap_method`、`tblsysfunction` 及既有導航／權限結構、migration、owner 與 `ymes_app` 權限；不要讀不必要的業務列。公司 repo 無可信同版 Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜表結構或 CREATE。

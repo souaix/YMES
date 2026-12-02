@@ -25,6 +25,7 @@ const targets: Target[] = [
   { code: 'PROCESS', label: '生產製程', order: 1 },
   { code: 'QUALITY', label: '產品品質', order: 2 },
   { code: 'REPORTING', label: '報表作業', order: 3 },
+  { code: 'RESOURCE', label: '資源管理', order: 4 },
 ]
 
 const methods: MethodRow[] = [
@@ -35,6 +36,7 @@ const methods: MethodRow[] = [
   { group: '報表管理', sub: '報表查詢', order: 5 },
   { group: '報表管理', sub: '訂閱設定', order: 6 },
   { group: '報表管理', sub: '基本資料', order: 7 },
+  { group: '資源分析', sub: '工單作業站資源', order: 8 },
 ]
 
 const functions: Record<string, FunctionEntry[]> = {
@@ -51,6 +53,7 @@ const functions: Record<string, FunctionEntry[]> = {
     { functionNo: 'USER DEFINED REPORT', label: '使用者定義報表', order: 3 },
     { functionNo: 'RPT REPORT GROUP', label: '報表群組基本資料', order: 4 },
   ],
+  'RESOURCE|資源分析|工單作業站資源': [{ functionNo: 'MO OPRESOURCE QUERY', label: '工單作業站資源檢視', order: 1 }],
 }
 
 const searchText = ref('')
