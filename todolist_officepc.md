@@ -1,10 +1,17 @@
 # 公司端待辦
 
+## 2026-12-03 OPP01 晶圓測試法則設定 DEV 交付
+- [x] 直接核對 D:\iMES 的 frmOPControlRule_CP／Def inline Designer、IC_CP_PKG.wsOP、MEStc_IC_CP_PKG.clsOpBasis；確認 RuleClass=1 清單、DefineType、General Rule／Rule Script、條件樹、CRUD payload 與三表關係。
+- [x] 新增 OP → 行業包 OPP01 選單及 /YMES/OP/CPControlRules Vue DEV 頁；完成 RuleNo 篩選、Add／Edit／Copy／多選 Delete、事件根節點與條件編輯、四種 Script profile、SendMail／HoldDispGroup；假資料只存 localStorage，腳本不執行。
+- [ ] TBL_CPOPCONTROLRULE、TBL_CPOPCONTROLRULECONDITION、TBL_CPDEFAULTRULEBASIS 缺可信 Oracle DDL／完整 metadata。公司桌機受保護 Oracle profile 不存在，未連 MESTEST、未猜欄位或 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary。
+- [x] 更新 OPP01 規格、索引、清冊、handoff 及兩端 TODO；共用 TBLOPCONTROLRULE 沿用 OP101 DDL。未連 PostgreSQL、未做正式 API/schema、未 build／test／browser；已完成靜態檢閱與 git diff --check。
+- [x] 依清冊略過已有規格的 PS／PRD 功能；下一項未完成規格為 PDI03「配件群組維護作業」。
+
 ## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
 - [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
 - [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
 - [ ] `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 缺可信同版 Oracle DDL／完整 metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST、未猜欄位／CREATE。取得後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary，不讀業務列。
-- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。下一項接續 OPP01「晶圓測試法則設定」。
+- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01 已完成，下一項接續 PDI03「配件群組維護作業」。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
 - [x] 直接核對 `frmOPBasis`／`frmOPBasisDef` Form／inline Designer、`wsOP`、`clsOpBasis`；完成本機 localStorage 假資料查詢、狀態篩選、多選、CRUD、核准／刪除、OPType／PSNo DEV lookup 與非 0 IssueState 的受限修改。
