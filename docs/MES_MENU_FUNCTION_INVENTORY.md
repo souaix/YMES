@@ -1,10 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS301「階段設定」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS302「特性設定」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
-2026-12-02 復刻進度：SYS SS203–SS206 已完成公司端 DEV／規格／家用端 handoff。SS206 已核對 Standard `frmeapcheckrequest`、明細／設備 Def Forms、Standard／Customer Production `wsSYS` 與 `clsSYSFunction`／`clsBasis_UPD`；Core 引用三張 EAP rule 表，但 repo 無可信原生 DDL／metadata，且桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema；詳 `docs/modules/SYS/EAP查核規則設定_SS206.md`。下一項 SYS SS301「階段設定」。
+2026-12-02 復刻進度：SYS SS203–SS206、SS301 已完成公司端 DEV／規格／家用端 handoff。SS301 核對 Standard Form／Def、Standard／Customer Production Service 同段、clsSYSEng／clsBasis_UPD；tblSYSPhaseBasis 的 repo first-phase CREATE 欄位均為推測，未 live 查 MESTEST。簽核 SQL 卻寫 tblSYSPhase，待家用端核對。未連 PostgreSQL／未做正式 API/schema；詳 docs/modules/SYS/階段設定_SS301.md。下一項 SYS SS302「特性設定」。
 
 WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層翻譯鍵；TBLSYSMODULE 本身沒有 ModuleName 欄位。此目錄以正式繁中資源檔對應 ModuleNoModule，並依 TBLSYSMODULE.ModuleOrder 排序。
 
