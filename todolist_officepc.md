@@ -6,6 +6,7 @@
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；只做靜態檢閱與 `git diff --check`，未 build／test／browser。下一項 SYS SS303「訂單屬性設定」。
 
 ## 2026-12-02 SYS SS301 階段設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：`"YMES".tblsysphasebasis` 已存在 9 欄、`phaseno` PK／僅 PK index、owner postgres；`datastamp` 可 NULL 且無 default，app 無 table CRUD／column SELECT、INSERT、UPDATE。欄位型別／nullable／PK 僅與 first-phase 推測檔外觀一致，不代表原生同版；不可重建或憑猜測 SQL 補欄。`TBLSYSPHASE` 在 PostgreSQL 全 schema 無同名／去底線 relation（含 view），不能藉此推定 Oracle 無 synonym。請提供部署同版 PhaseBasis 原生 Oracle DDL／dictionary（型別／長度語意、nullable/default、PK／unique／FK／index／trigger）、`tblSYSPhase` 真實物件／同義詞及其簽核目標，並確認 Add 未寫 DataStamp 時初值、IssueState、PhaseNo 99 保留及簽核交易／補償規則。未讀業務列、未改遠端。
 - [x] 核對 Standard frmPhaseBasis／Def、Standard／Customer Production Service 相同的 wsSYS 區段、clsSYSEng／clsBasis_UPD；完成 function:SYS:PHASE BASIS 四狀態、搜尋、CRUD／Copy、逐筆 Delete／Approve、Active 退役與簽核 DEV 假資料。詳 [SS301 規格](docs/modules/SYS/階段設定_SS301.md)。
 - [x] tblSYSPhaseBasis first-phase CREATE 欄位均明示推測，桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜可信 DDL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。已記錄核准 SQL 使用 tblSYSPhase、CRUD 使用 tblSYSPhaseBasis 的待核差異，以及硬刪除未用 DataStamp。
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。SS302 已接續完成，下一項 SYS SS303「訂單屬性設定」。

@@ -42,13 +42,16 @@ const notice = ref('合成 DEV 假資料；所有查詢、CRUD 與簽核狀態�
 const audit = ref<string[]>(['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。'])
 
 const visiblePhases = computed(() => phases.value.filter((phase) => phase.issueState === stateFilter.value && String(phase.phaseNo).includes(searchPhaseNo.value.trim())))
-const selectedPhases = computed(() => selectedPhaseNos.value.map((no) => phases.value.find((phase) => phase.phaseNo === no)).filter((phase): phase is Phase => Boolean(phase)))
-const focusedPhase = computed(() => phases.value.find((phase) => phase.phaseNo === focusedPhaseNo.value))
+const selectedPhases = computed(() => visiblePhases.value.filter((phase) => selectedPhaseNos.value.includes(phase.phaseNo)))
+const focusedPhase = computed(() => selectedPhases.value.length === 1 ? selectedPhases.value[0] : undefined)
 const stateCounts = computed(() => Object.fromEntries(stateOptions.map((state) => [state.value, phases.value.filter((phase) => phase.issueState === state.value).length])) as Record<IssueState, number>)
 
 const modalOpen = ref(false)
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
 const editingPhaseNo = ref<number | null>(null)
+const sourceSnapshot = ref('')
+const confirmAction = ref<'delete' | 'approve' | null>(null)
+const confirmTargets = ref<Phase[]>([])
 const formError = ref('')
 const applySaved = ref(false)
 const form = reactive<PhaseForm>({ phaseNo: '', phaseName: '', description: '' })
@@ -63,6 +66,9 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
   modalOpen.value = false
   formMode.value = 'add'
   editingPhaseNo.value = null
+  sourceSnapshot.value = ''
+  confirmAction.value = null
+  confirmTargets.value = []
   formError.value = ''
   applySaved.value = false
   Object.assign(form, { phaseNo: '', phaseName: '', description: '' })
@@ -70,25 +76,43 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
   audit.value = ['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。']
 }, { flush: 'sync' })
 
+watch(visiblePhases, (visible) => {
+  const valid = new Set(visible.map((phase) => phase.phaseNo))
+  selectedPhaseNos.value = selectedPhaseNos.value.filter((no) => valid.has(no))
+  focusedPhaseNo.value = selectedPhaseNos.value.length === 1 ? selectedPhaseNos.value[0]! : null
+}, { flush: 'sync' })
+
 function stateLabel(state: IssueState): string { return stateNames[state] }
-function selectPhase(row: Phase): void { focusedPhaseNo.value = row.phaseNo }
+function selectPhase(row: Phase): void {
+  if (modalOpen.value || confirmAction.value) return
+  selectedPhaseNos.value = [row.phaseNo]
+  focusedPhaseNo.value = row.phaseNo
+}
 
 function toggleSelection(phaseNo: number, event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedPhaseNos.value = target.checked ? [...new Set([...selectedPhaseNos.value, phaseNo])] : selectedPhaseNos.value.filter((no) => no !== phaseNo)
-  focusedPhaseNo.value = phaseNo
+  focusedPhaseNo.value = selectedPhaseNos.value.length === 1 ? selectedPhaseNos.value[0]! : null
 }
 
 function selectAllVisible(event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
-  if (target instanceof HTMLInputElement) selectedPhaseNos.value = target.checked ? visiblePhases.value.map((phase) => phase.phaseNo) : []
+  if (target instanceof HTMLInputElement) {
+    selectedPhaseNos.value = target.checked ? visiblePhases.value.map((phase) => phase.phaseNo) : []
+    focusedPhaseNo.value = selectedPhaseNos.value.length === 1 ? selectedPhaseNos.value[0]! : null
+  }
 }
 
 function openForm(mode: 'add' | 'edit' | 'copy', phase?: Phase): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
+  if (mode !== 'add' && (!phase || selectedPhases.value.length !== 1 || focusedPhase.value?.phaseNo !== phase.phaseNo)) return
   if (mode === 'edit' && (!phase || phase.issueState !== 0)) { notice.value = '只有 Unfrozen 階段可以修改。'; return }
   formMode.value = mode
-  editingPhaseNo.value = mode === 'edit' && phase ? phase.phaseNo : null
+  editingPhaseNo.value = mode !== 'add' && phase ? phase.phaseNo : null
+  sourceSnapshot.value = phase && mode !== 'add' ? JSON.stringify(phase) : ''
   applySaved.value = false
   formError.value = ''
   form.phaseNo = phase && mode !== 'add' ? String(phase.phaseNo) : '0'
@@ -98,7 +122,14 @@ function openForm(mode: 'add' | 'edit' | 'copy', phase?: Phase): void {
 }
 
 function savePhase(keepOpen: boolean): void {
-  const rawNo = form.phaseNo.trim()
+  if (!usesDevelopmentPreview.value || !modalOpen.value || confirmAction.value) return
+  if (formMode.value !== 'add') {
+    const source = focusedPhase.value
+    if (!source || source.phaseNo !== editingPhaseNo.value || JSON.stringify(source) !== sourceSnapshot.value) {
+      modalOpen.value = false; notice.value = '來源階段或選取已變更，請重新選取。'; return
+    }
+  }
+  const rawNo = String(form.phaseNo).trim()
   if (!rawNo) { formError.value = 'PhaseNo 必填。'; return }
   if (!/^\d+$/.test(rawNo)) { formError.value = 'PhaseNo 必須是非負整數。'; return }
   const phaseNo = Number(rawNo)
@@ -115,6 +146,7 @@ function savePhase(keepOpen: boolean): void {
     target.reviser = currentUser
     target.reviseDate = stamp
     target.dataStamp += 1
+    sourceSnapshot.value = JSON.stringify(target)
     focusedPhaseNo.value = target.phaseNo
     audit.value.unshift('修改 PhaseNo ' + target.phaseNo + '；DataStamp=' + target.dataStamp + '。')
   } else {
@@ -125,14 +157,39 @@ function savePhase(keepOpen: boolean): void {
   }
   notice.value = '主檔變更只在本機 DEV fixture 模擬；沒有寫入 Service 或資料庫。'
   formError.value = ''
+  if (!visiblePhases.value.some((row) => row.phaseNo === phaseNo)) {
+    selectedPhaseNos.value = []; focusedPhaseNo.value = null; modalOpen.value = false; notice.value = '已儲存；階段不符合目前篩選。'; return
+  }
+  if (keepOpen && formMode.value !== 'edit') {
+    const saved = visiblePhases.value.find((row) => row.phaseNo === phaseNo)
+    if (!saved) { selectedPhaseNos.value = []; focusedPhaseNo.value = null; modalOpen.value = false; notice.value = '已儲存；新階段不符合目前篩選。'; return }
+    formMode.value = 'edit'; editingPhaseNo.value = phaseNo; sourceSnapshot.value = JSON.stringify(saved)
+  }
+  if (keepOpen && formMode.value === 'edit' && !visiblePhases.value.some((row) => row.phaseNo === phaseNo)) {
+    selectedPhaseNos.value = []; focusedPhaseNo.value = null; modalOpen.value = false; notice.value = '已儲存；階段不符合目前篩選。'; return
+  }
   applySaved.value = keepOpen
   if (!keepOpen) modalOpen.value = false
 }
 
-function deleteSelected(): void {
-  const targets = [...selectedPhases.value]
-  if (!targets.length) { notice.value = '請先勾選要刪除的階段。'; return }
-  if (!window.confirm('刪除所選階段？Active 會改為 Unused；其他允許狀態會實體刪除。')) return
+function requestConfirmation(action: 'delete' | 'approve'): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value || !selectedPhases.value.length) return
+  confirmTargets.value = selectedPhases.value.map((phase) => ({ ...phase }))
+  confirmAction.value = action
+}
+
+function runConfirmation(): void {
+  if (!usesDevelopmentPreview.value || !confirmAction.value || modalOpen.value) return
+  const action = confirmAction.value
+  const targets = confirmTargets.value
+  const same = targets.length === selectedPhases.value.length && targets.every((snapshot) => selectedPhases.value.some((row) => JSON.stringify(row) === JSON.stringify(snapshot)))
+  confirmAction.value = null; confirmTargets.value = []
+  if (!same) { notice.value = '選取或階段資料已變更，請重新確認。'; return }
+  if (action === 'delete') deleteSelected(targets)
+  else approveSelected(targets)
+}
+
+function deleteSelected(targets: Phase[]): void {
   let stoppedReason = ''
   for (const snapshot of targets) {
     const phase = phases.value.find((row) => row.phaseNo === snapshot.phaseNo)
@@ -152,14 +209,11 @@ function deleteSelected(): void {
     }
   }
   selectedPhaseNos.value = []
-  if (!phases.value.some((row) => row.phaseNo === focusedPhaseNo.value)) focusedPhaseNo.value = phases.value[0]?.phaseNo ?? null
+  focusedPhaseNo.value = null
   notice.value = stoppedReason || '批次刪除已在本機逐筆模擬；先前成功列不會回滾。'
 }
 
-function approveSelected(): void {
-  const targets = [...selectedPhases.value]
-  if (!targets.length) { notice.value = '請先勾選要核准的階段。'; return }
-  if (!window.confirm('核准所選 Unfrozen 階段？')) return
+function approveSelected(targets: Phase[]): void {
   let stoppedReason = ''
   for (const snapshot of targets) {
     const phase = phases.value.find((row) => row.phaseNo === snapshot.phaseNo)
@@ -177,6 +231,7 @@ function approveSelected(): void {
     }
   }
   selectedPhaseNos.value = []
+  focusedPhaseNo.value = null
   notice.value = stoppedReason || '舊 Service 依 PHASE BASIS Job／Detail 決定直接 Active 或進入 Pending；DEV 僅模擬狀態，不建立簽核單或寄信。'
 }
 </script>
@@ -184,6 +239,7 @@ function approveSelected(): void {
 <template>
   <main class="phase-page">
     <template v-if="usesDevelopmentPreview">
+    <div :inert="modalOpen || confirmAction !== null">
     <header class="phase-header">
       <div><div class="phase-eyebrow">SYS SS301 · PHASE BASIS</div><h1>階段設定</h1><p>維護製程階段代碼、名稱與說明；階段碼 99 保留。</p></div>
       <div class="phase-header-actions"><span class="phase-dev-badge">DEV 假資料</span><button class="phase-button secondary" type="button" @click="emit('close')">返回</button></div>
@@ -205,8 +261,8 @@ function approveSelected(): void {
           <button class="phase-button primary" type="button" @click="openForm('add')">新增</button>
           <button class="phase-button secondary" type="button" :disabled="!focusedPhase || focusedPhase.issueState !== 0" @click="openForm('edit', focusedPhase)">修改</button>
           <button class="phase-button secondary" type="button" :disabled="!focusedPhase" @click="openForm('copy', focusedPhase)">複製</button>
-          <button class="phase-button secondary" type="button" :disabled="!selectedPhaseNos.length" @click="approveSelected">核准</button>
-          <button class="phase-button danger" type="button" :disabled="!selectedPhaseNos.length" @click="deleteSelected">刪除／退役</button>
+          <button class="phase-button secondary" type="button" :disabled="!selectedPhases.length" @click="requestConfirmation('approve')">核准</button>
+          <button class="phase-button danger" type="button" :disabled="!selectedPhases.length" @click="requestConfirmation('delete')">刪除／退役</button>
         </div>
       </div>
       <div class="phase-table-wrap">
@@ -227,6 +283,7 @@ function approveSelected(): void {
     </section>
 
     <section class="phase-card phase-audit"><div><h2>本機操作紀錄</h2><p>僅為 DEV fixture，不是 MES 稽核紀錄。</p></div><ol><li v-for="(entry, index) in audit.slice(0, 8)" :key="index">{{ entry }}</li></ol></section>
+    </div>
 
     <div v-if="modalOpen" class="phase-modal-backdrop" @click.self="modalOpen = false">
       <section class="phase-modal" role="dialog" aria-modal="true" aria-label="階段資料">
@@ -237,6 +294,14 @@ function approveSelected(): void {
         <p v-if="formError" class="phase-error">{{ formError }}</p>
         <p class="phase-help">Core 新增未明確寫入 DataStamp；此 fixture 用 0 顯示假設，家用端需由同版 metadata 確認 default。</p>
         <div class="phase-modal-actions"><button class="phase-button secondary" type="button" @click="modalOpen = false">取消</button><button class="phase-button secondary" type="button" @click="savePhase(true)">Apply{{ applySaved ? '（可繼續）' : '' }}</button><button class="phase-button primary" type="button" @click="savePhase(false)">Confirm</button></div>
+      </section>
+    </div>
+    <div v-if="confirmAction" class="phase-modal-backdrop">
+      <section class="phase-modal" role="dialog" aria-modal="true" :aria-label="confirmAction === 'delete' ? '確認刪除或退役' : '確認核准'">
+        <h2>{{ confirmAction === 'delete' ? '確認刪除／退役' : '確認核准' }}</h2>
+        <p>僅作用於以下可見的已選階段，逐筆處理並於錯誤時停止：</p>
+        <ul><li v-for="target in confirmTargets" :key="target.phaseNo">{{ target.phaseNo }} · {{ target.phaseName }} · {{ stateLabel(target.issueState) }}</li></ul>
+        <div class="phase-modal-actions"><button class="phase-button secondary" type="button" @click="confirmAction = null; confirmTargets = []">取消</button><button class="phase-button primary" type="button" @click="runConfirmation">確認</button></div>
       </section>
     </div>
     </template>

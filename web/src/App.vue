@@ -2696,7 +2696,7 @@ const selectedEnvironmentLabel = computed(
   () => environmentLabels[selectedEnvironment.value],
 )
 
-const passwordLength = computed(() => Array.from(nextPassword.value).length)
+const passwordLength = computed(() => nextPassword.value.length > 4096 ? 0 : Array.from(nextPassword.value.normalize('NFC')).length)
 
 type AuthContext = { epoch: number; environment: EnvironmentKey; apiBaseUrl: string }
 let sessionEpoch = 0
@@ -2924,6 +2924,7 @@ async function submitPasswordChange(): Promise<void> {
   if (authBlocked.value || appDisposed || screen.value !== 'change-password') return
   errorMessage.value = ''
   successMessage.value = ''
+  if (password.value.length > 4096 || nextPassword.value.length > 4096) { errorMessage.value = '密碼輸入過長。'; return }
   if (passwordLength.value < 4) { errorMessage.value = '新密碼至少需要 4 個字元。'; return }
   if (passwordLength.value > 128) { errorMessage.value = '新密碼最多可輸入 128 個字元。'; return }
   if (nextPassword.value !== confirmPassword.value) { errorMessage.value = '兩次輸入的新密碼不一致。'; return }
@@ -3390,6 +3391,7 @@ async function signOut(): Promise<void> {
           class="framework-content"
           :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :current-user-no="currentUser?.userNo || ''"
+          :development-preview="isDevelopmentPreview"
         />
         <EquipmentGroupMaster
           v-else-if="isEquipmentGroupPage"
@@ -3416,6 +3418,7 @@ async function signOut(): Promise<void> {
           class="framework-content"
           :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :current-user-no="currentUser?.userNo || ''"
+          :development-preview="isDevelopmentPreview"
         />
         <AccessoryCategoryMaster
           v-else-if="isAccessoryCategoryPage"

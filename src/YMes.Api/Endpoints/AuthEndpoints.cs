@@ -63,13 +63,13 @@ public static partial class AuthEndpoints
         if (string.IsNullOrWhiteSpace(userNo) ||
             !UserNoPattern().IsMatch(userNo) ||
             string.IsNullOrEmpty(password) ||
-            password.Length > PasswordPolicy.MaximumLength * 2 ||
-            PasswordPolicy.CountCodePoints(password) > PasswordPolicy.MaximumLength)
+            !PasswordPolicy.TryNormalizeInput(password, out var normalizedPassword) ||
+            PasswordPolicy.CountCodePoints(normalizedPassword) > PasswordPolicy.MaximumLength)
         {
             return Results.BadRequest(new { message = "請輸入有效帳號與密碼。" });
         }
 
-        password = PasswordPolicy.NormalizeForHash(password);
+        password = normalizedPassword;
         var account = await repository.FindByUserNoAsync(userNo, cancellationToken);
         var accountForVerification = account ?? DummyPasswordHash.Account;
         var hash = account?.PasswordHash ?? dummyHash.Value;
@@ -158,6 +158,11 @@ public static partial class AuthEndpoints
             return Results.BadRequest(new { message = "請輸入目前密碼和新密碼。" });
         }
 
+        if (!PasswordPolicy.TryNormalizeInput(currentPassword, out var normalizedCurrentPassword))
+        {
+            return Results.BadRequest(new { message = "密碼格式無效或輸入過長。" });
+        }
+
         var policyError = PasswordPolicy.GetValidationError(newPassword, userNo);
         if (policyError is not null)
         {
@@ -169,7 +174,7 @@ public static partial class AuthEndpoints
             passwordHasher.VerifyHashedPassword(
                 account,
                 account.PasswordHash,
-                PasswordPolicy.NormalizeForHash(currentPassword)) ==
+                normalizedCurrentPassword) ==
                 PasswordVerificationResult.Failed)
         {
             return Results.Unauthorized();
