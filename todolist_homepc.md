@@ -1,22 +1,29 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS102 系統功能 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS102 規格](docs/modules/SYS/系統功能_SS102.md)。唯讀核對 YMES `tblsysfunction`、`tblsysmenuitem`、`tblsysmenuitem_disable` schema／migration／PK／owner／`ymes_app` 權限與部署中的導航讀取路徑；Oracle source DDL／CREATE-only ref 已在 repo，桌機未 live 查 Oracle，勿重複建表。
+- [ ] 取得部署同版 Service／Core，確認 MenuState 同時出現在啟用／停用表時的裁決、`UpdMenu_Disable` batch transaction、FunctionNo／DataStamp 衝突、改 ModuleNo 後兩模組排序、刪除與 MenuItem／權限／收藏的關聯，以及多選部分失敗規則。
+- [ ] 正式 API 需檢查 SS102 管理授權，actor／Creator／Reviser 取自 session，參數化 SQL，FunctionNo 唯一鍵與 DataStamp CAS；排序、選單搬移及多筆刪除須明確交易。限制 IssueTable 至 server metadata allowlist。
+- [ ] FunctionKey 對照到伺服器固定 route allowlist；ExecutionFile／FormName 不可在瀏覽器執行 DLL／EXE，WebURL 需 host／scheme allowlist；另核 PrivOption／IssueOption 是否需要服務端授權／簽核檢查。
+- [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。下一項公司端接續 SYS SS103「系統資料表」。
+
 ## HOME SYS SS101 系統模組 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。
 - [ ] 確認 `ModuleNo` 對 `tblsysmenuitem`／`tblsysfunction`、使用者權限與 `{ModuleNo}Module` 資源翻譯的 live FK／引用／刪除規則；不得照搬舊 Form 直接刪除模組造成孤兒選單或功能。
 - [ ] 若實作 CRUD，登入端檢查 SS101 entitlement，ModuleNo 大寫且最多 10 字、ModuleOrder 正整數；SQL 參數化，DataStamp CAS，Creator/Reviser 取自 server identity。ModuleOrder 全表重排需使用單一交易／鎖，明定重複順序、併發、超出筆數及多筆 Delete 原子性。
-- [ ] 公司端 SS101 已完成 DEV／來源規格；未連 PostgreSQL／做正式 API/schema/migration。下一項為 SYS SS102「系統功能」。
+- [ ] 公司端 SS101、SS102 已完成 DEV／來源規格；未連 PostgreSQL／做正式 API/schema/migration。公司端接續 SS103「系統資料表」。
 
 ## HOME UR304 代理人查詢 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [UR304 規格](docs/modules/USR/代理人查詢_UR304.md) 與 UR301–UR303。取得部署同版 `objUSRSecurity.LoadUserAgent` source／版本或可信去識別 SQL，確認 `UserNo` 是委任人還是代理人、`Agent`／`AgentOf` 方向、日期過濾、結果關聯／排序、GroupType 重複列及空條件 All 的真實查詢範圍。
 - [ ] 唯讀核對 YMES 實際 relation、欄位／型別／NULL、PK／索引、owner、migration 與 `ymes_app` 權限；`TBLUSRUSERGROUP` 目前只有候選關聯證據，勿以它直接推定 schema／授權。不要讀非必要業務列。
 - [ ] 正式 API 從已驗證 session 取得 actor，執行 UR304 entitlement 與資料範圍檢查；不可因 client 提供任意 UserNo 或空條件就列舉所有代理設定。若核准 All，須有穩定排序、分頁／上限、查詢跨度及稽核；SQL 參數化，僅回傳授權範圍內 UserNo／Agent／AgentDate／AgentCreateDate。
-- [x] Find 僅是 UI 精確定位，不需要獨立搜尋 API；Print 在舊 Form 隱藏，不需新增匯出。公司端已接續完成 SYS SS101，下一項為 SS102「系統功能」。
+- [x] Find 僅是 UI 精確定位，不需要獨立搜尋 API；Print 在舊 Form 隱藏，不需新增匯出。公司端後續已完成 SYS SS101／SS102，下一項為 SS103「系統資料表」。
 
 ## HOME UR303 代理現況查詢 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [UR303 規格](docs/modules/USR/代理現況查詢_UR303.md) 與 UR301／UR302。取得部署同版 `objUSRSecurity.LoadUserAgent` source／版本或可核實 SQL；確認 UserNo 是委任人或代理人、`Agent`／`AgentOf` 方向、Core 是否只回傳有效期限內資料、空日期的預設、排序與多 GroupType 重複列。
 - [ ] 唯讀核對 YMES 實際查詢 relation、欄位／型別／NULL、PK／索引、owner、migration history、`ymes_app` 權限及 UserSecurity join；`TBLUSRUSERGROUP` 只有既有 MESTEST DDL／YMES catalog 記錄，目前仍是候選表，不能據此假定查詢來源或授權 app。
 - [ ] 正式 API 僅回傳授權範圍內的目前 UserNo、Agent、AgentDate、AgentCreateDate；主體取自 session、參數化、固定日期政策、排序與分頁上限。Print 舊版隱藏，無需新增匯出；公司端只完成 Vue DEV，未連 PG／實作 API。
-- [x] UR304「代理人查詢」已完成公司端 DEV／規格／handoff；詳 [UR304 規格](docs/modules/USR/代理人查詢_UR304.md)。公司端後續完成 SYS SS101，接續 SS102「系統功能」。
+- [x] UR304「代理人查詢」已完成公司端 DEV／規格／handoff；詳 [UR304 規格](docs/modules/USR/代理人查詢_UR304.md)。公司端後續已完成 SYS SS101／SS102，下一項為 SS103「系統資料表」。
 
 ## HOME UR302 取消使用者代理人 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [UR302 規格](docs/modules/USR/取消使用者代理人_UR302.md) 與 UR301。取得部署同版 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core source、版本或可核實 SQL trace；確認空 Agent／預設日期的刪除條件、全數與單筆的範圍、跨 GroupType 多列、重複關係及沒有符合資料時的回應。標準與 Customer Service 相同，但不等於 Core 語意已知。

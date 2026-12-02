@@ -4,7 +4,9 @@
 
 ## 目前接續點（2026-12-02）
 
-**SYS SS101「系統模組」公司端交付完成**：來源、模組排序交易風險與家用端 handoff 見 [SS101 規格](modules/SYS/系統模組_SS101.md)。Oracle source DDL 與 CREATE-only reference 已在 repo；`TBLSYSMODULE` 同時是主選單目錄，刪除引用與重排併發／交易待家用端核實。桌機未連 PostgreSQL／未做正式 API。下一項 SYS SS102「系統功能」。
+**SYS SS102「系統功能」公司端交付完成**：標準 Form／Def、Customer／Standard Service wrapper、Standard Core、選單隱藏搬移與排序流程已核對；Vue DEV、DDL 比對與家用端 handoff 見 [SS102 規格](modules/SYS/系統功能_SS102.md)。既有 Oracle source DDL／YMES CREATE-only ref 可用，但桌機無本輪 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。下一項 SYS SS103「系統資料表」。
+
+**SYS SS101「系統模組」公司端交付完成**：來源、模組排序交易風險與家用端 handoff 見 [SS101 規格](modules/SYS/系統模組_SS101.md)。Oracle source DDL 與 CREATE-only reference 已在 repo；`TBLSYSMODULE` 同時是主選單目錄，刪除引用與重排併發／交易待家用端核實。桌機未連 PostgreSQL／未做正式 API；後續接續 SYS SS102。
 
 **UR301「使用者代理人設定」公司端交付完成**：Form／Service／Core 缺件、代理人截止檢查及家用端 schema/API handoff 見 [UR301 規格](modules/USR/使用者代理人設定_UR301.md)。標準 Core `objUSRSecurity.SetUserAgent` 未找到；雖有 `TBLUSRUSERGROUP` source DDL，尚不能確認為本功能寫入目標。桌機無受保護 Oracle profile；未連 PostgreSQL／未做正式 API；UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
@@ -20,7 +22,7 @@
 
 2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
-最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101 已完成公司端 Vue DEV／來源規格／家用端 handoff。USR 多個 Core 實作與部分 DDL 缺件，詳各模組文件；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST，亦未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS102「系統功能」。
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS102 已完成公司端 Vue DEV／來源規格／家用端 handoff。USR 多個 Core 實作與部分 DDL 缺件，詳各模組文件；SS102 沿用 repo DDL，桌機無受保護 Oracle profile、未 live 查 MESTEST。公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS103「系統資料表」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 
