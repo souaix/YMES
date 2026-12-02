@@ -1,5 +1,11 @@
 # RT707 訂閱管理（SUBSCRIPTION MANAGEMENT）
 
+## 2026-12-02 家用端正式 catalog 唯讀核對
+
+家用端以 PPK／SSH 對固定 system ID `7483802566828922547` 的 PostgreSQL `ymes` 執行 `BEGIN READ ONLY`，僅查系統 metadata，沒有讀取使用者／訂閱業務列或修改資料庫。三張直接表 `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD`，以及 RT102／RT706 共用的 `TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`，在所有 schema 均無同名或去底線別名 relation；因此 owner、`ymes_app` SELECT、欄位與索引不適用，不能稱為空表。工作樹 reference／migration 未找到這五表可信同版 Oracle CREATE DDL；三張訂閱表沿公司端 RT102 既有共用缺件交付，ReportBasis／ScriptCondition 沿 RT706／RT102，不重複索取。
+
+另只讀確認共用 `"YMES".tblusruserbasis` 存在，owner `postgres`、21 欄，`ymes_app` 有表 SELECT，`userno varchar(10)` 和 `emailaddress varchar(100)` 均有有效欄級 SELECT；索引是 `pk_tblusruserbasis(userno)`。此為帳號／email 參考的結構快照，不表示已核實任何使用者 Email、資料同步或 RT707 功能權限。
+
 ## 範圍
 
 RT707 管理 Script 報表訂閱資料。公司端交付 `/YMES/RPT/SubscriptionManagement` Vue DEV 假資料頁，包含個人訂閱清單、RT102 指定報表篩選清單、編輯／多筆刪除、排程欄位、條件及相對日期區間；RT706 可將目前報表與條件帶入新增訂閱表單。所有資料只存在 Vue 元件記憶體，沒有連資料庫、寄送 Email、輸出報表或啟動排程。

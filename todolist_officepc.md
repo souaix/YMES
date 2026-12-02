@@ -12,6 +12,9 @@
 - [ ] 依可取得的原生程式或授權 metadata 核對 `THSAP.ZPPT0025A/B/C1@SAP_DBLINK` 實際目標結構、介接與錯誤／交易語意；若無權限請列缺口，不讀取或提供業務列。MESTEST 本地 ZPPT DDL 不能代替外部契約。
 
 ## 2026-12-02 RT707 訂閱管理公司端交付
+
+- [ ] 家用端已以 PPK／SSH 唯讀確認三張訂閱表及共用 ReportBasis／ScriptCondition 在正式 PostgreSQL 各 schema 無同名或去底線別名；未讀業務資料或修改遠端。三張訂閱表 Oracle DDL／完整 dictionary 沿下方 RT102 共用待辦交付一次；共用報表兩表沿 RT102／RT706，不重複索取。
+- [ ] 請補 owner／跨使用者 ReportID 管理授權、訂閱 ID 產生、條件／期間更新交易、時區與六種頻率／月末／閏年、NextRunTime／LastRunTime、排程重送及 Email／輸出契約；以去識別程式或合成案例交接，不提供業務列或憑證。
 - [x] 核對 `frmSubscriptionManagement`／Designer、`frmSubscriptionReport`／Designer、RT102／RT706 入口、`wsRPT` Add／Upd／Del／Load／RunTime Service 及 `clsRPTBasis` 三表資料路徑。
 - [x] 完成 `/YMES/RPT/SubscriptionManagement` DEV 個人清單、RT102 ReportID 篩選、多筆刪除、編輯表單、六種排程、條件／相對日期期間；RT706 傳入報表及條件開新增表單。更新 [RT707 規格與家用端 handoff](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)、索引、清冊、交接文件及兩端 TODO。
 - [x] `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 的可信 Oracle DDL／metadata 不在 refs；本機歷史受保護 attachment 不存在，未連 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。

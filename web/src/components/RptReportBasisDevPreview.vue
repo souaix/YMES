@@ -224,7 +224,7 @@ function openSetting(mode: Exclude<SettingMode, null>): void {
   const row = activeRow.value
   if (!row) return
   if (mode === 'catch' && row.reportType !== 0) { error.value = 'Catch Table 僅適用 ReportType=Catch。'; return }
-  if ((mode === 'script' || mode === 'chart' || mode === 'subscription') && row.reportType !== 2) { error.value = '此項設定僅適用 ReportType=Script。'; return }
+  if ((mode === 'script' || mode === 'chart') && row.reportType !== 2) { error.value = '此項設定僅適用 ReportType=Script。'; return }
   settingMode.value = mode
   error.value = ''
   if (mode === 'catch') {

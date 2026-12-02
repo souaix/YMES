@@ -8,7 +8,10 @@
 
 ## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
 
-- [ ] 唯讀核對 PostgreSQL catalog、owner、migration 與 `ymes_app` 權限。公司端 Form／Core 可確認 `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 欄位名，但 repo refs 沒有可信同版 Oracle CREATE DDL／metadata；RT102 家用端 catalog 紀錄列為未建表。補取可信 DDL 前不要推定欄位型別、長度、PK／FK 或 index，也不要直接建立表。
+- [x] PPK／SSH 唯讀確認三張訂閱表與共用 ReportBasis／ScriptCondition 全 schema 無同名或去底線別名 relation；owner／app SELECT／欄位／索引不適用。共用 `"YMES".tblusruserbasis` 存在、app 有 SELECT，userno／emailaddress 欄亦可讀；未讀業務列或修改正式庫。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
+- [ ] 三張訂閱表結構沿公司端 RT102 共用 DDL 待辦、ReportBasis／ScriptCondition 沿 RT102／RT706，不重複索取。待來源及 owner/排程契約確認後才規劃 migration／API，不以合成樣本猜表。
+
+- [ ] 待可信來源交付後核對來源同步、必要權限與 migration；2026-12-02 已完成 PostgreSQL catalog 唯讀盤點，三張訂閱表缺少，owner 與表權限不適用。公司端 Form／Core 可確認 `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 欄位名，但 repo refs 沒有可信同版 Oracle CREATE DDL／metadata；RT102 家用端 catalog 紀錄列為未建表。補取可信 DDL 前不要推定欄位型別、長度、PK／FK 或 index，也不要直接建立表。
 - [ ] 按 [RT707 規格與 API handoff](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md) 設計登入者 owner scope、ReportID 管理授權、訂閱 CRUD、條件／期間子列原子更新及排程 runtime 更新 API。RT102 `DefMode=0` 的跨使用者篩選需釐清授權；不可信任 request UserNo、SubscriptionID owner 或 client NextRunTime。
 - [ ] 已核實 DDL 與正式權限後，補 CREATE-only/migration 與 owner-aware API；參數化 SQL，交易涵蓋主表及兩張子表更新／刪除。不要沿用 Core 字串 SQL。背景排程／寄信／XLSX 產檔分離一般 CRUD 權限。
 
