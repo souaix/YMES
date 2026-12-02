@@ -37,6 +37,7 @@
 
 ## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
 - [x] 0171 已建立 `"YMES".tblopcontrolrule` 共用空表（15 欄、RuleNo PK、5 個 default），postcheck 通過、未授 app 表權限、四服務 ID／狀態不變；前置備份已完整解碼及核 SHA、尚未還原演練。精確備份與限制見 [OP101 模組](docs/modules/OP/作業站法則設定.md)。不要重跑 0171；正式 API／權限仍未完成。
+- [ ] 0171 原手動 rollback 未明確拒絕 PK index／rowtype／array 的間接入向依賴；已準備補 guard 的本機候選（SHA-256 `1645047d21ff74dcf1ba5179fd069032609d93eb490a289324a31ce5895e388b`），已獨立靜態複審及本機 PG14 合成正反測；含 TOAST 的空表回滾成功，額外依賴及非空拒絕，隔離叢集已清理，不代表正式回滾。人工回滾前仍須核對備份、實際消費者與依賴；不得對正式表執行候選測試。
 - [x] 建表前唯讀盤點：OPI01 三張 FT 專用表同名／底線等價 relation 和 type 在該資料庫各 schema 均未見；來源 DDL／metadata 仍待公司提供，未讀業務列，不以其他 FT 作業站指派表代替。
 - [x] OPI01 DEV 選取、刪除確認與 DEV／使用者切換清場已修；最終 `77098d39` 局部型檢、獨立複審及指定 app-browser 合成情境通過。localStorage 檢查不是跨分頁原子 CAS；正式 API、登入／ACL 尚未驗。詳 [OPI01 模組](docs/modules/OP/集成電路測試法則設定.md)。
 - [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
@@ -47,7 +48,7 @@
 
 ## HOME OP104 作業站主檔公司端更新（2026-12-03）
 - [x] 家用端已修 OP104 環境切換、查詢結果、選取與重查失敗防護；最終 `55b7d1f` 通過局部型檢、獨立複審與指定 app-browser 合成情境，未部署。測試版別與範圍見 [OP104 模組](docs/modules/OP/作業站主檔.md)。
-- [ ] 同一 API 環境切換使用者時，共用元件尚未接入 currentUserNo，舊表單／請求無法依身分自動失效；需 App 傳入登入者並測試清場與舊回覆，不得宣稱已驗真登入／ACL。
+- [x] App 傳 userNo 與記憶體登入世代；OP104 使用者／登入世代或環境切換清場，舊表單 history 不得跨 context 恢復。正式新增／修改回應不確定時禁止直接重送，重查失敗持續鎖定、成功後仍提醒核對原站與條件。真元件／假 API 的指定 app-browser 情境、局部型檢及獨立複審通過，版別及範圍見 OP104 模組；未驗真 cookie／ACL、其他分頁直接改 cookie 或伺服器冪等，未部署。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
 - [x] 公司端 OPI01、OPP01、PDI03、PDI01 與 GBOM 匯出規格／DEV handoff 已完成。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端下一項 `PD_BATCHMODIFYAREA`。
@@ -4124,6 +4125,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC105 品質原因子類別資料（公司端 2026-11-17 交接）
 
+- [x] 2026-12-03：遠端 migration 0172 已建立 `"YMES".tblqcreasonsubtypebasis` 空表（10 欄、`reasonsubtype` 主鍵、`issuestate`／nullable `datastamp` 兩個 default 0），postcheck 通過、未授 `ymes_app` 表權限，四服務身分與狀態不變。備份 `/opt/ymes/backups/ymes-before-qc105-reason-subtype-0172-TT7tMS45.dump` SHA-256 `34f3af7a109313f811250df19c5de0954372d1036c6f8a9c3122f43b875355eb`；已完整解碼與核 hash，尚未還原演練。正式 API、Function／資料範圍授權與 ValueList 等依賴未完成，不可因建表視為可用；來源 BYTE/CHAR、charset、trigger 與同版仍待確認。
+
 - [x] 本機修復 `QcReasonSubTypeMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError；建立欄位快照並獨立複製 `editableFields`。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-SUB 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5188 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC105 模組](docs/modules/QC/品質原因子類別資料.md)。
 
 - [ ] 閱讀 `docs/modules/QC/品質原因子類別資料.md`、公司端 QC105 區段與 `docs/DATABASE_CONNECTION.md`。
@@ -4295,6 +4298,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 所有 API 驗證登入與 FunctionKey `QC406` 權限，SQL 參數化；不新增 Oracle FK/cascade。部署 schema/API 後更新規格、push，通知公司端 pull Production API。公司端未執行 build/test/瀏覽器驗收。
 
 ### QC111 8D 原因基本資料（公司端 2026-11-17 交接）
+
+- [x] 2026-12-03 遠端 0173 以單一交易建立 `"YMES".tblqcreasonbasis_8d`（11 欄／reasonno PK）及 `"YMES".tblqcreasonsubtype_8d`（10 欄／reasonsubtype PK）空表，postcheck 通過、app 未獲表權限、四服務狀態不變；備份 SHA 與還原限制見 [QC111 模組](docs/modules/QC/8D原因基本資料.md)。來源 BYTE/CHAR、charset、trigger／同版及 ValueList、Function／資料授權、API 仍待處理，不可將建表視為完成。
 
 - [x] PPK／SSH 唯讀 catalog：8D ReasonBasis、ReasonSubType、SYSValueList 在全 schema 無同名或去底線別名；非 8D ReasonBasis 存在、owner postgres、app SELECT、PK(reasonno)，不得代替 8D 表；未讀業務列或改遠端。兩張 8D 原生 DDL／PG 參考已交，BYTE／CHAR 與原始 metadata、ReasonType provider 沿公司待辦補證，ValueList 沿 QC105／106 共用。
 

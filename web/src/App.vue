@@ -1924,6 +1924,12 @@ const busy = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 const currentUser = ref<AuthResponse | null>(null)
+const operationFormSession = ref('')
+function setOperationFormSession(): void {
+  let token = ''
+  try { token = Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (value) => value.toString(16).padStart(2, '0')).join('') } catch { token = '' }
+  operationFormSession.value = token
+}
 const configLoaded = ref(false)
 const restoringSession = ref(true)
 const restoreRetryAvailable = ref(false)
@@ -2867,6 +2873,12 @@ async function boundedRequest<T>(url: string, init: RequestInit, consume: (respo
 }
 
 function resetLocalSession(): void {
+  if (activeMasterDataKey.value === 'operation-master') {
+    const url = new URL(window.location.href)
+    for (const key of ['form', 'id', 'version', 'selected']) url.searchParams.delete(key)
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+  }
+  operationFormSession.value = ''
   currentUser.value = null
   username.value = ''
   password.value = ''
@@ -2935,6 +2947,7 @@ async function restoreSession(reloadConfiguration = false): Promise<void> {
     }, '登入狀態確認')
     if (!isCurrentAuth(context)) return
     if (user && !user.mustChangePassword) {
+      setOperationFormSession()
       currentUser.value = user
       screen.value = 'signed-in'
       await loadMenuTree()
@@ -3018,6 +3031,7 @@ async function submitLogin(): Promise<void> {
       return await response.json() as AuthResponse
     }, '登入驗證')
     if (!isCurrentAuth(context)) return
+    setOperationFormSession()
     currentUser.value = result
     if (result.mustChangePassword) {
       screen.value = 'change-password'
@@ -5356,6 +5370,8 @@ async function signOut(): Promise<void> {
           class="framework-content"
           :master-key="activeMasterDataKey"
           :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
+          :current-user-no="currentUser?.userNo || ''"
+          :operation-form-session="operationFormSession"
           :development-preview="isDevelopmentPreview"
         />
         <FunctionPending

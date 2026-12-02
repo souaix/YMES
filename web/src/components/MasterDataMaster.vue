@@ -10,7 +10,7 @@ type Field = { key: string; label: string; type?: 'text' | 'number' | 'quantity'
 
 type OperationFeature = 'property' | 'resource' | 'business-rule' | 'parameter' | 'qc-item' | 'error' | 'copy-op-data' | 'sub-op' | 'import'
 type MaterialFeature = 'property' | 'qc-item' | 'import' | 'gum-hour' | 'vendor-map'
-const props = defineProps<{ masterKey: MasterKey; apiBaseUrl: string; developmentPreview?: boolean }>()
+const props = defineProps<{ masterKey: MasterKey; apiBaseUrl: string; developmentPreview?: boolean; currentUserNo?: string; operationFormSession?: string }>()
 const window = globalThis.window
 const appBase = import.meta.env.BASE_URL.replace(/\/+$/, '')
 const configs: Record<MasterKey, { title: string; plural: string; endpoint: string; keyFields: string[]; columns: Field[]; sections: { title: string; fields: Field[] }[] }> = {
@@ -55,10 +55,13 @@ let operationContextEpoch = 0
 let operationFormEpoch = 0
 let operationCriteriaEpoch = 0
 const operationCriteria = () => JSON.stringify([issueState.value, keyword.value.trim()])
+const operationFormBinding = computed(() => props.currentUserNo?.trim() && props.operationFormSession
+  ? JSON.stringify([props.currentUserNo, props.apiBaseUrl, Boolean(props.developmentPreview), props.operationFormSession]) : '')
 const operationQueryDirty = computed(() => props.masterKey === 'operation-master' && operationQuerySnapshot.value !== operationCriteria())
 const issueState = ref(0)
 const keyword = ref('')
 const busy = ref(false)
+const operationWriteUncertain = ref(false)
 const error = ref('')
 const notice = ref('')
 const formOpen = ref(false)
@@ -77,6 +80,7 @@ const bomDraft = ref<Row>({ componentType: 'MATERIAL', componentNo: '', inputOpe
 const newNode = ref({ nodeId: '', nodeNo: '', nodeType: 'OP', sequence: 10, operationNo: '', description: '' })
 const newEdge = ref({ fromNodeId: '', toNodeId: '', action: 'pass' })
 let initialSelection = ''
+let suppressInitialOperationSelection = false
 
 const selectedKey = computed(() => selected.value ? config.value.keyFields.map((key) => String(selected.value?.[key] ?? '')).join('/') : '')
 const gridColumnCount = computed(() => config.value.columns.length + (props.masterKey === 'operation-master' && !isOperationPreview.value ? 0 : 1))
@@ -391,6 +395,8 @@ const operationFeatureKeys = new Set<OperationFeature>(['property', 'resource', 
 
 function actionDisabled(key: string): boolean {
   if (busy.value) return true
+  if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim() && key !== 'close') return true
+  if (props.masterKey === 'operation-master' && operationWriteUncertain.value && key !== 'close') return true
   const row = selected.value
   if (!supportedToolbarActions.has(key)) return true
   if (props.masterKey === 'operation-master' && operationQueryDirty.value && key !== 'add' && key !== 'close') return true
@@ -497,21 +503,34 @@ function makeUrl(path: string): string {
   return new URL(path.replace(/^\/+/, ''), resolvedBase.toString().replace(/\/+$/, '') + '/').toString()
 }
 
-async function api<T>(path: string, init: RequestInit = {}, guardOperationCriteria = false): Promise<T> {
+class OperationWriteUncertainError extends Error {}
+
+async function api<T>(path: string, init: RequestInit = {}, guardOperationCriteria = false, guardOperationWrite = false): Promise<T> {
+  if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim()) throw new Error('登入使用者資訊尚未確認。')
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
   const criteriaEpoch = opEpoch !== null && guardOperationCriteria ? operationCriteriaEpoch : null
-  const response = await fetch(makeUrl(`api/${path}`), { credentials: 'include', ...init })
+  const uncertainWrite = opEpoch !== null && guardOperationWrite
+  let response: Response
+  try { response = await fetch(makeUrl(`api/${path}`), { credentials: 'include', ...init }) }
+  catch (reason) { if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
   if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
   if (response.status === 401) {
     window.location.assign(appBase + '/')
     throw new Error('登入狀態已逾期，請重新登入。')
   }
   if (!response.ok) {
+    if (uncertainWrite && (response.status === 408 || response.status >= 500)) throw new OperationWriteUncertainError()
     const body = await response.json().catch(() => null) as { detail?: string; title?: string; message?: string } | null
     throw new Error(body?.detail || body?.message || body?.title || `API 回應錯誤 (${response.status})`)
   }
-  if (response.status === 204) return undefined as T
-  const result = await response.json() as T
+  if (response.status === 204) {
+    if (uncertainWrite) throw new OperationWriteUncertainError()
+    return undefined as T
+  }
+  let result: T
+  try { result = await response.json() as T }
+  catch (reason) { if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
+  if (uncertainWrite && (!result || typeof result !== 'object' || Array.isArray(result) || typeof (result as Row).operationNo !== 'string' || !String((result as Row).operationNo).trim())) throw new OperationWriteUncertainError()
   if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
   return result
 }
@@ -529,6 +548,7 @@ function rowPath(row: Row): string {
 }
 
 async function loadRows(force = false): Promise<void> {
+  if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim()) return
   if (props.masterKey === 'operation-master' && busy.value && force !== true) return
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
   const criteriaEpoch = opEpoch !== null ? operationCriteriaEpoch : null
@@ -564,6 +584,7 @@ async function loadRows(force = false): Promise<void> {
       selected.value = null
       operationQuerySnapshot.value = operationCriteria()
       initialSelection = ''
+      suppressInitialOperationSelection = false
       loadVendorRows()
       if (!hasAddressForm) writeAddress()
       restoreFormFromAddress()
@@ -573,21 +594,31 @@ async function loadRows(force = false): Promise<void> {
     if (keyword.value.trim()) query.set('keyword', keyword.value.trim())
     const loadedRows = await api<Row[]>(`${config.value.endpoint}?${query}`, {}, true)
     if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if (opEpoch !== null && (!Array.isArray(loadedRows) || loadedRows.some((row) => !row || typeof row !== 'object' || Array.isArray(row) || typeof row.operationNo !== 'string'))) throw new Error('作業站查詢回應格式錯誤，請重新查詢。')
     if (opEpoch !== null) operationQuerySnapshot.value = operationCriteria()
     rows.value = props.masterKey === 'material-master' ? sortMaterialRows(loadedRows) : loadedRows
     const url = new URL(window.location.href)
     const hasAddressForm = url.searchParams.has('form')
     const wanted = url.searchParams.get('selected') || initialSelection
-    selected.value = rows.value.find((row) => selectedRouteKey(row) === wanted) ?? rows.value[0] ?? null
+    selected.value = props.masterKey === 'operation-master' && suppressInitialOperationSelection
+      ? null
+      : rows.value.find((row) => selectedRouteKey(row) === wanted) ?? rows.value[0] ?? null
+    suppressInitialOperationSelection = false
     initialSelection = ''
     if (props.masterKey === 'material-master') loadVendorRows()
     if (!hasAddressForm) writeAddress()
     await loadRelated()
     if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if (opEpoch !== null && operationWriteUncertain.value) {
+      operationWriteUncertain.value = false
+      notice.value = '查詢已完成；請確認原作業站及篩選條件，核實先前寫入結果後再操作。'
+    }
     restoreFormFromAddress()
   } catch (reason) {
     if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
-    error.value = reason instanceof Error ? reason.message : `${config.value.plural}資料載入失敗。`
+    error.value = opEpoch !== null && operationWriteUncertain.value
+      ? '寫入結果仍無法確認，查詢失敗；請重新查詢原作業站並核實後再操作。'
+      : reason instanceof Error ? reason.message : `${config.value.plural}資料載入失敗。`
   } finally {
     if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false
   }
@@ -655,7 +686,7 @@ function defaults(): Row {
 }
 
 function openForm(mode: 'new' | 'edit' | 'copy', row: Row | null = null): void {
-  if (props.masterKey === 'operation-master' && busy.value) return
+  if (props.masterKey === 'operation-master' && (busy.value || operationWriteUncertain.value || !props.currentUserNo?.trim())) return
   if (props.masterKey === 'operation-master') operationFormEpoch = operationContextEpoch
   formMode.value = mode
   form.value = mode === 'new' ? defaults() : { ...row }
@@ -680,13 +711,21 @@ function openForm(mode: 'new' | 'edit' | 'copy', row: Row | null = null): void {
   url.searchParams.set('form', mode)
   if (id) url.searchParams.set('id', id)
   if (version) url.searchParams.set('version', version)
-  window.history.pushState({ masterForm: true }, '', url.pathname + url.search)
+  const historyState = props.masterKey === 'operation-master'
+    ? { masterForm: true, operationFormContext: operationFormBinding.value }
+    : { masterForm: true }
+  window.history.pushState(historyState, '', url.pathname + url.search)
 }
 
 function restoreFormFromAddress(): void {
   const url = new URL(window.location.href)
   const mode = url.searchParams.get('form')
   if (mode !== 'new' && mode !== 'edit' && mode !== 'copy') return
+  if (props.masterKey === 'operation-master' && operationWriteUncertain.value) { discardInvalidOperationForm(); return }
+  if (props.masterKey === 'operation-master' && (!operationFormBinding.value || window.history.state?.operationFormContext !== operationFormBinding.value)) {
+    discardInvalidOperationForm()
+    return
+  }
   if (props.masterKey === 'operation-master') operationFormEpoch = operationContextEpoch
   const id = url.searchParams.get('id')
   const version = url.searchParams.get('version')
@@ -714,6 +753,17 @@ function closeForm(fromHistory = false, force = false): void {
     url.searchParams.delete('form'); url.searchParams.delete('id'); url.searchParams.delete('version')
     window.history.replaceState(window.history.state, '', url.pathname + url.search)
   }
+}
+
+function discardInvalidOperationForm(): void {
+  closeForm(false, true)
+  const url = new URL(window.location.href)
+  url.searchParams.delete('selected')
+  window.history.replaceState(window.history.state, '', url.pathname + url.search)
+  initialSelection = ''
+  suppressInitialOperationSelection = true
+  selected.value = null
+  selectedOperationKeys.value = new Set()
 }
 
 function validateMasterForm(): boolean {
@@ -788,7 +838,7 @@ function validateMasterForm(): boolean {
   return true
 }
 async function save(): Promise<void> {
-  if (!formOpen.value || (props.masterKey === 'operation-master' && (busy.value || operationFormEpoch !== operationContextEpoch))) return
+  if (!formOpen.value || (props.masterKey === 'operation-master' && (busy.value || operationWriteUncertain.value || !props.currentUserNo?.trim() || operationFormEpoch !== operationContextEpoch))) return
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
   if (!validateMasterForm()) return
   busy.value = true; error.value = ''
@@ -870,7 +920,7 @@ async function save(): Promise<void> {
     const body = JSON.stringify(payload)
     const method = isEdit ? 'PUT' : 'POST'
     const path = isEdit ? rowPath(form.value) : config.value.endpoint
-    const saved = await api<Row>(path, { method, headers: { 'Content-Type': 'application/json' }, body })
+    const saved = await api<Row>(path, { method, headers: { 'Content-Type': 'application/json' }, body }, false, opEpoch !== null)
     if (opEpoch !== null && opEpoch !== operationContextEpoch) return
     notice.value = `${config.value.plural} ${config.value.keyFields.map((key) => String(saved[key])).join('/')} 已${isEdit ? '更新' : '建立'}。`
     closeForm(false, true)
@@ -879,11 +929,25 @@ async function save(): Promise<void> {
     if (opEpoch !== null && (opEpoch !== operationContextEpoch || reloadCriteriaEpoch !== operationCriteriaEpoch)) return
     selected.value = rows.value.find((row) => selectedRouteKey(row) === selectedRouteKey(saved)) ?? (opEpoch !== null ? null : saved)
     await loadRelated()
-  } catch (reason) { if (opEpoch === null || opEpoch === operationContextEpoch) error.value = reason instanceof Error ? reason.message : '資料儲存失敗。' }
+  } catch (reason) {
+    if (opEpoch === null || opEpoch === operationContextEpoch) {
+      if (reason instanceof OperationWriteUncertainError) {
+        operationWriteUncertain.value = true
+        closeForm(false, true)
+        rows.value = []
+        selected.value = null
+        selectedOperationKeys.value = new Set()
+        operationQuerySnapshot.value = ''
+        notice.value = ''
+        error.value = '寫入結果無法確認，請重新查詢並確認資料後再操作。'
+      } else error.value = reason instanceof Error ? reason.message : '資料儲存失敗。'
+    }
+  }
   finally { if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false }
 }
 
 async function command(action: 'approve' | 'delete' | 'new-version' | 'set-current'): Promise<void> {
+  if (props.masterKey === 'operation-master' && (operationWriteUncertain.value || !props.currentUserNo?.trim())) return
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
   const staleOperation = () => opEpoch !== null && opEpoch !== operationContextEpoch
   if (props.masterKey === 'material-master' && (action === 'approve' || action === 'delete')) {
@@ -1134,10 +1198,15 @@ function removeNode(nodeId: string): void {
 }
 
 function handlePopState(): void {
-  if (props.masterKey === 'operation-master' && busy.value) return
+  if (props.masterKey === 'operation-master' && (busy.value || !props.currentUserNo?.trim())) return
   const url = new URL(window.location.href)
   const mode = url.searchParams.get('form')
   if (!mode) { closeForm(true); return }
+  if (props.masterKey === 'operation-master' && operationWriteUncertain.value) { discardInvalidOperationForm(); return }
+  if (props.masterKey === 'operation-master' && (!operationFormBinding.value || window.history.state?.operationFormContext !== operationFormBinding.value)) {
+    discardInvalidOperationForm()
+    return
+  }
   const id = url.searchParams.get('id')
   const version = url.searchParams.get('version')
   const row = rows.value.find((item) => String(item[config.value.keyFields[0]]) === id && (!version || String(item[config.value.keyFields[1]]) === version))
@@ -1168,7 +1237,12 @@ function downloadCsv(): void {
 }
 
 onMounted(() => {
-  const url = new URL(window.location.href)
+  let url = new URL(window.location.href)
+  if (props.masterKey === 'operation-master' && url.searchParams.has('form') &&
+      (!operationFormBinding.value || window.history.state?.operationFormContext !== operationFormBinding.value)) {
+    discardInvalidOperationForm()
+    url = new URL(window.location.href)
+  }
   issueState.value = Number(url.searchParams.get('issueState') ?? 0)
   keyword.value = url.searchParams.get('keyword') ?? ''
   initialSelection = url.searchParams.get('selected') ?? ''
@@ -1180,7 +1254,7 @@ onBeforeUnmount(() => { operationContextEpoch++; window.removeEventListener('pop
 watch([issueState, keyword], () => {
   if (props.masterKey === 'operation-master') { operationCriteriaEpoch++; selectedOperationKeys.value = new Set(); selected.value = null; rows.value = [] }
 }, { flush: 'sync' })
-watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl] as const, (next, previous) => {
+watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl, props.currentUserNo, props.operationFormSession] as const, (next, previous) => {
   if (next[0] === 'operation-master' || previous[0] === 'operation-master') {
     operationContextEpoch++
     closeForm(false, true)
