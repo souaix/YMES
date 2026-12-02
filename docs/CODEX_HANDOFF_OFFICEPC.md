@@ -4,6 +4,8 @@
 
 ## 目前接續點（2026-12-02）
 
+**SYS SS311「序號調整」公司端交付完成**：核對 Standard Form／Def、Standard／Customer Production `wsSYS`、Core；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串搜尋、單筆最大值編輯及多選刪除 DEV。沿用 WP112 `TBLSYSSERIALCREATEMAX` DDL／metadata／CREATE-only，沒有新增資料表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。記錄 NUMBER(19,0) 與 Int32 溢位、NULL 舊值無法編輯、`new == old` 會通過、Core 字串 SQL／無 CAS／無 affected-row check，以及逐筆刪除非原子風險，詳 [SS311 規格](modules/SYS/序號調整_SS311.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS401「事件記錄」。
+
 **SYS SS310「分批序號規則」公司端交付完成**：核對 Standard `frmSerialSplitLot`／Designer、Standard 與 Customer Production `wsSYS`、Core `clsSYSEng.InitSplitLotNo`／`InitNewSerialRuleSplitLot`；完成 `function:SYS:SERIAL SPLITLOT` DEV 三種模式、明細編輯／排序／刪除與 Apply。沿用 SS309／WP801 `TBLSYSSERIALRULEBASIS`／`TBLSYSSERIALRULEDETAIL` DDL／CREATE-only，沒有 SS310 專屬表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。記錄 Enable=0/1/2 runtime 分支、Apply 先刪明細後逐筆插入風險及 Core 查無 Basis 時空列索引疑點，詳 [SS310 規格](modules/SYS/分批序號規則_SS310.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS311「序號調整」。
 
 **SYS SS309「序號規則設定」公司端交付完成**：核對 THEIL Form／Def、Standard 與 Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`，及 THEIL QCSerial 廠別清單 `wsSPC`／`clsSPC`；完成 `function:SYS:SERIAL RULE CONFIG` DEV 規則主檔／明細編輯、取樣、四類進階模式及廠別清單維護。沿用 WP801 `TBLSYSSERIALRULEBASIS`／`TBLSYSSERIALRULEDETAIL` MESTEST DDL／CREATE-only；`TBLSYSSERIALCONFIG`、`XX_TBLSPCBULIST_THEIL` 缺可信原生 DDL，桌機沒有受保護 Oracle profile，未 live 查或猜 DDL。記錄 basis/detail 及 Advanced 的非原子多次呼叫、THEIL Core SQL 字串拼接和家用端 API／schema handoff，詳 [SS309 規格](modules/SYS/序號規則設定_SS309.md)。未連 PostgreSQL／未做正式 API/schema；SS310 已接續完成，下一項 SYS SS311「序號調整」。

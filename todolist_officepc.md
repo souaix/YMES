@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS311 序號調整公司端交付
+- [x] 核對 Standard Form／Designer／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串查詢、單筆調整與多選刪除 DEV。
+- [x] 沿用 WP112 `TBLSYSSERIALCREATEMAX` source DDL／metadata／CREATE-only，不新增表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 規格記錄 NUMBER(19,0) 與 Int32 溢位、NULL 舊值編輯失敗、相等值會通過、Core 無 CAS／affected-row check、字串 SQL／LIKE wildcard 及逐筆刪除非原子風險；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS401「事件記錄」。
+
 ## 2026-12-02 SYS SS310 分批序號規則公司端交付
 - [ ] 家用端已 PPK 只讀核實共用 `YMES.tblsysserialrulebasis`／`tblsysserialruledetail` 已存在，9／13 欄及 PG NULL／default／PK 外觀符合已交 WP801 source reference，app 分別有 SELECT／無 CRUD；不得重建或重索 DDL。`TBLSYSSERIALCONFIG` 在全 schema 未找到，Oracle DDL／mapping 沿 SS309 已有缺件，不重複索取；此影響 Enable=0。請補核 Enable 0／1／2 的選規則路徑、產品／PS 規則優先序、流水號並發／唯一性，以及 Basis+Detail 儲存失敗補償／交易語意；詳 [SS310 盤點](docs/modules/SYS/分批序號規則_SS310.md)。
 - [x] 核對 Standard Form／Designer、Standard／Customer Production `wsSYS` Serial Rule calls、`clsSYSEng.InitSplitLotNo`／`InitNewSerialRuleSplitLot`；完成 `function:SYS:SERIAL SPLITLOT` DEV 三種模式、明細維護、排序、驗證與 Apply。
