@@ -5133,16 +5133,22 @@ Vue 元件與路由已在公司端完成：web/src/components/AccessoryCategoryM
 - [ ] 核對 `RuleScript` 僅當字串儲存，不在 API 執行腳本。原生 `OP_Script` 動態編輯器尚未移植，先用公司端純文字編輯器。
 - [ ] 先完成 YMES schema/API 實作，補 API 層驗證及 concurrency 驗收後再提交並 push；公司端 DEV localStorage 假資料不能作為正式資料寫入。
 
+## OP102 家用 0168 主表建立（2026-12-03）
+
+- [x] 遠端 `"YMES".tblopbusinessrulebasis` 已依 Oracle source DDL 建立空表，`0168_op102_business_rule_basis.sql` postcheck 通過、四服務狀態一致；28 欄、BRNo PK、2 NOT NULL、12 個 default 0，沒有授予 app 權限或匯入業務資料。隔離 PG／mock runner 測試與範圍見 [OP102 模組](docs/modules/OP/企業邏輯設定.md)。
+- [x] schema 備份 `/opt/ymes/backups/ymes-before-op102-business-rule-basis-0168-aRF2obHD.dump` SHA256 `4d3b31447f6482e337d55330941523f9922de8089e6033a74ed7942a062dba9e` 已解碼並核 hash；尚未進行還原演練。
+- [ ] 後續核查 DT 情境 lookup 是否存在及重用、Function／data ACL、來源欄位 BYTE/CHAR 與 trigger 等公司待辦、正式 API／資料同步；不可把空表建立視為功能完成。
+
 ## OP102 企業邏輯設定（公司端 Vue / API handoff，2026-11-18）
 
-請 pull 最新 main，先讀 docs/modules/OP/企業邏輯設定.md、docs/DATABASE_CONNECTION.md 與本段。公司端已完成 /YMES/OP/BusinessRules Vue DEV 頁；Production API/schema 尚未實作。Oracle source DDL 與 PostgreSQL CREATE-only 參考：
+請 pull 最新 main，先讀 docs/modules/OP/企業邏輯設定.md、docs/DATABASE_CONNECTION.md 與本段。公司端已完成 /YMES/OP/BusinessRules Vue DEV 頁；主表已由 0168 建立，Production API 與其他依賴仍待實作。Oracle source DDL 與 PostgreSQL CREATE-only 參考：
 - database/reference/mestest_op102_business_rule_basis_source_ddl.sql
 - database/reference/mestest_op102_business_rule_basis_create.sql
 - database/reference/mestest_op102_scenario_basis_lookup_source_ddl.sql
 - database/reference/mestest_op102_scenario_basis_lookup_create.sql
 
 資料庫工作：
-- [ ] 先查 YMES live schema/migrations 的 tblopbusinessrulebasis 和 tblopscenariobasis。已存在的表不得重建；只在確認缺表後新增 forward migration，對照 Oracle 欄位 nullability/default/PK。CREATE-only reference 不是 migration，也不要在 MES Oracle 執行 PostgreSQL SQL。
+- [ ] `tblopbusinessrulebasis` 已於 0168 建立；仍需查 YMES live schema/migrations 的 `tblopscenariobasis`。已存在的表不得重建；只在確認缺表後評估 forward migration，對照 Oracle 欄位 nullability/default/PK。CREATE-only reference 不是 migration，也不要在 MES Oracle 執行 PostgreSQL SQL。
 - [ ] 情境表是 OP102 DT 下拉的共享 lookup。若 YMES 已有則重用；若沒有，評估新增其 schema dependency；OP102 handoff 不要求另外建立情境 CRUD。
 - [ ] 企業邏輯主表 Oracle 只有 BRNO PK unique index，無 FK/額外 index；情境表只有 SCENARIONO PK unique index，無 FK/額外 index。
 
