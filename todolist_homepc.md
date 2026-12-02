@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS206 EAP 查核規則設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。唯讀盤點所有 PostgreSQL schema／migration／catalog，確認 `tbleapcheckrulebasis`、`tbleapcheckruleequipment`、`tbleapcheckruledetail` 的存在、owner、欄位／型別／長度／NULL／default、PK／unique／index／外鍵與 `ymes_app` 權限。
+- [ ] 取得同版 MESTEST 三張 EAP rule 表的原生 DDL／dictionary metadata。桌機受保護 Oracle attachment 不存在、未 live 查 MESTEST；欄位名只由 Core DML 確認，尚未確認型別、長度、NULL、default、鍵與 index。取得可信 metadata 前不要建立 CREATE／migration。
+- [ ] 設計固定查詢／CRUD API：主檔、設備適用範圍、API 明細；查詢使用明確參數與核准欄位，不接受 AdditionalXml／任意 SQL。設備目錄限 Active 且 ChamberFlag=0。查明 `*` 的全設備／整類規則及具體設備跨規則唯一性。
+- [ ] 每次子表異動須與父規則 DataStamp CAS、Reviser 和 server clock audit 同一交易；主檔刪除要處理關聯設備與明細。明確定義批次是原子操作或逐筆結果，防止舊版遇錯停止造成部分成功未回報。
+- [ ] 查核 CheckRequestNo + CheckAPISerial + CheckPhase 的 live 唯一限制、欄位最大長度及 Lot／Component／Bin 與兩種 phase 的有效值；API handler 僅由 server-side allowlist 解析，不可動態執行 client 指定 method。未建立正式 API/schema/migration。
+- [x] 公司端已完成 Vue DEV／來源規格與 API/schema handoff；未連 PostgreSQL／未實作或驗收正式 API。公司端接續 SYS SS301「階段設定」。
+
 ## HOME SYS SS205 年度定義 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS205 規格](docs/modules/SYS/年度定義_SS205.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 `tblsysyeardefinitionbasis` 的存在狀態、owner、欄位／型別／NULL／default／PK／index、migration 與 `ymes_app` 權限；不要直接採用 first-phase CREATE 草稿，該草稿將所有欄位標成推測。
 - [ ] 取得同版 MESTEST `TBLSYSYEARDEFINITIONBASIS` 原生 DDL 或 dictionary metadata，核對 YearNo 型別／key、起訖日型別／精度、Description、IssueState、DataStamp 與稽核欄位。桌機無受保護 Oracle profile，未 live 查 MESTEST；缺可信證據時不要新增 CREATE／migration。
