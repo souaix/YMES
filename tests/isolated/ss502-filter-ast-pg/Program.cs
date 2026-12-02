@@ -2,11 +2,11 @@ using Npgsql;
 using Ss502FilterAst;
 using System.Security.Cryptography;
 
-// Fixed, disposable loopback cluster only. Identity must match before any CREATE/INSERT.
+// Fixed, disposable loopback cluster only. The on-disk source hash is not proof of DLL source provenance.
 const string qaDir = @"D:\YMes\.tools\pg14-local-qa-20261202\ss502-ast-qa";
 const string qaData = "D:/YMes/.tools/pg14-local-qa-20261202/ss502-ast-qa/data";
 const string candidate = @"D:\YMes\.tools\rt310-20261130\tests\isolated\ss502-filter-ast\Candidate.cs";
-const string candidateHash = "e9ab5794a5892fc781406ef23396191c201813b57364c25521d542bce54e4e28";
+const string candidateHash = "0cb617a1ff6613e22be360ea87c86572a4be91d5d359be9a1f522115e172ab7d";
 if (Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(candidate))).ToLowerInvariant() != candidateHash) throw new Exception("candidate hash changed");
 var expectedId=File.ReadAllText(Path.Combine(qaDir,"cluster-id.txt")).Trim();
 if (!ulong.TryParse(expectedId,out _) || expectedId=="7483802566828922547") throw new Exception("invalid local cluster id");
