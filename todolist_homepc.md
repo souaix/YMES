@@ -1,12 +1,20 @@
 # 家裡電腦接手清單
 
+## HOME SYS SSB03 工單挑片資料來源維護表主檔 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [SSB03 規格](docs/modules/SYS/工單挑片資料來源維護表主檔_SSB03.md)。公司端已在本機 D:\iMES 核對 Form／Def、Industry Base wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE／挑片規則 consumers；已完成 Vue DEV，未連 PostgreSQL／未做正式 API/schema。
+- [ ] 唯讀檢查 YMES 全 schema、migrations、indexes、grants、triggers、writers 及等價表；確認 tblsysmochoosewafertable 是否已存在。Oracle 來源 DDL 和 CREATE-only 已在 database/reference/mestest_prd_choose_wafer_source_ddl.sql、database/reference/mestest_prd_choose_wafer_create.sql，如需建表先比對 live schema 再沿用既有 CREATE-only，不重複造 DDL。
+- [ ] 驗證 15 欄、PK(FunctionNo)、nullable／長度、DataStamp default、index／trigger 與資料庫版本；確認 MustChooseWafer 的 0／1 正式語意及 ExecuteSQLNoneQuery(..., 1, true) 零筆更新是否回報 stale conflict。桌機沒有受保護 Oracle profile，未額外查 trigger／完整索引／部署版差異。
+- [ ] API 使用參數化查詢；FunctionNo 選項、Active inventory（InventoryType 0／2）、Active vendor／PS／test-summary lookup 使用明確端點。TestSummary lookup 維持來源的不依 PSNo 篩選語意。不可接收任意 AdditionalXml、SQL、table identifier；動態摘要欄位僅由核准 allowlist 讀取。
+- [ ] Edit 使用 FunctionNo + expected DataStamp；Add／Copy 驗必填及 FunctionNo 唯一性、MOClass 衍生規則、長度與權限。刪除前核對 PRD 挑片規則、OE 工單／歷史資料和其他 consumers，決定硬刪或停用及交易／逐筆結果／稽核。
+- [x] 公司端已完成 SSB03 DEV／規格交接；公司端清冊接續 SSB01「測試項目主檔」。
+
 ## HOME SYS SSB02 Autoloader 欄名轉換設定 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [SSB02 規格](docs/modules/SYS/Autoloader欄名轉換設定_SSB02.md)。公司端已找到 Industry Base 原始 Form／Def、Service／Core、AutoLoader consumers 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 唯讀核 YMES 全 schema、migration、權限、writers 及同名／等價表；`TBLSYSFIELDCONVERTBASIS` 的 Oracle DDL／metadata 與 CREATE-only 在 repo 缺件。桌機無 Oracle profile、未猜 CREATE；在同版 DDL 與 live catalog 齊備前不建表。
 - [ ] 核實 DocumentField 真實 key、大小寫／唯一性、欄位長度／字元語意、IssueState／DataStamp default、索引與 trigger；核實 AutoLoader 對 Unfrozen／Pending／Active／Unused 的消費契約。
 - [ ] API 查詢參數化及 server-side 狀態篩選；Edit 使用 expected DataStamp 並只允許 Unfrozen；Add／Copy／Edit 使用欄位 allowlist。Approve 對接已設定的 Issue job；Active 軟刪為 Unused、Unfrozen／Unused 硬刪，Pending 拒絕；定義多選交易／逐筆回報與稽核。
 - [ ] AutoLoader 來源 consumer 查詢沒有 `IssueState=2` 條件；須先確認正式匯入與簽核相容性，再決定由 runtime 限制只使用 Active。不可讓使用者任意傳入 SQL／AdditionalXml。
-- [x] 公司端已交付 DEV 與 handoff；接續公司端清冊 SSB03「工單挑片資料來源維護表主檔」。
+- [x] 公司端已交付 DEV 與 handoff；SSB03 已接續完成，下一項為 SSB01「測試項目主檔」。
 
 ## HOME SYS SSP03 晶圓疊圖參數設定 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP03 規格](docs/modules/SYS/晶圓疊圖參數設定_SSP03.md)。公司端已核對本機 inline Form／Template Def、Service／Core，完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
@@ -22,7 +30,7 @@
 - [ ] 唯讀檢查 YMES 全 schema、migration、indexes、grants、writers 及等價表；既有表沿用。確認 Basis／Detail／Header／Bin mapping 的正式 PK、外鍵、delete cascade、交易原子性及 WPP02 消費 wildcard precedence。
 - [ ] API 以參數化查詢與授權實作 Basis CRUD、DataStamp optimistic concurrency、Detail／Header／Bin mapping 原子更新、複製／重排及逐筆或全批刪除結果。先確認匯出歷史引用，再決定硬刪除／停用。
 - [ ] ExportFormat／HeaderType／Property lookup 使用固定 allowlist；檔案路徑、FTP host／path 與憑證留在 server protected config。匯出產檔 API 與 SSP01 設定 CRUD 分開，透過 WPP02 runtime 產出檔案與 manifest。
-- [x] 公司端已交付 DEV 與 handoff；SSP03、SSB02 均已完成，後續公司端接續清冊 SSB03「工單挑片資料來源維護表主檔」。
+- [x] 公司端已交付 DEV 與 handoff；SSP03、SSB02、SSB03 均已完成，後續公司端接續清冊 SSB01「測試項目主檔」。
 
 ## HOME SYS SSP02 晶圓針測等級基本資料 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP02 規格](docs/modules/SYS/晶圓針測等級基本資料_SSP02.md)。公司端已核對 IC_CP_PKG Form／Def、Service／Core、`clsLot` Summary consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
