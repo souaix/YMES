@@ -190,6 +190,7 @@ import B2BHistoryDevPreview from './components/B2BHistoryDevPreview.vue'
 import AlertEventBasisDevPreview from './components/AlertEventBasisDevPreview.vue'
 import AlertBasisDevPreview from './components/AlertBasisDevPreview.vue'
 import AlertEventLogDevPreview from './components/AlertEventLogDevPreview.vue'
+import AlertExecutionLogDevPreview from './components/AlertExecutionLogDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2004,6 +2005,7 @@ const isAtb02B2BHistoryPage = computed(() => activeMasterKey.value === 'function
 const isIw101AlertEventBasisPage = computed(() => activeMasterKey.value === 'function:IEW:ALERTEVENTBASIS')
 const isIw102AlertBasisPage = computed(() => activeMasterKey.value === 'function:IEW:ALERTBASIS')
 const isIw103AlertEventLogPage = computed(() => activeMasterKey.value === 'function:IEW:ALERTEVENTLOG')
+const isIw104AlertExecutionLogPage = computed(() => activeMasterKey.value === 'function:IEW:ALERTEXECUTIONLOG')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4916,6 +4918,7 @@ async function signOut(): Promise<void> {
         <AlertEventBasisDevPreview v-else-if="isIw101AlertEventBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <AlertBasisDevPreview v-else-if="isIw102AlertBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <AlertEventLogDevPreview v-else-if="isIw103AlertEventLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <AlertExecutionLogDevPreview v-else-if="isIw104AlertExecutionLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

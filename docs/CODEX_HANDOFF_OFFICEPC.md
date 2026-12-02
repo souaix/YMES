@@ -4,9 +4,9 @@
 
 ## 目前接續點（2026-12-02）
 
-**IW103「查詢警示觸發記錄」公司端交付完成**：已核對 `frmAlertEventLog`／Designer、`wsIEW.LoadAlertEventLog`、`clsIEW.ShowAlertEventLog` 與 `IEWService.EventLog_DoWork`，完成唯讀 Vue DEV 篩選與規格／家用端 API handoff。`TBLIEWALERTEVENTLOG` 同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 Oracle／猜 DDL；未連 PostgreSQL／做正式 API/schema。已記錄舊版 AdditionalXml 漏傳、MATERIAL（8）篩選漏映射、SQL 字串串接及無分頁。IW101／IW102 也已完成，詳 [IW101](modules/IEW/警示事件設定_IW101.md)、[IW102](modules/IEW/警示資料設定_IW102.md) 與 [IW103](modules/IEW/查詢警示觸發記錄_IW103.md)。下一項依 IEW FunctionKey 為 IW104「查詢警示執行記錄」。
+**IW104「查詢警示執行記錄」公司端交付完成**：已核對 `frmAlertExecutionLog`／Designer、`wsIEW.Load/EditAlertExecutionLog`、`clsIEW.Load/EditAlertExecutionLog` 與 IEW Worker，完成 Vue DEV 查詢、暫停／繼續／關閉及 CSV 假資料匯出。`TBLIEWAutoRunLog`／`TBLIEWAutoRunState` 同版 DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 Oracle／猜 DDL；未連 PostgreSQL／做正式 API/schema。已記錄 Creator 範圍參數被舊 Service/Core 忽略、狀態轉換只在 Form 驗證，以及自動關閉分鐘／手動關閉秒的 RunTime 差異。IW101–IW103 規格亦已完成；詳 [IW101](modules/IEW/警示事件設定_IW101.md)、[IW102](modules/IEW/警示資料設定_IW102.md)、[IW103](modules/IEW/查詢警示觸發記錄_IW103.md) 與 [IW104](modules/IEW/查詢警示執行記錄_IW104.md)。下一項依 IEW FunctionKey 為 IW105「查詢警示通知記錄」。
 
-最新狀態：公司端最新完成 IEW IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」的 Vue DEV／規格／家用端 API handoff；IW101 五表、IW102 TBLIEWALERTBASIS、IW103 TBLIEWALERTEVENTLOG 同版 Oracle DDL／metadata 尚缺。RT／AT／B2B 等先前完成項目與各自缺源以相關規格及兩端 TODO 為準。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。下一項依 FunctionKey 清冊為 IW104「查詢警示執行記錄」。本行是目前接續狀態，較早模組的下一項屬歷史紀錄。
+最新狀態：公司端最新完成 IEW IW101–IW104 的 Vue DEV／規格／家用端 API handoff；IEW 相關同版 Oracle DDL／metadata 缺件及舊程式安全／單位疑點詳各 IW 規格。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。下一項依 FunctionKey 清冊為 IW105「查詢警示通知記錄」。本行是目前接續狀態，較早模組的下一項屬歷史紀錄。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 
