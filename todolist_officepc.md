@@ -1,5 +1,8 @@
 # 公司端待辦
 
+## 公司端協助完整前端型別檢查（2026-12-02）
+- [ ] 家用端本機可用 RAM 不足，RT706 候選 `codex/rt706-route-qa-20261202` commit `1944bb0b1038adf893228f0cb491e126092e9cb4` 及 RT707 候選 `codex/rt707-entry-qa-20261202` commit `24b6815c4bbc31a97f70ef34b69305789659b593` 的完整 App `vue-tsc` 尚未通過；請在資源充足的隔離 checkout 分別確認確切 commit，在 `web` 使用既有 node_modules 或公司端可用 npm 安裝相依套件後執行 `npx --no-install vue-tsc --noEmit`，回報完整輸出、exit code、Node／套件版本與 commit。不要連 Oracle／PostgreSQL 或覆蓋公司開發中的工作；兩候選有交叉影響，僅回報結果，不自行合併。
+
 ## 2026-12-02 ATB02 B2B排程歷史紀錄查詢公司端交付
 - [ ] 2026-12-02 家用 PPK／SSH 唯讀查 PostgreSQL 全 schema，兩張 B2B TransactionLog／TransactionDataLog 按小寫去底線均未找到 relation；owner／app SELECT／欄位／索引不適用。repo migrations／reference 未找到兩表名稱；未讀業務列或更動遠端。
 - [ ] 請提供同源同版 Oracle `TBL_BB2BTRANSACTIONLOG`、`TBL_BB2BTRANSACTIONDATALOG` 的原生 `DBMS_METADATA` DDL、owner／名稱／版本，逐欄型別、長度語意、precision／scale、nullable／default、時間型別／精度、LOB／字元編碼及 PK／unique／FK、完整索引／欄位和 trigger dictionary（沒有請附零筆結果）；不需業務列、憑證或真實 payload。

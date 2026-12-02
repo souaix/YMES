@@ -2,7 +2,7 @@
 
 ## HOME ATB02 B2B排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] ATB02 DEV 修正無效日期殘留、條件變更的舊結果提示及假列同 TransactionID 的明細錯位；app-browser 驗查詢排序、NULL EndTime 排除、同編號明細、無效日期、假資料條件 OR／AND、重複條件與客戶篩選。單元件型別檢查及獨立複審通過；正式欄位語意與 API 待來源核實。
-- [ ] ATB02 日期起訖反序的 browser 動態驗證尚未完成；正式查詢策略與原生 flex 實際欄位仍待公司確認。
+- [x] ATB02 隔離 app-browser 補驗：FromDate 晚於 EndDate 時 Query 回 0 筆且無日期警告；還原後可查回 5 筆假資料。此為 DEV 實測，正式查詢策略與原生 flex 實際欄位仍待公司確認。
 - [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：`TBL_BB2BTransactionLog`、`TBL_BB2BTransactionDataLog` 均未找到；當次 owner、app ACL、欄位及索引不適用，未讀業務列或修改遠端。詳模組文件。
 - [ ] 取得同版去識別 MESTEST 原生 DDL／metadata 後核對欄位、可靠唯一鍵、indexes／FK／triggers／retention；來源未到前不建立表或猜 CREATE-only。
 - [ ] 取得 `TBL_BB2BTRANSACTIONLOG.EXECUTIONRESULT` ValueList 設定與代碼標籤；確認時間欄位型別／精度、RunTime 單位、EndTime NULL 語意及 Query 權限範圍。
@@ -21,8 +21,8 @@
 
 ## HOME AT102 排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] AT102 DEV 修正初始查詢、選取與刪除對象；隔離 app-browser 驗證單筆、全選、取消、同時間不同狀態僅刪選取列及空日期清除，單元件 vue-tsc 通過。缺件已列公司待辦；詳模組文件。
-- [ ] AT102 起訖顛倒的瀏覽器操作因日期輸入未完成；後續重啟隔離 host 前曾連線失敗，原分頁進入 data 錯誤頁後被 Browser Use URL 政策阻擋，仍待補驗。本次確認視窗由隔離 host 模擬，正式 API、資料庫與部署尚未驗收。
-- [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBLMESAutoRunLog` 是否已存在及欄位／索引；Oracle 同版 source DDL／metadata 仍缺，勿由 Core 的 `SELECT *` 或 INSERT 欄位推測完整 schema。
+- [x] AT102 隔離 app-browser 補驗起訖反序：選取假列後使起始晚於結束，查詢顯示錯誤並清除結果、選取與明細操作；還原日期後查回 4 筆。確認視窗由隔離 host 模擬，正式 API、資料庫與部署尚未驗收。
+- [x] PPK／SSH 精確唯讀盤點 PostgreSQL 全 schema `TBLMESAutoRunLog` 去底線名稱，所有 relation 種類均無相符；repo migrations／reference 未找到對應定義。owner／app ACL／欄位／索引不適用；未讀業務列、未改遠端，詳模組。Oracle 同版 DDL／metadata 仍待公司補件。
 - [ ] 取得去識別同版 MESTEST `TBLMESAutoRunLog` dictionary：欄位型別／長度／nullable／default、PK／unique／FK、索引、trigger 與明確零筆結果，並確認 Status 值、RunTime 單位／負值、EndTime NULL、資料保留與刪除政策。
 - [ ] 若正式來源和 schema 足以實作，按 [AT102 規格](docs/modules/AUT/排程歷史紀錄查詢_AT102.md)設計登入授權、固定欄位 allowlist、參數化 JobNo／ServerName 精確查詢及 StartTime >=／EndTime <=。加查詢範圍／timeout／列數上限和穩定排序；detail 使用可信唯一鍵。
 - [ ] 評估 AT102 舊 Form 的多筆 Delete：Core 逐筆以 JobNo／Status／StartTime 刪除、不含 EndTime；正式端須確認 row key、每筆 affected count、retention、審計與交易，未確認保留政策前不要提供無限制刪除 API。公司端未連 PostgreSQL／未實作正式 API/schema。
