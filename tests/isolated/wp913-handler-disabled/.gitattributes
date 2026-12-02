@@ -1,0 +1,2 @@
+# Preserve exact reviewed snapshot bytes across Git checkouts for SHA verification.
+ControllerSnapshot.cs -text
