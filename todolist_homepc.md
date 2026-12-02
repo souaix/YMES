@@ -37,6 +37,8 @@
 - [x] 公司端完成 WinForms／Service／Core 規格及 Vue DEV mock，DEV 不呼叫 Service／SQL；未連 PostgreSQL／未做正式 API/schema/migration/deploy。SS203–SS205 已接續完成；公司端下一項 SYS SS206「EAP查核規則設定」。
 
 ## HOME SYS SS201 系統參數 handoff（2026-12-02）
+- [x] SS201–SS206 增加 DEV gate 與切換身份重置，六元件局部 vue-tsc／獨立靜態複審通過；隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，SMTP／ERP 合成密碼輸入在換帳號後清空。完整 CRUD／所有密碼欄及正式 API／DB 尚未驗收。
+- [x] SS201–SS206 PPK／SSH 唯讀 catalog：SYSParameter、MESParameter、Unit、Year 已存在；前三表 app 有 SELECT，Year 無表級 CRUD／欄級 SELECT，MESParameter 另有 parameterno 欄級 UPDATE。ERPSetting、Queue、SQLCMD／Map 與 EAP 規則三表未找到；ERP 既有 ref 是 metadata 重建而非完整原生 DDL。未讀 secret／業務列或改遠端；缺件已列公司待辦，各表細節見模組。
 - [ ] Pull 最新 main，閱讀 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 tblsysparameter 是否存在、用途、欄位型別／NULL／default、ParameterNo 唯一性、PK／index、owner、ymes_app 權限與實際設定 consumer。
 - [ ] repo 無可信同版 Oracle DDL／metadata，桌機 attachment 設定不存在且未查 MESTEST；若 live YMES 缺表，先取得部署同版 Oracle DDL／dictionary metadata，不可依 Core DML 推完整 schema 或直接執行 CREATE-only。
 - [ ] 為 System Parameter 管理 API 加 server-side entitlement、ParameterNo／欄位 allowlist、session actor、參數化 SQL、批次原子交易和明確衝突回應。核實舊 Core 以 ParameterNo 單欄 Delete／Insert 的唯一鍵與跨 ParameterType 行為；PasswordRule 的 DelPasswordRule + UpdParameter 必須合併為同一個交易並保留 Default。

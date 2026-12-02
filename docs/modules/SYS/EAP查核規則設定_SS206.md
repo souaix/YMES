@@ -1,5 +1,9 @@
 # SYS SS206 EAP 查核規則設定（EAP_CHECKREQUEST）
 
+## 家用端 PostgreSQL 唯讀盤點（2026-12-02）
+
+家用端 PPK／SSH 在 `ymes`／5432／system identifier `7483802566828922547` 執行 `BEGIN READ ONLY` 查全 schema catalog；未讀業務列或修改遠端。`TBLEAPCHECKRULEBASIS`、`TBLEAPCHECKRULEEQUIPMENT`、`TBLEAPCHECKRULEDETAIL` 均無同名或去底線別名的 table／partition／view／materialized view／foreign table，因此無可核 owner／欄位／索引／app 權限。Repo 未找到三張表可信同版 source DDL；請公司提供部署版 Oracle DDL／dictionary、設備適用範圍及 API 明細鍵、交易／刪除與呼叫授權語意，不依 DML 推測建表。
+
 更新：2026-12-02。公司端完成來源核對與 Vue DEV 假資料頁；未連 PostgreSQL、未實作正式 API／schema／migration、未部署。
 
 ## 功能識別
@@ -61,3 +65,9 @@
 
 - 公司端只完成 Vue DEV、來源規格與 API/schema handoff；未連 PostgreSQL、未實作／驗收正式 API、未建立 schema／migration，未 SSH／部署。
 - 未 build、未新增或執行測試、未做瀏覽器人工驗收；僅做靜態檢閱與 `git diff --check`。
+
+## 家用端 DEV 閘門候選（2026-12-02）
+
+- App 傳入開發區旗標與登入識別，元件另要求 `import.meta.env.DEV`；非開發區顯示不可用。切離或切換使用者時同步重置合成資料、選取、草稿與視窗。
+- 六元件局部 `vue-tsc --noEmit` 通過；本頁候選 SHA-256：`acc5b7c3ebe74fd8c08e681b94d0b4a2ff05aa6e98c6e484865f60df118f3ffe`。尚待獨立靜態複審與隔離 app-browser 操作驗證。
+- 本次僅調整 DEV 閘門與重置，既有業務操作與權限未完整驗收；未連正式 API／資料庫，未部署。

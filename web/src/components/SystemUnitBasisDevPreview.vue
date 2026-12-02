@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type TransferMode = 'rate' | 'function'
@@ -14,7 +14,9 @@ type UnitForm = {
   transferFunction: string; description: string; transferMode: TransferMode
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const statusOptions: Array<{ value: IssueState; label: string }> = [
   { value: 0, label: 'Unfrozen' }, { value: 1, label: 'Pending' }, { value: 2, label: 'Active' }, { value: -1, label: 'Unused' },
 ]
@@ -191,10 +193,17 @@ function approveSelected(): void {
   notice.value = '已依合成簽核路徑模擬核准；不建立簽核工作、不寄送通知。'
   selectedNos.value = []
 }
+const seedUnits = units.value.map((row) => ({ ...row }))
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  formOpen.value = false; units.value = seedUnits.map((row) => ({ ...row })); stateFilter.value = 0; searchUnitNo.value = ''; selectedNos.value = []; selectedNo.value = ''
+  notice.value = '僅載入合成 DEV 資料；所有 CRUD、狀態變更與簽核均在本頁模擬。'; audit.value = ['DEV fixture 載入；單位轉換函式名稱為合成資料，未執行函式。']
+  formMode.value = 'add'; editingNo.value = ''; formError.value = ''; Object.assign(form, { unitNo: '', unitType: '', systemUnit: '', transferRate: '1', transferFunction: '', description: '', transferMode: 'rate' })
+}, { flush: 'sync' })
 </script>
 
 <template>
   <div class="unit-basis-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><div class="breadcrumb">SYSTEM / SETTINGS / SS204</div><div class="title-row"><div class="title-mark">⚖</div><div><h1>單位設定</h1><p>Unit Basis · 單位類型、基準單位與轉換方式</p></div></div></div>
       <button class="icon-close" type="button" aria-label="關閉" @click="emit('close')">×</button>
@@ -254,6 +263,8 @@ function approveSelected(): void {
         <footer class="dialog-footer"><span class="muted">DataStamp：{{ units.find((row) => row.unitNo === editingNo)?.dataStamp ?? 0 }}</span><div class="actions"><button class="secondary-button" type="button" @click="formOpen = false">取消</button><button class="secondary-button" type="button" @click="persistForm(true)">確認</button><button class="primary-button" type="button" @click="persistForm(false)">套用</button></div></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </div>
 </template>
 

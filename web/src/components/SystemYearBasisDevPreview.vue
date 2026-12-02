@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type YearRecord = {
@@ -17,7 +17,9 @@ type YearRecord = {
 }
 type YearForm = { yearNo: string; startDate: string; endDate: string; description: string }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const statusOptions: Array<{ value: IssueState; label: string }> = [
   { value: 0, label: 'Unfrozen' }, { value: 1, label: 'Pending' }, { value: 2, label: 'Active' }, { value: -1, label: 'Unused' },
 ]
@@ -168,10 +170,17 @@ function approveSelected(): void {
 function showPrintNotice(): void {
   notice.value = '舊 Form 的列印程式碼目前為註解，沒有產生列印輸出。'
 }
+const seedYears = years.value.map((row) => ({ ...row }))
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  formOpen.value = false; years.value = seedYears.map((row) => ({ ...row })); stateFilter.value = 0; searchYearNo.value = ''; selectedNos.value = []; selectedNo.value = null
+  notice.value = '僅載入合成 DEV 資料；查詢、資料異動與簽核均在本頁模擬。'; audit.value = ['DEV fixture 載入；未連 Service 或資料庫。']
+  formMode.value = 'add'; editingNo.value = null; formError.value = ''; Object.assign(form, { yearNo: '', ...yearRange(currentYear), description: '' })
+}, { flush: 'sync' })
 </script>
 
 <template>
   <div class="year-basis-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><div class="breadcrumb">SYSTEM / SETTINGS / SS205</div><div class="title-row"><div class="title-mark">▦</div><div><h1>年度定義</h1><p>Year Definition Basis · 定義年度編號與起訖日期</p></div></div></div>
       <button class="icon-close" type="button" aria-label="關閉" @click="emit('close')">×</button>
@@ -229,6 +238,8 @@ function showPrintNotice(): void {
         <footer class="dialog-footer"><span class="muted">DataStamp：{{ years.find((row) => row.yearNo === editingNo)?.dataStamp ?? 0 }}</span><div class="actions"><button class="secondary-button" type="button" @click="formOpen = false">取消</button><button class="secondary-button" type="button" @click="persistForm(true)">確認</button><button class="primary-button" type="button" @click="persistForm(false)">套用</button></div></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </div>
 </template>
 

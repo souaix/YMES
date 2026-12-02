@@ -1,5 +1,11 @@
 # SYS SS202「MES參數」公司端復刻規格與家用端 handoff
 
+## 家用端 PostgreSQL 唯讀盤點（2026-12-02）
+
+家用端 PPK／SSH 在 `ymes`／5432／system identifier `7483802566828922547` 執行 `BEGIN READ ONLY` 查全 schema catalog，未讀業務列或修改遠端。`"YMES".tblsysmesparameter` 已存在、owner postgres、16 欄；型別／nullable／default／PK `(parameterno)` 與 `database/reference/mestest_qc_factor_maintain_create.sql` 一致，僅 PK index、無 catalog FK／user trigger。`ymes_app` 有 table SELECT、無 table INSERT／UPDATE／DELETE，但有 `parameterno` **column UPDATE**，不能稱為完全無寫權限；該權限及既有 QC 依賴應保留，未在本次修改。
+
+`TBLSYSMESPARAMETERSQLCMD` 與 `TBLSYSMESPARAMETERSQLCMDMAP` 全 schema 均無同名或去底線別名 relation，repo 未找到可信同版 DDL；需公司補部署版 Oracle DDL／dictionary、SQLCMD 排序／綁定與執行授權語意，不依 UI 欄位猜建表。MESParameter 已有 source DDL／CREATE-only，不重索或重建；實際正式執行 SQL 必須受控，不直接執行任意設定字串。
+
 更新：2026-12-02
 FunctionKey：`SS202` · FunctionNo：`MES PARAMETER` · Form：`frmMesParameter` · Assembly：`SS_MesParameter.dll` · Menu module：`SYS`
 
@@ -72,3 +78,9 @@ FunctionKey：`SS202` · FunctionNo：`MES PARAMETER` · Form：`frmMesParameter
 - Vue：`web/src/components/MesParameterDevPreview.vue`；路由鍵 `function:SYS:MES PARAMETER` 在 `web/src/App.vue`。
 - Fixture 顯示四狀態，支援依來源規則模擬 CRUD／核准／刪除和多選；有序 SPC DataSource editor、ShowName 與 Table／Function／None 型態條件表單、參數值預覽與本機操作紀錄。
 - 函式目錄、參數值、SQLCMD 目錄及 Issue Job 是明示的 DEV fixtures。所有更新隨頁面重載消失。
+
+## 家用端 DEV 閘門候選（2026-12-02）
+
+- App 傳入開發區旗標與登入識別，元件另要求 `import.meta.env.DEV`；非開發區顯示不可用。切離或切換使用者時同步重置合成資料、選取、草稿與視窗。
+- 六元件局部 `vue-tsc --noEmit` 通過；本頁候選 SHA-256：`c30eaa96c195c1a1a62f9ea2abeb3feeec0602bdab1c6eb9cdc8a3ea9c2a9fcc`。尚待獨立靜態複審與隔離 app-browser 操作驗證。
+- 本次僅調整 DEV 閘門與重置，既有業務操作與權限未完整驗收；未連正式 API／資料庫，未部署。
