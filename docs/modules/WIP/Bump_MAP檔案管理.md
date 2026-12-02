@@ -1,5 +1,13 @@
 # WPP06 Bump MAP 檔案管理
 
+## 家用端唯讀查詢隔離候選（2026-12-02）
+
+`tests/isolated/wpp06-bumpmap-read/` 提供未接線的 State／History 查詢 handler、固定五欄 Npgsql command、fake ACL 與記憶體合成測試。兩張表的可信來源 DDL／metadata 與 0145 正式建表紀錄見 [WPP07 模組](Bump_MAP疊圖作業.md)；0145 建表時 app 沒有表權限，此次沒有讀或更動正式資料庫。候選要求非空字面 WaferLot prefix 或完整時間範圍、分頁與 5 秒命令 timeout；時間採秒精度及含起訖，PG 小數秒差異、非 ASCII collation、跨頁一致與效能仍須釐清。
+
+本機未找到可用獨立 PostgreSQL／Docker，本輪只驗合成 handler 與 Npgsql 命令參數，沒有執行真 SQL、真 HTTP／授權或正式 API，未接 File Service、上傳、報廢或下載。正式 Function／資料範圍 ACL、source 同步、最小 SELECT 和隔離 PG／HTTP 驗證仍未完成；詳細測試與限制見候選 README。
+
+獨立複審後，候選對空 prefix 與字面 prefix 兩邊均明確指定 PostgreSQL `COLLATE "C"`，並在 handler 對 NUL 與未配對 UTF-16 surrogate 回 400；合法補充字元保留。重跑 46 項 handler／command 合成檢查通過；真正 PostgreSQL 的 collation／SQL 行為仍須隔離整合測試，不能把假資料結果當成實庫驗收。
+
 ## 來源與入口
 
 - FunctionKey `WPP06`，清冊功能 `P_BUMPMAP FILE MANAGEMENT`，Form `frmBumpMAPFileManage`，分類「芯片測試生產管理」。

@@ -41,6 +41,7 @@
 - [x] 公司端已完成 Vue DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL／未實作正式 API/schema。公司端下一項 SYS SS206「EAP查核規則設定」。
 
 ## HOME SYS SS204 單位設定 handoff（2026-12-02）
+- [x] DEV 修正搜尋隱藏選取、操作目標快照與多筆確認、Apply 後轉修改；隔離 app-browser 驗搜尋清選、批次確認、複製後 Apply／Confirm 更新同筆。新增鍵失焦轉小寫與公司來源交接相符，正式 collation 待核；單元件 vue-tsc／獨立靜態複審通過，未驗正式 API／DB。
 - [ ] Pull 最新 `main`，閱讀 [SS204 規格](docs/modules/SYS/單位設定_SS204.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 `tblsysunitbasis` 的存在狀態、owner、欄位／型別／NULL／default／PK／index、migration 與 `ymes_app` 權限；不要直接採用 first-phase CREATE 草稿，該草稿將欄位標成推測。
 - [ ] 取得同版 MESTEST `TBLSYSUNITBASIS` 原生 DDL 或 dictionary metadata，核對 UnitNo 唯一鍵、UnitType／SystemUnit 關係、TransferRate／TransferFunction、IssueState 與 DataStamp 欄位。桌機無受保護 Oracle profile，未 live 查 MESTEST；缺可信證據時不要新增 CREATE／migration。
 - [ ] 正式 API 以 session actor／server clock 設 Creator、Reviser 與時間；參數化 SQL、欄位 allowlist、UnitNo + DataStamp CAS。逐筆 delete／approve 舊版遇錯停止，需明確回傳部分成功或決定原子批次；舊直接刪除 Core 沒有 DataStamp，補上併發保護並記錄差異。
@@ -2553,6 +2554,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端後續已完成 WPP03「P_EQP SETUP BASIS／設備設置單維護_晶片測試」；現在接續 WPP05。
 
 ## 公司端交接：WPP06 Bump MAP 檔案管理（2026-11-22）
+- [x] 建立 `tests/isolated/wpp06-bumpmap-read` 唯讀查詢候選，固定 State／History 五欄、參數化字面 prefix、時間及分頁上限；46 項合成 handler／Npgsql command 檢查與獨立靜態複審通過。尚未連隔離 PostgreSQL、真 HTTP、正式 ACL／route 或 File Service，詳模組。
 
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
 
