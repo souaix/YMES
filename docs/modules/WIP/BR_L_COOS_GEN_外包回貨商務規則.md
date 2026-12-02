@@ -22,6 +22,11 @@
 - 合成資料示範目前 BR 批預選、同一 OS 的另一筆待回貨資料、已回貨唯讀列、零件子窗四種狀態，以及可操作 Good／Scrap／UnitPrice、數量守恆、零單價再次確認、ERP 成功／失敗前置分支、WorkFlow 單別及每批轉站成功／略過／錯誤結果。
 - DEV 操作只修改記憶體中的假資料；ERP／MES 均不會呼叫。正式環境顯示未開放訊息並停用業務操作。一般手動 `DefMode=1`、真 ERP adapter、MES API、真正批次轉站及持久化不由此頁實作。
 
+## 家用端 DEV 防護與隔離測試（2026-12-03）
+
+- 元件要求 DEV build、開發區與非空身分；切換身分／環境重置合成外包單、批號、零件、ERP 模擬及視窗。回貨人員使用目前身分；已回貨批號不可開啟修改零件。零單價確認窗凍結合成選取、零件與 ERP 條件並使背景 inert；選取的零件數值與狀態須合法。此為 DEV 模擬資料保護，不代表正式權限、ERP 冪等、MES 寫入或交易已完成。
+- 5318 隔離 app-browser、元件 SHA-256 `00d8a7d154c356f0d43e9253fa9b4cc6d25b7f33f13cb217a2581f5814816e17`：零單價確認取消不改狀態；WorkFlow 單別空白拒絕、ERP 模擬失敗未回貨；改成功後 LOT001 狀態 10、回貨人員 qa-a 並顯示合成轉站，已回貨零件按鈕停用。再次開零單價確認並切 qa-b 會關窗且重置；關 DEV 僅顯示未開放。未連正式 ERP／MES／資料庫；單元件 vue-tsc 及獨立靜態複審通過。
+
 ## Oracle metadata 與家用端 handoff
 
 - 本機 `database/reference/mestest_wip_wp403_source_ddl.sql` 已有 `TBLWIPOSDETAIL_COMPONENT`、`TBLWIPCONT_RESOURCE` 的 source DDL 及索引，`mestest_wip_wp402_create.sql`／metadata 是既有外包單參考。這些 reference 可供共用表比對，不代表本次 BR 涉及的所有表均已核同版 DDL。

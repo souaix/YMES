@@ -1,7 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：PM099 PM_ACC 配件保養工單結案（2026-12-03）
-- [x] 家用端唯讀 catalog 確認客製 PM_ACC 歷史主檔／明細等價表缺失，相關 DDL／metadata 已列公司待辦；DEV 已補身分、回報目標、storage 與重複鍵保護，局部型檢、獨立複審及指定禁網 app-browser 情境通過。版別、測試限制及待驗 REQ／部分完成見 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)；正式 API／授權／交易仍待完成。
+- [x] DEV 結案元件 `cbf9060c` 隔離 app-browser 補驗 PM 單項完成後保留未完成明細及工單、只更新對應 Plan Log；REQ 整單進合成歷史且不更新 PM Plan Log。空白說明保留原值此次未確認，正式登入／ACL／API 與交易仍待驗；詳 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)。
+- [x] 家用端唯讀 catalog 確認客製 PM_ACC 歷史主檔／明細等價表缺失，相關 DDL／metadata 已列公司待辦；DEV 已補身分、回報目標、storage 與重複鍵保護，局部型檢、獨立複審及指定禁網 app-browser 情境通過。版別及其他未驗分支見 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)；正式 API／授權／交易仍待完成。
 - [x] 公司端完成 [PM_ACC 配件保養工單結案規格](docs/modules/PM/配件保養工單結案_PM099.md)及 `/YMES/PM/AccWorkOrderFinish` Vue DEV；已核對 THEIL Form／回報子窗／Service／Core。
 - [ ] 先比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`XX_tblPMACCMaintenancePlanLog` 及 `_HIS` 表 live schema／migration／部署版本；公司端沒有可信 Oracle DDL／metadata，也未產生猜測 CREATE SQL。
 - [ ] 正式 API 以登入身分作 Executor，重新驗證 IssueState=2、指定 WOType／WONo 與每筆 WOStatus=2；PM Order 需以 SerialNo 更新恰一筆 Plan Log 為 ExecuteState=4，REQ 不更新。將明細回報、Plan Log 與達成條件的歷史搬移置於同一交易，確保 row-count、重複請求與失敗回滾一致；來源目前是分開呼叫，需先核 Core helper 交易行為。
@@ -35,6 +36,7 @@
 - [x] INV `CUSRECEIVE` 來源缺件已獨立記錄；公司端接續有來源的 PM `XX_PMACC_WOBASISRELEASE`。
 
 ## HOME handoff：BR_L_COOS_GEN 公司端 DEV 完成（2026-12-03）
+- [x] 家用端已補 DEV 身分／環境切換清場、已回貨零件禁編、零價確認快照與數量驗證；`00d8a7d` 局部型檢、獨立靜態複審及禁網 app-browser 指定合成情境通過，詳 [BR 模組](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)。僅驗假 ERP／MES；正式權限、LotStamp、ERP 冪等／對帳、回貨交易及逐批轉站仍待完成。
 - [x] 公司端已核對 BR 外包回貨 Form、`WP_OSReturnComponent` 子窗、`wsWIP`／`clsLot`，完成純 DEV 頁與規格：[BR_L_COOS_GEN](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)。ERP／MES／PostgreSQL 均未呼叫。
 - [ ] 先核既有 WP401–WP403 live schema／API，再檢視 BR 另外涉及的批次、元件、Log、reverse、resource、scrap 與轉站表；不由 Core SQL 猜 CREATE。正式回貨須重查 LotStamp／狀態、驗證數量守恆，並明定 ERP 冪等／對帳、MES 回貨交易及逐批轉站結果。
 - [ ] 桌機本次沒有受保護 Oracle profile，未取得其餘表的 MESTEST DDL；待公司端安全配置 profile 後，只讀查 metadata 並補 handoff。家用端繼續負責 PostgreSQL/API/schema/migration/部署與正式驗收。
