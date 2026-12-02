@@ -14,6 +14,7 @@
 - [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01 已完成，下一項接續 PDI03「配件群組維護作業」。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
+- [ ] 請對照同版 `frmOPBasis`／`clsOpBasis.DelOPBasis` 釐清 `TBLOPGROUPDETAIL` 已引用時，已核准 OP 改為不使用（IssueState 2 → -1）是否必須阻擋；OP104 規格「刪除前先檢查」與既有 OP105 測試「可停用並保留群組引用」的記述不同。另請確認來源 `DataStamp` 為 NULL 與 0 的更新／衝突語意，以及哪些作業站與群組寫入端會共用父列鎖；不需重交已有 DDL、不讀業務列。家用本次先保留原有停用與 NULL/0 行為，不能視為已證實來源契約。
 - [x] 直接核對 `frmOPBasis`／`frmOPBasisDef` Form／inline Designer、`wsOP`、`clsOpBasis`；完成本機 localStorage 假資料查詢、狀態篩選、多選、CRUD、核准／刪除、OPType／PSNo DEV lookup 與非 0 IssueState 的受限修改。
 - [x] DEV 核准／刪除及群組引用阻擋只模擬 UI 狀態，不呼叫 API；OP 主清單隱藏來源隱藏的 IssueState／ErrorQtyToSPC，補 OSOption、ERP 與 audit 欄位。
 - [x] 更新 [OP104 規格](docs/modules/OP/作業站主檔.md)、索引、選單清冊、handoff 與兩端 TODO；使用既有 Oracle DDL／CREATE reference，未連 Oracle／PostgreSQL，未實作正式 API/schema，未 build／test／browser；`git diff --check` 靜態檢閱。

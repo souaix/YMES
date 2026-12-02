@@ -15,6 +15,8 @@
 - [ ] 更新家用端驗收紀錄；Production schema/API 實作由家用端負責，公司端只在 DEV 假資料模式驗收。
 
 ## HOME OP104 作業站主檔公司端更新（2026-12-03）
+- [x] 家用端已修 OP104 環境切換、查詢結果、選取與重查失敗防護；最終 `55b7d1f` 通過局部型檢、獨立複審與指定 app-browser 合成情境，未部署。測試版別與範圍見 [OP104 模組](docs/modules/OP/作業站主檔.md)。
+- [ ] 同一 API 環境切換使用者時，共用元件尚未接入 currentUserNo，舊表單／請求無法依身分自動失效；需 App 傳入登入者並測試清場與舊回覆，不得宣稱已驗真登入／ACL。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
 - [x] 公司端 OPI01 已完成規格與 DEV 假資料 handoff；OPP01 公司端 handoff 已完成，下一項為 PDI03「配件群組維護作業」。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署。

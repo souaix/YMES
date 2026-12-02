@@ -50,6 +50,12 @@ const rows = ref<Row[]>([])
 const selected = ref<Row | null>(null)
 const selectedMaterialKeys = ref(new Set<string>())
 const selectedOperationKeys = ref(new Set<string>())
+const operationQuerySnapshot = ref('')
+let operationContextEpoch = 0
+let operationFormEpoch = 0
+let operationCriteriaEpoch = 0
+const operationCriteria = () => JSON.stringify([issueState.value, keyword.value.trim()])
+const operationQueryDirty = computed(() => props.masterKey === 'operation-master' && operationQuerySnapshot.value !== operationCriteria())
 const issueState = ref(0)
 const keyword = ref('')
 const busy = ref(false)
@@ -73,7 +79,7 @@ const newEdge = ref({ fromNodeId: '', toNodeId: '', action: 'pass' })
 let initialSelection = ''
 
 const selectedKey = computed(() => selected.value ? config.value.keyFields.map((key) => String(selected.value?.[key] ?? '')).join('/') : '')
-const gridColumnCount = computed(() => config.value.columns.length + 1)
+const gridColumnCount = computed(() => config.value.columns.length + (props.masterKey === 'operation-master' && !isOperationPreview.value ? 0 : 1))
 const unsupportedGraphNodeTypes = computed(() => graph.value.nodes.filter((node) => !['START', 'OP', 'END'].includes(String(node.nodeType).toUpperCase())))
 const availableProcessNos = computed(() => [...new Set(availableProcesses.value.map((item) => String(item.processNo ?? '')))].filter(Boolean))
 const availableProcessVersions = computed(() => availableProcesses.value.filter((item) => String(item.processNo) === String(processDraft.value.processNo)).map((item) => String(item.processVersion ?? '')).filter(Boolean))
@@ -84,8 +90,7 @@ function materialActionRows(): Row[] {
   return checked.length ? checked : selected.value ? [selected.value] : []
 }
 function operationActionRows(): Row[] {
-  const checked = rows.value.filter((row) => selectedOperationKeys.value.has(selectedRouteKey(row)))
-  return checked.length ? checked : selected.value ? [selected.value] : []
+  return rows.value.filter((row) => selectedOperationKeys.value.has(selectedRouteKey(row)))
 }
 function sortMaterialRows(items: Row[]): Row[] {
   return [...items].sort((left, right) =>
@@ -101,12 +106,14 @@ function changeMaterialSelection(row: Row, event: Event): void {
   selectedMaterialKeys.value = next
 }
 function changeOperationSelection(row: Row, event: Event): void {
-  selectMasterRow(row)
+  if (operationQueryDirty.value || formOpen.value || operationFeature.value) return
   const next = new Set(selectedOperationKeys.value)
   const key = selectedRouteKey(row)
   if ((event.target as HTMLInputElement).checked) next.add(key)
   else next.delete(key)
   selectedOperationKeys.value = next
+  selected.value = next.size === 1 ? rows.value.find((item) => next.has(selectedRouteKey(item))) ?? null : null
+  writeAddress()
 }
 const stateLabel = (value: Value) => ({ 0: '未簽核', 1: '簽核中', 2: '已簽核', '-1': '不使用' } as Record<string, string>)[String(value)] ?? '未知'
 const displayValue = (value: Value) => typeof value === 'boolean' ? (value ? '是' : '否') : value === null || value === undefined || value === '' ? '—' : String(value)
@@ -174,7 +181,7 @@ const vendorRows = ref<Row[]>([])
 const selectedVendor = ref<Row | null>(null)
 const materialLookupField = ref<string | null>(null)
 const isMaterialPreview = computed(() => props.masterKey === 'material-master' && Boolean(props.developmentPreview))
-const isOperationPreview = computed(() => props.masterKey === 'operation-master' && Boolean(props.developmentPreview))
+const isOperationPreview = computed(() => props.masterKey === 'operation-master' && import.meta.env.DEV && Boolean(props.developmentPreview))
 const isFrozenOperationEdit = computed(() => props.masterKey === 'operation-master' && formMode.value === 'edit' && Number(form.value.issueState) !== 0)
 const frozenOperationEditableFields = new Set(['standardUnitRunTime', 'countOperationUnitQty', 'standardQueueTime'])
 function operationFieldDisabled(fieldKey: string): boolean {
@@ -386,6 +393,7 @@ function actionDisabled(key: string): boolean {
   if (busy.value) return true
   const row = selected.value
   if (!supportedToolbarActions.has(key)) return true
+  if (props.masterKey === 'operation-master' && operationQueryDirty.value && key !== 'add' && key !== 'close') return true
   if (props.masterKey === 'material-master' && (key === 'approve' || key === 'delete')) {
     const targets = materialActionRows()
     return key === 'approve'
@@ -394,12 +402,14 @@ function actionDisabled(key: string): boolean {
   }
   if (props.masterKey === 'operation-master' && isOperationPreview.value) {
     const targets = operationActionRows()
-    if (key === 'edit' || key === 'copy') return !row
+    if (operationQueryDirty.value && key !== 'add' && key !== 'close') return true
+    if (key === 'edit' || key === 'copy') return targets.length !== 1 || !row
+    if (operationFeatureKeys.has(key as OperationFeature) && key !== 'import') return targets.length !== 1 || !row
     if (key === 'approve') return !targets.length || targets.some((item) => Number(item.issueState) !== 0)
     if (key === 'delete') return !targets.length || targets.some((item) => ![0, 2, -1].includes(Number(item.issueState)))
   }
   if (props.masterKey === 'operation-master' && operationFeatureKeys.has(key as OperationFeature)) {
-    if (!props.developmentPreview) return true
+    if (!isOperationPreview.value) return true
     return key !== 'import' && !row
   }
   if (materialFeatureKeys.has(key as MaterialFeature)) {
@@ -487,8 +497,11 @@ function makeUrl(path: string): string {
   return new URL(path.replace(/^\/+/, ''), resolvedBase.toString().replace(/\/+$/, '') + '/').toString()
 }
 
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function api<T>(path: string, init: RequestInit = {}, guardOperationCriteria = false): Promise<T> {
+  const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const criteriaEpoch = opEpoch !== null && guardOperationCriteria ? operationCriteriaEpoch : null
   const response = await fetch(makeUrl(`api/${path}`), { credentials: 'include', ...init })
+  if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
   if (response.status === 401) {
     window.location.assign(appBase + '/')
     throw new Error('登入狀態已逾期，請重新登入。')
@@ -498,7 +511,9 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error(body?.detail || body?.message || body?.title || `API 回應錯誤 (${response.status})`)
   }
   if (response.status === 204) return undefined as T
-  return await response.json() as T
+  const result = await response.json() as T
+  if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
+  return result
 }
 
 async function loadMaterialOptions(): Promise<void> {
@@ -513,9 +528,13 @@ function rowPath(row: Row): string {
   return `${config.value.endpoint}/${key.join('/')}`
 }
 
-async function loadRows(): Promise<void> {
+async function loadRows(force = false): Promise<void> {
+  if (props.masterKey === 'operation-master' && busy.value && force !== true) return
+  const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const criteriaEpoch = opEpoch !== null ? operationCriteriaEpoch : null
   busy.value = true
   error.value = ''
+  if (opEpoch !== null) { rows.value = []; selected.value = null; operationQuerySnapshot.value = '' }
   if (props.masterKey === 'material-master') selectedMaterialKeys.value = new Set()
   if (props.masterKey === 'operation-master') selectedOperationKeys.value = new Set()
   try {
@@ -536,14 +555,14 @@ async function loadRows(): Promise<void> {
     if (isOperationPreview.value) {
       const url = new URL(window.location.href)
       const hasAddressForm = url.searchParams.has('form')
-      const wanted = url.searchParams.get('selected') || initialSelection
       const needle = keyword.value.trim().toUpperCase()
       rows.value = readDevOperations()
         .filter((row) => Number(row.issueState) === issueState.value
           && (!needle || String(row.operationNo ?? '').toUpperCase().includes(needle)))
         .sort((left, right) => String(left.operationNo ?? '').localeCompare(String(right.operationNo ?? ''), undefined, { sensitivity: 'base' })
           || Number(left.operationOrder ?? 0) - Number(right.operationOrder ?? 0))
-      selected.value = rows.value.find((row) => selectedRouteKey(row) === wanted) ?? rows.value[0] ?? null
+      selected.value = null
+      operationQuerySnapshot.value = operationCriteria()
       initialSelection = ''
       loadVendorRows()
       if (!hasAddressForm) writeAddress()
@@ -552,7 +571,9 @@ async function loadRows(): Promise<void> {
     }
     const query = new URLSearchParams({ issueState: String(issueState.value) })
     if (keyword.value.trim()) query.set('keyword', keyword.value.trim())
-    const loadedRows = await api<Row[]>(`${config.value.endpoint}?${query}`)
+    const loadedRows = await api<Row[]>(`${config.value.endpoint}?${query}`, {}, true)
+    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if (opEpoch !== null) operationQuerySnapshot.value = operationCriteria()
     rows.value = props.masterKey === 'material-master' ? sortMaterialRows(loadedRows) : loadedRows
     const url = new URL(window.location.href)
     const hasAddressForm = url.searchParams.has('form')
@@ -562,11 +583,13 @@ async function loadRows(): Promise<void> {
     if (props.masterKey === 'material-master') loadVendorRows()
     if (!hasAddressForm) writeAddress()
     await loadRelated()
+    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
     restoreFormFromAddress()
   } catch (reason) {
+    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
     error.value = reason instanceof Error ? reason.message : `${config.value.plural}資料載入失敗。`
   } finally {
-    busy.value = false
+    if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false
   }
 }
 
@@ -607,6 +630,11 @@ function writeAddress(formQuery?: string): void {
 }
 
 function selectMasterRow(row: Row): void {
+  if (props.masterKey === 'operation-master' && operationQueryDirty.value) return
+  if (isOperationPreview.value) {
+    if (operationQueryDirty.value || formOpen.value || operationFeature.value) return
+    selectedOperationKeys.value = new Set([selectedRouteKey(row)])
+  }
   selected.value = row
   writeAddress()
   loadVendorRows()
@@ -627,6 +655,8 @@ function defaults(): Row {
 }
 
 function openForm(mode: 'new' | 'edit' | 'copy', row: Row | null = null): void {
+  if (props.masterKey === 'operation-master' && busy.value) return
+  if (props.masterKey === 'operation-master') operationFormEpoch = operationContextEpoch
   formMode.value = mode
   form.value = mode === 'new' ? defaults() : { ...row }
   if (props.masterKey === 'material-master' && mode !== 'new') {
@@ -657,9 +687,15 @@ function restoreFormFromAddress(): void {
   const url = new URL(window.location.href)
   const mode = url.searchParams.get('form')
   if (mode !== 'new' && mode !== 'edit' && mode !== 'copy') return
+  if (props.masterKey === 'operation-master') operationFormEpoch = operationContextEpoch
   const id = url.searchParams.get('id')
   const version = url.searchParams.get('version')
   const row = rows.value.find((item) => String(item[config.value.keyFields[0]]) === id && (!version || String(item[config.value.keyFields[1]]) === version)) ?? null
+  if (isOperationPreview.value && mode !== 'new') {
+    if (!row) { closeForm(false, true); error.value = '找不到原作業站，請重新查詢。'; return }
+    selected.value = row
+    selectedOperationKeys.value = new Set([selectedRouteKey(row)])
+  }
   formMode.value = mode
   form.value = mode === 'new' ? defaults() : { ...(row ?? defaults()) }
   if (mode === 'copy') {
@@ -670,7 +706,8 @@ function restoreFormFromAddress(): void {
   formOpen.value = true
 }
 
-function closeForm(fromHistory = false): void {
+function closeForm(fromHistory = false, force = false): void {
+  if (props.masterKey === 'operation-master' && busy.value && !force) return
   formOpen.value = false
   if (!fromHistory) {
     const url = new URL(window.location.href)
@@ -693,12 +730,12 @@ function validateMasterForm(): boolean {
   }
   if (props.masterKey === 'operation-master') {
     const operationNo = key.toUpperCase()
-    if (devOperationTypeOptions.some((item) => String(item.value).toUpperCase() === operationNo)) {
+    if (isOperationPreview.value && devOperationTypeOptions.some((item) => String(item.value).toUpperCase() === operationNo)) {
       error.value = '作業編號不可與作業類別代碼重複。'
       return false
     }
     const oldOperationNo = String(selected.value?.operationNo ?? '').toUpperCase()
-    const duplicate = readDevOperations().some((item) => String(item.operationNo ?? '').toUpperCase() === operationNo
+    const duplicate = isOperationPreview.value && readDevOperations().some((item) => String(item.operationNo ?? '').toUpperCase() === operationNo
       && !(formMode.value === 'edit' && String(item.operationNo ?? '').toUpperCase() === oldOperationNo))
     if (duplicate) {
       error.value = `作業編號 ${operationNo} 已存在於 DEV 假資料。`
@@ -751,6 +788,8 @@ function validateMasterForm(): boolean {
   return true
 }
 async function save(): Promise<void> {
+  if (!formOpen.value || (props.masterKey === 'operation-master' && (busy.value || operationFormEpoch !== operationContextEpoch))) return
+  const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
   if (!validateMasterForm()) return
   busy.value = true; error.value = ''
   try {
@@ -787,9 +826,12 @@ async function save(): Promise<void> {
       issueState.value = Number(saved.issueState ?? 0)
       keyword.value = ''
       notice.value = `DEV 假資料：作業站 ${operationNo} 已${isEdit ? '更新' : '建立'}。`
-      closeForm()
-      await loadRows()
-      selected.value = rows.value.find((item) => String(item.operationNo).toUpperCase() === operationNo) ?? saved
+      closeForm(false, true)
+      const reloadCriteriaEpoch = operationCriteriaEpoch
+      await loadRows(true)
+      if (opEpoch !== null && (opEpoch !== operationContextEpoch || reloadCriteriaEpoch !== operationCriteriaEpoch)) return
+      selected.value = rows.value.find((item) => String(item.operationNo).toUpperCase() === operationNo) ?? null
+      selectedOperationKeys.value = selected.value ? new Set([selectedRouteKey(selected.value)]) : new Set()
       writeAddress()
       return
     }
@@ -829,21 +871,27 @@ async function save(): Promise<void> {
     const method = isEdit ? 'PUT' : 'POST'
     const path = isEdit ? rowPath(form.value) : config.value.endpoint
     const saved = await api<Row>(path, { method, headers: { 'Content-Type': 'application/json' }, body })
+    if (opEpoch !== null && opEpoch !== operationContextEpoch) return
     notice.value = `${config.value.plural} ${config.value.keyFields.map((key) => String(saved[key])).join('/')} 已${isEdit ? '更新' : '建立'}。`
-    closeForm()
-    await loadRows()
-    selected.value = rows.value.find((row) => selectedRouteKey(row) === selectedRouteKey(saved)) ?? saved
+    closeForm(false, true)
+    const reloadCriteriaEpoch = operationCriteriaEpoch
+    await loadRows(true)
+    if (opEpoch !== null && (opEpoch !== operationContextEpoch || reloadCriteriaEpoch !== operationCriteriaEpoch)) return
+    selected.value = rows.value.find((row) => selectedRouteKey(row) === selectedRouteKey(saved)) ?? (opEpoch !== null ? null : saved)
     await loadRelated()
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '資料儲存失敗。' }
-  finally { busy.value = false }
+  } catch (reason) { if (opEpoch === null || opEpoch === operationContextEpoch) error.value = reason instanceof Error ? reason.message : '資料儲存失敗。' }
+  finally { if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false }
 }
 
 async function command(action: 'approve' | 'delete' | 'new-version' | 'set-current'): Promise<void> {
+  const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const staleOperation = () => opEpoch !== null && opEpoch !== operationContextEpoch
   if (props.masterKey === 'material-master' && (action === 'approve' || action === 'delete')) {
     await commandMaterialBatch(action)
     return
   }
   if (isOperationPreview.value && (action === 'approve' || action === 'delete')) {
+    if (operationQueryDirty.value) return
     const targets = operationActionRows()
     if (!targets.length || busy.value) return
     const targetNos = new Set(targets.map((item) => String(item.operationNo ?? '').toUpperCase()))
@@ -851,6 +899,7 @@ async function command(action: 'approve' | 'delete' | 'new-version' | 'set-curre
       const actionText = targets.some((item) => Number(item.issueState) === 2) ? '刪除或設為不使用' : '刪除'
       if (!window.confirm(`確定${actionText} ${targets.map((item) => String(item.operationNo)).join('、')}？`)) return
     } else if (!window.confirm(`確定核准 ${targets.map((item) => String(item.operationNo)).join('、')}？`)) return
+    if (staleOperation() || !isOperationPreview.value || operationQueryDirty.value) return
     busy.value = true; error.value = ''
     try {
       const items = readDevOperations()
@@ -870,14 +919,15 @@ async function command(action: 'approve' | 'delete' | 'new-version' | 'set-curre
       notice.value = action === 'approve'
         ? `DEV 假資料：${targets.length} 筆作業站已核准。`
         : `DEV 假資料：${targets.length} 筆作業站已依狀態刪除或設為不使用。`
-      await loadRows()
-    } catch (reason) { error.value = reason instanceof Error ? reason.message : 'DEV 作業站操作失敗。' }
-    finally { busy.value = false }
+      await loadRows(true)
+    } catch (reason) { if (!staleOperation()) error.value = reason instanceof Error ? reason.message : 'DEV 作業站操作失敗。' }
+    finally { if (!staleOperation()) busy.value = false }
     return
   }
   const item = selected.value
   if (!item || busy.value) return
   if (action === 'delete' && !window.confirm(`確定${item.issueState === 2 ? '停用' : '刪除'}${config.value.plural} ${selectedRouteKey(item)}？`)) return
+  if (staleOperation()) return
   busy.value = true; error.value = ''
   try {
     if (isMaterialPreview.value && (action === 'approve' || action === 'delete')) {
@@ -926,18 +976,21 @@ async function command(action: 'approve' | 'delete' | 'new-version' | 'set-curre
     if (action === 'delete') {
       const query = new URLSearchParams({ issueState: String(item.issueState), dataStamp: String(item.dataStamp) })
       await api(`${rowPath(item)}?${query}`, { method: 'DELETE' })
+      if (staleOperation()) return
     } else if (action === 'new-version') {
       const next = await api<Row>(`${rowPath(item)}${suffix}`, { method: 'POST' })
+      if (staleOperation()) return
       notice.value = `已建立新版本 ${selectedRouteKey(next)}。`
     } else {
       const next = await api<Row>(`${rowPath(item)}${suffix}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataStamp: item.dataStamp }) })
+      if (staleOperation()) return
       notice.value = action === 'approve' ? '資料已核准。' : '已設為目前版本。'
       selected.value = next
     }
     if (action === 'delete') notice.value = `${config.value.plural}已${item.issueState === 2 ? '停用' : '刪除'}。`
-    await loadRows()
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '操作失敗。' }
-  finally { busy.value = false }
+    await loadRows(true)
+  } catch (reason) { if (!staleOperation()) error.value = reason instanceof Error ? reason.message : '操作失敗。' }
+  finally { if (!staleOperation()) busy.value = false }
 }
 
 async function commandMaterialBatch(action: 'approve' | 'delete'): Promise<void> {
@@ -1081,6 +1134,7 @@ function removeNode(nodeId: string): void {
 }
 
 function handlePopState(): void {
+  if (props.masterKey === 'operation-master' && busy.value) return
   const url = new URL(window.location.href)
   const mode = url.searchParams.get('form')
   if (!mode) { closeForm(true); return }
@@ -1088,8 +1142,17 @@ function handlePopState(): void {
   const version = url.searchParams.get('version')
   const row = rows.value.find((item) => String(item[config.value.keyFields[0]]) === id && (!version || String(item[config.value.keyFields[1]]) === version))
   const normalizedMode = mode === 'edit' ? 'edit' : mode === 'copy' ? 'copy' : 'new'
+  if (props.masterKey === 'operation-master') {
+    operationFormEpoch = operationContextEpoch
+    if (isOperationPreview.value && normalizedMode !== 'new') {
+      if (!row) { closeForm(); error.value = '找不到原作業站，請重新查詢。'; return }
+      selected.value = row
+      selectedOperationKeys.value = new Set([selectedRouteKey(row)])
+    }
+  }
   formMode.value = normalizedMode
   form.value = normalizedMode === 'new' ? defaults() : { ...(row ?? defaults()) }
+  if (props.masterKey === 'operation-master' && normalizedMode === 'copy') { form.value.operationNo = ''; form.value.dataStamp = 0 }
   lotStdQtyEnabled.value = Number(form.value.lotStdQty ?? 0) > 0
   formOpen.value = true
 }
@@ -1113,13 +1176,38 @@ onMounted(() => {
   void loadRows()
   window.addEventListener('popstate', handlePopState)
 })
-onBeforeUnmount(() => window.removeEventListener('popstate', handlePopState))
-watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOptions(); void loadRows() })
+onBeforeUnmount(() => { operationContextEpoch++; window.removeEventListener('popstate', handlePopState) })
+watch([issueState, keyword], () => {
+  if (props.masterKey === 'operation-master') { operationCriteriaEpoch++; selectedOperationKeys.value = new Set(); selected.value = null; rows.value = [] }
+}, { flush: 'sync' })
+watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl] as const, (next, previous) => {
+  if (next[0] === 'operation-master' || previous[0] === 'operation-master') {
+    operationContextEpoch++
+    closeForm(false, true)
+    form.value = {}
+    materialLookupField.value = null
+    operationFeature.value = null
+    selectedOperationKeys.value = new Set()
+    selected.value = null
+    rows.value = []
+    operationQuerySnapshot.value = ''
+    initialSelection = ''
+    busy.value = false
+    error.value = ''
+    notice.value = ''
+    void loadMaterialOptions()
+    void loadRows()
+  } else if (next[0] !== previous[0]) {
+    selected.value = null
+    void loadMaterialOptions()
+    void loadRows()
+  }
+}, { flush: 'sync' })
 </script>
 
 <template>
   <div class="md-master" :class="'md-' + masterKey">
-    <form class="md-query" @submit.prevent="loadRows">
+    <form class="md-query" :inert="masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))" @submit.prevent="loadRows()">
       <fieldset class="md-state-filter">
         <legend>{{ config.plural }}</legend>
         <label v-for="state in [{value:0,label:'未簽核'},{value:1,label:'簽核中'},{value:2,label:'已簽核'},{value:-1,label:'不使用'}]" :key="state.value">
@@ -1133,17 +1221,17 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
     <p v-if="isMaterialPreview" class="md-message md-dev-note">開發區本機假資料：只存於目前瀏覽器，不會寫入 MES 或 YMES 資料庫。</p>
     <p v-else-if="isOperationPreview" class="md-message md-dev-note">作業站清單與查找選項使用本機 DEV 合成資料；核准、刪除與修改僅更新此瀏覽器的 localStorage。</p>
 
-    <section class="md-screen" :class="{ 'md-screen-process': masterKey === 'process-master', 'md-screen-product': masterKey === 'product-master' }">
+    <section class="md-screen" :inert="masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))" :class="{ 'md-screen-process': masterKey === 'process-master', 'md-screen-product': masterKey === 'product-master' }">
       <div class="md-list-panel">
         <header class="md-panel-heading"><h2>{{ config.plural }}</h2><span>{{ config.title }}</span></header>
         <div class="md-table-scroll"><table>
-          <thead><tr><th v-if="masterKey === 'material-master' || masterKey === 'operation-master'" class="md-select-col">選取</th><th v-for="col in config.columns" :key="col.key">{{ col.label }}</th><th v-if="masterKey !== 'material-master' && masterKey !== 'operation-master'">狀態</th></tr></thead>
+          <thead><tr><th v-if="masterKey === 'material-master' || isOperationPreview" class="md-select-col">選取</th><th v-for="col in config.columns" :key="col.key">{{ col.label }}</th><th v-if="masterKey !== 'material-master' && masterKey !== 'operation-master'">狀態</th></tr></thead>
           <tbody>
             <tr v-for="row in rows" :key="selectedRouteKey(row)" :class="{ selected: selectedKey === selectedRouteKey(row) }" :aria-selected="selectedKey === selectedRouteKey(row)" tabindex="0"
                 @click="selectMasterRow(row)" @keydown.enter.prevent="selectMasterRow(row)" @keydown.space.prevent="selectMasterRow(row)"
-                @dblclick="(masterKey === 'operation-master' || row.issueState === 0) && openForm('edit', row)">
+                @dblclick="masterKey === 'operation-master' ? (!operationQueryDirty && (!isOperationPreview || (selectedOperationKeys.size === 1 && selectedKey === selectedRouteKey(row))) && openForm('edit', row)) : row.issueState === 0 && openForm('edit', row)">
               <td v-if="masterKey === 'material-master'" class="md-select-col"><input class="md-row-select" type="checkbox" :checked="selectedMaterialKeys.has(selectedRouteKey(row))" :aria-label="`選取物料 ${row.materialNo}`" @click.stop @change="changeMaterialSelection(row, $event)" /></td>
-              <td v-if="masterKey === 'operation-master'" class="md-select-col"><input class="md-row-select" type="checkbox" :checked="selectedOperationKeys.has(selectedRouteKey(row))" :aria-label="`選取作業站 ${row.operationNo}`" @click.stop @change="changeOperationSelection(row, $event)" /></td>
+              <td v-if="isOperationPreview" class="md-select-col"><input class="md-row-select" type="checkbox" :disabled="operationQueryDirty" :checked="selectedOperationKeys.has(selectedRouteKey(row))" :aria-label="`選取作業站 ${row.operationNo}`" @click.stop @change="changeOperationSelection(row, $event)" /></td>
               <td v-for="col in config.columns" :key="col.key">{{ displayMasterCell(row, col) }}</td><td v-if="masterKey !== 'material-master' && masterKey !== 'operation-master'">{{ stateLabel(row.issueState) }}</td>
             </tr>
             <tr v-if="!busy && rows.length === 0"><td :colspan="gridColumnCount" class="empty">沒有符合條件的{{ config.plural }}資料</td></tr>
@@ -1250,7 +1338,7 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
       </section>
     </div>
 
-    <OperationFeatureDialog v-if="operationFeature && masterKey==='operation-master'" :feature="operationFeature" :operation-no="String(selected?.operationNo ?? '')" :operation-name="String(selected?.operationName ?? '')" @close="operationFeature=null" @saved="notice='作業站子功能的 DEV 假資料已更新。'" />
+    <OperationFeatureDialog v-if="operationFeature && isOperationPreview" :feature="operationFeature" :operation-no="String(selected?.operationNo ?? '')" :operation-name="String(selected?.operationName ?? '')" @close="operationFeature=null" @saved="notice='作業站子功能的 DEV 假資料已更新。'" />
     <MaterialFeatureDialog v-if="materialFeature && masterKey==='material-master'" :feature="materialFeature.feature" :material="selected" :mode="materialFeature.mode" :vendor="materialFeature.vendor" :api-base-url="apiBaseUrl" :development-preview="isMaterialPreview" @close="materialFeature=null" @saved="handleMaterialFeatureSaved" />
 
     <div v-if="materialLookupField && (masterKey==='material-master' || masterKey==='operation-master')" class="md-modal-backdrop" @click.self="materialLookupField=null">
@@ -1262,7 +1350,7 @@ watch(() => props.masterKey, () => { selected.value = null; void loadMaterialOpt
     </div>
 
     <div v-if="formOpen" class="md-modal-backdrop" @click.self="closeForm()">
-      <form class="md-form-dialog" @submit.prevent="save">
+      <form class="md-form-dialog" :inert="masterKey === 'operation-master' && (busy || Boolean(materialLookupField))" @submit.prevent="save">
         <header><div><small>{{ config.title }}定義（{{ formMode === 'edit' ? 'EDIT' : formMode === 'copy' ? 'COPY' : 'ADD' }}）</small><h2>{{ config.plural }}基本資料</h2></div><button type="button" aria-label="關閉" @click="closeForm()">×</button></header>
         <div class="md-form-scroll">
           <fieldset v-for="section in config.sections" :key="section.title" class="md-form-section"><legend>{{ section.title }}</legend><div class="md-form-grid">
