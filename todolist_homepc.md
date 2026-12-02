@@ -1,7 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME IW101 警示事件設定 handoff（2026-12-02）
-- [ ] 唯讀盤點 PostgreSQL 全 schema／migration／owner／`ymes_app` ACL，確認五個來源表是否已有正式 relation；在取得同版 Oracle DDL／metadata 前，不新增 migration、不依 Core 的動態 INSERT／SELECT 推測 schema 或 CREATE-only SQL。
+- [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：IW101 五張直接表均未找到；owner／app ACL／欄位／索引不適用，未讀業務列或修改遠端，詳模組文件。
+- [ ] 取得同版 Oracle DDL／metadata 後才核對映射及權限，不依 Core 動態 INSERT／SELECT 猜 schema 或 CREATE-only。
 - [ ] 取得去識別同版 MESTEST `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 原生 DDL／dictionary metadata，含 owner、欄位型別／長度／nullable／default、PK／unique／FK、indexes、triggers、權限與通知／等級／排程 ValueList；缺項附零筆結果。公司桌機未持有可用受保護 Oracle profile。
 - [ ] 根據 [IW101 規格](docs/modules/IEW/警示事件設定_IW101.md)映射 schema、key／transaction 和正式 UI 權限。服務端推導登入者，強制 IW101 entitlement 及 Creator ownership／Level 0 規則；CRUD 交易寫主檔、條件、收件者，定義多選刪除全有全無／部分成功與審計。
 - [ ] 固定 server-side 預設事件／警示資料模板 allowlist；不接受 client 任意 `AdditionalXml`、SQL、DataSource、`QueryScript`／`InsertName`。收件者 lookup 限制群組／使用者範圍；通知整合與排程 worker 分開設計，保護收件對象與通知內容。
@@ -3714,6 +3715,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 所有 API 驗證登入與 FunctionKey `QC404`、SQL 參數化。先核對 YMES live table/index，勿盲目執行 CREATE；部署 API/schema 後更新 handoff 並通知公司端 pull。公司端未執行 build/test/瀏覽器驗收。
 
 ### QC407 最後處理群組（公司端 2026-11-17 交接）
+
+- [x] QC406／407 查找 DTO 未註冊 handler 候選保存於 `tests/isolated/qc406-qc407-options`，27 個假資料檢查通過；真實 HTTP／401、request-scoped ACL、SQL／timeout 及 UI 的 Promise.all 仍待處理，未接正式 API。
 
 - [x] 本機獨立 QA host 直接引用候選 repository，app-browser 驗 First 4 列、Final 1 列與核准 lookup；狀態選單的 0／1／2／-1 與 99 空結果僅由測試頁客戶端過濾，不代表 repository 或 API 已實作狀態篩選。host／PG 已清理，詳 [QC407 模組](docs/modules/QC/最後處理群組.md)。
 - [x] QC406／407 共用未註冊唯讀候選已在隔離 PG14 合成資料測 12/12，並由另一代理靜態複審；候選與測試 SHA、首次 host 依賴失敗及清理證據見 [QC407 模組](docs/modules/QC/最後處理群組.md)。未實作搜尋／寫入或 Function／資料 ACL；其聚合三個 options 的介面與 UI 三支 endpoint 須對齊，授權後限量／分頁、來源缺表與效能仍待完成，不能接線。
