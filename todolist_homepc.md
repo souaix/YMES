@@ -1,11 +1,18 @@
 # 家裡電腦接手清單
 
+## HOME UR104 群組權限設定 handoff（2026-12-02）
+- [ ] 依 [UR104 規格](docs/modules/USR/群組權限設定_UR104.md) 唯讀盤點 PostgreSQL 全 schema／migration history、owner／權限，以及 `TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class`、UR102 群組主檔和 Function／OP／PS／Accessory lookup 的實際 relation、欄位、PK／unique／FK／index、defaults 與使用狀態。公司端只有 Core SQL 欄位引用，沒有完整 schema 證據。
+- [ ] 取得部署 MES 同版以上三張權限表的 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata；現桌機無可用受保護 Oracle profile，未 live 查 MESTEST。核對型別、長度、nullable、default、key、index、trigger、audit 欄位後再決定 migration；不從程式 INSERT 欄位推成完整 CREATE。
+- [ ] 正式 API server-side 驗證群組管理權限；查詢受管制功能、有效 Module、OP IssueState=2、ProductionSegment、Accessory 類別／狀態、現有 PrivType 0／1／2／11 權限及 UpdateDBFlag=1 控制項。使用參數化查詢、固定欄位 allowlist、分頁／筆數上限及 audit。
+- [ ] 更新 API 要明確區分「未提交此 PrivType」與「傳入空清單以清除」；同一 transaction 更新系統／OP／PS 權限、控制項及模治具類別狀態。核定 PrivType 11 的 `NotSelected` sentinel、群組停用／刪除與功能停用時的授權保留規則；不可接受任意 AdditionalXml／欄位名。
+- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；公司端下一項為 UR105「顯示群組使用者」。
+
 ## HOME UR103 除外工時項目基本資料 handoff（2026-12-02）
 - [ ] 依 [UR103 規格](docs/modules/USR/除外工時項目基本資料_UR103.md) 唯讀盤點 PostgreSQL 全 schema／migration history，查找除外工時主檔與 `TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 的實際 relation、欄位／PK／FK／index／owner／權限；repo 沒有此主檔 CREATE-only，不能推測表名或欄位建 migration。
 - [ ] 取得部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 原生程式或 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata。公司端可讀樹缺基礎 Core、桌機無受保護 Oracle profile；不要因 IC variant 或 WorkTime child references 猜出主檔名。
 - [ ] 取得主檔原生 DDL 後核實單字元 numeric `ExceptionItemNo` 實際型別／PK／唯一約束、`ExcepReason` 長度、稽核欄位、default、FK／trigger；同時只讀核對 Shift／Operator exception child references 是否允許硬刪、歷史名稱是否需保留。
 - [ ] 實作 `/api/user-exception-items` 查詢／新增／修改／刪除。新增／修改由 server 建立 Creator／Reviser／時間；key 唯一且 Edit 不改 key，Reason 最長 50。查詢參數化／分頁；不接受 `AdditionalXml`。硬刪除依舊 Service，但先保護 child references／audit；多選回傳逐筆結果或採明確原子策略。
-- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。公司端下一項為 UR104。
+- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。公司端下一項為 UR105。
 
 ## HOME UR102 群組基本資料 handoff（2026-12-02）
 - [ ] 唯讀核對 YMES live PostgreSQL 全 schema、既有 migration／DDL history、owner／權限及 `TBLUSRGroupBasis`、`TBLUSRGroupPriv`、`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 欄位／型別／defaults／PK／indexes；不要將 `mestest_first_phase_create_tables.sql` 中標為「推測」的 GroupBasis 欄位視為正式 schema。

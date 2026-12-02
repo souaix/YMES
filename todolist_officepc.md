@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 UR104 群組權限設定公司端交付
+- [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
+- [x] 完成 `function:USR:GROUP PRIVILEGE` Vue DEV 合成群組、四類權限雙清單、搜尋、加入／移除、ControlPriv／控制項設定、Apply／Confirm／還原。
+- [x] 更新 [UR104 規格與家用端 API／schema handoff](docs/modules/USR/群組權限設定_UR104.md)、清冊與規格索引。`TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class` 原生同版 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜 CREATE-only。家用端核 live PG、Oracle DDL、權限及完整替換 transaction。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR105「顯示群組使用者」。
+
 ## 2026-12-02 UR103 除外工時項目基本資料公司端交付
 - [x] 核對 `frmUSRExceptionItem`／Def inline Designer、標準及 Customer `wsUSR` 的 Load/Add/Edit/Delete Service；追 `clsWorkTime` 對班別例外與操作員登入例外 `ExceptionItemNo` 的使用。
 - [x] 完成 `function:USR:USER EXCEPTIONITEM` Vue DEV 合成清單、單字元數字代碼／50 字原因、CRUD／複製／多選刪除與 Confirm／Apply 互動；不加來源沒有的 IssueState／核准流程。
 - [x] 更新 [UR103 規格與家用端 API／schema handoff](docs/modules/USR/除外工時項目基本資料_UR103.md)。基礎 `clsUSRSecurity` 實作與 ExceptionItem 主檔原生 DDL／metadata 不在可讀 source／repo references；直接表名不猜。刪除的下游使用與外鍵仍待家用端核對。
-- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；下一項依清冊為 UR104「群組權限設定」。
+- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；UR104 群組權限設定已接續完成。
 
 ## 2026-12-02 UR102 群組基本資料公司端交付
 - [x] 核對 THEIL BU1 `frmGroupBasis_THEIL_BU1`／Def／WaitPrivilege Form、標準 `wsUSR`／`clsUSRGroup`、THEIL `wsUSR`／`clsUSRGroup`；確認四態、GroupLeader level、DataStamp、GROUP BASIS IssueManagement 分支、刪除及成員／等待權限流程。
