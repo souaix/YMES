@@ -3562,7 +3562,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 ## 最新公司端交接：OPB01 作業站參數群組設定（2026-11-18）
 
 - [ ] Pull 最新 `main`，閱讀 `docs/modules/OP/作業站參數群組設定.md`、`docs/DATABASE_CONNECTION.md` OPB01 段落，以及 Oracle source DDL / PostgreSQL CREATE-only 對照。
-- [ ] 先比對 YMES live schema/migrations 的 `YMES.tblopgroupattrib`。Oracle DDL 在 `database/reference/mestest_opb01_operation_group_attribute_source_ddl.sql`；空表 CREATE 參考在 `database/reference/mestest_opb01_operation_group_attribute_create.sql`。只缺表才新增 forward migration；既有表只做必要 ALTER，不重建、不覆蓋資料。
+- [x] 核對 YMES live schema 後以 `0155_pd102_opb01_master_tables.sql` 建立 `YMES.tblopgroupattrib`：14 欄／三欄 PK，`ymes_app` 未授權；原生 DDL 與 PG CREATE-only 分別為 `database/reference/mestest_opb01_operation_group_attribute_source_ddl.sql`、`mestest_opb01_operation_group_attribute_create.sql`。備份與 postverify 詳 [OPB01 模組](docs/modules/OP/作業站參數群組設定.md)；不得重跑 0155。
+- [ ] `TBLOPGROUPATTRIB` 原生 trigger 狀態及兩表 VARCHAR2 BYTE／CHAR 語意待公司端核實；OPB01 正式 API／權限尚未開放。
 - [ ] `TBLSYSELEMENTBASIS` 已由 first-phase schema 提供，不要建立重複 Element 表；重用客戶基本資料與 OPB02 ECN 群組 lookup。
 - [ ] 實作登入保護的 OPB01 API，FunctionNo=`B_OP GROUP ATTRIB`、FunctionKey=`OPB01`。Vue `OperationGroupAttribMaster.vue` 已固定 `GET /api/operation-group-attributes`、`GET .../editor`、`POST .../batch-save`、`DELETE ...`、三種 lookup、Element values/validation 及 `GET /api/system/parameters/InputAbortLog` 路徑；DTO 見模組規格。
 - [ ] 主表複合 PK `(CUSTOMERNO, OPGROUPNO, ELEMENTNO)`；來源 NOT NULL、欄長、nullable/default 照 Oracle DDL。`BYSECONDCLASS`、`DATASTAMP` nullable DEFAULT 0。Oracle 只有 PK unique index，無 FK/其他 index；不要自行加 FK/index。
@@ -5141,7 +5142,8 @@ API 工作：
 ## PRD PD102 Accessory API/schema handoff（2026-11-18 公司端更新）
 
 - [ ] Pull 最新 `main`，閱讀 `docs/modules/PRD/產品配件設定.md`、產品主檔規格與 DB connection 的 Oracle metadata provenance。
-- [ ] Oracle source DDL / PostgreSQL CREATE-only 參考：`database/reference/mestest_prd_accessory_source_ddl.sql`、`mestest_prd_accessory_create.sql`。先查 YMES `tblprdaccessory` live schema、migrations、entity/repository；僅在確認缺表後新增 forward migration。
+- [x] 核對 live schema 後，依 `database/reference/mestest_prd_accessory_source_ddl.sql`／`mestest_prd_accessory_create.sql` 用 0155 建立 `YMES.tblprdaccessory`；6 欄／五欄 PK，`ymes_app` 未授權。備份與 postverify 見 [產品配件模組](docs/modules/PRD/產品配件設定.md)；不得重跑 0155。
+- [ ] 核實來源 VARCHAR2 BYTE／CHAR 與 source charset；PD102 配件正式 API／必要權限尚未開放。
 - [ ] Source `TBLPRDACCESSORY` 欄位：ProductNo varchar(50)、AccessoryType varchar(50)、AccessoryNo varchar(50)、ProductVersion varchar(5)、OPNo varchar(20) DEFAULT `'*'`、OPName varchar(200)；五欄 `(ProductNo,ProductVersion,OPNo,AccessoryType,AccessoryNo)` 複合 PK；OPName nullable；無 FK、trigger、其他 index（PK unique index 除外）。
 - [ ] 重用配件功能既有 `tbleqpaccessorytype`、`tbleqpaccessorybasis` lookup/API，不要新增同義表。提供產品/版本配件 GET、PS 權限下的產品流程 OP lookup、AccessoryType 與 AccessoryNo lookup。
 - [ ] 實作以單一 ProductNo/ProductVersion/OPNo 更新設定的 API，支援指定多個 AccessoryNo 與 `'*'` 全部模式；定義空 multivalue 是否清空該類別、操作是否以 transaction 原子替換。WinForms client 只證明 Update 帶單一 OPNo/OPName 與 multivalue、DEL 逐筆帶 OPNo/OPName/AccessoryType；`wsPRD`/`clsProduct` 實作不在 client source，需查服務/Core 確認替換範圍及 Copy/Version 行為。
