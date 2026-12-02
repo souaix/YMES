@@ -8,6 +8,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
+- SS402「錯誤記錄（ERROR LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/錯誤記錄_SS402.md)。核對 inline Designer Form、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成等值查詢、日期範圍、全選、刪除選取與 Delete All DEV。repo 缺 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未猜 schema。記錄 ErrorCode／ErrorType 欄位只由 writer 證實、午夜 EndDate 延伸可日刪、逐筆刪除鍵無唯一識別、Core SQL 字串拼接及無分頁。下一項 SYS SS403「外部系統整合交易紀錄」。
 
 - SS401「事件記錄（EVENT LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/事件記錄_SS401.md)。核對 inline Designer Form、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog`、Core `clsSYSUserLog`；完成條件查詢、全選、刪除選取與 Delete All DEV。沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only，migration 0064 已有共享 provider，無新表；本輪未連 MESTEST／PostgreSQL／未做正式 API。記錄無 PK 證據、秒級刪除條件可多刪、KeyValue 查詢前綴與 Delete All 等號不一致、Core SQL 字串拼接及無分頁。下一項 SYS SS402「錯誤記錄」。
 - SS311「序號調整（SERIAL MAX ADJUST）」：[來源規格與家用端 API／schema handoff](modules/SYS/序號調整_SS311.md)。核對 Standard Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`；完成四類序號查詢、單筆最大值編輯及多選刪除 DEV。沿用 WP112 `TBLSYSSERIALCREATEMAX` DDL／metadata，無新表；本機沒有受保護 Oracle profile，未 live 查／未連 PostgreSQL／未做正式 API。記錄 NUMBER(19,0) 對 Int32 解析溢位、NULL 舊值不可編輯、Core 字串 SQL／無 CAS／無 affected-row check，以及逐筆刪除非原子風險。下一項 SYS SS401「事件記錄」。

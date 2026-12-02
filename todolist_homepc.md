@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS402 錯誤記錄 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS402 規格](docs/modules/SYS/錯誤記錄_SS402.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 先取得同版 Oracle `TBLSYSERRORLOG` CREATE／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES live catalog／migration／grants。repo 沒有該表 metadata／DDL／CREATE-only；不得拿 `TBLSYSEVENTLOG` DDL 代替或從 writer 片段猜完整 schema。
+- [ ] GET API 參數化 UserID／ServiceName／KeyField／KeyValue 等值條件，要求有限日期範圍並分頁。核 ErrorCode／ErrorType 實際型別與 NULL/default；由 writer 可見 1/2 語意但不代表完整 schema。
+- [ ] 預設唯讀。若保留刪除，先確認唯一鍵／時間戳秒精度與午夜 EndDate 日範圍風險；批次限制 admin／日期／筆數，使用原子交易、affected-row 與獨立 audit。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS403「外部系統整合交易紀錄」。
+
 ## HOME SYS SS401 事件記錄 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS401 規格](docs/modules/SYS/事件記錄_SS401.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog、migration 0064、`ymes_app` grants、欄位／索引／constraint／trigger 與其他 `tblsyseventlog` 寫入者；WP109 metadata／CREATE-only 已在 repo，表已納共享 EventLog provider，不要重複建表。

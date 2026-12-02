@@ -4,6 +4,8 @@
 
 ## 目前接續點（2026-12-02）
 
+**SYS SS402「錯誤記錄」公司端交付完成**：核對 `frmUserErrorLog` inline Designer、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成等值查詢、日期範圍、全選、刪除選取與 Delete All DEV。repo 沒有 `TBLSYSERRORLOG` DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST，也沒有猜 schema。記錄 ErrorCode／ErrorType 只有 writer 欄位證據、午夜 EndDate 延伸、單列刪除無唯一鍵、Core 字串 SQL／無分頁風險，詳 [SS402 規格](modules/SYS/錯誤記錄_SS402.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS403「外部系統整合交易紀錄」。
+
 **SYS SS401「事件記錄」公司端交付完成**：核對 `frmUserEventLog` inline Designer、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog`、Core `clsSYSUserLog`；完成條件查詢、全選、刪除選取與 Delete All DEV。沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only，migration 0064 已有共享 provider，沒有新表；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST。規格記錄無 PK 證據、秒級刪除可能連帶多筆、KeyValue 前綴查詢與 Delete All 等號不一致、Core 字串 SQL／無分頁風險，詳 [SS401 規格](modules/SYS/事件記錄_SS401.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS402「錯誤記錄」。
 
 **SYS SS311「序號調整」公司端交付完成**：核對 Standard Form／Def、Standard／Customer Production `wsSYS`、Core；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串搜尋、單筆最大值編輯及多選刪除 DEV。沿用 WP112 `TBLSYSSERIALCREATEMAX` DDL／metadata／CREATE-only，沒有新增資料表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。記錄 NUMBER(19,0) 與 Int32 溢位、NULL 舊值無法編輯、`new == old` 會通過、Core 字串 SQL／無 CAS／無 affected-row check，以及逐筆刪除非原子風險，詳 [SS311 規格](modules/SYS/序號調整_SS311.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS401「事件記錄」。

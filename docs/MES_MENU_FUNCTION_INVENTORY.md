@@ -1,8 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS402「錯誤記錄」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS402 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS403「外部系統整合交易紀錄」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
+
+2026-12-02 復刻進度：SYS SS402「錯誤記錄」已核對 inline Form／Designer、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog` 與 Core `clsSYSUserLog`；完成等值篩選、日期查詢、全選、刪除選取及 Delete All DEV。repo 未找到 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，桌機無受保護 Oracle profile 未 live 查；未連 PostgreSQL／未猜 schema。記錄 ErrorCode／ErrorType 欄位只有 writer 片段、午夜 EndDate 可延伸整日、單列刪除無唯一鍵、Core 字串 SQL／無分頁。詳 [SS402 規格](modules/SYS/錯誤記錄_SS402.md)，下一項 SYS SS403「外部系統整合交易紀錄」。
 
 2026-12-02 復刻進度：SYS SS309「序號規則設定」已完成 THEIL Form／Def、Standard／Customer Production `wsSYS`、Core、THEIL QCSerial BU 路徑核對與 Vue DEV；沿用 WP801 SerialRule Basis／Detail DDL／CREATE-only。`TBLSYSSERIALCONFIG` 及 `XX_TBLSPCBULIST_THEIL` 缺可信原生 DDL／metadata，桌機 Oracle profile 不存在，未 live 查、未猜 DDL；未連 PostgreSQL／未做正式 API/schema。詳 [SS309 規格](modules/SYS/序號規則設定_SS309.md)。SS310 已接續完成，下一項 SYS SS311「序號調整」。
 2026-12-02 復刻進度：SYS SS311「序號調整」已核對 Standard Form／Def、Standard／Customer Production Service、Core，完成四類 SerialType 篩選、部分字串查詢、單筆 MaxSerialNo 編輯、多選逐筆刪除 DEV。沿用 WP112 的 `TBLSYSSERIALCREATEMAX` DDL／metadata，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未做正式 API/schema。詳 [SS311 規格](modules/SYS/序號調整_SS311.md)，下一項 SYS SS401「事件記錄」。
