@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME ATB01 B2B排程設定 handoff（2026-12-02）
+- [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBL_BB2BSCHEDULEJOB`、`TBL_BB2BSCHEDULEQUEUE` 是否存在、欄位、keys／FK／indexes／triggers／DataStamp 與 app 權限；同版去識別 MESTEST 原生 DDL／ValueList metadata 仍缺，勿由 Core 動態 INSERT 猜完整 schema。
+- [ ] 核實 Function ACL、`B2BADMIN` 使用者群組／刪除限制及 legacy DataStamp 行為。正式 Job／Queue API 參數化並以 server identity 授權；定義 `(CustomerNo, JobNo)` 唯一性、transaction、affected rows、Queue 原子防重複、worker 狀態機及孤兒 queue 清理／retention。
+- [ ] Legacy `DelMesAutoRunJob` 將相同主檔 DELETE 加入 SQL collection 兩次，且不清 `tbl_BB2BScheduleQueue`；不可照搬，先定義交易／FK／queue cleanup。舊 Core 以字串串接 SQL。
+- [ ] RemotePassword 由 Form Base64 後送 Service，Base64 不是加密；Queue 也會複製該欄位。正式 API 不回傳密碼、使用 server-side secret vault，錯誤／稽核 log 遮罩。固定 B2B library／protocol／endpoint allowlist，遠端網址防 SSRF，worker 套 egress policy；不可接受 client 任意 IP／URL／DLL method。
+- [ ] 按 [ATB01 規格](docs/modules/AUT/B2B排程設定_ATB01.md)補 MESTEST DDL／ValueList 與 PostgreSQL catalog 後再決定映射；公司端未連 PostgreSQL／未建立 schema／未實作正式 API。公司端下一項 ATB02「B2B排程歷史紀錄查詢」。
+
 ## HOME AT102 排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] AT102 DEV 修正初始查詢、選取與刪除對象；隔離 app-browser 驗證單筆、全選、取消、同時間不同狀態僅刪選取列及空日期清除，單元件 vue-tsc 通過。缺件已列公司待辦；詳模組文件。
 - [ ] AT102 起訖顛倒的瀏覽器操作因日期輸入未完成，後續補驗；本次確認視窗由隔離 host 模擬，正式 API、資料庫與部署尚未驗收。
@@ -7,7 +14,7 @@
 - [ ] 取得去識別同版 MESTEST `TBLMESAutoRunLog` dictionary：欄位型別／長度／nullable／default、PK／unique／FK、索引、trigger 與明確零筆結果，並確認 Status 值、RunTime 單位／負值、EndTime NULL、資料保留與刪除政策。
 - [ ] 若正式來源和 schema 足以實作，按 [AT102 規格](docs/modules/AUT/排程歷史紀錄查詢_AT102.md)設計登入授權、固定欄位 allowlist、參數化 JobNo／ServerName 精確查詢及 StartTime >=／EndTime <=。加查詢範圍／timeout／列數上限和穩定排序；detail 使用可信唯一鍵。
 - [ ] 評估 AT102 舊 Form 的多筆 Delete：Core 逐筆以 JobNo／Status／StartTime 刪除、不含 EndTime；正式端須確認 row key、每筆 affected count、retention、審計與交易，未確認保留政策前不要提供無限制刪除 API。公司端未連 PostgreSQL／未實作正式 API/schema。
-- [ ] 公司端下一項 ATB01「B2B排程設定」。
+- [ ] 公司端已交付 ATB01；下一項 ATB02「B2B排程歷史紀錄查詢」。
 
 ## HOME RT708／RT902／RT903 來源盤點（2026-12-02）
 
@@ -23,7 +30,7 @@
 - [ ] 按 [AT101 規格與 handoff](docs/modules/AUT/排程設定_AT101.md) 唯讀盤點 PostgreSQL 全部 schema、migration、owner 與 ymes_app 權限；不要讀業務列或用 DEV fixtures 推 schema。
 - [ ] 取得去識別 MESTEST TBLMESAUTORUNJOB、TBLMESAUTORUNQUEUE 的 source DDL／metadata，核對 primary／unique keys、DataStamp、RunFrequent、參數／說明欄位、Queue 狀態與時間欄位、索引及交易行為，再映射至已存在的 PostgreSQL schema。可信 DDL／metadata 未到前不建立表、不提供猜測 CREATE-only SQL。
 - [ ] 確認 legacy UserPriv／FunctionKey 授權，在服務端固定 JobName allowlist、型別化參數與 schedule validation；設計受權限保護的 Job CRUD／enable／queue API、原子防重複 queue 與審計。不可接受 client 任意 DLL method、SQL、worker server 或 Queue status。
-- [ ] 把 AutoRun worker 的身份、原子 claim／鎖定、錯誤重試、逾時恢復、結果 log、參數來源與 Job allowlist 定為獨立後續工作；AT101 DEV 手動 Run 只模擬 Queue，沒有執行 Job。公司端已交付 AT102；下一項為 ATB01「B2B排程設定」。
+- [ ] 把 AutoRun worker 的身份、原子 claim／鎖定、錯誤重試、逾時恢復、結果 log、參數來源與 Job allowlist 定為獨立後續工作；AT101 DEV 手動 Run 只模擬 Queue，沒有執行 Job。公司端已交付 AT102／ATB01；下一項為 ATB02「B2B排程歷史紀錄查詢」。
 
 ## HOME RT903 產品作業站資源檢視 handoff（2026-12-02）
 - [ ] 按 [RT903 規格與 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md) 唯讀核 PostgreSQL 全部 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。

@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 ATB01 B2B排程設定公司端交付
+- [x] 在 Industry Base 原始碼核對 frmB2BScheduleSet／Designer、frmB2BScheduleSetDef／Designer、Industry_Base.wsAUT 與 clsAUT_Industry_Base；完成 fallback B2B平台設定選單及 Vue DEV 客戶別排程 CRUD、排程／協定欄位、10 個參數、遮罩密碼與 Queue 模擬。
+- [x] `TBL_BB2BSCHEDULEJOB`／`TBL_BB2BSCHEDULEQUEUE` 同版 Oracle DDL／metadata 不在 repo；桌機沒有可用受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。
+- [x] 記錄 Core Delete 重複加入主檔 DELETE、刪除不清 Queue、RemotePassword 僅 Base64 編碼與 client 端 B2BADMIN 限制等風險；詳 [ATB01 規格與家用端 handoff](docs/modules/AUT/B2B排程設定_ATB01.md)。ATB01 公司端交付完成；下一項 ATB02「B2B排程歷史紀錄查詢」。
+
 ## 2026-12-02 AT102 排程歷史紀錄查詢公司端交付
 - [ ] 家用端先前於 2026-12-02 以 PPK／SSH 唯讀查詢 PostgreSQL 全 schema 的 `pg_class`，以去底線後的 `tblmesautorun%` 比對結果為 0 筆；當次未找到 `TBLMESAUTORUNLOG` 或去底線後相同的 relation，owner、app 權限、欄位及索引無從核對。此為當時快照，正式開發前需重查；未讀取業務資料、未修改遠端。
 - [ ] 請提供同源同版 Oracle `TBLMESAUTORUNLOG` 的原生 `DBMS_METADATA` DDL、owner／實際名稱及來源版本，並補逐欄型別、長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／時區／精度，以及 PK／unique／FK、完整索引與欄位、trigger 的 dictionary 結果（沒有也請明確提供零筆證據）；不需提供憑證或業務資料。
