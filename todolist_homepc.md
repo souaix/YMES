@@ -11,6 +11,9 @@
 - [ ] 明確此為 `IssueJobState` 現況資料；不可混成已結束歷史或 IU202／IU203。公司端下一項依選單清冊為 ISU IU203「送簽者資料查詢」。
 
 ## HOME ISU IU104 簽核明細列表 handoff（2026-12-03）
+- [ ] DEV 已修身份／環境重置、巢狀視窗及簽核／節點目標快照、刪除確認並補 FormName／WebURL；局部型檢及合成 app-browser 已驗節點編輯保留、刪除取消／確認、同階逐筆核准及切身分／DEV，詳 [IU104 模組](docs/modules/ISU/簽核明細列表_IU104.md)。新增／複製、Reject、多筆刪除／空階壓縮與衝突等分支仍待驗，正式 API／workflow 未完成。
+- [ ] PPK／SSH 唯讀 ymes 全 schema 未發現 IssueJobState／StateDetail、IssueJobLog／LogDetail、IssueContent、IssueJobSQLState／SQLLog、IssueAttachment 同名或去底線 relation／type；共用 UserGroup 存在但 app 無 CRUD。未讀業務列、未查外部 DB，可信 DDL／metadata 待公司補；詳 [IU104 模組](docs/modules/ISU/簽核明細列表_IU104.md)。
+- [ ] DEV 簽核內容 history 預覽目前顯示合成 issue 的整份歷程；`LoadIssueJobLogDetail` 的 IssueMasterNo／JobSerialNo／UserNo／IssueGroupNo 是否全部用作 SQL 過濾，待公司核實，勿猜來源語意。
 - [ ] Pull 最新 main，閱讀 [IU104 規格](docs/modules/ISU/簽核明細列表_IU104.md)。公司端已核對 `D:\iMES` 的 Form／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 Oracle／PostgreSQL DDL。
 - [ ] 唯讀核對 YMES 全 schema／migration／views／writers／owner-grant／PK／unique／FK／index／trigger 與等價 relation：`tblIsuIssueJobState`／Detail、JobLog／LogDetail、IssueContent、IssueJobSQLState／Log、IssueAttachment，以及共用 `tblUSRUserGroup`。公司端 repo 未找到可信來源 DDL／metadata，不得依 C# DML 猜 CREATE SQL。
 - [ ] 設計登入者待辦、簽核明細／歷程／附件、Approve／Reject、AllowChange 後續節點 CRUD API。用登入 session 作身分來源，server 原子驗證最小 JobSerialNo、當前未簽節點、直接群組成員與 AllowChange；處理平行節點、重複送出／併發與明確 conflict 回應。

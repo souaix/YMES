@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type Action = 0 | 1 | 2
 type NodeNoType = 0 | 1
@@ -25,7 +25,7 @@ const nextStepId = () => `issue-step-${stepId++}`
 const nextHistoryId = () => `issue-history-${historyId++}`
 function nowText(): string { return `${fixtureDate} ${new Date().toLocaleTimeString('zh-TW', { hour12: false })}` }
 
-const issues = ref<Issue[]>([
+const initialIssues = (): Issue[] => [
   {
     issueMasterNo: 'DEV-IU-26001', issueNo: 'DEV_WO_RELEASE', jobNo: 'QUALITY_RELEASE', issueSubject: '工單 MO26120101 放行簽核', securityLevel: 1, priority: 1, limitTime: 24, hurryTime: 4, timeUpAction: 0,
     creator: 'DEV02', createDate: `${fixtureDate} 08:30:00`, description: '試產首批完成終檢，請確認品質紀錄。', status: -1,
@@ -47,7 +47,8 @@ const issues = ref<Issue[]>([
     history: [{ id: 'issue-history-2', userNo: 'DEV03', groupNo: 'REQUESTER', state: -1, issueDate: `${fixtureDate} 10:12:00`, description: '請核准 ECN。', actionFrom: 0 }],
     attachments: [{ docFileName: 'ImpactReview.xlsx', docFilePath: '\\dev-files\\ecn\\', docSerialNo: 1, description: '工程影響評估（DEV 合成）' }],
   },
-])
+]
+const issues = ref<Issue[]>(initialIssues())
 
 type WorkItem = { id: string; issue: Issue; step: WorkflowStep }
 const workItems = computed<WorkItem[]>(() => {
@@ -70,21 +71,25 @@ const allowChangeLabel = (value: number) => value === 1 ? 'Allow' : 'Not Allow'
 const notice = ref('DEV 合成資料；依登入者的直接簽核群組篩選目前待簽節點，所有操作只在本頁記憶體內。')
 const audit = ref<string[]>(['載入 DEV 待辦；同階多個群組需各自完成，全部完成後才進入下一階。'])
 function recordAction(message: string): void { notice.value = message; audit.value = [message, ...audit.value].slice(0, 8) }
-function selectWork(item: WorkItem): void { activeWorkId.value = item.id; recordAction(`已選取 ${item.issue.issueMasterNo}／${item.step.nodeNo}。`) }
+function selectWork(item: WorkItem): void { if (!dev.value || modalOpen.value || !workItems.value.some(row => row.id === item.id)) return; activeWorkId.value = item.id; recordAction(`已選取 ${item.issue.issueMasterNo}／${item.step.nodeNo}。`) }
 
 const detailOpen = ref(false)
 const decision = ref<0 | 1 | null>(null)
 const decisionComment = ref('')
 const decisionError = ref('')
 const detailWork = ref<WorkItem | null>(null)
+const detailStepSnapshot = ref<WorkflowStep | null>(null)
 const detailIssue = computed(() => detailWork.value?.issue ?? null)
 const detailStep = computed(() => detailWork.value?.step ?? null)
 const historyRows = computed(() => [...(detailIssue.value?.history ?? [])].sort((a, b) => a.issueDate.localeCompare(b.issueDate)))
-function openIssue(): void { if (!activeWork.value) return; detailWork.value = activeWork.value; decision.value = null; decisionComment.value = ''; decisionError.value = ''; detailOpen.value = true }
+function openIssue(): void { if (!dev.value || modalOpen.value || !activeWork.value) return; detailWork.value = activeWork.value; detailStepSnapshot.value = { ...activeWork.value.step }; decision.value = null; decisionComment.value = ''; decisionError.value = ''; detailOpen.value = true }
 function confirmDecision(): void {
   const item = detailWork.value
+  if (!dev.value || !detailOpen.value || attachmentOpen.value || changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value) return
   if (!item || decision.value === null) { decisionError.value = '請選擇 Approve 或 Reject。'; return }
-  const issue = item.issue
+  const live = workItems.value.find(row => row.id === item.id)
+  if (!live || live.issue !== item.issue || !detailStepSnapshot.value || JSON.stringify(live.step) !== JSON.stringify(detailStepSnapshot.value)) { decisionError.value = '待簽節點已變更，請重新載入。'; return }
+  const issue = live.issue
   const currentSerial = Math.min(...issue.steps.map((step) => step.jobSerialNo))
   if (item.step.jobSerialNo !== currentSerial || !userGroupNos.includes(item.step.nodeNo)) { decisionError.value = '此節點已不在目前待簽階段，或登入者不屬於負責群組。請重新載入。'; return }
   const at = nowText()
@@ -109,7 +114,7 @@ function confirmDecision(): void {
 }
 
 const attachmentOpen = ref(false)
-function openAttachments(): void { if (!detailIssue.value?.attachments.length) return; attachmentOpen.value = true }
+function openAttachments(): void { if (!dev.value || !detailOpen.value || attachmentOpen.value || changeOpen.value || !detailIssue.value?.attachments.length) return; attachmentOpen.value = true }
 function previewAttachment(item: Attachment): void { recordAction(`已選取附件 ${item.docFileName}；DEV 僅顯示假檔資訊，不啟動 IE／外部檔案服務。`) }
 
 const changeOpen = ref(false)
@@ -117,12 +122,12 @@ const selectedFutureStepIds = ref<string[]>([])
 const futureSteps = computed(() => {
   const item = detailWork.value
   if (!item) return []
-  return [...item.issue.steps].filter((step) => step.jobSerialNo !== item.step.jobSerialNo).sort((a, b) => a.jobSerialNo - b.jobSerialNo || a.nodeNo.localeCompare(b.nodeNo))
+  return [...item.issue.steps].filter((step) => step.jobSerialNo > item.step.jobSerialNo).sort((a, b) => a.jobSerialNo - b.jobSerialNo || a.nodeNo.localeCompare(b.nodeNo))
 })
 const allFutureSelected = computed(() => futureSteps.value.length > 0 && futureSteps.value.every((step) => selectedFutureStepIds.value.includes(step.id)))
-function openChangeIssue(): void { if (!detailWork.value || detailWork.value.step.allowChange !== 1) return; selectedFutureStepIds.value = []; changeOpen.value = true }
-function toggleFutureStep(step: WorkflowStep, event: Event): void { const input = event.target; if (!(input instanceof HTMLInputElement)) return; selectedFutureStepIds.value = input.checked ? [...new Set([...selectedFutureStepIds.value, step.id])] : selectedFutureStepIds.value.filter((id) => id !== step.id) }
-function toggleAllFuture(event: Event): void { const input = event.target; if (!(input instanceof HTMLInputElement)) return; selectedFutureStepIds.value = input.checked ? futureSteps.value.map((step) => step.id) : [] }
+function openChangeIssue(): void { if (!dev.value || !detailOpen.value || attachmentOpen.value || changeOpen.value || !currentWorkValid() || detailWork.value?.step.allowChange !== 1) return; selectedFutureStepIds.value = []; changeOpen.value = true }
+function toggleFutureStep(step: WorkflowStep, event: Event): void { if (!dev.value || !changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value || !futureSteps.value.includes(step)) return; const input = event.target; if (!(input instanceof HTMLInputElement)) return; selectedFutureStepIds.value = input.checked ? [...new Set([...selectedFutureStepIds.value, step.id])] : selectedFutureStepIds.value.filter((id) => id !== step.id) }
+function toggleAllFuture(event: Event): void { if (!dev.value || !changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value) return; const input = event.target; if (!(input instanceof HTMLInputElement)) return; selectedFutureStepIds.value = input.checked ? futureSteps.value.map((step) => step.id) : [] }
 
 const stepFormOpen = ref(false)
 const stepMode = ref<StepMode>('add')
@@ -132,20 +137,21 @@ const stepError = ref('')
 const stepFormTitle = computed(() => ({ add: '新增後續簽核節點', edit: '編輯後續簽核節點', copy: '複製後續簽核節點' })[stepMode.value])
 const stepNodeOptions = computed(() => stepDraft.nodeNoType === 0 ? groupOptions : functionOptions)
 function openStepForm(mode: StepMode, source: WorkflowStep | null = null): void {
-  if (!detailWork.value || !changeOpen.value || (mode !== 'add' && !source)) return
+  if (!dev.value || !changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value || !currentWorkValid() || detailWork.value?.step.allowChange !== 1 || (mode !== 'add' && (!source || selectedFutureStepIds.value.length !== 1 || selectedFutureStepIds.value[0] !== source.id || !futureSteps.value.includes(source)))) return
   stepMode.value = mode; stepSnapshot.value = source ? { ...source } : null
   Object.assign(stepDraft, { jobSerialNo: source?.jobSerialNo ?? detailWork.value.step.jobSerialNo + 1, nodeNoType: source?.nodeNoType ?? 0, nodeNo: source?.nodeNo ?? '', description: source?.description ?? '', limitTime: source?.limitTime ?? 0, timeUpAction: source?.timeUpAction ?? 0, hurryTime: source?.hurryTime ?? 0, allowChange: source?.allowChange ?? 0, webUrl: source?.webUrl ?? '', formName: source?.formName ?? '' })
   stepError.value = ''; stepFormOpen.value = true
 }
 function saveStep(): void {
   const item = detailWork.value
+  if (!dev.value || !changeOpen.value || !stepFormOpen.value || !currentWorkValid() || item?.step.allowChange !== 1) return
   if (!item || !stepDraft.nodeNo || !Number.isInteger(stepDraft.jobSerialNo)) { stepError.value = '請填入有效的 JobSerialNo 與節點。'; return }
   if (stepMode.value !== 'edit' && stepDraft.jobSerialNo <= item.step.jobSerialNo) { stepError.value = `新增／複製節點的 JobSerialNo 必須大於目前階段 ${item.step.jobSerialNo}。`; return }
   if (!Number.isFinite(stepDraft.limitTime) || !Number.isFinite(stepDraft.hurryTime)) { stepError.value = 'LimitTime 與 HurryTime 必須是數字。'; return }
   if (stepDraft.limitTime !== 0 && stepDraft.hurryTime !== 0 && stepDraft.hurryTime > stepDraft.limitTime) { stepError.value = 'HurryTime 不可大於 LimitTime。'; return }
   const maxSerial = Math.max(...item.issue.steps.map((step) => step.jobSerialNo))
   if (stepMode.value !== 'edit' && stepDraft.jobSerialNo > maxSerial + 1) { stepError.value = `來源限制 JobSerialNo 不可大於 ${maxSerial + 1}。`; return }
-  const at = nowText()
+  if (stepMode.value !== 'add' && (!stepSnapshot.value || !futureSteps.value.some(step => step.id === stepSnapshot.value!.id && JSON.stringify(step) === JSON.stringify(stepSnapshot.value)))) { stepError.value = '來源節點已變更，請重新載入。'; return }
   if (stepMode.value === 'edit' && stepSnapshot.value) {
     const current = item.issue.steps.find((step) => step.id === stepSnapshot.value?.id)
     if (!current) { stepError.value = '節點已不存在，請重新載入。'; return }
@@ -158,22 +164,49 @@ function saveStep(): void {
   }
   stepFormOpen.value = false; stepError.value = ''; selectedFutureStepIds.value = []
 }
+const deleteConfirmOpen = ref(false)
+const deleteStepSnapshot = ref<WorkflowStep[]>([])
+function askDeleteFutureSteps(): void {
+  if (!dev.value || !changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value || !currentWorkValid() || detailWork.value?.step.allowChange !== 1) return
+  const visible = futureSteps.value.filter(step => selectedFutureStepIds.value.includes(step.id))
+  if (!visible.length || visible.length !== selectedFutureStepIds.value.length) return
+  deleteStepSnapshot.value = visible.map(step => ({ ...step })); deleteConfirmOpen.value = true
+}
 function deleteFutureSteps(): void {
   const item = detailWork.value
-  if (!item || !selectedFutureStepIds.value.length) return
-  const removed = item.issue.steps.filter((step) => selectedFutureStepIds.value.includes(step.id))
-  const emptiedSerials = [...new Set(removed.map((step) => step.jobSerialNo))].filter((serial) => item.issue.steps.filter((step) => step.jobSerialNo === serial).every((step) => selectedFutureStepIds.value.includes(step.id)))
-  item.issue.steps = item.issue.steps.filter((step) => !selectedFutureStepIds.value.includes(step.id))
-  for (const step of item.issue.steps) step.jobSerialNo -= emptiedSerials.filter((serial) => serial < step.jobSerialNo).length
+  if (!dev.value || !deleteConfirmOpen.value || !changeOpen.value || stepFormOpen.value || !item || !currentWorkValid() || item.step.allowChange !== 1) return
+  if (!deleteStepSnapshot.value.length || deleteStepSnapshot.value.some(snapshot => !futureSteps.value.some(step => step.id === snapshot.id && JSON.stringify(step) === JSON.stringify(snapshot)))) { deleteConfirmOpen.value = false; recordAction('後續節點已變更，請重新確認。'); return }
+  const ids = deleteStepSnapshot.value.map(step => step.id)
+  const removed = item.issue.steps.filter(step => ids.includes(step.id))
+  const emptiedSerials = [...new Set(removed.map(step => step.jobSerialNo))].filter(serial => item.issue.steps.filter(step => step.jobSerialNo === serial).every(step => ids.includes(step.id)))
+  item.issue.steps = item.issue.steps.filter(step => !ids.includes(step.id))
+  for (const step of item.issue.steps) step.jobSerialNo -= emptiedSerials.filter(serial => serial < step.jobSerialNo).length
   recordAction(`已逐筆刪除 ${removed.length} 個後續節點；空掉的階段移除後，後續 JobSerialNo 依來源遞減。`)
-  selectedFutureStepIds.value = []
+  selectedFutureStepIds.value = []; deleteStepSnapshot.value = []; deleteConfirmOpen.value = false
 }
+function currentWorkValid(): boolean {
+  const item = detailWork.value
+  if (!item || !detailOpen.value || !detailStepSnapshot.value) return false
+  const live = workItems.value.find(row => row.id === item.id)
+  return Boolean(live && live.issue === item.issue && JSON.stringify(live.step) === JSON.stringify(detailStepSnapshot.value))
+}
+const modalOpen = computed(() => detailOpen.value || attachmentOpen.value || changeOpen.value || stepFormOpen.value || deleteConfirmOpen.value)
+watch([dev, () => props.currentUserNo], () => {
+  detailOpen.value = false; attachmentOpen.value = false; changeOpen.value = false; stepFormOpen.value = false; deleteConfirmOpen.value = false
+  issues.value = initialIssues(); stepId = 60; historyId = 30; activeWorkId.value = 'DEV-IU-26001:issue-step-1'
+  detailWork.value = null; detailStepSnapshot.value = null; stepSnapshot.value = null; selectedFutureStepIds.value = []; deleteStepSnapshot.value = []
+  decision.value = null; decisionComment.value = ''; decisionError.value = ''; stepError.value = ''
+  Object.assign(stepDraft, { jobSerialNo: 1, nodeNoType: 0, nodeNo: '', description: '', limitTime: 0, timeUpAction: 0, hurryTime: 0, allowChange: 0, webUrl: '', formName: '' })
+  notice.value = 'DEV 合成資料；依登入者的直接簽核群組篩選目前待簽節點，所有操作只在本頁記憶體內。'
+  audit.value = ['載入 DEV 待辦；同階多個群組需各自完成，全部完成後才進入下一階。']
+}, { flush: 'sync' })
 
 function historyStateLabel(state: Resolution): string { return state === 0 ? 'Approve' : state === 1 ? 'Reject' : '送簽' }
 </script>
 
 <template>
   <main v-if="dev" class="issue-list-page">
+    <div :inert="modalOpen">
     <header class="page-heading"><div><p class="eyebrow">ISU · IU104</p><h1>簽核明細列表</h1><p class="subtitle">顯示登入者直接所屬群組中，已到目前簽核階段的待辦。</p></div><div class="header-actions"><span class="dev-badge">DEV 合成資料</span><span class="user-pill">{{ userNo }}</span><button @click="emit('close')">關閉功能</button></div></header>
     <section class="notice" role="status">{{ notice }}</section>
     <section class="impact-note"><strong>目前假資料權限</strong><span>DEV 假設 {{ userNo }} 直接屬於：{{ userGroupNos.join('、') }}。來源查 `tblUSRUserGroup` 的 GroupType=1，並只列出 IssueMasterNo 尚存且 JobSerialNo 最小的簽核節點。</span></section>
@@ -183,7 +216,8 @@ function historyStateLabel(state: Resolution): string { return state === 0 ? 'Ap
     </section>
     <section class="panel audit-panel"><div class="panel-heading"><div><h2>操作紀錄</h2><p>只記錄本頁 DEV 合成資料；不執行正式 SQL、Email 或檔案服務。</p></div></div><ul><li v-for="(entry, index) in audit" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
 
-    <div v-if="detailOpen && detailIssue && detailStep" class="modal-backdrop" @click.self="detailOpen = false"><section class="modal issue-detail-modal" role="dialog" aria-modal="true" aria-label="簽核內容"><header class="modal-heading"><div><p class="eyebrow">IU104 簽核執行</p><h2>{{ detailIssue.issueSubject }}</h2></div><button class="icon-button" aria-label="關閉" @click="detailOpen = false">×</button></header>
+    </div>
+    <div v-if="detailOpen && detailIssue && detailStep" class="modal-backdrop" @click.self="detailOpen = false"><section class="modal issue-detail-modal" :inert="attachmentOpen || changeOpen || stepFormOpen || deleteConfirmOpen" role="dialog" aria-modal="true" aria-label="簽核內容"><header class="modal-heading"><div><p class="eyebrow">IU104 簽核執行</p><h2>{{ detailIssue.issueSubject }}</h2></div><button class="icon-button" aria-label="關閉" @click="detailOpen = false">×</button></header>
       <section class="issue-data"><div><small>IssueMasterNo</small><strong>{{ detailIssue.issueMasterNo }}</strong></div><div><small>JobNo</small><strong>{{ detailIssue.jobNo }}</strong></div><div><small>IssueNo</small><strong>{{ detailIssue.issueNo }}</strong></div><div><small>Issue Group No</small><strong>{{ detailStep.nodeNo }}</strong></div><div><small>JobSerialNo</small><strong>{{ detailStep.jobSerialNo }}</strong></div><div><small>CheckInDate</small><strong>{{ detailStep.checkInDate || '—' }}</strong></div><div class="wide"><small>IssueSubject</small><strong>{{ detailIssue.issueSubject }}</strong></div><div class="wide"><small>申請說明</small><strong>{{ detailIssue.description }}</strong></div></section>
       <div class="detail-actions"><button :disabled="!detailIssue.attachments.length" @click="openAttachments">View Attach File（{{ detailIssue.attachments.length }}）</button><button v-if="detailStep.allowChange === 1" @click="openChangeIssue">Edit Issue…（調整後續節點）</button><span v-else class="muted">AllowChange：Not Allow</span></div>
       <section class="decision-box"><h3>本次簽核</h3><fieldset class="decision-choice"><legend>請選擇結果</legend><label><input v-model.number="decision" type="radio" :value="0" />Approve／核准</label><label><input v-model.number="decision" type="radio" :value="1" />Reject／退回</label></fieldset><label class="comment-field">Description／簽核意見<textarea v-model="decisionComment" rows="3" placeholder="可輸入簽核說明" /></label><p v-if="decisionError" class="form-error" role="alert">{{ decisionError }}</p></section>
@@ -193,9 +227,10 @@ function historyStateLabel(state: Resolution): string { return state === 0 ? 'Ap
 
     <div v-if="attachmentOpen && detailIssue" class="modal-backdrop" @click.self="attachmentOpen = false"><section class="modal attachment-modal" role="dialog" aria-modal="true" aria-label="簽核附件"><header class="modal-heading"><div><p class="eyebrow">IU104 附件</p><h2>{{ detailIssue.issueMasterNo }} 附件清單</h2></div><button class="icon-button" aria-label="關閉" @click="attachmentOpen = false">×</button></header><div class="table-wrap"><table><thead><tr><th>DocFileName</th><th>DocFilePath</th><th>DocSerialNo</th><th>Description</th><th></th></tr></thead><tbody><tr v-for="file in detailIssue.attachments" :key="file.docSerialNo"><td class="mono">{{ file.docFileName }}</td><td class="mono">{{ file.docFilePath }}</td><td>{{ file.docSerialNo }}</td><td>{{ file.description }}</td><td><button @click="previewAttachment(file)">View</button></td></tr></tbody></table></div><p class="hint">WinForms 依 WebHardDiskUrl／IssueDocVirtualPath 開啟 IE。DEV 僅顯示合成檔案資訊，不連外部檔案伺服器。</p><footer class="modal-actions"><button @click="attachmentOpen = false">Close</button></footer></section></div>
 
-    <div v-if="changeOpen && detailWork && detailStep" class="modal-backdrop change-backdrop" @click.self="changeOpen = false"><section class="modal change-modal" role="dialog" aria-modal="true" aria-label="調整後續簽核節點"><header class="modal-heading"><div><p class="eyebrow">IU104 AllowChange</p><h2>調整後續簽核節點</h2><p>目前階段 {{ detailStep.jobSerialNo }}／{{ detailStep.nodeNo }} 不可變更；清單只顯示其他 JobSerialNo。</p></div><button class="icon-button" aria-label="關閉" @click="changeOpen = false">×</button></header><div class="toolbar"><div><button @click="openStepForm('add')">Add</button><button :disabled="selectedFutureStepIds.length !== 1" @click="openStepForm('edit', futureSteps.find((step) => step.id === selectedFutureStepIds[0]) ?? null)">Edit</button><button :disabled="selectedFutureStepIds.length !== 1" @click="openStepForm('copy', futureSteps.find((step) => step.id === selectedFutureStepIds[0]) ?? null)">Copy</button><button class="danger-outline" :disabled="!selectedFutureStepIds.length" @click="deleteFutureSteps">DEL</button></div><span>{{ futureSteps.length }} 個後續節點 · 已選 {{ selectedFutureStepIds.length }}</span></div><div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allFutureSelected" aria-label="全選後續節點" @change="toggleAllFuture" /></th><th>JobSerialNo</th><th>NodeNoType</th><th>NodeNo</th><th>Description</th><th>LimitTime</th><th>HurryTime</th><th>TimeUpAction</th><th>AllowChange</th></tr></thead><tbody><tr v-for="step in futureSteps" :key="step.id" :class="{ active: selectedFutureStepIds.includes(step.id) }" @click="selectedFutureStepIds = [step.id]"><td><input type="checkbox" :checked="selectedFutureStepIds.includes(step.id)" :aria-label="`選取第 ${step.jobSerialNo} 階 ${step.nodeNo}`" @click.stop @change="toggleFutureStep(step, $event)" /></td><td>{{ step.jobSerialNo }}</td><td>{{ nodeTypeLabel(step.nodeNoType) }}</td><td>{{ step.nodeNo }}</td><td>{{ step.description }}</td><td>{{ step.limitTime }}</td><td>{{ step.hurryTime }}</td><td>{{ timeActionLabel(step.timeUpAction) }}</td><td>{{ allowChangeLabel(step.allowChange) }}</td></tr><tr v-if="!futureSteps.length"><td colspan="9" class="empty">沒有後續節點。</td></tr></tbody></table></div><footer class="modal-actions"><button @click="changeOpen = false">Close</button></footer></section></div>
+    <div v-if="changeOpen && detailWork && detailStep" class="modal-backdrop change-backdrop" @click.self="changeOpen = false"><section class="modal change-modal" :inert="stepFormOpen || deleteConfirmOpen" role="dialog" aria-modal="true" aria-label="調整後續簽核節點"><header class="modal-heading"><div><p class="eyebrow">IU104 AllowChange</p><h2>調整後續簽核節點</h2><p>目前階段 {{ detailStep.jobSerialNo }}／{{ detailStep.nodeNo }} 不可變更；清單只顯示其他 JobSerialNo。</p></div><button class="icon-button" aria-label="關閉" @click="changeOpen = false">×</button></header><div class="toolbar"><div><button @click="openStepForm('add')">Add</button><button :disabled="selectedFutureStepIds.length !== 1" @click="openStepForm('edit', futureSteps.find((step) => step.id === selectedFutureStepIds[0]) ?? null)">Edit</button><button :disabled="selectedFutureStepIds.length !== 1" @click="openStepForm('copy', futureSteps.find((step) => step.id === selectedFutureStepIds[0]) ?? null)">Copy</button><button class="danger-outline" :disabled="!selectedFutureStepIds.length" @click="askDeleteFutureSteps">DEL</button></div><span>{{ futureSteps.length }} 個後續節點 · 已選 {{ selectedFutureStepIds.length }}</span></div><div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allFutureSelected" aria-label="全選後續節點" @change="toggleAllFuture" /></th><th>JobSerialNo</th><th>NodeNoType</th><th>NodeNo</th><th>Description</th><th>LimitTime</th><th>HurryTime</th><th>TimeUpAction</th><th>AllowChange</th></tr></thead><tbody><tr v-for="step in futureSteps" :key="step.id" :class="{ active: selectedFutureStepIds.includes(step.id) }" @click="selectedFutureStepIds = [step.id]"><td><input type="checkbox" :checked="selectedFutureStepIds.includes(step.id)" :aria-label="`選取第 ${step.jobSerialNo} 階 ${step.nodeNo}`" @click.stop @change="toggleFutureStep(step, $event)" /></td><td>{{ step.jobSerialNo }}</td><td>{{ nodeTypeLabel(step.nodeNoType) }}</td><td>{{ step.nodeNo }}</td><td>{{ step.description }}</td><td>{{ step.limitTime }}</td><td>{{ step.hurryTime }}</td><td>{{ timeActionLabel(step.timeUpAction) }}</td><td>{{ allowChangeLabel(step.allowChange) }}</td></tr><tr v-if="!futureSteps.length"><td colspan="9" class="empty">沒有後續節點。</td></tr></tbody></table></div><footer class="modal-actions"><button @click="changeOpen = false">Close</button></footer></section></div>
 
-    <div v-if="stepFormOpen" class="modal-backdrop step-form-backdrop" @click.self="stepFormOpen = false"><section class="modal step-form-modal" role="dialog" aria-modal="true" :aria-label="stepFormTitle"><header class="modal-heading"><div><p class="eyebrow">簽核流程後續節點</p><h2>{{ stepFormTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="stepFormOpen = false">×</button></header><div class="form-grid"><label>IssueMasterNo<input :value="detailIssue?.issueMasterNo" readonly /></label><label>JobSerialNo<input v-model.number="stepDraft.jobSerialNo" type="number" step="1" :readonly="stepMode === 'edit'" /></label><fieldset class="type-choice"><legend>NodeNoType</legend><label><input v-model.number="stepDraft.nodeNoType" type="radio" :value="0" :disabled="stepMode === 'edit'" @change="stepDraft.nodeNo = ''" />簽核群組</label><label><input v-model.number="stepDraft.nodeNoType" type="radio" :value="1" :disabled="stepMode === 'edit'" @change="stepDraft.nodeNo = ''" />簽核功能</label></fieldset><label>{{ stepDraft.nodeNoType === 0 ? 'IssueGroupNo' : 'FunctionName' }}<select v-model="stepDraft.nodeNo" :disabled="stepMode === 'edit'"><option value="">請選擇</option><option v-for="option in stepNodeOptions" :key="option" :value="option">{{ option }}</option></select></label><label>LimitTime（小時）<input v-model.number="stepDraft.limitTime" type="number" step="0.01" /></label><label>HurryTime（小時）<input v-model.number="stepDraft.hurryTime" type="number" step="0.01" /></label><label>逾時處置<select v-model.number="stepDraft.timeUpAction"><option :value="0">Approve</option><option :value="1">Reject</option><option :value="2">No Action</option></select></label><label>AllowChange<select v-model.number="stepDraft.allowChange"><option :value="0">Not Allow</option><option :value="1">Allow</option></select></label><label class="wide">Description<textarea v-model="stepDraft.description" rows="3" /></label></div><p v-if="stepError" class="form-error" role="alert">{{ stepError }}</p><p class="hint">新增／Copy 的 JobSerialNo 必須大於目前階段，且不可跳過下一個流水階段；同一 serial 可有並行節點。</p><footer class="modal-actions"><button @click="stepFormOpen = false">取消</button><button class="primary" @click="saveStep">Confirm</button></footer></section></div>
+    <div v-if="deleteConfirmOpen" class="modal-backdrop step-form-backdrop"><section class="modal step-form-modal" role="dialog" aria-modal="true" aria-label="確認刪除後續節點"><h2>刪除 {{ deleteStepSnapshot.length }} 個後續節點？</h2><ul><li v-for="step in deleteStepSnapshot" :key="step.id">{{ step.jobSerialNo }} · {{ step.nodeNo }}</li></ul><p>空階段移除後會重新排列後續階段；僅操作 DEV 合成資料。</p><footer class="modal-actions"><button @click="deleteConfirmOpen = false">取消</button><button class="danger-outline" @click="deleteFutureSteps">確認刪除</button></footer></section></div>
+    <div v-if="stepFormOpen" class="modal-backdrop step-form-backdrop" @click.self="stepFormOpen = false"><section class="modal step-form-modal" role="dialog" aria-modal="true" :aria-label="stepFormTitle"><header class="modal-heading"><div><p class="eyebrow">簽核流程後續節點</p><h2>{{ stepFormTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="stepFormOpen = false">×</button></header><div class="form-grid"><label>IssueMasterNo<input :value="detailIssue?.issueMasterNo" readonly /></label><label>JobSerialNo<input v-model.number="stepDraft.jobSerialNo" type="number" step="1" :readonly="stepMode === 'edit'" /></label><fieldset class="type-choice"><legend>NodeNoType</legend><label><input v-model.number="stepDraft.nodeNoType" type="radio" :value="0" :disabled="stepMode === 'edit'" @change="stepDraft.nodeNo = ''" />簽核群組</label><label><input v-model.number="stepDraft.nodeNoType" type="radio" :value="1" :disabled="stepMode === 'edit'" @change="stepDraft.nodeNo = ''" />簽核功能</label></fieldset><label>{{ stepDraft.nodeNoType === 0 ? 'IssueGroupNo' : 'FunctionName' }}<select v-model="stepDraft.nodeNo" :disabled="stepMode === 'edit'"><option value="">請選擇</option><option v-for="option in stepNodeOptions" :key="option" :value="option">{{ option }}</option></select></label><label>LimitTime（小時）<input v-model.number="stepDraft.limitTime" type="number" step="0.01" /></label><label>HurryTime（小時）<input v-model.number="stepDraft.hurryTime" type="number" step="0.01" /></label><label>逾時處置<select v-model.number="stepDraft.timeUpAction"><option :value="0">Approve</option><option :value="1">Reject</option><option :value="2">No Action</option></select></label><label>AllowChange<select v-model.number="stepDraft.allowChange"><option :value="0">Not Allow</option><option :value="1">Allow</option></select></label><label>FormName<select v-model="stepDraft.formName"><option value="">（無）</option><option v-for="name in formOptions" :key="name" :value="name">{{ name }}</option></select></label><label>WebURL<input v-model="stepDraft.webUrl" /></label><label class="wide">Description<textarea v-model="stepDraft.description" rows="3" /></label></div><p v-if="stepError" class="form-error" role="alert">{{ stepError }}</p><p class="hint">新增／Copy 的 JobSerialNo 必須大於目前階段，且不可跳過下一個流水階段；同一 serial 可有並行節點。</p><footer class="modal-actions"><button @click="stepFormOpen = false">取消</button><button class="primary" @click="saveStep">Confirm</button></footer></section></div>
   </main>
   <main v-else class="issue-list-page">此模組只提供 DEV 合成資料預覽。</main>
 </template>

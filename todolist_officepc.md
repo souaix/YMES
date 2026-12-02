@@ -7,6 +7,7 @@
 - [x] 更新 IU201 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不跑 build／test／browser。下一項依選單清冊 ISU IU203「送簽者資料查詢」，直接接續。
 
 ## 2026-12-03 ISU IU104 簽核明細列表公司端交付
+- [ ] 請依部署同版 `LoadIssueJobLogDetail` 的 Service／Core 精確 SQL 核實 `IssueMasterNo`、`JobSerialNo`、`UserNo`、`IssueGroupNo` 四個傳入值是否都作為歷程過濾條件，並提供參數與排序語意；只讀來源程式／metadata，不讀簽核業務列。家用 DEV 目前顯示同單合成歷程，尚未推定原生精確過濾。
 - [x] 在 `D:\iMES` 核對 `frmIssueStateDef`、`frmIssueStateDetailDef`、`frmIssueStateDetailChange`／Def、`frmIssueAttach`、`wsISSUE`、`clsIssue`，完成 Vue DEV、App route。
 - [x] 完成登入者直接 GroupType=1 群組／最低 JobSerialNo 待辦、同階並行、Approve／Reject、歷程與附件 metadata、AllowChange 後續節點 Add／Edit／Copy／Delete、serial 空階壓縮 DEV；不執行正式 SQL／Email／附件服務。
 - [ ] repo 缺 `tblIsuIssueJobState`／Detail、JobLog／LogDetail、IssueContent、IssueJobSQLState／Log、IssueAttachment 的可信 Oracle DDL／metadata；桌機無受保護 Oracle profile。若設定可用，僅以 PowerShell 5.1 + ODP.NET 唯讀取同版 MESTEST 完整 DDL／欄位／約束／索引／trigger；不讀業務列、不寫 Oracle、不由程式欄位猜 CREATE。
