@@ -80,3 +80,8 @@ RT707 管理 Script 報表訂閱資料。公司端交付 `/YMES/RPT/Subscription
 - `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 缺同版可信 Oracle DDL／metadata；桌機無 Oracle profile，未 live 查 MESTEST。
 - 正式 API、資料庫 schema／migration、背景排程、Email 發送、XLSX／XLS 實體產檔及權限驗收由家用端依其 TODO 接手。
 - 公司端僅靜態檢閱及 `git diff --check`；未連 PostgreSQL、未部署、未 build／test／browser。
+
+## 2026-12-02 隔離快照補驗
+
+- 在候選分支的實際 RT707 DEV 元件上，以僅含合成資料且封鎖 fetch 的 app-browser 驗證：起始／結束天數空白及本月／今年空結束時間均拒絕；零天 09:00～10:00 可加入。切換使用者會關閉舊編輯與刪除確認，切回原使用者的假資料不變；報表模式切換身分回個人清單屬 DEV 防護假設，不代表正式授權契約。
+- 此次元件 vue-tsc 及獨立靜態複審通過；完整 App typecheck 因記憶體限制未完成，入口 TTL／畸形 payload 與實際 App 仍待最終版本的 app-browser 複驗。未部署或連接正式資料庫。

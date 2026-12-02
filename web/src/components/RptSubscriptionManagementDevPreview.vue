@@ -100,6 +100,26 @@ watch(filteredSubscriptions, (items) => {
   const visibleIds = new Set(items.map((item) => item.subscriptionId))
   selectedIds.value = selectedIds.value.filter((id) => visibleIds.has(id))
 }, { flush: 'sync' })
+watch(() => props.currentUserNo, (user, previousUser) => {
+  if (user === previousUser) return
+  editorOpen.value = false
+  deletePromptOpen.value = false
+  selectedIds.value = []
+  Object.assign(draft, emptyDraft())
+  formError.value = ''
+  search.value = ''
+  reportFilter.value = ''
+  activeId.value = filteredSubscriptions.value[0]?.subscriptionId ?? ''
+  notice.value = 'DEV 使用者已變更，請重新選擇訂閱。'
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('mode') === 'report') {
+    params.delete('mode')
+    params.delete('ReportID')
+    params.delete('reportId')
+    const query = params.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+  }
+}, { flush: 'sync' })
 const activeSubscription = computed(() => filteredSubscriptions.value.find((item) => item.subscriptionId === activeId.value) ?? null)
 const dateConditions = computed(() => draft.conditions.filter((condition) => condition.dataType === 3))
 const nextRunLabel = computed(() => {
@@ -187,14 +207,15 @@ function addPeriod() {
   if (!periodDraft.field) { formError.value = '請選取日期時間條件欄位。'; return }
   const source = dateConditions.value.find((condition) => condition.field === periodDraft.field)
   if (!source) return
+  if (!periodDraft.toTime) { formError.value = '請輸入有效的相對日期與時間。'; return }
   if (periodDraft.type === 'DayToDate') {
     const fromDays = Number(periodDraft.fromDays)
     const toDays = Number(periodDraft.toDays)
-    if (!Number.isInteger(fromDays) || !Number.isInteger(toDays) || fromDays < 0 || toDays < 0 || !periodDraft.fromTime || !periodDraft.toTime) { formError.value = '請輸入有效的相對日期與時間。'; return }
+    if (!String(periodDraft.fromDays).trim() || !String(periodDraft.toDays).trim() || !Number.isInteger(fromDays) || !Number.isInteger(toDays) || fromDays < 0 || toDays < 0 || !periodDraft.fromTime) { formError.value = '請輸入有效的相對日期與時間。'; return }
     if (fromDays < toDays || (fromDays === toDays && periodDraft.fromTime > periodDraft.toTime)) { formError.value = '日期區間的起始時間不能晚於結束時間。'; return }
   }
   const itemNo = draft.periods.reduce((max, item) => Math.max(max, item.itemNo), 0) + 1
-  draft.periods.push({ itemNo, field: source.field, description: source.description, type: periodDraft.type, fromDays: -Math.max(0, Number(periodDraft.fromDays) || 0), fromTime: periodDraft.type === 'DayToDate' ? periodDraft.fromTime : '00:00', toDays: -Math.max(0, Number(periodDraft.toDays) || 0), toTime: periodDraft.toTime || '23:59', insertName: source.insertName })
+  draft.periods.push({ itemNo, field: source.field, description: source.description, type: periodDraft.type, fromDays: -Math.max(0, Number(periodDraft.fromDays) || 0), fromTime: periodDraft.type === 'DayToDate' ? periodDraft.fromTime : '00:00', toDays: -Math.max(0, Number(periodDraft.toDays) || 0), toTime: periodDraft.toTime, insertName: source.insertName })
   if (source.necessary) source.checked = false
   formError.value = ''
 }
@@ -223,6 +244,7 @@ function validateDraft() {
 }
 
 function saveDraft() {
+  if (!editorOpen.value) return
   formError.value = validateDraft()
   if (formError.value) return
   if (editorMode.value === 'add') draft.userNo = props.currentUserNo || 'DEV-USER'
@@ -248,6 +270,7 @@ function requestDelete(item?: Subscription) {
 }
 
 function confirmDelete() {
+  if (!deletePromptOpen.value) return
   const removed = new Set(selectedIds.value)
   sharedSubscriptions.value = sharedSubscriptions.value.filter((item) => !removed.has(item.subscriptionId))
   activeId.value = filteredSubscriptions.value[0]?.subscriptionId ?? ''
