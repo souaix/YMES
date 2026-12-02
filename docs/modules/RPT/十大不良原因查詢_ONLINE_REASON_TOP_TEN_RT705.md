@@ -63,3 +63,9 @@ Response 建議包含 `reasonType`、`inputTotalQty`、`rows[]`（`order`、`rea
 - wrapper SHA-256 `6aafdf1aba7514b372b3b943a521ef01068e256bf613923fa1058fc7b7855d4b`；DEV SHA-256 `4c0894811fa91d57d7cb04b02d9ac578630275f1b681891a96cb1f9050fa586d`。尚未部署；隔離 5222 服務已停止並確認無 listener，最終版獨立靜態複審通過（僅涵蓋查詢快照、配對驗證及相關互動）。
 
 - 補充 Product／Version：隔離 app-browser 先重現 Version 單填未被套用，Product 單填既有提示；依家用 API handoff 明確要求兩欄成對，DEV 已使 Version 輸入啟用條件並雙向驗證。最終版 browser 驗兩種單填均提示須成對，lookup 選 PRD-SIC-04/A 查得投入 2532、原因 135。Legacy Form 只在 ProductNo 非空時才送 Version、沒有配對驗證；此為 YMES DEV／API 設計差異。
+
+## 家用端純計算隔離候選（2026-12-02）
+
+- `tests/isolated/rt705-top-reasons` 為獨立 .NET 9 console 與合成測試；僅處理已授權、已篩選、未截斷並按 ErrorNo／ReasonType 聚合的數值，產生前九及可選 Others，未接入正式 API、UI 或資料庫。程式無法核實上游資料與權限。
+- 候選 README 明列分子／分母對 LOTCREATE 的不同處理、上游授權與 join、SQL NULL／零分母、來源 `-999` 可能碰撞及 decimal 限制；同量以 ErrorNo Ordinal 固定排序是 YMES 候選穩定化行為，Legacy 未提供 tie-break。需要取得原生資料設定、釐清 NULL／重複 join 後才能評估正式接線。
+- 本機合成測試不代表 Oracle／PostgreSQL parity、完整 API 或 app-browser 驗證，不可據此部署。

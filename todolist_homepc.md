@@ -57,6 +57,8 @@
 
 ## HOME RT705 十大不良原因查詢（ONLINE REASON TOP TEN）唯讀 API／schema handoff（2026-12-02）
 
+- [x] 完成 RT705 Top 9＋Others 獨立計算候選、10 項合成測試與靜態複審；尚未接資料庫或 API，來源 join／分類／NULL、權限、排序及除零語意仍須確認，詳 RT705 模組與 `tests/isolated/rt705-top-reasons/README.md`。
+
 - [x] RT705 四張直接業務表在 YMES 均存在且 app 有 SELECT，Oracle／PG refs 已交；四張 RPT 設定表缺，沿 RT101／RT102 待辦，不重建直接表。未讀業務列或變更資料庫，索引與 nullable 詳 [RT705 模組](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)。
 - [x] DEV 隔離 app-browser 驗 Scrap／Defect、四種圖形、查詢快照及 RO／Item、Product／Version 配對；修正舊結果日期／類別標示跟著新輸入改變及單邊條件被忽略。YMES DEV 的成對驗證與原 Form 不同，詳模組；單元件 vue-tsc 通過，未部署或驗正式 API。
 - [ ] 核實 `ON_REASONTOPTEN` 的 Report Basis／Report Principle／TableCondition／VisibleField／Function ACL／ReportMode 與資料範圍；相關設定表 DDL／實際設定列尚無 repo evidence，沿 RT101／RT102 共用追蹤。不要讓請求任意指定 ReportId、FunctionName、欄名、SQL、XML、Condition 或 VisibleField。
@@ -3695,6 +3697,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 所有 API 驗證登入與 FunctionKey `QC406` 權限，SQL 參數化；不新增 Oracle FK/cascade。部署 schema/API 後更新規格、push，通知公司端 pull Production API。公司端未執行 build/test/瀏覽器驗收。
 
 ### QC111 8D 原因基本資料（公司端 2026-11-17 交接）
+
+- [x] PPK／SSH 唯讀 catalog：8D ReasonBasis、ReasonSubType、SYSValueList 在全 schema 無同名或去底線別名；非 8D ReasonBasis 存在、owner postgres、app SELECT、PK(reasonno)，不得代替 8D 表；未讀業務列或改遠端。兩張 8D 原生 DDL／PG 參考已交，BYTE／CHAR 與原始 metadata、ReasonType provider 沿公司待辦補證，ValueList 沿 QC105／106 共用。
 
 - [ ] 閱讀 docs/modules/QC/8D原因基本資料.md、docs/DATABASE_CONNECTION.md 和本節。公司端已對照 frmReasonBasis_8D、兩個 Def Form、wsQC/clsQCBasis，完成 Vue DEV 雙 Grid 及 QC → 基本資料 → 8D 原因基本資料路由。
 - [ ] 先以家用端管理連線比對 YMES live schema、constraints、indexes 及 migrations。來源 PostgreSQL 空表 CREATE 參考 database/reference/mestest_qc_8d_reason_create.sql；缺表/欄位才新增 forward migration，不要盲目執行或移除 YMES 擴充欄位。

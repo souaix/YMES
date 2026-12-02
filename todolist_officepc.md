@@ -2900,6 +2900,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] QC102–QC107 已完成；公司端接續 QC110「特殊主檔維護」，依 MES_MENU_FUNCTION_INVENTORY.md 檢查 WinForms Form/Service、資料表及邏輯。
 ### QC111 8D 原因基本資料（公司端 2026-11-17）
 
+- [ ] 家用端以 PPK／SSH 唯讀 catalog 確認 `TBLQCREASONBASIS_8D`、`TBLQCREASONSUBTYPE_8D` 及 `TBLSYSVALUELIST` 在正式 PostgreSQL 全 schema 無同名／去底線別名；非 8D `tblqcreasonbasis` 存在且 app 有 SELECT，但不能代替 8D 表。未讀業務列或修改遠端。
+- [ ] 兩張 8D 表 Oracle DDL 與 PG CREATE-only 已交，請勿重交；請補同源同版四則資訊：逐欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、charset／鍵值 collation、constraint／index／trigger 原始 dictionary（含明確零筆）及來源版本。歷史交接記載只有 PK index、無 FK，仍需原始結果可追溯。
+- [ ] `TBLSYSVALUELIST` 結構沿 QC105／QC106 共用待辦，不重複索取；請補 QC111 專用 `TBLQCREASONBASIS_8D.REASONTYPE` 的 provider／語系／排序／缺值及功能／資料 ACL 契約，必要時用去識別合成案例，不提供憑證或業務列。
+
 - [x] 從 8D 原因基本資料 WinForms Form、兩個 Def Form、wsQC 與 clsQCBasis 整理雙 Grid、欄位、查詢、狀態、CRUD、複製、刪除、核准與 Issue/Job 流程。
 - [x] 使用 PowerShell 5.1 + Oracle.ManagedDataAccess 的既有受保護連線，直接唯讀查 MESTEST.TBLQCREASONBASIS_8D、TBLQCREASONSUBTYPE_8D 的 DBMS_METADATA DDL、欄位 NULL/default、PK、unique index 與 FK；確認僅 PK index、沒有 FK。未讀 MES 業務列、未在 Oracle 執行 DDL、未輸出憑證。
 - [x] 建立 Oracle source DDL 與 PostgreSQL 空表 CREATE 參考，檔案位於 database/reference/mestest_qc_8d_reason_source_ddl.sql、mestest_qc_8d_reason_create.sql。
