@@ -44,3 +44,9 @@
 - Query／CRUD 需參數化、驗證客戶／JobNo 唯一性、排程值、DataStamp／競態及每筆 affected rows。刪除時決定孤兒 Queue 的原子清理／狀態處理與 retention；以交易及審計實作。
 - Queue API 須在伺服器端按 `(CustomerNo, JobNo)` 原子防重複入列，對 Standby／Running／Pause／其他狀態定義明確狀態機、穩定選列、冪等鍵、claim／lock、重試與逾時恢復。所有傳輸執行須由受控 worker 依 endpoint allowlist 完成；Web request 不直接發出 FTP／HTTP／Samba。
 - 公司桌機未連 PostgreSQL、未建立 migration／schema、未實作正式 API／部署；未 build／test／browser，完成靜態檢閱與 `git diff --check`。
+
+## 家用端 DEV 選取修正與驗證（2026-12-02）
+
+- 隔離 app-browser 重現：勾選 001 後搜尋 003，刪除確認仍移除隱藏的 001；只使用本頁假資料，沒有操作正式資料。修正為搜尋清除不可見選取，編輯、啟停、EXECUTE 與刪除依可見選取作用，刪除視窗列出具體目標且核對選取快照。
+- 編輯鎖定 CustomerNo／JobNo，防止變更複合鍵後留下原 Queue；搜尋或選取變更時舊視窗失效，視窗開啟期間背景 inert 並有操作防重入。保存後若不再符合搜尋，清除選取；複製不帶原密碼。這些是 DEV 防護，正式鍵與交易仍需來源確認。
+- 最終元件 SHA-256 `a6dd608098d88c03c7866cbf48edb9f2b1b616ec0f2611f2822d6e05c0354580`，單元件 vue-tsc 與獨立靜態複審通過。app-browser 隔離複驗隱藏選取清除、編輯鍵鎖與背景 inert、編輯儲存和保存後篩掉、複製密碼空白、單筆啟用、Pause 取消／恢復、Standby 防重複，以及兩筆刪除目標、模擬身份檢核與確認取消／確認。確認回覆由 QA host 模擬；未驗正式 API、遠端 worker、資料庫或部署。

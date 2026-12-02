@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME ATB01 B2B排程設定 handoff（2026-12-02）
+- [x] ATB01 DEV 修正隱藏選取誤刪、操作目標與編輯／刪除窗背景防護；app-browser 隔離驗選取、主鍵鎖、編輯、複製密碼、啟停、Queue 及刪除確認，單元件型別檢查與獨立複審通過。詳模組文件；正式 API／worker 仍待來源。
 - [x] 以 PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：`TBL_BB2BSCHEDULEJOB`、`TBL_BB2BSCHEDULEQUEUE` 均未找到；當次不存在，欄位、索引、owner 與 app ACL 不適用。未讀業務列或修改遠端，詳 ATB01 模組。
 - [ ] 取得同版去識別 MESTEST 原生 DDL／ValueList metadata 後核對欄位、keys／FK／indexes／triggers／DataStamp 與所需 app 權限；勿由 Core 動態 INSERT 猜完整 schema。
 - [ ] 核實 Function ACL、`B2BADMIN` 使用者群組／刪除限制及 legacy DataStamp 行為。正式 Job／Queue API 參數化並以 server identity 授權；定義 `(CustomerNo, JobNo)` 唯一性、transaction、affected rows、Queue 原子防重複、worker 狀態機及孤兒 queue 清理／retention。
