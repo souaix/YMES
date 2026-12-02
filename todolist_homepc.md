@@ -1,6 +1,10 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
+
+- [x] 家用 PPK／SSH 唯讀指定 ymes 全 schema：IssueJobLog／LogDetail 同名及去底線等價 relation／type 均未見；repo 無可信來源 DDL，公司待辦已有補件。未讀業務列、不涵蓋外部 DB。
+- [x] DEV 的條件變更與明細失效、雙日期驗證、並行明細 key、身份／環境 reset 已修；局部型檢、獨立靜態複審與隔離合成資料 app-browser 指定情境通過，詳模組。正式 API、資料 ACL 與原生時間精度仍待驗。
+
 - [ ] Pull 最新 main，閱讀 [IU202 規格](docs/modules/ISU/簽核記錄查詢_IU202.md)。公司端已核對 `frmIssueLog`／Service／Core 並完成唯讀 Vue DEV；未連 PostgreSQL、未做正式 API/schema 或執行 DDL。
 - [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
 - [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。

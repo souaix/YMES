@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1
 type IssueLogStep = {
@@ -23,7 +23,7 @@ type IssueLogRecord = {
   details: IssueLogStep[]
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
 const criteria = reactive({
@@ -40,6 +40,7 @@ const fixtures: IssueLogRecord[] = [
     details: [
       { jobSerialNo: 1, userNo: 'DEV01', description: '送出簽核申請。', checkInDate: '2026-12-03 08:30:00', issueGroupNo: 'REQUESTER', issueState: 0 },
       { jobSerialNo: 2, userNo: 'DEV07', description: '檢驗紀錄確認完成。', checkInDate: '2026-12-03 09:22:00', issueGroupNo: 'QUALITY_REVIEW', issueState: -1 },
+      { jobSerialNo: 2, userNo: 'DEV11', description: '同階合成節點。', checkInDate: '', issueGroupNo: 'LAB_REVIEW', issueState: -1 },
     ],
   },
   {
@@ -70,6 +71,27 @@ const queryMessage = ref('尚未查詢。請設定條件後按 Query。')
 const selectedIssue = computed(() => rows.value.find((row) => row.issueMasterNo === selectedIssueMasterNo.value) ?? null)
 const selectedDetails = computed(() => selectedIssue.value?.details.slice().sort((a, b) => a.jobSerialNo - b.jobSerialNo) ?? [])
 
+const lastCriteria = ref('')
+const criteriaKey = () => JSON.stringify({ ...criteria })
+const queryDirty = computed(() => hasQueried.value && criteriaKey() !== lastCriteria.value)
+const displayMessage = computed(() => queryDirty.value ? '查詢條件已變更，請重新查詢；下方為上次查詢結果。' : queryMessage.value)
+function resetPage(): void {
+  Object.assign(criteria, { issueMasterNo: '', issueNo: '', jobNo: '', creator: '', fromCreateDate: '', endCreateDate: '', fromFinishDate: '', endFinishDate: '' })
+  rows.value = []
+  selectedIssueMasterNo.value = ''
+  hasQueried.value = false
+  lastCriteria.value = ''
+  queryMessage.value = '尚未查詢。請設定條件後按 Query。'
+}
+watch([dev, () => props.currentUserNo], resetPage, { flush: 'sync' })
+watch(criteria, () => { if (queryDirty.value) selectedIssueMasterNo.value = '' }, { flush: 'sync' })
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+
 function withinDateRange(value: string, from: string, through: string): boolean {
   if (!from && !through) return true
   if (!value) return false
@@ -78,6 +100,18 @@ function withinDateRange(value: string, from: string, through: string): boolean 
 }
 
 function runQuery(): void {
+  if (!dev.value) return
+  const dates = [criteria.fromCreateDate, criteria.endCreateDate, criteria.fromFinishDate, criteria.endFinishDate]
+  if (dates.some((date) => date && !validDate(date)) ||
+      (criteria.fromCreateDate && criteria.endCreateDate && criteria.fromCreateDate > criteria.endCreateDate) ||
+      (criteria.fromFinishDate && criteria.endFinishDate && criteria.fromFinishDate > criteria.endFinishDate)) {
+    rows.value = []
+    selectedIssueMasterNo.value = ''
+    lastCriteria.value = ''
+    hasQueried.value = false
+    queryMessage.value = '日期無效，或起日不可晚於迄日；請修正後重新查詢。'
+    return
+  }
   rows.value = fixtures
     .filter((row) => {
       if (criteria.issueMasterNo !== '' && row.issueMasterNo !== criteria.issueMasterNo) return false
@@ -89,12 +123,14 @@ function runQuery(): void {
       return true
     })
     .sort((a, b) => a.issueMasterNo.localeCompare(b.issueMasterNo))
+  lastCriteria.value = criteriaKey()
   hasQueried.value = true
   selectedIssueMasterNo.value = ''
   queryMessage.value = rows.value.length ? `查詢完成，共 ${rows.value.length} 筆簽核記錄。` : '查無符合條件的簽核記錄。'
 }
 
 function selectIssue(row: IssueLogRecord): void {
+  if (!dev.value || queryDirty.value || !rows.value.includes(row)) return
   selectedIssueMasterNo.value = row.issueMasterNo
 }
 
@@ -114,7 +150,7 @@ function detailStatusLabel(state: IssueState): string {
       <div><p class="eyebrow">ISU · IU202</p><h1>簽核記錄查詢</h1><p class="subtitle">依簽核案件與日期條件查詢記錄，選取案件後檢視逐節點歷程。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><button @click="emit('close')">關閉功能</button></div>
     </header>
-    <section class="notice" role="status">{{ queryMessage }} 目前頁面只使用合成資料；Creator 可查詢所有有權限檢視的簽核者。</section>
+    <section class="notice" role="status">{{ displayMessage }} 目前頁面只使用合成資料；正式權限範圍尚未接通。</section>
 
     <section class="panel">
       <div class="panel-heading"><div><h2>查詢條件</h2><p>文字條件完全相等；建立日與結案日可各自設定區間，日期端點包含當日。</p></div></div>
@@ -144,7 +180,7 @@ function detailStatusLabel(state: IssueState): string {
     <section class="panel detail-panel">
       <div class="panel-heading"><div><h2>簽核節點明細</h2><p>{{ selectedIssue ? `${selectedIssue.issueMasterNo} · ${selectedIssue.issueSubject}` : '選取上方簽核記錄以檢視節點。' }}</p></div><span>{{ selectedDetails.length }} 筆</span></div>
       <div class="table-wrap"><table><thead><tr><th>JobSerialNo</th><th>UserNo</th><th>Description</th><th>CheckInDate</th><th>IssueGroupNo</th><th>IssueState</th></tr></thead><tbody>
-        <tr v-for="step in selectedDetails" :key="`${selectedIssueMasterNo}-${step.jobSerialNo}`"><td>{{ step.jobSerialNo }}</td><td>{{ step.userNo }}</td><td>{{ step.description }}</td><td>{{ step.checkInDate || '—' }}</td><td class="mono">{{ step.issueGroupNo }}</td><td>{{ detailStatusLabel(step.issueState) }}</td></tr>
+        <tr v-for="(step, index) in selectedDetails" :key="`${selectedIssueMasterNo}-${step.jobSerialNo}-${index}`"><td>{{ step.jobSerialNo }}</td><td>{{ step.userNo }}</td><td>{{ step.description }}</td><td>{{ step.checkInDate || '—' }}</td><td class="mono">{{ step.issueGroupNo }}</td><td>{{ detailStatusLabel(step.issueState) }}</td></tr>
         <tr v-if="!selectedDetails.length"><td colspan="6" class="empty">{{ selectedIssue ? '此案件沒有節點明細。' : '尚未選取案件。' }}</td></tr>
       </tbody></table></div>
     </section>
