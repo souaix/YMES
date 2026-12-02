@@ -1,5 +1,17 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SSP01 晶圓針測資料匯出設定公司端交付
+- [x] 核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 consumer；完成 Automatic Basis、格式 Detail、Header 排序、自訂 Bin mapping 及級聯刪除 DEV。
+- [x] `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` 的可信 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile；未 live 查／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
+- [x] 規格記錄 FunctionFlag=1、DataStamp、Detail／Header／mapping 先刪後插與 Detail 刪除重排 ItemNo、路徑及 FTP server-side handoff；更新規格索引、清冊、公司交接和兩端 TODO。
+- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。下一項 SYS SSP03「晶圓疊圖參數設定」。
+
+## 2026-12-02 SYS SSP02 晶圓針測等級基本資料公司端交付
+- [x] 核對 IC_CP_PKG inline Form／Def、`wsSYS` Add／Load／Edit／Delete、Load／Delete `clsSYSEng`、Add／Edit `clsP_Basis_UPD` 及 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。
+- [x] `TBL_CPSYSBIN` 原生 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
+- [x] 規格記錄 BinNo 格式檢查、DataStamp 預期值、IssueState 編輯限制已註解、SQL 字串拼接、批次刪除非原子與歷史 Wafer Summary 影響；更新索引、清冊、handoff 與兩端 TODO。補上 App 中 29 個既有 SYS DEV 頁的 menu route key，確保 active page branch 可命中。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。後續 SYS SSP01 已完成，接續 SSP03「晶圓疊圖參數設定」。
+
 ## 2026-12-02 SYS SS503 簽核控制表單公司端交付
 - [x] 核對 inline `frmIssueForm`／Def、Standard／Customer Production wsSYS 三個方法、Core `clsSYSIssueTool` 及 runtime `clsKit.ExeIssueControl`；完成 Module 篩選、控制項規則清單、EditFlag 編輯、Apply／Confirm 與整份 Form 刪除 DEV。
 - [x] repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。

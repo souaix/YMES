@@ -1,11 +1,26 @@
 # 家裡電腦接手清單
 
+## HOME SYS SSP01 晶圓針測資料匯出設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SSP01 規格](docs/modules/SYS/晶圓針測資料匯出設定_SSP01.md)。公司端已核對 inline Form／Basis／Detail／Bin Def、Service／Core 與 WPP02 consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 取得部署同版 `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` Oracle 原生 DDL／dictionary metadata，含 BYTE／CHAR、NULL／default、PK／UK／FK、index、trigger 及字元集。桌機無受保護 Oracle profile、repo 無可信 DDL；不得從 Core SQL 或 DataSet schema 推測 CREATE。
+- [ ] 唯讀檢查 YMES 全 schema、migration、indexes、grants、writers 及等價表；既有表沿用。確認 Basis／Detail／Header／Bin mapping 的正式 PK、外鍵、delete cascade、交易原子性及 WPP02 消費 wildcard precedence。
+- [ ] API 以參數化查詢與授權實作 Basis CRUD、DataStamp optimistic concurrency、Detail／Header／Bin mapping 原子更新、複製／重排及逐筆或全批刪除結果。先確認匯出歷史引用，再決定硬刪除／停用。
+- [ ] ExportFormat／HeaderType／Property lookup 使用固定 allowlist；檔案路徑、FTP host／path 與憑證留在 server protected config。匯出產檔 API 與 SSP01 設定 CRUD 分開，透過 WPP02 runtime 產出檔案與 manifest。
+- [x] 公司端已交付 DEV 與 handoff；公司端依清冊續做 SYS SSP03「晶圓疊圖參數設定」。
+
+## HOME SYS SSP02 晶圓針測等級基本資料 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SSP02 規格](docs/modules/SYS/晶圓針測等級基本資料_SSP02.md)。公司端已核對 IC_CP_PKG Form／Def、Service／Core、`clsLot` Summary consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 取得部署同版 `TBL_CPSYSBIN` Oracle 原生 DDL／dictionary：欄位型別及 VARCHAR2 BYTE／CHAR、nullable／default、PK／UK／FK、indexes、triggers、字元集。桌機無受保護 Oracle profile、repo 無可信 DDL，未提供 CREATE-only，不得按欄位名猜建。
+- [ ] 唯讀核 YMES 全 schema 等價表、migration、indexes、grants、writers 和 `TBL_CPWIPWAFERBINSUMMARY`／歷史讀取引用；確認 BinNo key／欄位長度與刪除對舊摘要顯示的影響、是否應硬刪或停用。現行 Core Delete 無引用守門，不照搬前先決定保留契約。
+- [ ] 新 API 使用參數化 SQL；以 BinNo + expected DataStamp 更新 BinOrder，核 helper 的 expected row count／stale 衝突語意；新增／查詢驗證 BinNo 格式及欄長。多選刪除需定義逐筆結果／原子交易和稽核。
+- [x] 公司端已交付 DEV 與 handoff；SSP01 已接續完成，詳 [SSP01 規格](docs/modules/SYS/晶圓針測資料匯出設定_SSP01.md)。
+
 ## HOME SYS SS503 簽核控制表單 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS503 規格](docs/modules/SYS/簽核控制表單_SS503.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 與 `ExeIssueControl` runtime，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 先取得部署同版 `TBLSYSISSUECONTROLFORM` Oracle DDL／dictionary metadata，核欄位型別／BYTE-CHAR、NULL／default、PK／UK／FK、indexes、triggers，並核 `Control` vs `ControlName` 真實欄位名及多呼叫儲存是否具交易原子性。桌機無受保護 Oracle profile、repo 無可信 DDL；不得按程式欄位猜 CREATE。
 - [ ] 唯讀核 YMES 全 schema 同名／等價表、migration、indexes、grants 及現有 writers。確認已存在則沿用，不重建、不逕自擴權；若缺表，等原生 Oracle DDL 證據齊備後才評估 CREATE-only migration。
 - [ ] API 建議以授權 ModuleNo + FormName 讀取整份規則；PUT 在單一交易中整份替換控制項設定，DELETE 明確刪除該 Form 全部規則。加入版本衝突、操作者稽核與服務端 Module／Form／Control allowlist，不接受任意 DLL／EXE 路徑、不動態載入程式集；確認缺 metadata 時拒絕未知 Control。
-- [x] 公司端已交付 DEV 與規格；公司端依清冊續做 SYS SSP02「晶圓針測等級基本資料」。
+- [x] 公司端已交付 DEV 與規格；SSP02 已接續完成，詳 [SSP02 規格](docs/modules/SYS/晶圓針測等級基本資料_SSP02.md)。
 
 ## HOME SYS SS502 簽核狀態變更 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS502 規格](docs/modules/SYS/簽核狀態變更_SS502.md)。公司端已核 inline WinForms／兩端 wsSYS／Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
