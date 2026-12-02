@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type OrderType = 0 | 1
 type WorkOrder = { woNo: string; woType: OrderType; issueState: number; description: string; creator: string; createDate: string }
@@ -9,9 +9,9 @@ type FixtureState = { version: 1; orders: WorkOrder[]; details: WorkOrderDetail[
 type Query = { woNos: string[]; creators: string[]; from: string; to: string; type: 'all' | '0' | '1' }
 type SopInfo = { name: string; steps: string[]; tools: string[] }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
 const storageKey = 'ymes.dev.pm.acc-wo-finish.v1'
 const sopInfo: Record<string, SopInfo> = {
   'ACC-SOP-CLEAN-01': { name: '配件例行清潔', steps: ['核對配件編號及外觀', '依保養要求清潔接點與表面', '完成後記錄檢查結果'], tools: ['無塵布', '防靜電手環'] },
@@ -45,11 +45,16 @@ function seedState(): FixtureState {
   }
 }
 
+let storageSnapshot: string | null = null
+let storageReadable = true
 function loadState(): FixtureState {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as FixtureState | null
+    const raw = window.localStorage.getItem(storageKey)
+    storageSnapshot = raw; storageReadable = true
+    const saved = JSON.parse(raw ?? 'null') as FixtureState | null
     if (saved?.version === 1 && Array.isArray(saved.orders) && Array.isArray(saved.details) && Array.isArray(saved.planLogs) && Array.isArray(saved.historyOrders) && Array.isArray(saved.historyDetails)) return saved
-  } catch { /* Use the local DEV fixture. */ }
+    if (raw !== null) storageReadable = false
+  } catch { storageReadable = false }
   return seedState()
 }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
@@ -57,9 +62,11 @@ function nowText() { return new Date().toLocaleString('sv-SE') }
 function dateOnly(value: string) { return (value ?? '').slice(0, 10) }
 function timeNow() { return new Date().toLocaleTimeString('en-GB', { hour12: false }) }
 
-const state = ref<FixtureState>(loadState())
+const state = ref<FixtureState>(dev.value ? loadState() : seedState())
 const query = reactive<Query>({ woNos: [], creators: [], from: '', to: '', type: 'all' })
 const applied = ref<Query>(clone(query))
+const queryValid = ref(true)
+const queryDirty = computed(() => JSON.stringify(query) !== JSON.stringify(applied.value))
 const selectedWoNo = ref(state.value.orders[0]?.woNo ?? '')
 const focusedDetail = ref<number | null>(null)
 const statusMessage = ref('')
@@ -67,6 +74,7 @@ const messageKind = ref<'success' | 'error'>('success')
 const finishOpen = ref(false)
 const finishMode = ref<'item' | 'order'>('item')
 const finishRows = ref<WorkOrderDetail[]>([])
+const finishOrderSnapshot = ref<WorkOrder | null>(null)
 const finishDate = ref(dateOnly(nowText()))
 const finishTime = ref(timeNow())
 const executeDesc = ref('')
@@ -78,8 +86,9 @@ const selectedSopNo = ref('')
 const woOptions = computed(() => state.value.orders.filter((row) => row.issueState === 2).map((row) => row.woNo).sort())
 const creatorOptions = computed(() => Array.from(new Set(state.value.orders.filter((row) => row.issueState === 2).map((row) => row.creator))).sort())
 const resultOrders = computed(() => {
+  if (!dev.value || queryDirty.value || !queryValid.value) return []
   const filter = applied.value
-  return state.value.orders.filter((row) => row.issueState === 2
+  return state.value.orders.filter((row) => row.issueState === 2 && state.value.details.some(detail => detail.woNo === row.woNo)
     && (!filter.woNos.length || filter.woNos.includes(row.woNo))
     && (!filter.creators.length || filter.creators.includes(row.creator))
     && (!filter.from || dateOnly(row.createDate) >= filter.from)
@@ -87,19 +96,27 @@ const resultOrders = computed(() => {
     && (filter.type === 'all' || row.woType === Number(filter.type)))
     .sort((a, b) => a.woNo.localeCompare(b.woNo))
 })
-const activeOrder = computed(() => state.value.orders.find((row) => row.woNo === selectedWoNo.value) ?? null)
+const activeOrder = computed(() => resultOrders.value.find((row) => row.woNo === selectedWoNo.value) ?? null)
 const detailRows = computed(() => state.value.details.filter((row) => row.woNo === activeOrder.value?.woNo && row.woStatus === 2).sort((a, b) => a.woItemNo - b.woItemNo))
 const focusedRow = computed(() => detailRows.value.find((row) => row.woItemNo === focusedDetail.value) ?? null)
 const sop = computed(() => sopInfo[selectedSopNo.value] ?? { name: 'DEV 範例 SOP', steps: ['確認配件', '完成保養或處理', '填寫執行結果'], tools: ['DEV 工具'] })
 
 function toast(message: string, kind: 'success' | 'error' = 'success') { statusMessage.value = message; messageKind.value = kind }
 function persist(next: FixtureState): boolean {
-  try { window.localStorage.setItem(storageKey, JSON.stringify(next)) }
+  try {
+    if (!storageReadable || window.localStorage.getItem(storageKey) !== storageSnapshot) { toast('DEV 資料已變更或無法讀取，請重新整理。', 'error'); return false }
+    const nextRaw = JSON.stringify(next)
+    window.localStorage.setItem(storageKey, nextRaw)
+    storageSnapshot = nextRaw
+  }
   catch { toast('DEV 假資料無法保存，沒有套用完工。', 'error'); return false }
   state.value = next
   return true
 }
 function runQuery() {
+  if (!dev.value || finishOpen.value || sopOpen.value) return
+  if (query.from && query.to && query.from > query.to) { queryValid.value = false; selectedWoNo.value = ''; focusedDetail.value = null; return toast('Create Date 起日不可晚於迄日。', 'error') }
+  queryValid.value = true
   applied.value = clone(query)
   const first = resultOrders.value.find((row) => row.woNo === selectedWoNo.value) ?? resultOrders.value[0]
   selectedWoNo.value = first?.woNo ?? ''
@@ -107,19 +124,23 @@ function runQuery() {
   toast(resultOrders.value.length ? `查到 ${resultOrders.value.length} 張已生效的配件工單。` : '沒有符合查詢條件的已生效工單。')
 }
 function selectOrder(order: WorkOrder) {
+  if (!dev.value || finishOpen.value || sopOpen.value || queryDirty.value || !resultOrders.value.includes(order)) return
   selectedWoNo.value = order.woNo
   focusedDetail.value = null
 }
-function selectDetail(row: WorkOrderDetail) { focusedDetail.value = row.woItemNo }
+function selectDetail(row: WorkOrderDetail) { if (dev.value && !finishOpen.value && !sopOpen.value && detailRows.value.includes(row)) focusedDetail.value = row.woItemNo }
 function typeName(value: OrderType) { return value === 0 ? 'PM Order' : 'REQ Order' }
 function openFinish(mode: 'item' | 'order') {
+  if (!dev.value || finishOpen.value || sopOpen.value || queryDirty.value) return
   if (!activeOrder.value) return toast('請先選取工單主檔。', 'error')
   const rows = mode === 'item'
     ? (focusedRow.value ? [focusedRow.value] : [])
     : state.value.details.filter((row) => row.woNo === activeOrder.value?.woNo && row.woStatus === 2).sort((a, b) => a.woItemNo - b.woItemNo)
   if (!rows.length) return toast(mode === 'item' ? '請先點選一筆已下線明細。' : '此工單沒有可回報的已下線明細。', 'error')
+  statusMessage.value = ''
   finishMode.value = mode
   finishRows.value = clone(rows)
+  finishOrderSnapshot.value = clone(activeOrder.value)
   finishDate.value = dateOnly(nowText())
   finishTime.value = timeNow()
   executeDesc.value = ''
@@ -128,7 +149,15 @@ function openFinish(mode: 'item' | 'order') {
   finishOpen.value = true
 }
 function prepareFinish() {
-  const at = `${finishDate.value} ${finishTime.value || '00:00:00'}`
+  if (!dev.value || !finishOpen.value || sopOpen.value || earlyFinishWarning.value || !finishOrderSnapshot.value) return
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(finishDate.value)
+  const timeMatch = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(finishTime.value)
+  if (!dateMatch || !timeMatch) return toast('請輸入有效的完工日期及時間。', 'error')
+  const year = Number(dateMatch[1]), month = Number(dateMatch[2]), day = Number(dateMatch[3])
+  const hour = Number(timeMatch[1]), minute = Number(timeMatch[2]), second = Number(timeMatch[3] ?? '0')
+  const parsed = new Date(year, month - 1, day, hour, minute, second)
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day || parsed.getHours() !== hour || parsed.getMinutes() !== minute || parsed.getSeconds() !== second) return toast('請輸入有效的完工日期及時間。', 'error')
+  const at = `${finishDate.value} ${timeMatch[1]}:${timeMatch[2]}:${timeMatch[3] ?? '00'}`
   pendingFinish.value = { rows: clone(finishRows.value), at, desc: executeDesc.value.trim() }
   const early = finishRows.value.filter((row) => row.releaseDate && at < row.releaseDate)
   if (early.length) {
@@ -139,28 +168,31 @@ function prepareFinish() {
   applyFinish()
 }
 function applyFinish() {
+  if (!dev.value || !finishOpen.value || sopOpen.value || queryDirty.value) return
   const payload = pendingFinish.value
   const order = activeOrder.value
-  if (!payload || !order) return toast('工單或回報明細已變更，請重新查詢。', 'error')
+  if (!payload || !order || !finishOrderSnapshot.value || JSON.stringify(order) !== JSON.stringify(finishOrderSnapshot.value) || state.value.orders.filter(row => row.woNo === order.woNo).length !== 1 || new Set(payload.rows.map(row => row.woItemNo)).size !== payload.rows.length) return toast('工單或回報明細已變更或識別不唯一，請重新查詢。', 'error')
   const next = clone(state.value)
   for (const item of payload.rows) {
-    const current = next.details.find((row) => row.woNo === order.woNo && row.woItemNo === item.woItemNo)
-    if (!current || current.woStatus !== 2) return toast(`明細 ${item.woItemNo} 已不是 Released（WOStatus=2），本次假資料未提交。`, 'error')
+    const matches = next.details.filter((row) => row.woNo === order.woNo && row.woItemNo === item.woItemNo)
+    const current = matches[0]
+    if (matches.length !== 1 || !current || current.woStatus !== 2 || JSON.stringify(current) !== JSON.stringify(item)) return toast(`明細 ${item.woItemNo} 已變更或識別不唯一，本次假資料未提交。`, 'error')
     if (order.woType === 0) {
       const matches = next.planLogs.filter((row) => row.serialNo === item.serialNo)
-      if (matches.length !== 1) return toast(`PM 明細 ${item.woItemNo} 的 SerialNo 對應 ${matches.length} 筆 Plan Log，來源 Core 預期更新 1 筆；本次假資料未提交。`, 'error')
+      if (!item.serialNo || matches.length !== 1 || matches[0].woNo !== order.woNo || matches[0].woItemNo !== item.woItemNo) return toast(`PM 明細 ${item.woItemNo} 的 Plan Log 缺失、不唯一或對應不符，本次假資料未提交。`, 'error')
       matches[0].executeState = 4
       matches[0].woFinishedDate = payload.at
     }
     current.woStatus = 3
     current.finishedDate = payload.at
-    current.executor = 'E1048'
+    current.executor = props.currentUserNo.trim()
     if (payload.desc) current.executeDesc = payload.desc
   }
 
   const allOrderDetails = next.details.filter((row) => row.woNo === order.woNo)
   const archived = allOrderDetails.length > 0 && allOrderDetails.every((row) => row.woStatus === 3)
   if (archived) {
+    if (next.historyOrders.some(row => row.woNo === order.woNo) || next.historyDetails.some(row => row.woNo === order.woNo) || new Set(allOrderDetails.map(row => row.woItemNo)).size !== allOrderDetails.length) return toast('歷史工單或明細識別重複，本次假資料未提交。', 'error')
     const historyOrder = next.orders.find((row) => row.woNo === order.woNo)
     if (historyOrder) next.historyOrders.unshift(historyOrder)
     next.historyDetails.push(...allOrderDetails)
@@ -175,11 +207,24 @@ function applyFinish() {
   if (!resultOrders.value.some((row) => row.woNo === selectedWoNo.value)) selectedWoNo.value = resultOrders.value[0]?.woNo ?? ''
   toast(`已完成 ${payload.rows.length} 筆明細（DEV）；${order.woType === 0 ? 'PM Plan Log ExecuteState 模擬設為 4' : 'REQ Order 不更新 PM Plan Log'}。${archived ? '全部明細完成，主檔與明細已移入 DEV 歷史。' : ''}`)
 }
-function showSop(pmSopNo: string) { selectedSopNo.value = pmSopNo; sopOpen.value = true }
+function showSop(pmSopNo: string) { if (!dev.value || finishOpen.value || sopOpen.value || queryDirty.value || !detailRows.value.some(row => row.pmSopNo === pmSopNo)) return; selectedSopNo.value = pmSopNo; sopOpen.value = true }
+watch(query, () => {
+  selectedWoNo.value = ''; focusedDetail.value = null
+  if (queryDirty.value) toast('查詢條件已變更，請重新查詢。')
+}, { deep: true, flush: 'sync' })
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  finishOpen.value = false; sopOpen.value = false; earlyFinishWarning.value = false; pendingFinish.value = null
+  finishRows.value = []; finishOrderSnapshot.value = null; executeDesc.value = ''; selectedSopNo.value = ''
+  selectedWoNo.value = ''; focusedDetail.value = null
+  Object.assign(query, { woNos: [], creators: [], from: '', to: '', type: 'all' }); applied.value = clone(query); queryValid.value = true
+  statusMessage.value = ''; messageKind.value = 'success'; state.value = dev.value ? loadState() : seedState()
+  if (dev.value) runQuery()
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section v-if="dev" class="accfinish-page">
+    <div :inert="finishOpen || sopOpen">
     <header class="page-head"><div><p class="eyebrow">PM099 · XX_PMACC_WOFINISH</p><h1>PM_ACC 配件保養工單結案</h1><p>僅列已生效工單的 Released 明細（WOStatus=2）；全部互動使用 localStorage DEV 假資料。</p></div><div class="head-actions"><span class="dev-tag">DEV PREVIEW</span><button class="quiet" @click="emit('close')">返回</button></div></header>
     <div class="source-note"><b>DEV 假資料</b><span>完工回報只更新瀏覽器資料；不呼叫 THEIL Service、設備狀態服務或資料庫。完成整張工單時，DEV 會模擬移入歷史檔。</span></div>
 
@@ -189,7 +234,8 @@ function showSop(pmSopNo: string) { selectedSopNo.value = pmSopNo; sopOpen.value
 
     <section class="panel grid-panel"><div class="panel-title detail-title"><div><h2>已下線明細</h2><span v-if="activeOrder">{{ activeOrder.woNo }} · {{ typeName(activeOrder.woType) }}</span></div><div class="actions"><button :disabled="!focusedRow" @click="openFinish('item')">Repay By Item</button><button class="primary" :disabled="!detailRows.length" @click="openFinish('order')">Repay By WONo</button></div></div><div class="table-wrap"><table><thead><tr><th>WOItemNo</th><th>ACCNO</th><th>PMSOPNo</th><th>PMEstDateTime</th><th>WOStatus</th><th>PMACCSOPNo</th><th>PMSerialNo</th><th>ReleaseDate</th><th>FinishedDate</th><th>Executor</th><th>ExecuteDesc</th></tr></thead><tbody><tr v-for="row in detailRows" :key="row.woItemNo" :class="{ chosen: focusedDetail === row.woItemNo }" @click="selectDetail(row)"><td>{{ row.woItemNo }}</td><td>{{ row.accNo }}</td><td><button class="link" @click.stop="showSop(row.pmSopNo)">{{ row.pmSopNo }}</button></td><td>{{ row.pmEstDateTime }}</td><td><span class="released">Released · 2</span></td><td>{{ row.pmAccSopNo || '—' }}</td><td>{{ row.pmSerialNo ?? '—' }}</td><td>{{ row.releaseDate || '—' }}</td><td>{{ row.finishedDate || '—' }}</td><td>{{ row.executor || '—' }}</td><td>{{ row.executeDesc || '—' }}</td></tr><tr v-if="!detailRows.length"><td colspan="11" class="empty">選取工單後顯示可回報的 Released 明細。</td></tr></tbody></table></div><p class="grid-foot">主檔查詢使用 THEIL PM_ACC Basis；明細只載入 WOStatus=2。點 SOP 編號可看唯讀 DEV 範例。</p></section>
 
-    <div v-if="finishOpen" class="overlay" @click.self="finishOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="finish-title"><header class="dialog-head"><div><p class="eyebrow">{{ finishMode === 'item' ? 'Repay By Item' : 'Repay By WONo' }}</p><h2 id="finish-title">配件保養工單完工回報</h2></div><button class="quiet" @click="finishOpen = false">✕</button></header><div class="dialog-body"><div class="finish-meta"><label>WONo<input :value="activeOrder?.woNo" readonly></label><label>WOType<input :value="activeOrder ? typeName(activeOrder.woType) : ''" readonly></label><label>Repay By<input value="E1048" readonly></label><label v-if="finishMode === 'item'">WOItemNo<input :value="finishRows[0]?.woItemNo" readonly></label><label>Finished Date<input v-model="finishDate" type="date"></label><label>Finished Time<input v-model="finishTime" type="time" step="1"></label></div><label class="desc-label">Execute Description（選填；套用至本次明細）<textarea v-model="executeDesc" rows="3" placeholder="輸入完工說明"></textarea></label><div class="finish-list"><b>本次回報明細（{{ finishRows.length }} 筆）</b><ul><li v-for="row in finishRows" :key="row.woItemNo">{{ row.woItemNo }} · {{ row.accNo }} · {{ row.pmSopNo }} · Release {{ row.releaseDate || '—' }}</li></ul></div><div v-if="earlyFinishWarning" class="warning-box"><b>完成時間早於一筆以上明細的 ReleaseDate</b><p>WinForms 只顯示提醒後仍送出；按「仍提交」可模擬該路徑，也可返回修改時間。</p><div><button class="quiet" @click="earlyFinishWarning = false; pendingFinish = null">返回修改</button><button class="primary" @click="applyFinish">仍提交</button></div></div></div><footer v-if="!earlyFinishWarning" class="dialog-foot"><span>PM Order 另更新 Plan Log；REQ Order 不更新。全部明細完成時自動歸檔。</span><div><button class="quiet" @click="finishOpen = false">Cancel</button><button class="primary" @click="prepareFinish">Confirm</button></div></footer></section></div>
+    </div>
+    <div v-if="finishOpen" class="overlay" @click.self="finishOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="finish-title"><header class="dialog-head"><div><p class="eyebrow">{{ finishMode === 'item' ? 'Repay By Item' : 'Repay By WONo' }}</p><h2 id="finish-title">配件保養工單完工回報</h2></div><button class="quiet" @click="finishOpen = false">✕</button></header><div class="dialog-body"><div :inert="earlyFinishWarning"><div class="finish-meta"><label>WONo<input :value="activeOrder?.woNo" readonly></label><label>WOType<input :value="activeOrder ? typeName(activeOrder.woType) : ''" readonly></label><label>Repay By<input :value="props.currentUserNo.trim()" readonly></label><label v-if="finishMode === 'item'">WOItemNo<input :value="finishRows[0]?.woItemNo" readonly></label><label>Finished Date<input v-model="finishDate" type="date"></label><label>Finished Time<input v-model="finishTime" type="time" step="1"></label></div><label class="desc-label">Execute Description（選填；套用至本次明細）<textarea v-model="executeDesc" rows="3" placeholder="輸入完工說明"></textarea></label><div class="finish-list"><b>本次回報明細（{{ finishRows.length }} 筆）</b><ul><li v-for="row in finishRows" :key="row.woItemNo">{{ row.woItemNo }} · {{ row.accNo }} · {{ row.pmSopNo }} · Release {{ row.releaseDate || '—' }}</li></ul></div></div><p v-if="statusMessage && messageKind === 'error'" class="message error" role="alert">{{ statusMessage }}</p><div v-if="earlyFinishWarning" class="warning-box"><b>完成時間早於一筆以上明細的 ReleaseDate</b><p>WinForms 只顯示提醒後仍送出；按「仍提交」可模擬該路徑，也可返回修改時間。</p><div><button class="quiet" @click="earlyFinishWarning = false; pendingFinish = null">返回修改</button><button class="primary" @click="applyFinish">仍提交</button></div></div></div><footer v-if="!earlyFinishWarning" class="dialog-foot"><span>PM Order 另更新 Plan Log；REQ Order 不更新。全部明細完成時自動歸檔。</span><div><button class="quiet" @click="finishOpen = false">Cancel</button><button class="primary" @click="prepareFinish">Confirm</button></div></footer></section></div>
 
     <div v-if="sopOpen" class="overlay" @click.self="sopOpen = false"><section class="dialog small-dialog" role="dialog" aria-modal="true"><header class="dialog-head"><div><p class="eyebrow">唯讀 SOP</p><h2>{{ selectedSopNo }}</h2></div><button class="quiet" @click="sopOpen = false">✕</button></header><div class="sop-body"><b>{{ sop.name }}</b><h3>作業步驟</h3><ol><li v-for="step in sop.steps" :key="step">{{ step }}</li></ol><h3>工具</h3><p>{{ sop.tools.join('、') }}</p><small>DEV 假資料，不連 MES SOP 或檔案服務。</small></div><footer class="dialog-foot"><span></span><button class="quiet" @click="sopOpen = false">Close</button></footer></section></div>
   </section>

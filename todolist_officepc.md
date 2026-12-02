@@ -4,6 +4,7 @@
 - [x] 核對 THEIL 主 Form／inline Designer、回報子窗、`THEIL.wsPM.RepayForACCWoDetail` 與 `clsPMBasis.RepayForWoDetail`；確認只回報 WOStatus=2，PM Order 另更新 Plan Log，REQ 不更新，所有明細完成才移入歷史。
 - [x] 完成 `/YMES/PM/AccWorkOrderFinish` DEV 假資料 UI：主從查詢、單筆／整張回報、日期時間、選填說明、早於 ReleaseDate 確認提示、SOP 唯讀與 PM／REQ 分流；更新 [PM099 結案規格](docs/modules/PM/配件保養工單結案_PM099.md)、索引、清冊、handoff 及家用待辦。
 - [ ] PM_ACC Basis／Detail／MaintenancePlanLog／History 表可信 Oracle DDL／metadata 缺件；本機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。家用端需核 live schema／migration，特別確認多筆更新與歷史搬移的交易邊界。
+- [ ] 請補同部署版本 `XX_TBLPMACCWOBASIS_HIS`、`XX_tblPMACCWODetail_HIS` 的 Oracle 原生 DDL／dictionary metadata：逐欄型別、長度及 BYTE／CHAR、來源 charset、NULL／default、PK／UK／FK、完整 index 鍵序與 trigger 定義／狀態；確認現行主明細到歷史表的欄位映射、歸檔條件及多筆回報／Plan Log／歷史搬移的交易範圍、失敗回復與重複提交語意。只查結構與程式契約，不需業務資料；現行四張 PM_ACC 主明細／計畫表的 DDL 沿用本檔開立段既有要求，不重複索取。
 - [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，依公司端限制未連 PostgreSQL／未實作正式 API/schema。接著依選單清冊盤點下一項尚未復刻功能並持續開發。
 
 ## 2026-12-03 PM099 PM_ACC 配件保養工單開立 DEV 交付

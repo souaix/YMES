@@ -4745,12 +4745,14 @@ async function signOut(): Promise<void> {
           v-else-if="isPmAccWoBasisDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <PmAccWoFinishDevPreview
           v-else-if="isPmAccWoFinishDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <PmWoRelease
