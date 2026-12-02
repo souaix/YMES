@@ -485,6 +485,7 @@ import PmWoRelease from './components/PmWoRelease.vue'
 import PmAccWoReleaseDevPreview from './components/PmAccWoReleaseDevPreview.vue'
 import PmAccWoBasisDevPreview from './components/PmAccWoBasisDevPreview.vue'
 import PmAccWoFinishDevPreview from './components/PmAccWoFinishDevPreview.vue'
+import PmAccPlanAdjustDevPreview from './components/PmAccPlanAdjustDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -1002,6 +1003,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:PM:XX_PMACC_WOBASISRELEASE', label: 'PM_ACC 配件保養工單下線（DEV 預覽）', shortLabel: '配件工單DEV', functionNo: 'XX_PMACC_WOBASISRELEASE', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMACC_WOBASIS', label: 'PM_ACC 配件保養工單開立（DEV 預覽）', shortLabel: '配件工單開立DEV', functionNo: 'XX_PMACC_WOBASIS', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMACC_WOFINISH', label: 'PM_ACC 配件保養工單結案（DEV 預覽）', shortLabel: '配件工單結案DEV', functionNo: 'XX_PMACC_WOFINISH', moduleNo: 'PM' },
+        { id: 'function:PM:PM_ACCPLANADJ', label: 'PM_ACC 保養計畫調整（DEV 預覽）', shortLabel: '配件計畫調整DEV', functionNo: 'PM_ACCPLANADJ', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1594,6 +1596,7 @@ const menuRoutes: Record<string, string> = {
   'function:PM:XX_PMACC_WOBASISRELEASE': appBasePath + '/PM/AccWorkOrderRelease',
   'function:PM:XX_PMACC_WOBASIS': appBasePath + '/PM/AccWorkOrderBasis',
   'function:PM:XX_PMACC_WOFINISH': appBasePath + '/PM/AccWorkOrderFinish',
+  'function:PM:PM_ACCPLANADJ': appBasePath + '/PM/AccMaintenancePlanAdjust',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
@@ -1694,6 +1697,7 @@ const menuRoutes: Record<string, string> = {
 
 const functionRoutes: Record<string, string> = {
   'ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
+  'PM_ACCPLANADJ': appBasePath + '/PM/AccMaintenancePlanAdjust',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
@@ -2244,6 +2248,7 @@ const isPmWoReleasePage = computed(() => activeMasterKey.value === 'function:PM:
 const isPmAccWoReleaseDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOBASISRELEASE')
 const isPmAccWoBasisDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOBASIS')
 const isPmAccWoFinishDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOFINISH')
+const isPmAccPlanAdjustDevPage = computed(() => activeMasterKey.value === 'function:PM:PM_ACCPLANADJ')
 const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
 const isInvSemiProductInPage = computed(() => activeMasterKey.value === 'function:INV:SEMI PRODUCT IN')
@@ -4748,6 +4753,12 @@ async function signOut(): Promise<void> {
         />
         <PmAccWoFinishDevPreview
           v-else-if="isPmAccWoFinishDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PmAccPlanAdjustDevPreview
+          v-else-if="isPmAccPlanAdjustDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"

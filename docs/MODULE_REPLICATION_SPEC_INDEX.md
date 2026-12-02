@@ -1,5 +1,7 @@
 # MES WinForms 復刻規格索引
 
+- PM_ACCPLANADJ「PM_ACC 保養計畫調整」：[Form／雙 Service-Core 路徑規格與家用端 handoff](modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。直接核對 THEIL Form／Def、一般 wsPM 設備計畫路徑與另存的 THEIL ACC 專用 API／Core；完成設備月曆、日期調整及取消風險 DEV。Form 現用一般方法名會寫標準設備計畫表，ACC 專用方法未被呼叫；Core 取消批次最後又刪同序號 Log，註解版舊 helper 推演有歷史誤刪／row-count rollback 風險，部署 helper 尚待核實。家用端需先核 deployment alias／真正業務表；DDL／metadata 缺件，未猜 CREATE。
+
 - PM099 `XX_PMACC_WOFINISH`「PM_ACC 配件保養工單結案」：[Form／Service／Core 規格與家用端 handoff](modules/PM/配件保養工單結案_PM099.md)。核對 THEIL Form／回報子窗、`RepayForACCWoDetail`、`clsPMBasis.RepayForWoDetail`；完成單筆／整張結案、PM／REQ Plan Log 分流、早於下線時間提示及全數完成歸檔 DEV。狀態更新與歷史搬移在來源中分開呼叫，家用端需交易化；PM_ACC DDL／metadata 缺件，未猜 CREATE。
 - PM099 `XX_PMACC_WOBASIS`「PM_ACC 配件保養工單開立」：[Form／Service／Core 規格與家用端 handoff](modules/PM/配件保養工單開立_PM099.md)。核對 THEIL 專屬建立及查詢流程、PM／REQ 分流和通用標準 mutation 呼叫；標準 Core 仍寫 `tblPM...`，與 THEIL `XX_tblPMACC...` 對不上，需家用端查部署 View／Trigger／客製路由。完成獨立 DEV 假資料新增、核准、刪除、明細編輯及 SOP 預覽；DDL／metadata 缺件，未猜 CREATE。`XX_PMACC_WOFINISH` 已接續完成。
 - PM099 `XX_PMACC_WOBASISRELEASE`「PM_ACC 配件保養工單下線」：[功能規格與家用端 API／schema handoff](modules/PM/配件保養工單下線_PM099.md)。核對 THEIL 專屬 Form／inline Designer、`THEIL.wsPM.LoadPMACCWoBasis`／`LoadPMACCWoDetail`／`ReleaseACCWoDetail` 與 `clsPMBasis`；完成獨立 DEV 預覽、主從查詢、五種狀態、SOP 檢視、Release／Release All 及 PM Plan Log 模擬。與 PM302 通用下線分開；直接表 DDL／metadata 缺件，未猜 CREATE。`XX_PMACC_WOBASIS` 與 `XX_PMACC_WOFINISH` 均已接續完成。

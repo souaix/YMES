@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
+- [x] 公司端完成 [PM_ACCPLANADJ 規格](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)及 /YMES/PM/AccMaintenancePlanAdjust DEV 月曆／日期調整／取消互動；核對 THEIL Form／Def、標準 wsPM／Core 與 THEIL ACC Service／Core。
+- [ ] 先確認生產 InvokeSrv("wsPM.*") 解析的 Service assembly／DLL 版本，以及正式 PM_ACCPLANADJ 的目標究竟是 Equipment PM 還是 Accessory PM。桌面 Form 呼叫 Load/Edit/MoveEQPMaintenancePlan（標準方法），而 THEIL ACC 專用 Load/Edit/MoveACCMaintenancePlan 目前未見 Form 呼叫；不要只按選單名稱決定資料表。
+- [ ] 若確認設備路徑，核對 tblPMEQPMaintenancePlan／tblPMEQPMaintenancePlanLog live schema／migration；若確認配件路徑，核對 XX_tblPMACCMaintenancePlan／XX_tblPMACCMaintenancePlanLog。repo 無可信 Oracle DDL／metadata／CREATE-only，型別及鍵未猜。
+- [ ] 正式日期調整需按使用者明確選取的 SerialNo 重新驗證並記 audit。取消前先比對部署 Core/helper：repo Core 排列為 insert Log、delete active、delete 同 SerialNo 全部 Log，且 repo 僅有註解版舊 helper 範例顯示順序交易。若部署 helper 同樣順序執行，新增 Log 會被最後一條命令刪掉；若已有同 SerialNo Log，預期影響列數 1 可能令整批 rollback。裁定正確保留歷史契約後，再設計參數化原子取消、row-count／冪等／併發保護。Form 的 Delete 固定傳當日第一筆 drPlan(0).SerialNo，API 不可照搬。
+- [x] 公司端未連 PostgreSQL、未做正式 API／schema／migration／部署；Oracle profile 與可信 DDL 缺件已記錄。
+
 ## HOME handoff：PM099 PM_ACC 配件保養工單結案（2026-12-03）
 - [x] 公司端完成 [PM_ACC 配件保養工單結案規格](docs/modules/PM/配件保養工單結案_PM099.md)及 `/YMES/PM/AccWorkOrderFinish` Vue DEV；已核對 THEIL Form／回報子窗／Service／Core。
 - [ ] 先比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`XX_tblPMACCMaintenancePlanLog` 及 `_HIS` 表 live schema／migration／部署版本；公司端沒有可信 Oracle DDL／metadata，也未產生猜測 CREATE SQL。
