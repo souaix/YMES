@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
+- [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
+- [ ] PPK／SSH 唯讀 ymes 全 schema：IssueJobLog／LogDetail／JobStateDetail 同名及去底線 relation／type 均未見，repo 缺可信 DDL；未讀業務列或查外部 DB，正式 Detail 的 Creator 驗證及資料 ACL 仍待設計。詳 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。
 - [ ] Pull 最新 main，閱讀 [IU203 規格](docs/modules/ISU/送簽者資料查詢_IU203.md)。公司端已核對 `frmCreatorIssue`／Detail／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail`／`tblisuissuejobstatedetail` 等價 relation；公司端 repo 未找到可信 Oracle DDL／metadata，不可由 C# SELECT 欄位反推完整 CREATE。
 - [ ] 唯讀 API 以登入 session 固定 Creator，IssueMasterNo／IssueNo／JobNo 完全相等；CreateDate／FinishDate 各自支援無日期、單邊與雙邊 inclusive 區間，保留單邊 2000／3000 邊界與迄日 23:59:59。使用參數化查詢、分頁／上限與資料 ACL。
