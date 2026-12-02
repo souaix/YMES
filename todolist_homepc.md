@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU103 簽核流程對應 handoff（2026-12-03）
+- [ ] PPK／SSH 唯讀 ymes 全 schema 未發現 Map／MapDetail／Job Basis／Detail 同名或底線等價 relation／type；YMES.tblsysfunction 存在且 app 有 SELECT。未讀業務列，未涵蓋外部 DB；同版 Oracle DDL／metadata 與 writers／引用仍缺，詳 [IU103 模組](docs/modules/ISU/簽核流程對應_IU103.md)。
+- [ ] DEV 預覽已修選取、Apply、NULL 保留、Job 變更確認、快照與身份／環境 reset；局部型檢及指定 app-browser 測試的版本與範圍見 IU103 模組。刪除實際執行／多筆遇錯、切 DEV、Copy、明細時間邊界及正式 API／workflow 仍待驗。
 - [ ] Pull 最新 main，閱讀 [IU103 規格](docs/modules/ISU/簽核流程對應_IU103.md)。公司端完成 Form／Def／Detail Def、Service／Core／StartIssueProcess source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 與同名／底線等價 `tblisuissuejobmap`／`tblisuissuejobmapdetail`；另核 `tblisuissuejobbasis`／`tblisuissuejobdetail`、`tblsysfunction` 關係。公司端缺兩張 Map 表可信 Oracle DDL／metadata，禁止從 C# SELECT／INSERT 猜 CREATE SQL。
 - [ ] 設計 IssueNo 查詢、Function／Job／Form lookup、Map Add／expected DataStamp Edit／Delete、多筆結果、Map Detail 查詢／expected DataStamp Edit；參數化 SQL、server-side 權限與欄位驗證。
