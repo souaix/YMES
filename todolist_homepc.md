@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU104 簽核明細列表 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU104 規格](docs/modules/ISU/簽核明細列表_IU104.md)。公司端已核對 `D:\iMES` 的 Form／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 Oracle／PostgreSQL DDL。
+- [ ] 唯讀核對 YMES 全 schema／migration／views／writers／owner-grant／PK／unique／FK／index／trigger 與等價 relation：`tblIsuIssueJobState`／Detail、JobLog／LogDetail、IssueContent、IssueJobSQLState／Log、IssueAttachment，以及共用 `tblUSRUserGroup`。公司端 repo 未找到可信來源 DDL／metadata，不得依 C# DML 猜 CREATE SQL。
+- [ ] 設計登入者待辦、簽核明細／歷程／附件、Approve／Reject、AllowChange 後續節點 CRUD API。用登入 session 作身分來源，server 原子驗證最小 JobSerialNo、當前未簽節點、直接群組成員與 AllowChange；處理平行節點、重複送出／併發與明確 conflict 回應。
+- [ ] 核對狀態寫入、log、設定的 ApproveSQL／RejectSQL 業務副作用、刪除 current detail、推進 serial、Email／outbox 的交易、重試、冪等及補償；動態 SQL 僅由可信設定／allowlist 執行。附件由受控授權 API／短效 URL 提供，禁止暴露伺服器路徑。
+- [ ] 取得同部署版 Oracle DDL／metadata 前不建 migration、不產生推測 CREATE；公司端下一項持續為 ISU IU201「簽核狀態查詢」。
+
 ## HOME ISU IU103 簽核流程對應 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [IU103 規格](docs/modules/ISU/簽核流程對應_IU103.md)。公司端完成 Form／Def／Detail Def、Service／Core／StartIssueProcess source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 與同名／底線等價 `tblisuissuejobmap`／`tblisuissuejobmapdetail`；另核 `tblisuissuejobbasis`／`tblisuissuejobdetail`、`tblsysfunction` 關係。公司端缺兩張 Map 表可信 Oracle DDL／metadata，禁止從 C# SELECT／INSERT 猜 CREATE SQL。

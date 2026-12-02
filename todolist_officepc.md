@@ -1,11 +1,17 @@
 # 公司端待辦
 
+## 2026-12-03 ISU IU104 簽核明細列表公司端交付
+- [x] 在 `D:\iMES` 核對 `frmIssueStateDef`、`frmIssueStateDetailDef`、`frmIssueStateDetailChange`／Def、`frmIssueAttach`、`wsISSUE`、`clsIssue`，完成 Vue DEV、App route。
+- [x] 完成登入者直接 GroupType=1 群組／最低 JobSerialNo 待辦、同階並行、Approve／Reject、歷程與附件 metadata、AllowChange 後續節點 Add／Edit／Copy／Delete、serial 空階壓縮 DEV；不執行正式 SQL／Email／附件服務。
+- [ ] repo 缺 `tblIsuIssueJobState`／Detail、JobLog／LogDetail、IssueContent、IssueJobSQLState／Log、IssueAttachment 的可信 Oracle DDL／metadata；桌機無受保護 Oracle profile。若設定可用，僅以 PowerShell 5.1 + ODP.NET 唯讀取同版 MESTEST 完整 DDL／欄位／約束／索引／trigger；不讀業務列、不寫 Oracle、不由程式欄位猜 CREATE。
+- [x] 更新 IU104 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不跑 build／test／browser。下一項依清冊 ISU IU201「簽核狀態查詢」，直接接續。
+
 ## 2026-12-03 ISU IU103 簽核流程對應公司端交付
 - [x] 在 `D:\iMES` 核對 `frmIssueJobMap`／Basis Def／Detail Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 `StartIssueProcess`；完成 Vue DEV 與 App route。
 - [x] 完成 IssueNo Function lookup、JobNo 對應、Add／Edit／Copy、多選逐筆 Delete、簽核工作節點快照、換 JobNo 重建、節點逾時／Form 導向編輯與 DataStamp 模擬；記錄來源 Delete 未檢查簽核引用，換工作會清除節點覆寫。
 - [x] `TBLISUISSUEJOBMAP`／`TBLISUISSUEJOBMAPDETAIL` 缺可信 Oracle DDL／metadata；桌機無可用受保護 Oracle profile，未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
 - [ ] 待取得部署同版 MESTEST 受保護唯讀 profile 後，以 PowerShell 5.1 + ODP.NET 查兩表完整 DDL、column metadata、PK／unique／FK、index key order、trigger、DataStamp／BYTE-CHAR；只查 metadata，不讀業務列、不寫 Oracle。
-- [x] 更新 IU103 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU104「簽核明細列表」，直接接續。
+- [x] 更新 IU103 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。IU104 已接續完成，下一項 ISU IU201「簽核狀態查詢」。
 
 ## 2026-12-03 ISU IU102 簽核工作定義公司端交付
 - [x] 在 `D:\iMES` 核對 `frmIssueJob`／Basis Def／Detail Def／AddFlow Draw、`wsISSUE`、`clsIssue`／`clsBasis_UPD`；完成 Vue DEV 與 App route。
