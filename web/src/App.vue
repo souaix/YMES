@@ -240,6 +240,7 @@ import WaferMapMergeParameterDevPreview from './components/WaferMapMergeParamete
 import AutoloaderFieldConvertBasisDevPreview from './components/AutoloaderFieldConvertBasisDevPreview.vue'
 import MoChooseWaferTableBasisDevPreview from './components/MoChooseWaferTableBasisDevPreview.vue'
 import TestRecipeBasisDevPreview from './components/TestRecipeBasisDevPreview.vue'
+import TestRecipeBasisRawDataDevPreview from './components/TestRecipeBasisRawDataDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1248,6 +1249,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:B_AL FIELD CONVERT SETUP': appBasePath + '/SYS/AutoloaderFieldConvertBasis',
   'function:SYS:B_MO CHOOSE WAFER TABLE': appBasePath + '/SYS/MoChooseWaferTableBasis',
   'function:SYS:B_TEST RECIPE BASIS': appBasePath + '/SYS/TestRecipeBasis',
+  'function:SYS:B_TEST RECIPE BASIS_RAW DATA': appBasePath + '/SYS/TestRecipeBasisRawData',
   'function:WIP:RUN CARD': appBasePath + '/WIP/RunCard',
   'function:WIP:LOT SHEET PRINT': appBasePath + '/WIP/LotSheetPrint',
   'function:WIP:WORKORDER PRINT': appBasePath + '/WIP/WorkorderPrint',
@@ -2138,6 +2140,7 @@ const isSsp03WaferMapMergeParameterPage = computed(() => activeMasterKey.value =
 const isSsb02AutoloaderFieldConvertBasisPage = computed(() => activeMasterKey.value === 'function:SYS:B_AL FIELD CONVERT SETUP')
 const isSsb03MoChooseWaferTableBasisPage = computed(() => activeMasterKey.value === 'function:SYS:B_MO CHOOSE WAFER TABLE')
 const isSsb01TestRecipeBasisPage = computed(() => activeMasterKey.value === 'function:SYS:B_TEST RECIPE BASIS')
+const isSsb04TestRecipeBasisRawDataPage = computed(() => activeMasterKey.value === 'function:SYS:B_TEST RECIPE BASIS_RAW DATA')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5103,6 +5106,7 @@ async function signOut(): Promise<void> {
         <AutoloaderFieldConvertBasisDevPreview v-else-if="isSsb02AutoloaderFieldConvertBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <MoChooseWaferTableBasisDevPreview v-else-if="isSsb03MoChooseWaferTableBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <TestRecipeBasisDevPreview v-else-if="isSsb01TestRecipeBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <TestRecipeBasisRawDataDevPreview v-else-if="isSsb04TestRecipeBasisRawDataPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
