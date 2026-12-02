@@ -4,7 +4,7 @@
 
 ## 目前接續點（2026-12-02）
 
-最新狀態：RT407「分併批歷程圖」、RT408「品管產量日報查詢」、RT409「品管產量週報查詢」及 RT701–RT705（產品產能、生產週期、ONLINE YIELD、ONLINE PRD OP LOT、十大不良原因）均已完成公司端 Vue DEV、來源規格及家用端 API handoff。RT407 Split／Merge 主表與 Component 子表 DDL 缺件；RT704 的 `TBLWIPCONT_LOTRECORD` DDL／metadata 缺件，其他業務表沿用 repo refs。RT409 週界／Checkout／ReasonName、RT701–RT705 Online Report Basis／VisibleField／ACL 設定列、RT704 ProductNo 跨版覆寫及 RT705 除零／N+1／SQL 字串串接等疑點已記錄。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。RT705 已完成靜態檢閱，下一項 RT706「描述語言報表查詢（SCRIPT REPORT）」。本行是目前接續狀態，後文較早模組的「下一項」屬當時紀錄。
+最新狀態：RT407「分併批歷程圖」、RT408「品管產量日報查詢」、RT409「品管產量週報查詢」及 RT701–RT706（產品產能、生產週期、ONLINE YIELD、ONLINE PRD OP LOT、十大不良原因、描述語言報表查詢）均已完成公司端 Vue DEV、來源規格及家用端 API handoff。RT407 Split／Merge 主表與 Component 子表 DDL 缺件；RT704 的 `TBLWIPCONT_LOTRECORD` 及 RT706 RPT 設定／稽核表 DDL／metadata 缺件，其他可追直接表沿 repo refs。RT409 週界／Checkout／ReasonName、RT701–RT706 Report Basis／VisibleField／ACL／ReportMode 設定列、RT704 ProductNo 跨版覆寫、RT705 除零／N+1／SQL 字串串接及 RT706 動態 SQL／DataSource 安全等疑點已記錄。桌機沒有受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL、未做正式 API／migration。RT706 已完成靜態檢閱，下一項 RT707「訂閱管理」。本行是目前接續狀態，後文較早模組的「下一項」屬當時紀錄。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

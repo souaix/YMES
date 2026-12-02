@@ -5,19 +5,26 @@
 - [x] 已交付 MESTEST `XX_TBLOEMO_OS_BU1` 原始 DDL／metadata；家用端已正式套用 0148 建立對應空表並完成事後檢查，`ymes_app` 尚未取得此表權限，WP112 正式 API／SAP provider 仍未完成。
 - [ ] 唯讀提供 `MESTEST.TBLSYSSERIALCREATEMAX` 各 `VARCHAR2` 欄位 `ALL_TAB_COLUMNS.CHAR_USED`、`CHAR_LENGTH`、`DATA_LENGTH`，確定 BYTE／CHAR 語意；不提供業務列。現有 DDL `VARCHAR2(50)` 與 metadata 未明確該語意，不應猜測建表。
 - [ ] 依可取得的原生程式或授權 metadata 核對 `THSAP.ZPPT0025A/B/C1@SAP_DBLINK` 實際目標結構、介接與錯誤／交易語意；若無權限請列缺口，不讀取或提供業務列。MESTEST 本地 ZPPT DDL 不能代替外部契約。
+
+## 2026-12-02 RT706 描述語言報表查詢（SCRIPT REPORT）公司端交付
+- [x] 核對 inline `frmRPT_Script`／Designer、`wsReportEngine.Query_ReturnDataSet`／`LoadScriptConditionData`、`clsReportServer.Query_Script` 與 `clsRPTBasis` 動態 ScriptCondition／ChartSetting。
+- [x] 完成 `/YMES/RPT/ScriptReport` DEV 合成報表選擇、動態條件／必要欄位、型別驗證、lookup 單／多選、結果 Grid、圖表分頁、非 SQL 查詢資訊與 UTF-8 CSV 匯出。新增 [RT706 規格與家用端 handoff](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)，更新規格索引、清冊及兩端 TODO。
+- [x] ReportBasis、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、MESChartSetting、ReportQueryLog source DDL／metadata 未在 refs 找到；目前 Windows profile 的歷史受保護 Oracle attachment 不存在，未連 MESTEST／猜 DDL。家用端固定已審報表與 DataSource allowlist、參數化條件、唯讀查詢、row scope／上限，查詢稽核另走受控寫入；RT707 訂閱保持獨立。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
+- [x] RT705「十大不良原因查詢」已完成；下一項 RT707「訂閱管理（SUBSCRIPTION MANAGEMENT）」。
+
 ## 2026-12-02 RT705 十大不良原因查詢公司端交付
 - [ ] 家用已確認四張直接業務表存在且 app 可 SELECT，來源 DDL 已交；報表設定表沿 RT101／RT102 共用待辦。請補 `ON_REASONTOPTEN` 的去識別化報表設定與 Function／資料 ACL、ReportMode 同步、同原因／同量排序、零分母、NULL 與 Top 9＋Others 邊界的合成預期；不需業務資料或憑證。
 - [x] 核對 inline `frmRPT_On_ReasonTopTen`／Designer、RO／Item、MO、Product／Version、Customer、BaseLot、Lot、OP lookup、`wsReportEngine.Query` 報表設定 dispatch，以及 `clsOnlineFunction.funRPTReasonTopTen`。
 - [x] 完成 `/YMES/RPT/OnlineReasonTopTen` Vue DEV：精確條件、Start／EndTime 日期模式與起訖 checkbox、合成 lookup、Scrap／Defect 分類、各自 Top 9＋可選 Others、原因表格與 Pareto／直條／圓餅／數量＋比率圖。新增 [RT705 規格與家用端 handoff](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)，更新索引、清冊及兩端待辦。
 - [x] LotBasis／LotLog_Report／Cont_Error／QCReasonBasis source DDL 與 CREATE-only 沿 WP101／WP201／WP603／QC218 refs，無直接業務表 DDL 缺件。RPT 設定表 DDL／實際 `ON_REASONTOPTEN` 設定列缺 repo evidence；桌機無受保護 Oracle profile，未 live 查 MESTEST／猜設定。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
-- [ ] 下一項 RT706「描述語言報表查詢（SCRIPT REPORT）」。
+- [x] 下一項 RT706「描述語言報表查詢（SCRIPT REPORT）」已完成；RT707「訂閱管理」接續。
 
 ## 2026-12-02 RT704 產品作業站總批數查詢公司端交付
 - [ ] 家用已唯讀確認七張直接表存在、LotRecord 缺表且 Employee 無 app SELECT；LotRecord 原生 DDL／metadata 沿 RT406 共用待辦，不重索其他已交來源。請補 `ON_PRDOPLOT` 去識別化 Report Basis／VisibleField／TableCondition、OP 欄與排序、Function／資料 ACL、ReportMode 同步與跨產品版本計數、明細範圍及重複／NULL 的合成預期。
 - [x] 核對 inline `frmRPT_On_PRDOPLot`／批況／批歷程 Form，`wsReportEngine.Query` Report Basis／Principle／TableCondition／VisibleField 流程、`funRPTPRDOPLot`、`funRPTOPLotState`、`funRPTLotLog` 與各 lookup Service。
 - [x] 完成 `/YMES/RPT/OnlineProductOperationLot` Vue DEV：PS 必填、OP／RO＋Item／MO／Product＋Version／Customer／BaseLot／Lot／WIP Date 篩選、產品×作業站總批數矩陣、選 OP 批況 modal、LotLog 與 Cont_Employee 合成事件；新增 [RT704 規格與家用端 handoff](docs/modules/RPT/產品作業站總批數查詢_RT704.md)，更新索引、清冊及兩端待辦。
 - [x] LotBasis／LotState、LotLog、LotLog_Report、Cont_Employee、Product／OP 來源沿用 WP101／QC409／WP201／WP207／PRD／Operation refs。Core 所用 `TBLWIPCONT_LOTRECORD` DDL／metadata／CREATE-only 未在 refs 找到；桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。`ON_PRDOPLOT` Report Basis／VisibleField／ACL 實際設定仍缺；未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱。
-- [x] RT705「十大不良原因查詢（ONLINE REASON TOP TEN）」已接續完成；下一項 RT706「SCRIPT REPORT」。
+- [x] RT705「十大不良原因查詢（ONLINE REASON TOP TEN）」與 RT706「SCRIPT REPORT」均已接續完成；下一項 RT707「SUBSCRIPTION MANAGEMENT」。
 
 ## 2026-12-02 RT703 產品良率查詢（ONLINE YIELD）公司端交付
 - [ ] 家用已唯讀確認五張直接表存在且 app 有 SELECT；RPT 四表缺件沿 RT101／RT102，不重交既有 DDL。請補 `ON_YIELD` 去識別化報表設定、VisibleField 與 Function／資料 ACL、ReportMode 同步，以及 NULL、跨版本、重複、零分母與兩種 YieldContainDefect 的合成預期。
