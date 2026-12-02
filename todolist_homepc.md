@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## HOME 完整前端建置待驗（2026-12-03）
+- [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
+- [ ] 目前 `web/` 沒有提交 npm lockfile，完整相依版本尚未鎖定；後續需固定來源版本、Node／完整相依環境，在具足夠記憶體的環境重新執行原有全量 `vue-tsc --noEmit && vite build`，記錄退出碼與來源／產物版本。不得以局部型檢或單獨 Vite 成功取代全量型別驗證。
+
 ## HOME OPP01 晶圓測試法則設定 handoff（2026-12-03）
 - [x] 家用 PPK／SSH 唯讀指定 ymes 全非系統 schema 的 relation/type：`TBL_CPOPCONTROLRULE`、`TBL_CPOPCONTROLRULECONDITION`、`TBL_CPDEFAULTRULEBASIS` 同名及去底線等價物均未見；未讀業務列或修改遠端，不涵蓋外部 DB。缺可信 DDL 已列公司待辦。
 - [x] OPP01 DEV 選取、身分／環境切換、刪除確認、storage 失敗與合成數量驗證候選 `2709c10c` 通過局部型檢、獨立複審及指定 app-browser 假資料情境；非跨分頁原子 CAS、非正式 API／登入／ACL。詳 [OPP01 模組](docs/modules/OP/晶圓測試法則設定_OPP01.md)。
