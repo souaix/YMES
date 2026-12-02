@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-03 PD102 產品作業站設備配方來源補查
+
+- [ ] `MESTEST.TBLPRDOPEQPRECIPE` 現有來源檔為 GET_DDL 中斷後依欄位／約束／索引字典重建，請以同版 Oracle metadata 唯讀確認完整 trigger 清單（含無項目結果及查詢範圍，若有請附定義和啟用狀態），以及各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源字元集；不讀業務資料、不執行 Oracle DDL／DML。另核對來源非唯一索引 `(SERIALNO, EQUIPMENTNO, RECIPEGROUP)` 與無 PK／unique 的證據，不得因復刻方便推定唯一鍵。
+- [ ] `TBLPRDOPRULE` 的同類 trigger、字元語意／字元集與完整 metadata 缺件已列 RT504 來源補查，沿用該待辦，不重複交付。
+
 ## 2026-12-03 EP202 配件類別來源補查
 
 - [ ] 請以同版 Oracle MESTEST 唯讀字典確認 `TBLEQPACCESSORYTYPE` 完整 trigger 清單（包含明確零筆結果；若有則含定義與啟用狀態），現有來源 GET_DDL 與索引資料未建立完整 trigger 證據。另補該表各 VARCHAR2 欄位的 BYTE／CHAR、char length／data length 和來源資料庫字元集；只查 metadata，不讀業務列或執行 Oracle DDL／DML。
