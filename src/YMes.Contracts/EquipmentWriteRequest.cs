@@ -42,7 +42,7 @@ public sealed class EquipmentWriteRequest
     [StringLength(200)]
     public string EAController { get; set; } = "N/A";
 
-    [Range(0, 1)] public int EqpRecipe { get; set; }
+    [Range(0, 3)] public int EqpRecipe { get; set; }
 
     [StringLength(50)]
     public string QCListNo { get; set; } = "";
