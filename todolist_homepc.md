@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS307 工單類別設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。公司端已核 Form／Service／Core／Serial Rule 使用並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀比對 YMES catalog／migration／`ymes_app` grants 與 `tblsysmotypebasis`、`tblemobasis` 欄位、型別／長度／NULL／default、PK／unique／FK／index／trigger／引用；`TBLSYSMOTYPEBASIS` source DDL／CREATE-only 已在 WP201 references，既有表不重建。
+- [ ] 正式 API 固定驗證 MOTypeNo 0–99、MOTypeName 20、MOTypeCode 10（大寫）、Description 255；MOTypeNo PK 衝突 409、DataStamp CAS、session actor/server time。刪除前查工單引用，Active 退役，Pending 拒絕。
+- [ ] 修正並驗證 Issue Detail callback 對 `tblSYSMOType`／`tblSYSMOTypeBasis` 的表名不一致；Approve／Reject 均須更新正確 basis 狀態，檢查狀態錯誤要回衝突而非假 success。保留 MOTypeCode 的 `MTC` Serial Rule 相容性。
+- [x] 公司端已交付 DEV、來源規格與 API/schema handoff；公司端下一項 SYS SS308「Bin基本資料」。
+
 ## HOME SYS SS306 元件屬性設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS306 規格](docs/modules/SYS/元件屬性設定_SS306.md)。公司端已核 Form／Service／Core／runtime 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀比對 YMES catalog／migration／`ymes_app` 權限與 `tblsyscomponentproperty`、`tblwipcomponentproperty`、`tblwipcomponentstate` 三張表的 owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger 及 grants。可信來源 DDL／CREATE-only refs 分別在 WP201／WP101 files；既有 relation 不重建。
