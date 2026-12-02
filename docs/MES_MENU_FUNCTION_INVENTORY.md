@@ -748,13 +748,13 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；下一個未完成 FunctionKey 為 UR101「使用者基本資料」。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 UR101 亦已完成，USR 目前接續 UR102。
 
 ### USR — 使用者管理（順序 17）
 
 分類：使用者 [USER CONFIG]、部門 [DEPARTMENT]、代理人 [AGENT]
 
-2026-12-02 復刻進度：IEW IW101–IW105 已完成公司端 DEV／規格／handoff；下一個尚未找到公司端模組規格或 App 路由的 FunctionKey 為 UR101「使用者基本資料」。
+2026-12-02 復刻進度：UR101「使用者基本資料」已完成公司端 DEV／規格／家用端 API handoff，見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)。目前下一個未完成 FunctionKey 為 UR102「群組基本資料」。UR101 的 Core `clsUSRSecurity` 基礎 source 未在可讀原始碼樹找到；`TBLUSRUSERBASIS` repo Oracle source DDL 可引用，但桌機無受保護 profile、未 live 查 Oracle。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |
