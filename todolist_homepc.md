@@ -4277,6 +4277,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC111 8D 原因基本資料（公司端 2026-11-17 交接）
 
+- [x] 2026-12-03 遠端 0173 以單一交易建立 `"YMES".tblqcreasonbasis_8d`（11 欄／reasonno PK）及 `"YMES".tblqcreasonsubtype_8d`（10 欄／reasonsubtype PK）空表，postcheck 通過、app 未獲表權限、四服務狀態不變；備份 SHA 與還原限制見 [QC111 模組](docs/modules/QC/8D原因基本資料.md)。來源 BYTE/CHAR、charset、trigger／同版及 ValueList、Function／資料授權、API 仍待處理，不可將建表視為完成。
+
 - [x] PPK／SSH 唯讀 catalog：8D ReasonBasis、ReasonSubType、SYSValueList 在全 schema 無同名或去底線別名；非 8D ReasonBasis 存在、owner postgres、app SELECT、PK(reasonno)，不得代替 8D 表；未讀業務列或改遠端。兩張 8D 原生 DDL／PG 參考已交，BYTE／CHAR 與原始 metadata、ReasonType provider 沿公司待辦補證，ValueList 沿 QC105／106 共用。
 
 - [ ] 閱讀 docs/modules/QC/8D原因基本資料.md、docs/DATABASE_CONNECTION.md 和本節。公司端已對照 frmReasonBasis_8D、兩個 Def Form、wsQC/clsQCBasis，完成 Vue DEV 雙 Grid 及 QC → 基本資料 → 8D 原因基本資料路由。
