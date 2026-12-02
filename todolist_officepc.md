@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 UR301 使用者代理人設定公司端交付
+- [x] 核對 `frmUserAgentSet` inline Form／Designer、標準與 Customer `LoadUserSecurity`／`SetUserAgent` Service，完成 `function:USR:AGENT SET` Vue DEV 搜尋／手輸代理人、截止日期、來源檢查與成功回執；規格見 [UR301](docs/modules/USR/使用者代理人設定_UR301.md)。
+- [x] 標準 `objUSRSecurity.SetUserAgent` Core 實作未找到；`TBLUSRUSERGROUP` 雖有既有 source DDL，但是否為 UR301 的寫入目標未證實。桌機無受保護 Oracle profile，未即時查 MESTEST／未猜 schema 或 CREATE SQL；家用端先取得部署同版 Core 並唯讀核實 live relation／權限，再設計正式 API。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；接續 UR302「取消使用者代理人」。
+
 ## 2026-12-02 UR204 廠區工作日曆公司端交付
 - [x] 核對 `frmWorkTime`／inline Designer、`frmWorkTimeCopy`、標準與 Customer 的 `LoadWorkTime`／`AddWorkTime`／`DelWorkTime`／`UpdWorkTime`／Confirm／Cancel Service 方法（本文逐字相同），以及 `clsWorkTime`。完成 `function:USR:SITE WORK TIME` Vue DEV 與 [UR204 規格／家用端 handoff](docs/modules/USR/廠區工作日曆_UR204.md)。
 - [x] DEV 涵蓋 SiteNo／ObjType 0、月曆切換、啟用樣板套用、逐日排班、月份完整性檢查、Confirm 月存、Reset 與未存離開提示；跨午夜工時保留舊 Form DateDiff 負值行為。

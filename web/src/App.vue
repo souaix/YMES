@@ -202,6 +202,7 @@ import UserDepartmentBasisDevPreview from './components/UserDepartmentBasisDevPr
 import UserShiftBasisDevPreview from './components/UserShiftBasisDevPreview.vue'
 import UserWorkTimeTemplateDevPreview from './components/UserWorkTimeTemplateDevPreview.vue'
 import UserSiteWorkTimeDevPreview from './components/UserSiteWorkTimeDevPreview.vue'
+import UserAgentSetDevPreview from './components/UserAgentSetDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2028,6 +2029,7 @@ const isUr201DepartmentBasisPage = computed(() => activeMasterKey.value === 'fun
 const isUr202ShiftBasisPage = computed(() => activeMasterKey.value === 'function:USR:SHIFT BASIS')
 const isUr203WorkTimeTemplatePage = computed(() => activeMasterKey.value === 'function:USR:WORKTIME TEMPLATE')
 const isUr204SiteWorkTimePage = computed(() => activeMasterKey.value === 'function:USR:SITE WORK TIME')
+const isUr301UserAgentSetPage = computed(() => activeMasterKey.value === 'function:USR:AGENT SET')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4952,6 +4954,7 @@ async function signOut(): Promise<void> {
         <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" @close="navigateHome" />
+        <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

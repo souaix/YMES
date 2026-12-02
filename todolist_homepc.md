@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME UR301 使用者代理人設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR301 規格](docs/modules/USR/使用者代理人設定_UR301.md)。取得與部署版一致的 `objUSRSecurity.SetUserAgent`／`LoadUserAgent` Core source、版本或可核實 SQL trace；確認 Service 傳入 UserNo、Agent、AgentDate 後實際新增／替換哪些關聯列，及每個 GroupType、AgentOf 方向與有效期限語意。IC variant 不可代替標準 Core。
+- [ ] 唯讀核對 YMES `tblusrusergroup` 及相關 relation、migration history、owner、欄位／型別／NULL／default／PK／unique／index／trigger 和 `ymes_app` 權限。此表有 MESTEST source DDL 與既有 YMES catalog 記錄，但與 UR301 的實際寫入關係尚未證實；`ymes_app` 目前無 table-level SELECT，勿直接授予任意 membership DML。
+- [ ] 正式 API 以登入 session 定義目前使用者，不信任 request body 的 subject；驗證目標 Agent 有效、不得自我代理、期限與授權範圍，參數化並交易式更新已核實的關聯，回傳清楚結果與稽核。只在有可信原生 DDL 且 live schema 證實缺物件後才新增 migration；公司端僅完成 Vue DEV，未連 PG／實作 API。
+- [ ] 公司端下一項為 UR302「取消使用者代理人」；該功能會另行交付 Form／Service／Core 行為與 handoff。
+
 ## HOME UR106 變更密碼安全 handoff（2026-12-02）
 - [ ] 依 [UR106 規格](docs/modules/USR/變更密碼_UR106.md) 取得部署版 `objUSRSecurity.EditUserSecurity`／登入驗證／PasswordRule source 與版本，核實 `DateFeq`、`WrongNum`、歷史密碼、`ResetPassword`、密碼儲存、交易及 session 失效語意；公司端可讀 Core 缺基礎實作。
 - [ ] 唯讀核對 live `"YMES".tblusruserbasis.password` 欄型別、現存 migration 與登入寫入／驗證路徑；UR101 家用端 metadata 記錄 `varchar(255)`。不要從舊 Oracle 50 字元限制縮短欄位、讀出密碼／hash，或直接新增／執行 CREATE-only SQL。

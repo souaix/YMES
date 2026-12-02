@@ -748,7 +748,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR106、UR201–UR204 均已交付，下一項為 UR301「使用者代理人設定」。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 USR UR101–UR106、UR201–UR204 與 UR301 均已交付，下一項為 UR302「取消使用者代理人」。
 
 ### USR — 使用者管理（順序 17）
 
@@ -780,6 +780,8 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 2026-12-02 補記：UR203「工作日曆樣板」已核對 Form／Def、標準／Customer Service、clsWorkTime／clsBasis_UPD 與 UR204 TemplateNo 使用；完成 DEV CRUD／簽核／刪除與跨午夜工時計算。repo 沒有 tblUSRWorkTimeTemplate 原生 DDL，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需核 live 主表與 WorkTime 關聯。詳 docs/modules/USR/工作日曆樣板_UR203.md；UR204 已接續完成；下一項 UR301「使用者代理人設定」。
 
 2026-12-02 補記：UR204「廠區工作日曆」已核對 Form／Copy Form、標準／Customer 六個 WorkTime Service 方法與 clsWorkTime，完成 DEV 月曆／樣板逐日套用／整月確認。`tblUSRWorkTime` DDL 不在 repo／D:\iMES，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需唯讀核 YMES schema、Site ACL、模板 FK 與 Confirm 年月範圍；詳 docs/modules/USR/廠區工作日曆_UR204.md；下一項 UR301「使用者代理人設定」。
+
+2026-12-02 補記：UR301「使用者代理人設定」已完成 `frmUserAgentSet`、標準／Customer `LoadUserSecurity`／`SetUserAgent` Service 核對與 Vue DEV。`objUSRSecurity.SetUserAgent` Core 缺件；`TBLUSRUSERGROUP` 是候選關聯但寫入方向尚未證實，需家用端取得同版 Core 後再核 YMES catalog／權限；桌機無 Oracle profile，未連 PostgreSQL。詳 `docs/modules/USR/使用者代理人設定_UR301.md`；下一項 UR302「取消使用者代理人」。
 
 ### SYS — 系統管理（順序 18）
 
