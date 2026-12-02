@@ -23,6 +23,7 @@
 - [x] 公司端已交付 Vue DEV、來源規格與 API/schema handoff；未連 PostgreSQL／未做正式 API。公司端接續 SYS SS306「元件屬性設定」。
 
 ## HOME SYS SS304 工單屬性設定 handoff（2026-12-02）
+- [x] `0150_ss304_mo_property_values.sql` 已正式建立 `"YMES".tbloemoproperty`（4 欄）及 `"YMES".tbloemoproperty_recive`（8 欄），事後檢查通過、app 無 SELECT、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss304-0150-ydsIWGpK.dump` SHA-256 `152c4549b50a5c27c16c5d34952200340f87c7022546cc38f9521aa597fe1098` 已完整讀取及 hash 驗證，尚未還原演練；正式 API 未完成或開通，來源 BYTE／CHAR、字元集及完整 index／trigger 等證據仍待核實。rollback 禁止自動刪表。
 - [ ] Pull 最新 `main`，閱讀 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。公司已完成來源核對與 DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsysmopropertybasis` 存在狀態、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；first-phase 草稿全為推測，不要用來建表或補欄。
 - [ ] 取得部署同版 MESTEST `TBLSYSMOPROPERTYBASIS` 原生 DDL／dictionary metadata 與正式 `TBLSYSVALUELIST` rows／翻譯。桌機受保護 Oracle attachment 不存在、未 live 查 MESTEST。已知 `TBLOEMOPROPERTY`／`TBLOEMOPROPERTY_RECIVE` 值表原生 DDL 在 `database/reference/mestest_oe_work_order_source_ddl.sql`，仍須與 live schema 比對，不重建既有表。
