@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU202 規格](docs/modules/ISU/簽核記錄查詢_IU202.md)。公司端已核對 `frmIssueLog`／Service／Core 並完成唯讀 Vue DEV；未連 PostgreSQL、未做正式 API/schema 或執行 DDL。
+- [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
+- [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。
+- [ ] 設計 JobLogDetail 明細 API，先驗證主記錄位於呼叫者授權範圍，再回傳 JobSerialNo／UserNo／Description／CheckInDate／IssueGroupNo／IssueState 並排序；防止 IssueMasterNo IDOR。確認 NULL FinishDate 及狀態 -1／0／1 顯示語意。
+- [ ] 未取得可信同版 DDL／確認 live catalog 前不建 migration；公司端下一項為 OP104「作業站基本資料」。
+
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
 - [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
 - [ ] PPK／SSH 唯讀 ymes 全 schema：IssueJobLog／LogDetail／JobStateDetail 同名及去底線 relation／type 均未見，repo 缺可信 DDL；未讀業務列或查外部 DB，正式 Detail 的 Creator 驗證及資料 ACL 仍待設計。詳 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。
