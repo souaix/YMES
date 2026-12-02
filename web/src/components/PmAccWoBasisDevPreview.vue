@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type OrderType = 0 | 1
@@ -11,10 +11,13 @@ type MaintenancePlanLog = MaintenancePlan & { woNo: string; woItemNo: number; ex
 type FixtureState = { version: 2; orders: WorkOrder[]; details: WorkOrderDetail[]; plans: MaintenancePlan[]; planLogs: MaintenancePlanLog[] }
 type StagedRequest = { key: string; woItemNo: number; accNo: string; pmSopNo: string; pmEstDateTime: string }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
-const storageKey = 'ymes.dev.pm.acc-wo-basis.v2'
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
+const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
+const storageKey = computed(() => 'ymes.dev.pm.acc-wo-basis.v2:' + encodeURIComponent(currentUser.value))
+let storageSnapshot: string | null = null
+let storageReady = false
 const statusLabels: Record<IssueState, string> = { 0: 'Unfrozen', 1: 'Pending', 2: 'Active', '-1': 'Unused' }
 const statusOptions: Array<{ value: IssueState; label: string }> = [
   { value: 0, label: 'Unfrozen' }, { value: 1, label: 'Pending' }, { value: 2, label: 'Active' }, { value: -1, label: 'Unused' },
@@ -59,10 +62,15 @@ function seedState(): FixtureState {
 }
 
 function loadState(): FixtureState {
+  storageSnapshot = null; storageReady = false
+  if (!dev.value) return seedState()
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as FixtureState | null
-    if (saved?.version === 2 && Array.isArray(saved.orders) && Array.isArray(saved.details) && Array.isArray(saved.plans) && Array.isArray(saved.planLogs)) return saved
-  } catch { /* Use the local DEV fixture. */ }
+    const raw = window.localStorage.getItem(storageKey.value)
+    storageSnapshot = raw
+    if (raw === null) { storageReady = true; return seedState() }
+    const saved = JSON.parse(raw) as FixtureState | null
+    if (saved?.version === 2 && Array.isArray(saved.orders) && Array.isArray(saved.details) && Array.isArray(saved.plans) && Array.isArray(saved.planLogs)) { storageReady = true; return saved }
+  } catch { /* Leave broken or inaccessible storage untouched. */ }
   return seedState()
 }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
@@ -72,9 +80,9 @@ function dateOnly(value: string) { return (value ?? '').slice(0, 10) }
 const state = ref<FixtureState>(loadState())
 const issueFilter = ref<IssueState>(0)
 const searchWoNo = ref('')
-const selectedWoNos = ref<string[]>([state.value.orders.find((row) => row.issueState === 0)?.woNo ?? ''].filter(Boolean))
+const selectedWoNos = ref<string[]>([])
 const selectedDetailKeys = ref<string[]>([])
-const selectedOrderNo = ref(state.value.orders.find((row) => row.issueState === 0)?.woNo ?? '')
+const selectedOrderNo = ref('')
 const statusMessage = ref('')
 const messageKind = ref<'success' | 'error'>('success')
 const createOpen = ref(false)
@@ -93,11 +101,14 @@ const sopNoForView = ref('')
 const editDetail = ref<WorkOrderDetail | null>(null)
 const editSopNo = ref('')
 const editDate = ref('')
+const confirmMode = ref<'approve' | 'delete' | 'details' | null>(null)
+const confirmSnapshot = ref('')
+const editSnapshot = ref('')
 
 const visibleOrders = computed(() => state.value.orders.filter((row) => row.issueState === issueFilter.value
   && (!searchWoNo.value.trim() || row.woNo.toLowerCase().includes(searchWoNo.value.trim().toLowerCase())))
   .sort((a, b) => a.woNo.localeCompare(b.woNo)))
-const activeOrder = computed(() => state.value.orders.find((row) => row.woNo === selectedOrderNo.value) ?? null)
+const activeOrder = computed(() => selectedWoNos.value.length === 1 ? visibleOrders.value.find((row) => row.woNo === selectedOrderNo.value && row.woNo === selectedWoNos.value[0]) ?? null : null)
 const detailRows = computed(() => state.value.details.filter((row) => row.woNo === activeOrder.value?.woNo).sort((a, b) => a.woItemNo - b.woItemNo))
 const selectedDetails = computed(() => detailRows.value.filter((row) => selectedDetailKeys.value.includes(`${row.woNo}:${row.woItemNo}`)))
 const candidates = computed(() => state.value.plans.filter((row) => (!appliedPlanFilters.value.accNo || row.accNo.includes(appliedPlanFilters.value.accNo.trim()))
@@ -109,20 +120,26 @@ const sopName = computed(() => sopOptions.find((row) => row.pmSopNo === sopNoFor
 
 function toast(message: string, kind: 'success' | 'error' = 'success') { statusMessage.value = message; messageKind.value = kind }
 function persist(next: FixtureState): boolean {
-  try { window.localStorage.setItem(storageKey, JSON.stringify(next)) }
-  catch { toast('DEV 假資料無法保存，沒有套用變更。', 'error'); return false }
+  if (!dev.value) return false
+  try {
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('stale or invalid storage')
+    const json = JSON.stringify(next); window.localStorage.setItem(storageKey.value, json); storageSnapshot = json
+  }
+  catch { toast('DEV 假資料無法保存或已在其他頁面變更；請重新整理。', 'error'); return false }
   state.value = next
   return true
 }
 function selectOrder(order: WorkOrder) {
+  if (!dev.value || createOpen.value || editDetail.value || sopOpen.value || confirmMode.value || !visibleOrders.value.some(row => row.woNo === order.woNo)) return
   selectedOrderNo.value = order.woNo
   selectedWoNos.value = [order.woNo]
   selectedDetailKeys.value = []
 }
 function toggleOrder(order: WorkOrder, event: Event) {
+  if (!dev.value || !visibleOrders.value.includes(order)) return
   const checked = (event.target as HTMLInputElement).checked
   selectedWoNos.value = checked ? Array.from(new Set([...selectedWoNos.value, order.woNo])) : selectedWoNos.value.filter((woNo) => woNo !== order.woNo)
-  selectedOrderNo.value = order.woNo
+  selectedOrderNo.value = selectedWoNos.value.length === 1 ? selectedWoNos.value[0] : ''
   selectedDetailKeys.value = []
 }
 function toggleDetail(row: WorkOrderDetail, event: Event) {
@@ -139,6 +156,12 @@ function changeIssueFilter(value: IssueState) {
   if (first) selectedWoNos.value = [first.woNo]
   toast(`已切換至 ${statusLabels[value]} 工單。`)
 }
+watch(searchWoNo, () => { selectedWoNos.value = []; selectedOrderNo.value = ''; selectedDetailKeys.value = [] }, { flush: 'sync' })
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  state.value = loadState(); issueFilter.value = 0; searchWoNo.value = ''; selectedWoNos.value = []; selectedOrderNo.value = ''; selectedDetailKeys.value = []
+  createOpen.value = false; editDetail.value = null; sopOpen.value = false; confirmMode.value = null; confirmSnapshot.value = ''; editSnapshot.value = ''
+  stagedPlans.value = []; stagedRequests.value = []; candidateSelection.value = []; description.value = ''; requestDate.value = ''; statusMessage.value = ''
+}, { flush: 'sync' })
 function runQuery() {
   selectedWoNos.value = []
   selectedDetailKeys.value = []
@@ -148,6 +171,7 @@ function runQuery() {
   toast(visibleOrders.value.length ? `查到 ${visibleOrders.value.length} 張工單。` : '沒有符合條件的工單。')
 }
 function openCreate() {
+  if (!dev.value || createOpen.value || editDetail.value || sopOpen.value || confirmMode.value) return
   createType.value = 0
   description.value = ''
   planFilters.accNo = ''; planFilters.pmSopNo = ''; planFilters.from = ''; planFilters.to = ''
@@ -157,13 +181,15 @@ function openCreate() {
   createOpen.value = true
 }
 function runPlanQuery() {
+  if (planFilters.from && planFilters.to && planFilters.from > planFilters.to) return toast('預計日期起不可晚於迄。', 'error')
   appliedPlanFilters.value = { ...planFilters }
   candidateSelection.value = []
   toast(`查到 ${candidates.value.length} 筆保養計畫候選。`)
 }
 function addSelectedPlans() {
-  const rows = state.value.plans.filter((row) => candidateSelection.value.includes(row.serialNo))
-  const nextItemNo = stagedPlans.value.length + 1
+  const rows = candidates.value.filter((row) => candidateSelection.value.includes(row.serialNo))
+  if (new Set(rows.map(row => row.serialNo)).size !== rows.length || rows.some(row => stagedPlans.value.some(item => item.serialNo === row.serialNo))) return toast('保養計畫重複，請重新查詢。', 'error')
+  const nextItemNo = Math.max(0, ...stagedPlans.value.map((row) => row.woItemNo)) + 1
   stagedPlans.value.push(...rows.map((row, index) => ({ ...row, woItemNo: nextItemNo + index })))
   candidateSelection.value = []
   toast(`已暫存 ${rows.length} 筆保養計畫（尚未寫入）。`)
@@ -184,32 +210,43 @@ function nextWoNo() {
   return `EW${yymm}${String(serial).padStart(4, '0')}`
 }
 function createOrder() {
+  if (!dev.value || !createOpen.value) return
   const rows = createType.value === 0 ? stagedPlans.value : stagedRequests.value
+  if (createType.value === 0 && stagedPlans.value.some(item => state.value.plans.filter(plan => plan.serialNo === item.serialNo).length !== 1 || !state.value.plans.some(plan => plan.serialNo === item.serialNo && JSON.stringify(plan) === JSON.stringify(Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'woItemNo')))))) return toast('暫存計畫已變更或編號重複，請重新查詢。', 'error')
   if (!rows.length) return toast('至少加入一筆工單明細才能建立。', 'error')
+  if (createType.value === 0 && new Set(stagedPlans.value.map(row => row.serialNo)).size !== stagedPlans.value.length) return toast('暫存保養計畫重複，請重新選取。', 'error')
+  if (new Set(rows.map(row => row.woItemNo)).size !== rows.length) return toast('暫存工單項次重複，請重新選取。', 'error')
   const next = clone(state.value)
   const woNo = nextWoNo()
+  if (next.orders.some(row => row.woNo === woNo)) return toast('DEV 工單號重複，請重新查詢。', 'error')
   const createDate = nowText()
-  const order: WorkOrder = { woNo, woType: createType.value, issueState: createType.value === 0 ? 2 : 0, description: description.value.trim(), creator: 'E1048', createDate }
+  const order: WorkOrder = { woNo, woType: createType.value, issueState: createType.value === 0 ? 2 : 0, description: description.value.trim(), creator: currentUser.value, createDate }
   const newDetails: WorkOrderDetail[] = createType.value === 0
     ? stagedPlans.value.map((row) => ({ woNo, woItemNo: row.woItemNo, accNo: row.accNo, pmAccSopNo: row.pmAccSopNo, pmSopNo: row.pmSopNo, pmSerialNo: row.pmSerialNo, serialNo: row.serialNo, pmEstDateTime: row.pmEstDateTime, woStatus: 1, releaseDate: '', finishedDate: '', executor: '', executeDesc: '' }))
     : stagedRequests.value.map((row) => ({ woNo, woItemNo: row.woItemNo, accNo: row.accNo, pmAccSopNo: '', pmSopNo: row.pmSopNo, pmSerialNo: null, serialNo: '', pmEstDateTime: row.pmEstDateTime, woStatus: 0, releaseDate: '', finishedDate: '', executor: '', executeDesc: '' }))
   next.orders.unshift(order)
   next.details.push(...newDetails)
   if (createType.value === 0) {
-    next.planLogs.push(...stagedPlans.value.map((row) => ({ ...row, woNo, woItemNo: row.woItemNo, executeState: 2 as const, woCreateDate: createDate, logCreator: 'E1048', logCreateDate: createDate })))
+    next.planLogs.push(...stagedPlans.value.map((row) => ({ ...row, woNo, woItemNo: row.woItemNo, executeState: 2 as const, woCreateDate: createDate, logCreator: currentUser.value, logCreateDate: createDate })))
     next.plans = next.plans.filter((row) => !stagedPlans.value.some((item) => item.serialNo === row.serialNo))
   }
   if (!persist(next)) return
   createOpen.value = false
+  searchWoNo.value = ''
   changeIssueFilter(order.issueState)
   selectOrder(order)
   toast(`已建立 ${createType.value === 0 ? 'PM Order（狀態 Active、明細 Prepare Materials、Plan Log ExecuteState=2）' : 'REQ Order（狀態 Unfrozen、明細 Waiting Approve、不建立 Plan Log）'} ${woNo}，僅寫入 DEV 假資料。`)
 }
 function approveSelected() {
-  const selected = state.value.orders.filter((row) => selectedWoNos.value.includes(row.woNo))
-  if (!selected.length) return toast('請選取待簽核工單。', 'error')
+  const selected = visibleOrders.value.filter((row) => selectedWoNos.value.includes(row.woNo))
+  if (!dev.value || !selected.length) return toast('請選取可見待簽核工單。', 'error')
+  if (selected.some(item => state.value.orders.filter(row => row.woNo === item.woNo).length !== 1)) return toast('工單號存在重複，請重新查詢。', 'error')
+  if (selected.length !== selectedWoNos.value.length) return toast('請重新選取可見待簽核工單。', 'error')
   const next = clone(state.value)
-  for (const order of selected) {
+  for (const selectedOrder of selected)
+  {
+    const order = next.orders.find(row => row.woNo === selectedOrder.woNo)
+    if (!order) return toast('工單已變更。', 'error')
     if (order.issueState !== 0) return toast(`${order.woNo} 不是 Unfrozen，停止後續逐筆核准。`, 'error')
     order.issueState = 2
     next.details = next.details.map((row) => row.woNo === order.woNo && row.woStatus === 0 ? { ...row, woStatus: 1 } : row)
@@ -219,8 +256,10 @@ function approveSelected() {
   toast(`DEV 模擬已核准 ${selected.length} 張工單並將 Waiting Approve 明細改為 Prepare Materials。`)
 }
 function deleteSelected() {
-  const selected = state.value.orders.filter((row) => selectedWoNos.value.includes(row.woNo))
-  if (!selected.length) return toast('請選取可刪除工單。', 'error')
+  const selected = visibleOrders.value.filter((row) => selectedWoNos.value.includes(row.woNo))
+  if (!dev.value || !selected.length) return toast('請選取可見工單。', 'error')
+  if (selected.some(item => state.value.orders.filter(row => row.woNo === item.woNo).length !== 1)) return toast('工單號存在重複，請重新查詢。', 'error')
+  if (selected.length !== selectedWoNos.value.length) return toast('請重新選取可見工單。', 'error')
   const next = clone(state.value)
   let changed = 0
   let stoppedReason = ''
@@ -245,8 +284,9 @@ function deleteSelected() {
   toast(`DEV 假資料已處理 ${changed} 張工單；Active 轉 Unused，Unfrozen／Unused 移除。${stoppedReason ? `後續停止：${stoppedReason}` : ''}資料庫端 Service／Core 對應仍需另核實。`, stoppedReason ? 'error' : 'success')
 }
 function deleteSelectedDetails() {
-  if (!activeOrder.value || issueFilter.value !== 0) return toast('明細只允許在 Unfrozen 篩選狀態刪除。', 'error')
+  if (!dev.value || !activeOrder.value || issueFilter.value !== 0) return toast('明細只允許在 Unfrozen 篩選狀態刪除。', 'error')
   if (!selectedDetails.value.length) return toast('請選取工單明細。', 'error')
+  if (state.value.orders.filter(row => row.woNo === activeOrder.value?.woNo).length !== 1 || selectedDetails.value.some(item => state.value.details.filter(row => row.woNo === item.woNo && row.woItemNo === item.woItemNo).length !== 1)) return toast('工單或明細鍵重複，請重新查詢。', 'error')
   const woNo = activeOrder.value.woNo
   const keys = new Set(selectedDetails.value.map((row) => `${row.woNo}:${row.woItemNo}`))
   const next = clone(state.value)
@@ -257,24 +297,41 @@ function deleteSelectedDetails() {
   toast(`DEV 假資料已刪除 ${keys.size} 筆明細；來源會呼叫 ReArrangeWoItemOrder。`)
 }
 function openEdit(row: WorkOrderDetail) {
-  if (issueFilter.value !== 0) return toast('明細只允許在 Unfrozen 篩選狀態修改。', 'error')
-  editDetail.value = row
+  if (!dev.value || !activeOrder.value || issueFilter.value !== 0 || selectedDetails.value.length !== 1 || selectedDetails.value[0] !== row) return toast('請選取一筆可見 Unfrozen 明細。', 'error')
+  editDetail.value = clone(row); editSnapshot.value = JSON.stringify([activeOrder.value, row])
   editSopNo.value = row.pmSopNo
   editDate.value = dateOnly(row.pmEstDateTime)
 }
 function saveEdit() {
-  if (!editDetail.value || !editSopNo.value || !editDate.value) return toast('請選 SOP 並設定預計日期。', 'error')
+  if (!dev.value || !editDetail.value || !editSopNo.value || !editDate.value) return toast('請選 SOP 並設定預計日期。', 'error')
+  const original = detailRows.value.find(row => row.woNo === editDetail.value?.woNo && row.woItemNo === editDetail.value?.woItemNo)
+  if (!activeOrder.value || issueFilter.value !== 0 || state.value.orders.filter(row => row.woNo === activeOrder.value?.woNo).length !== 1 || state.value.details.filter(row => row.woNo === editDetail.value?.woNo && row.woItemNo === editDetail.value?.woItemNo).length !== 1 || JSON.stringify([activeOrder.value, original]) !== editSnapshot.value) return toast('原工單或明細已變更，請重新選取。', 'error')
   const next = clone(state.value)
   next.details = next.details.map((row) => row.woNo === editDetail.value?.woNo && row.woItemNo === editDetail.value?.woItemNo ? { ...row, pmSopNo: editSopNo.value, pmEstDateTime: `${editDate.value} 00:00:00` } : row)
   if (persist(next)) { editDetail.value = null; toast('DEV 明細已更新。') }
 }
-function showSop(pmSopNo: string) { sopNoForView.value = pmSopNo; sopOpen.value = true }
+function showSop(pmSopNo: string) { if (!dev.value || createOpen.value || editDetail.value || confirmMode.value) return; sopNoForView.value = pmSopNo; sopOpen.value = true }
+function selectedMutationSnapshot(mode: 'approve' | 'delete' | 'details'): string {
+  return mode === 'details' ? JSON.stringify([activeOrder.value, selectedDetails.value]) : JSON.stringify(visibleOrders.value.filter(row => selectedWoNos.value.includes(row.woNo)).map(row => [row, state.value.details.filter(detail => detail.woNo === row.woNo)]))
+}
+function requestConfirm(mode: 'approve' | 'delete' | 'details'): void {
+  if (!dev.value || createOpen.value || editDetail.value || sopOpen.value || confirmMode.value) return
+  if (mode === 'details' ? (!activeOrder.value || !selectedDetails.value.length) : !selectedWoNos.value.length) return
+  confirmSnapshot.value = selectedMutationSnapshot(mode); confirmMode.value = mode
+}
+function executeConfirm(): void {
+  const mode = confirmMode.value
+  if (!dev.value || !mode || selectedMutationSnapshot(mode) !== confirmSnapshot.value) { confirmMode.value = null; return toast('選取資料已變更，請重新確認。', 'error') }
+  confirmMode.value = null
+  if (mode === 'approve') approveSelected(); else if (mode === 'delete') deleteSelected(); else deleteSelectedDetails()
+}
 function typeName(value: OrderType) { return value === 0 ? 'PM Order' : 'REQ Order' }
 function statusName(value: number) { return value === 0 ? 'Waiting Approve' : value === 1 ? 'Prepare Materials' : value === 2 ? 'Released' : value === 3 ? 'Finished' : value === 4 ? 'Phase Out' : `Status ${value}` }
 </script>
 
 <template>
   <section v-if="dev" class="accwo-page">
+    <div :inert="createOpen || Boolean(editDetail) || sopOpen || Boolean(confirmMode)">
     <header class="page-head">
       <div><p class="eyebrow">PM099 · XX_PMACC_WOBASIS</p><h1>PM_ACC 配件保養工單開立</h1><p>PM 計畫轉工單或建立特殊需求工單；目前所有資料均為本機 DEV 假資料。</p></div>
       <div class="head-actions"><span class="dev-tag">{{ dev ? 'DEV PREVIEW' : '預覽停用' }}</span><button class="quiet" @click="emit('close')">返回</button></div>
@@ -286,7 +343,7 @@ function statusName(value: number) { return value === 0 ? 'Waiting Approve' : va
       <div class="status-tabs" role="tablist" aria-label="工單狀態">
         <button v-for="option in statusOptions" :key="option.value" :class="{ active: issueFilter === option.value }" @click="changeIssueFilter(option.value)">{{ option.label }} <small>{{ state.orders.filter(row => row.issueState === option.value).length }}</small></button>
       </div>
-      <div class="query-line"><label>Work Order No<input v-model="searchWoNo" placeholder="輸入工單號" @keyup.enter="runQuery"></label><button class="primary" @click="runQuery">Query</button><button @click="openCreate">ADD</button><button :disabled="!selectedWoNos.length" @click="approveSelected">Approve</button><button class="danger" :disabled="!selectedWoNos.length" @click="deleteSelected">Delete</button></div>
+      <div class="query-line"><label>Work Order No<input v-model="searchWoNo" placeholder="輸入工單號" @keyup.enter="runQuery"></label><button class="primary" @click="runQuery">Query</button><button @click="openCreate">ADD</button><button :disabled="!selectedWoNos.length" @click="requestConfirm('approve')">Approve</button><button class="danger" :disabled="!selectedWoNos.length" @click="requestConfirm('delete')">Delete</button></div>
       <div v-if="statusMessage" class="message" :class="messageKind" role="status">{{ statusMessage }}</div>
     </section>
 
@@ -299,7 +356,7 @@ function statusName(value: number) { return value === 0 ? 'Waiting Approve' : va
     </section>
 
     <section class="panel grid-panel detail-panel">
-      <div class="panel-title"><div><h2>工單明細</h2><span v-if="activeOrder">{{ activeOrder.woNo }} · {{ typeName(activeOrder.woType) }}</span></div><div class="detail-actions"><button :disabled="issueFilter !== 0 || !selectedDetails.length" @click="selectedDetails[0] && openEdit(selectedDetails[0])">Edit</button><button class="danger" :disabled="issueFilter !== 0 || !selectedDetails.length" @click="deleteSelectedDetails">Delete Detail</button><button :disabled="!detailRows.length" @click="detailRows[0] && showSop(detailRows[0].pmSopNo)">Show SOP</button></div></div>
+      <div class="panel-title"><div><h2>工單明細</h2><span v-if="activeOrder">{{ activeOrder.woNo }} · {{ typeName(activeOrder.woType) }}</span></div><div class="detail-actions"><button :disabled="issueFilter !== 0 || selectedDetails.length !== 1" @click="selectedDetails[0] && openEdit(selectedDetails[0])">Edit</button><button class="danger" :disabled="issueFilter !== 0 || !selectedDetails.length" @click="requestConfirm('details')">Delete Detail</button><button :disabled="!detailRows.length" @click="detailRows[0] && showSop(detailRows[0].pmSopNo)">Show SOP</button></div></div>
       <div class="table-wrap"><table><thead><tr><th>選取</th><th>WOItemNo</th><th>ACCNO</th><th>PMSOPNo</th><th>PMEstDateTime</th><th>WOStatus</th><th>ReleaseDate</th><th>FinishedDate</th><th>Executor</th><th>ExecuteDesc</th></tr></thead><tbody>
         <tr v-for="row in detailRows" :key="`${row.woNo}:${row.woItemNo}`"><td><input type="checkbox" :checked="selectedDetailKeys.includes(`${row.woNo}:${row.woItemNo}`)" @change="toggleDetail(row, $event)"></td><td>{{ row.woItemNo }}</td><td>{{ row.accNo }}</td><td><button class="link" @click="showSop(row.pmSopNo)">{{ row.pmSopNo }}</button><small v-if="row.pmAccSopNo" class="sub-id">{{ row.pmAccSopNo }} · PM {{ row.pmSerialNo }}</small></td><td>{{ row.pmEstDateTime }}</td><td>{{ statusName(row.woStatus) }}</td><td>{{ row.releaseDate || '—' }}</td><td>{{ row.finishedDate || '—' }}</td><td>{{ row.executor || '—' }}</td><td>{{ row.executeDesc || '—' }}</td></tr>
         <tr v-if="!detailRows.length"><td colspan="10" class="empty">選取工單後顯示明細。</td></tr>
@@ -307,9 +364,11 @@ function statusName(value: number) { return value === 0 ? 'Waiting Approve' : va
       <p class="grid-foot">PM 明細起始狀態為 Prepare Materials（1）；REQ 明細起始狀態為 Waiting Approve（0）。Edit／Delete Detail 僅在 Unfrozen 分頁啟用。</p>
     </section>
 
+    </div>
+    <div v-if="confirmMode" class="overlay"><section class="dialog small-dialog" role="dialog" aria-modal="true"><header><h2>{{ confirmMode === 'approve' ? '確認核准工單' : confirmMode === 'delete' ? '確認刪除工單' : '確認刪除明細' }}</h2></header><p>{{ confirmMode === 'details' ? selectedDetails.map(row => `${row.woNo} / ${row.woItemNo}`).join('、') : selectedWoNos.join('、') }}</p><footer><button @click="confirmMode = null">取消</button><button class="primary" @click="executeConfirm">確認</button></footer></section></div>
     <div v-if="createOpen" class="overlay" @click.self="createOpen = false"><section class="dialog create-dialog" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <header class="dialog-head"><div><p class="eyebrow">ADD · PM_ACC</p><h2 id="create-title">建立配件保養工單</h2></div><button class="quiet" @click="createOpen = false">✕</button></header>
-      <div class="dialog-meta"><label>Creator<input value="E1048" readonly></label><label>CreateDate<input :value="nowText()" readonly></label><label class="description-field">Description<input v-model="description" placeholder="工單說明（選填）"></label></div>
+      <div class="dialog-meta"><label>Creator<input :value="currentUser" readonly></label><label>CreateDate<input :value="nowText()" readonly></label><label class="description-field">Description<input v-model="description" placeholder="工單說明（選填）"></label></div>
       <div class="type-tabs"><button :class="{ active: createType === 0 }" @click="createType = 0">PM Order · 保養計畫</button><button :class="{ active: createType === 1 }" @click="createType = 1">REQ Order · 特殊需求</button></div>
 
       <div v-if="createType === 0" class="create-body">
@@ -325,10 +384,11 @@ function statusName(value: number) { return value === 0 ? 'Waiting Approve' : va
         <div class="req-form"><label>配件<select v-model="requestAccNo"><option v-for="item in accessoryOptions" :key="item.accNo" :value="item.accNo">{{ item.accNo }} · {{ item.name }}（{{ item.state }}）</option></select></label><label>PM SOP<select v-model="requestSopNo"><option v-for="item in sopOptions" :key="item.pmSopNo" :value="item.pmSopNo">{{ item.pmSopNo }} · {{ item.name }}</option></select></label><label>預計日期<input v-model="requestDate" type="date"></label><button @click="addRequestDetail">加入明細</button></div>
         <div class="table-wrap inner-table"><table><thead><tr><th>WOItemNo</th><th>ACCNO</th><th>PMSOPNo</th><th>PMEstDateTime</th><th></th></tr></thead><tbody><tr v-for="row in stagedRequests" :key="row.key"><td>{{ row.woItemNo }}</td><td>{{ row.accNo }}</td><td>{{ row.pmSopNo }}</td><td>{{ row.pmEstDateTime }}</td><td><button class="link danger-text" @click="removeRequestDetail(row.key)">Remove</button></td></tr><tr v-if="!stagedRequests.length"><td colspan="5" class="empty">尚未加入 REQ 明細。</td></tr></tbody></table></div>
       </div>
+      <p v-if="statusMessage && messageKind === 'error'" class="message error" role="alert">{{ statusMessage }}</p>
       <footer class="dialog-foot"><span>至少一筆明細才能建立；建立後會依 PM／REQ 分流狀態。</span><div><button class="quiet" @click="createOpen = false">Cancel</button><button class="primary" @click="createOrder">Confirm</button></div></footer>
     </section></div>
 
-    <div v-if="editDetail" class="overlay" @click.self="editDetail = null"><section class="dialog small-dialog" role="dialog" aria-modal="true"><header class="dialog-head"><h2>編輯保養工單明細</h2><button class="quiet" @click="editDetail = null">✕</button></header><label>PM SOP<select v-model="editSopNo"><option v-for="item in sopOptions" :key="item.pmSopNo" :value="item.pmSopNo">{{ item.pmSopNo }} · {{ item.name }}</option></select></label><label>預計日期<input v-model="editDate" type="date"></label><footer class="dialog-foot"><span></span><div><button class="quiet" @click="editDetail = null">Cancel</button><button class="primary" @click="saveEdit">Apply</button></div></footer></section></div>
+    <div v-if="editDetail" class="overlay" @click.self="editDetail = null"><section class="dialog small-dialog" role="dialog" aria-modal="true"><header class="dialog-head"><h2>編輯保養工單明細</h2><button class="quiet" @click="editDetail = null">✕</button></header><label>PM SOP<select v-model="editSopNo"><option v-for="item in sopOptions" :key="item.pmSopNo" :value="item.pmSopNo">{{ item.pmSopNo }} · {{ item.name }}</option></select></label><label>預計日期<input v-model="editDate" type="date"></label><p v-if="statusMessage && messageKind === 'error'" class="message error" role="alert">{{ statusMessage }}</p><footer class="dialog-foot"><span></span><div><button class="quiet" @click="editDetail = null">Cancel</button><button class="primary" @click="saveEdit">Apply</button></div></footer></section></div>
     <div v-if="sopOpen" class="overlay" @click.self="sopOpen = false"><section class="dialog small-dialog" role="dialog" aria-modal="true"><header class="dialog-head"><div><p class="eyebrow">唯讀 SOP</p><h2>{{ sopNoForView }}</h2></div><button class="quiet" @click="sopOpen = false">✕</button></header><div class="sop-card"><b>{{ sopName || 'DEV 範例作業程序' }}</b><p>標準作業：確認配件外觀與識別標籤；依保養要求完成清潔／檢查；記錄處理結果。</p><p>工具：無塵布、數位電表（DEV 範例）</p><p class="muted">SOP 明細是假資料；不連原 MES SOP 服務或檔案伺服器。</p></div><footer class="dialog-foot"><span></span><button class="quiet" @click="sopOpen = false">Close</button></footer></section></div>
   </section>
   <section v-else class="disabled-preview">PM_ACC 配件保養工單開立僅提供 Vite DEV 假資料預覽。</section>

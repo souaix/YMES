@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type WorkOrderStatus = 0 | 1 | 2 | 3 | 4
 type WorkOrder = {
@@ -37,9 +37,9 @@ type Filters = { woNos: string[]; creators: string[]; woType: 'all' | '0' | '1';
 type SopItem = { itemNo: string; itemName: string; quantity: number; tools: string[]; substitutions: string[] }
 type SopRecord = { sopNo: string; name: string; estimatedHours: number; filePath: string; items: SopItem[] }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
 const storageKey = 'ymes.dev.pm.acc-wo-release.v1'
 const statusOptions: Array<{ value: WorkOrderStatus; label: string }> = [
   { value: 0, label: 'Waiting Approve' },
@@ -84,11 +84,16 @@ function seedState(): FixtureState {
   return { version: 1, orders, details, planLogs }
 }
 
+let storageSnapshot: string | null = null
+let storageReadable = true
 function loadState(): FixtureState {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as FixtureState | null
+    const raw = window.localStorage.getItem(storageKey)
+    storageSnapshot = raw; storageReadable = true
+    const saved = JSON.parse(raw ?? 'null') as FixtureState | null
     if (saved?.version === 1 && Array.isArray(saved.orders) && Array.isArray(saved.details) && Array.isArray(saved.planLogs)) return saved
-  } catch { /* Use the local DEV fixture. */ }
+    if (raw !== null) storageReadable = false
+  } catch { storageReadable = false }
   return seedState()
 }
 
@@ -96,9 +101,11 @@ function dateOnly(value: string) { return (value ?? '').slice(0, 10) }
 function nowText() { return new Date().toLocaleString('sv-SE') }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 
-const state = ref<FixtureState>(loadState())
+const state = ref<FixtureState>(dev.value ? loadState() : seedState())
 const filters = reactive<Filters>({ woNos: [], creators: [], woType: 'all', fromDate: '', toDate: '' })
 const applied = ref<Filters>(clone(filters))
+const queryValid = ref(true)
+const queryDirty = computed(() => JSON.stringify(filters) !== JSON.stringify(applied.value))
 const statusFilter = reactive<Record<WorkOrderStatus, boolean>>({ 0: true, 1: true, 2: true, 3: true, 4: true })
 const selectedWoNo = ref('')
 const focusedItemNo = ref<number | null>(null)
@@ -108,9 +115,10 @@ const messageKind = ref<'success' | 'error'>('success')
 const sopOpen = ref(false)
 const sopForView = ref('')
 
-const activeOrder = computed(() => state.value.orders.find((row) => row.woNo === selectedWoNo.value) ?? null)
+const activeOrder = computed(() => resultOrders.value.find((row) => row.woNo === selectedWoNo.value) ?? null)
 const creators = computed(() => Array.from(new Set(state.value.orders.map((row) => row.creator))).sort())
 const resultOrders = computed(() => {
+  if (!dev.value || queryDirty.value || !queryValid.value) return []
   const query = applied.value
   const orderNosWithPending = new Set(state.value.details.filter((row) => row.woStatus === 1).map((row) => row.woNo))
   return state.value.orders.filter((row) => row.issueState === 2 && orderNosWithPending.has(row.woNo)
@@ -141,25 +149,34 @@ function typeName(value: number) { return value === 0 ? 'PM Order' : 'REQ Order'
 function statusName(value: number) { return statusOptions.find((row) => row.value === value)?.label ?? `Status ${value}` }
 
 function runQuery() {
+  if (!dev.value || sopOpen.value) return
+  if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
+    queryValid.value = false; selectedWoNo.value = ''; focusedItemNo.value = null; selectedItemNos.value = []
+    return toast('Create Date 起日不可晚於迄日。', 'error')
+  }
+  queryValid.value = true
   applied.value = clone(filters)
   if (!resultOrders.value.some((row) => row.woNo === selectedWoNo.value)) selectedWoNo.value = resultOrders.value[0]?.woNo ?? ''
-  const first = state.value.details.find((row) => row.woNo === selectedWoNo.value)
+  const first = detailRows.value[0]
   focusedItemNo.value = first?.woItemNo ?? null
   selectedItemNos.value = []
   toast(resultOrders.value.length ? `查到 ${resultOrders.value.length} 張符合條件的工單。` : '沒有符合條件且含待料明細的已生效工單。')
 }
 
 function selectOrder(woNo: string) {
+  if (!dev.value || sopOpen.value || queryDirty.value || !resultOrders.value.some(row => row.woNo === woNo)) return
   selectedWoNo.value = woNo
-  focusedItemNo.value = state.value.details.find((row) => row.woNo === woNo)?.woItemNo ?? null
+  focusedItemNo.value = detailRows.value[0]?.woItemNo ?? null
   selectedItemNos.value = []
 }
 
 function focusDetail(row: WorkOrderDetail) {
+  if (!dev.value || sopOpen.value || !detailRows.value.includes(row)) return
   focusedItemNo.value = row.woItemNo
 }
 
 function toggleDetail(row: WorkOrderDetail, checked: boolean) {
+  if (!dev.value || sopOpen.value || !detailRows.value.includes(row)) return
   focusedItemNo.value = row.woItemNo
   selectedItemNos.value = checked
     ? Array.from(new Set([...selectedItemNos.value, row.woItemNo]))
@@ -167,6 +184,7 @@ function toggleDetail(row: WorkOrderDetail, checked: boolean) {
 }
 
 function updateStatusFilter(value: WorkOrderStatus, event: Event) {
+  if (!dev.value || sopOpen.value) return
   statusFilter[value] = (event.target as HTMLInputElement).checked
   const visible = detailRows.value
   if (!visible.some((row) => row.woItemNo === focusedItemNo.value)) focusedItemNo.value = visible[0]?.woItemNo ?? null
@@ -174,12 +192,17 @@ function updateStatusFilter(value: WorkOrderStatus, event: Event) {
 }
 
 function releaseRows(rows: WorkOrderDetail[]) {
+  if (!dev.value || sopOpen.value || queryDirty.value) return
   const order = activeOrder.value
   if (!order) return toast('請先選取工單主檔。', 'error')
   if (!rows.length) return toast('沒有可下線的明細。', 'error')
   if (rows.some((row) => row.woStatus !== 1)) return toast('下線明細必須全部為 Prepare Materials（WOStatus=1）。', 'error')
-  if (order.woType === 0 && rows.some((row) => !row.serialNo || !state.value.planLogs.some((log) => log.serialNo === row.serialNo))) {
-    return toast('PM Order 明細缺少對應 Plan Log，模擬下線失敗。', 'error')
+  if (state.value.orders.filter(row => row.woNo === order.woNo).length !== 1 || rows.some(row => row.woNo !== order.woNo || !state.value.details.includes(row) || state.value.details.filter(item => item.woNo === row.woNo && item.woItemNo === row.woItemNo).length !== 1) || new Set(rows.map(row => row.woItemNo)).size !== rows.length) return toast('DEV 工單或明細識別不唯一，請重新整理資料。', 'error')
+  if (order.woType === 0 && rows.some((row) => {
+    const matches = state.value.planLogs.filter(log => log.serialNo === row.serialNo)
+    return !row.serialNo || matches.length !== 1 || matches[0].woNo !== order.woNo || matches[0].woItemNo !== row.woItemNo
+  })) {
+    return toast('PM Order 的 Plan Log 缺失或不唯一，模擬下線失敗。', 'error')
   }
 
   const releasedAt = nowText()
@@ -196,47 +219,71 @@ function releaseRows(rows: WorkOrderDetail[]) {
   }
 
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(next))
+    if (!storageReadable || window.localStorage.getItem(storageKey) !== storageSnapshot) return toast('DEV 資料已變更或無法讀取，請重新整理。', 'error')
+    const nextRaw = JSON.stringify(next)
+    window.localStorage.setItem(storageKey, nextRaw)
+    storageSnapshot = nextRaw
   } catch {
     return toast('DEV 資料無法保存，工單沒有完成下線。', 'error')
   }
 
   state.value = next
   selectedItemNos.value = []
+  if (!resultOrders.value.some(row => row.woNo === selectedWoNo.value)) { selectedWoNo.value = ''; focusedItemNo.value = null }
+  else if (!detailRows.value.some(row => row.woItemNo === focusedItemNo.value)) focusedItemNo.value = detailRows.value[0]?.woItemNo ?? null
   toast(`已下線 ${rows.length} 筆明細（DEV）${order.woType === 0 ? '；PM 計畫記錄模擬設為 ExecuteState=3' : '；REQ Order 不更新 PM 計畫記錄'}`)
 }
 
 function releaseSelected() {
+  if (!dev.value || sopOpen.value || queryDirty.value) return
   const order = activeOrder.value
   if (!order) return toast('請先選取工單主檔。', 'error')
-  const focused = state.value.details.find((row) => row.woNo === order.woNo && row.woItemNo === focusedItemNo.value)
+  const focused = detailRows.value.find((row) => row.woItemNo === focusedItemNo.value)
   if (!focused) return toast('請先選取工單明細。', 'error')
   if (focused.woStatus >= 2) return toast('此工單明細已下線。', 'error')
-  const rows = selectedDetails.value.length ? selectedDetails.value : [focused]
+  const rows = selectedDetails.value.some(row => row.woItemNo === focused.woItemNo) ? selectedDetails.value : [...selectedDetails.value, focused]
   releaseRows(rows)
 }
 
 function releaseAll() {
+  if (!dev.value || sopOpen.value || queryDirty.value) return
   if (!activeOrder.value) return toast('請先選取工單主檔。', 'error')
-  if (!focusedItemNo.value) return toast('請先選取工單明細。', 'error')
   releaseRows(pendingDetails.value)
 }
 
 function openSop() {
-  const row = state.value.details.find((item) => item.woNo === activeOrder.value?.woNo && item.woItemNo === focusedItemNo.value)
+  if (!dev.value || sopOpen.value || queryDirty.value) return
+  const row = detailRows.value.find((item) => item.woItemNo === focusedItemNo.value)
   if (!row) return toast('請先選取工單明細。', 'error')
   sopForView.value = row.pmSopNo
   sopOpen.value = true
 }
 
+watch(filters, () => {
+  selectedWoNo.value = ''; focusedItemNo.value = null; selectedItemNos.value = []
+  if (queryDirty.value) toast('查詢條件已變更，請重新查詢。')
+}, { deep: true, flush: 'sync' })
+
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  sopOpen.value = false; sopForView.value = ''
+  selectedWoNo.value = ''; focusedItemNo.value = null; selectedItemNos.value = []
+  Object.assign(filters, { woNos: [], creators: [], woType: 'all', fromDate: '', toDate: '' })
+  applied.value = clone(filters); queryValid.value = true
+  Object.assign(statusFilter, { 0: true, 1: true, 2: true, 3: true, 4: true })
+  statusMessage.value = ''; messageKind.value = 'success'
+  state.value = dev.value ? loadState() : seedState()
+  if (dev.value) runQuery()
+}, { flush: 'sync' })
+
 if (resultOrders.value.length) {
   selectedWoNo.value = resultOrders.value[0].woNo
-  focusedItemNo.value = state.value.details.find((row) => row.woNo === selectedWoNo.value)?.woItemNo ?? null
+  focusedItemNo.value = detailRows.value[0]?.woItemNo ?? null
 }
 </script>
 
 <template>
   <main v-if="dev" class="pm-acc-release-page" aria-label="PM_ACC 保養工單下線 DEV 預覽">
+    <div :inert="sopOpen">
     <header class="page-heading">
       <div><p class="eyebrow">PM ACC WO RELEASE / PM099</p><h1>配件保養工單下線</h1><p class="subtitle">THEIL 專屬 DEV 預覽；使用本機假資料模擬下線流程。</p></div>
       <button type="button" class="button secondary" @click="emit('close')">Close (X)</button>
@@ -264,7 +311,7 @@ if (resultOrders.value.length) {
 
     <section class="data-panel detail-panel">
       <header class="panel-heading detail-heading"><div><p class="eyebrow">WORK ORDER ITEMS</p><h2>{{ activeOrder?.woNo ?? '請先選取工單' }} <small>配件下線明細</small></h2></div><div class="status-filters"><label v-for="option in statusOptions" :key="option.value"><input type="checkbox" :checked="statusFilter[option.value]" @change="updateStatusFilter(option.value, $event)">{{ option.label }}</label></div></header>
-      <div class="detail-actions"><span>Release 下線選取明細；Release All 下線此工單全部 WOStatus=1 明細。</span><div><button type="button" class="button secondary" :disabled="!focusedItemNo" @click="openSop">Show Detail</button><button type="button" class="button primary" :disabled="!focusedItemNo" @click="releaseSelected">Release</button><button type="button" class="button primary" :disabled="!focusedItemNo || !pendingDetails.length" @click="releaseAll">Release All</button></div></div>
+      <div class="detail-actions"><span>Release 下線選取及目前焦點明細；Release All 下線此工單全部 WOStatus=1 明細。</span><div><button type="button" class="button secondary" :disabled="!focusedItemNo" @click="openSop">Show Detail</button><button type="button" class="button primary" :disabled="!focusedItemNo" @click="releaseSelected">Release</button><button type="button" class="button primary" :disabled="!activeOrder || !pendingDetails.length" @click="releaseAll">Release All</button></div></div>
       <div class="table-scroll detail-scroll"><table class="details-table"><thead><tr><th>選取</th><th>WOItemNo</th><th>AccNo</th><th>PMSOPNo</th><th>PMEstDateTime</th><th>WOStatus</th><th>PMACCSOPNo</th><th>PMSerialNo</th><th>ReleaseDate</th><th>FinishedDate</th><th>Executor</th><th>ExecuteDesc</th></tr></thead><tbody>
         <tr v-for="row in detailRows" :key="row.woItemNo" :class="{ selected: selectedItemNos.includes(row.woItemNo), focused: focusedItemNo === row.woItemNo }" @click="focusDetail(row)"><td @click.stop><input type="checkbox" :checked="selectedItemNos.includes(row.woItemNo)" :aria-label="`選取明細 ${row.woItemNo}`" @change="toggleDetail(row, ($event.target as HTMLInputElement).checked)"></td><td>{{ row.woItemNo }}</td><td><strong>{{ row.accNo }}</strong></td><td>{{ row.pmSopNo || '—' }}</td><td>{{ row.pmEstDateTime }}</td><td><span class="status-pill" :class="`status-${row.woStatus}`">{{ statusName(row.woStatus) }}</span></td><td>{{ row.pmAccSopNo || '—' }}</td><td>{{ row.pmSerialNo ?? '—' }}</td><td>{{ row.releaseDate || '—' }}</td><td>{{ row.finishedDate || '—' }}</td><td>{{ row.executor || '—' }}</td><td>{{ row.executeDesc || '—' }}</td></tr>
         <tr v-if="!detailRows.length"><td colspan="12" class="empty">沒有符合狀態篩選的明細。</td></tr>
@@ -275,6 +322,7 @@ if (resultOrders.value.length) {
 
     <p v-if="statusMessage" class="toast" :class="messageKind" role="status">{{ statusMessage }}</p>
     <footer class="page-footer"><span>DEV localStorage：{{ storageKey }}</span><span>不連正式 API；實際只更新假資料。</span></footer>
+    </div>
 
     <div v-if="sopOpen" class="modal-backdrop" @click.self="sopOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="sop-title">
       <header><div><p class="eyebrow">SOP DETAIL / READ ONLY</p><h2 id="sop-title">{{ sopRecord?.sopNo ?? sopForView }}｜{{ sopRecord?.name ?? 'SOP 資料' }}</h2></div><button type="button" class="button secondary" @click="sopOpen = false">Close</button></header>
