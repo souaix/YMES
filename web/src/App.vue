@@ -5044,7 +5044,7 @@ async function signOut(): Promise<void> {
         <SystemEventLogDevPreview v-else-if="isSs401EventLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemErrorLogDevPreview v-else-if="isSs402ErrorLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemErpTransactionLogDevPreview v-else-if="isSs403ErpTransactionLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

@@ -4594,3 +4594,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 SYS SS403 家用盤點補件
 
 - [ ] 家用端已以 PPK 只讀確認 `ymes` 全 schema 未見 `TBLERPTRANSACTIONLOG`、`TBLERPTRANSACTIONXMLLOG` 及其底線／大小寫別名 relation，repo reference／migration 也未見兩表 DDL；未讀交易或 XML 業務資料。請提供原生部署同版兩表 Oracle CREATE 與 dictionary（欄位型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger），以及兩表 ID 唯一性和關聯、現存寫入者、XML 讀取角色、資料保留與大小限制。勿以 writer 欄位或合成資料推定結構；詳 [SS403 模組](docs/modules/SYS/外部系統整合交易紀錄_SS403.md)。
+
+## 2026-12-02 SYS SS404 家用盤點補件
+
+- [ ] 家用 PPK 唯讀 catalog 確認僅 `YMES.tblsyseventlog` 存在，`ymes_app` 無 SELECT；`TBLSYSERRORLOG`、`TBLMESAUTORUNLOG`、`TBLERPTRANSACTIONLOG` 的全 schema 同名／底線別名均未見。三張缺表的同版 Oracle DDL／完整 dictionary 已分別列入 SS402、AT102、SS403 待辦，請沿既有項目提供，不重索 EventLog。另請確認 SS404 各來源 Status／Result／ErrorType 分類與日期邊界、跨來源查詢角色和資料保留政策，詳 [SS404 模組](docs/modules/SYS/日誌總覽_SS404.md)。未讀取日誌、未更動遠端。

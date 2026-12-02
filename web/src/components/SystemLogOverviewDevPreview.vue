@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type Source = 'WEBSERVICE' | 'AUTO' | 'ERPTRANSACTION'
 type RecordType = 0 | 1 | 2
@@ -28,7 +28,7 @@ interface LogRow {
   sendTime: string
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
@@ -118,8 +118,23 @@ const notice = ref('DEV 合成資料；總覽與明細只在瀏覽器記憶體�
 const detailType = ref<RecordType | null>(null)
 const detailTab = ref<DetailTab>('classification')
 const detailTypeLabel = computed(() => detailType.value === null ? '' : typeLabel(detailType.value))
+const hasResult = ref(true)
+const queryDirty = computed(() => hasResult.value && (fromDateInput.value !== appliedFrom.value || endDateInput.value !== appliedEnd.value))
+
+function resetPreview(): void {
+  const current = new Date()
+  fromDateInput.value = toLocalInput(new Date(current.getFullYear(), current.getMonth(), 1, 0, 0, 0, 0))
+  endDateInput.value = toLocalInput(new Date(current.getFullYear(), current.getMonth(), current.getDate(), 23, 59, 59, 0))
+  appliedFrom.value = fromDateInput.value; appliedEnd.value = endDateInput.value
+  hasResult.value = true; detailType.value = null; detailTab.value = 'classification'
+  validationError.value = ''
+  notice.value = 'DEV 合成資料；總覽與明細只在瀏覽器記憶體運作，不呼叫 Service 或資料庫。'
+}
+watch([usesDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch([fromDateInput, endDateInput], () => { detailType.value = null; detailTab.value = 'classification' }, { flush: 'sync' })
 
 const periodRows = computed(() => {
+  if (!hasResult.value) return []
   const from = new Date(appliedFrom.value).getTime()
   const end = new Date(appliedEnd.value).getTime()
   return rows.filter((row) => {
@@ -134,6 +149,7 @@ const counts = computed(() => ({
 }))
 const totalCount = computed(() => counts.value.event + counts.value.warning + counts.value.error)
 const chartDays = computed(() => {
+  if (!hasResult.value) return []
   const from = new Date(appliedFrom.value)
   const end = new Date(appliedEnd.value)
   const cursor = new Date(from.getFullYear(), from.getMonth(), from.getDate())
@@ -227,6 +243,9 @@ const detailTopGroups = computed(() => {
 const detailTopMax = computed(() => Math.max(1, ...detailTopGroups.value.map((item) => item[1])))
 
 function query(): void {
+  if (!usesDevelopmentPreview.value || detailType.value !== null) return
+  hasResult.value = false
+  closeDetail()
   validationError.value = ''
   if (!fromDateInput.value || !endDateInput.value) {
     validationError.value = '請輸入起訖日期。'
@@ -234,6 +253,10 @@ function query(): void {
   }
   const from = new Date(fromDateInput.value)
   const end = new Date(endDateInput.value)
+  if (!Number.isFinite(from.getTime()) || !Number.isFinite(end.getTime())) {
+    validationError.value = '請輸入有效的起訖日期。'
+    return
+  }
   if (from > end) {
     validationError.value = 'From Date 不可晚於 End Date。'
     return
@@ -250,17 +273,20 @@ function query(): void {
   }
   appliedFrom.value = fromDateInput.value
   appliedEnd.value = endDateInput.value
+  hasResult.value = true
   closeDetail()
   notice.value = '查詢完成：' + totalCount.value + ' 筆 DEV 合成記錄。'
 }
 
 function openDetail(recordType: RecordType): void {
+  if (!usesDevelopmentPreview.value || !hasResult.value || queryDirty.value || detailType.value !== null) return
   detailType.value = recordType
   detailTab.value = 'classification'
   notice.value = '已開啟 ' + typeLabel(recordType) + ' 分類統計；選來源列或分頁檢視明細。'
 }
 function closeDetail(): void { detailType.value = null }
 function setDetailTab(tab: DetailTab): void {
+  if (!usesDevelopmentPreview.value || !hasResult.value || queryDirty.value || detailType.value === null) return
   detailTab.value = tab
   if (tab !== 'classification') notice.value = '已載入 ' + sourceLabel(activeSource.value!) + ' 合成明細，最多顯示來源上限 5,000 筆。'
 }
@@ -271,6 +297,7 @@ function selectSource(source: Source): void {
 
 <template>
   <main v-if="usesDevelopmentPreview" class="log-overview-page">
+    <div :inert="detailType !== null">
     <header class="page-head">
       <div><p class="eyebrow">SYS SS404 · LOG OVERVIEW</p><h1>日誌總覽</h1><p>整合 WebService、AutoRun 與 ERP 交易紀錄。</p></div>
       <button class="close-button" @click="emit('close')">Close</button>
@@ -282,24 +309,25 @@ function selectSource(source: Source): void {
       <label><span>End Date</span><input v-model="endDateInput" type="datetime-local" step="1"></label>
       <button class="primary" @click="query">Query</button>
       <p class="range-note">預設為本月 1 日至今日；來源最多查詢一個月。</p>
+      <p v-if="queryDirty" class="validation-error">條件已變更，請重新查詢後再開啟明細。</p>
       <p v-if="validationError" class="validation-error">{{ validationError }}</p>
     </section>
 
-    <section class="summary-row">
-      <button class="summary-card event" @click="openDetail(0)"><span>EVENT</span><strong>{{ counts.event }}</strong><small>Success and user events · 點選查看分類明細</small></button>
-      <button class="summary-card warning" @click="openDetail(1)"><span>WARNING</span><strong>{{ counts.warning }}</strong><small>點選查看分類明細</small></button>
-      <button class="summary-card error" @click="openDetail(2)"><span>ERROR</span><strong>{{ counts.error }}</strong><small>點選查看分類明細</small></button>
+    <section v-if="hasResult" class="summary-row">
+      <button class="summary-card event" :disabled="queryDirty" @click="openDetail(0)"><span>EVENT</span><strong>{{ counts.event }}</strong><small>Success and user events · 點選查看分類明細</small></button>
+      <button class="summary-card warning" :disabled="queryDirty" @click="openDetail(1)"><span>WARNING</span><strong>{{ counts.warning }}</strong><small>點選查看分類明細</small></button>
+      <button class="summary-card error" :disabled="queryDirty" @click="openDetail(2)"><span>ERROR</span><strong>{{ counts.error }}</strong><small>點選查看分類明細</small></button>
     </section>
 
-    <section class="chart-grid">
+    <section v-if="hasResult" class="chart-grid">
       <article class="chart-card summary-chart">
         <header><div><h2>System Log Overview</h2><small>點選分類圖例開啟明細</small></div><span class="total-badge">{{ totalCount }} 筆</span></header>
         <div class="pie-layout">
           <div class="donut" :style="{ background: categoryStyle }"><span>{{ totalCount }}<small>Total</small></span></div>
           <div class="legend-list">
-            <button @click="openDetail(0)"><i class="dot event-dot"></i><span>Event</span><strong>{{ counts.event }}</strong></button>
-            <button @click="openDetail(1)"><i class="dot warning-dot"></i><span>Warning</span><strong>{{ counts.warning }}</strong></button>
-            <button @click="openDetail(2)"><i class="dot error-dot"></i><span>Error</span><strong>{{ counts.error }}</strong></button>
+            <button :disabled="queryDirty" @click="openDetail(0)"><i class="dot event-dot"></i><span>Event</span><strong>{{ counts.event }}</strong></button>
+            <button :disabled="queryDirty" @click="openDetail(1)"><i class="dot warning-dot"></i><span>Warning</span><strong>{{ counts.warning }}</strong></button>
+            <button :disabled="queryDirty" @click="openDetail(2)"><i class="dot error-dot"></i><span>Error</span><strong>{{ counts.error }}</strong></button>
           </div>
         </div>
       </article>
@@ -345,6 +373,7 @@ function selectSource(source: Source): void {
     </section>
 
     <footer class="source-foot">DEV 假資料。來源 Form 初始載入總覽；只有 Event／Warning／Error 圓餅分類開啟明細對話框。此頁不呼叫 Service、Oracle 或 PostgreSQL。</footer>
+    </div>
 
     <div v-if="detailType !== null" class="overlay" @click.self="closeDetail">
       <section class="detail-dialog">
