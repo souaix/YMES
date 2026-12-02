@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-02 SYS SS302 特性設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：`"YMES".tblsyselementbasis` 已存在 21 欄、owner postgres、elementno PK／僅 PK index，欄位型別映射及 nullable 與已交 Oracle source DDL 一致；app 有 table SELECT，無 table DML／column INSERT、UPDATE。來源九欄 `elementtype`／`transfertype`／`valuetype`／`elementsequence`／`issuestate`／`controlled`／`inputtype`／`allownull`／`datastamp` 均 `DEFAULT 0`，live 九欄均無 default；DataStamp 在 source Add 未顯式寫入，正式 CAS 設計需處理現況，請勿重建或回填。`TBLSYSVALUELIST` 全 schema 無同名／去底線 relation；`tblsysmesparameter` 已存在且 app 有 SELECT 與 `parameterno` column UPDATE。未讀業務列或修改遠端。ElementBasis 原生 DDL 已交不重索，請補 `CHAR_USED`／`CHAR_LENGTH`／來源字元集；另提供同版 ValueList DDL／dictionary、已核六類 key 的代碼／繁中資源對照或安全等價來源，以及引用、簽核／交易語意；不要求帳密或業務列。
 - [x] 核對 `frmElementBasis`／`frmElementDef`、Standard／Customer Production `wsSYS` 方法段、`clsSYSEng` 與 `clsBasis_UPD`；完成 `function:SYS:ELEMENT BASIS` DEV 假資料四狀態、ElementNo 搜尋、Add／Edit／Copy、逐筆批次 Delete／Approve、ValidList／Min-Max／MES Parameter 互動。詳 [SS302 規格](docs/modules/SYS/特性設定_SS302.md)。
 - [x] 沿用先前 PowerShell 5.1 + ODP.NET 唯讀取得的 `TBLSYSELEMENTBASIS` DDL／metadata，修正 first-phase CREATE-only reference 的 DEFAULT 與來源註記。ValueList provider/key 已確認；實際 `TBLSYSVALUELIST` 資料列／繁中資源未在 repo，交家用端確認。未使用聊天憑證或讀業務資料。
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；只做靜態檢閱與 `git diff --check`，未 build／test／browser。下一項 SYS SS303「訂單屬性設定」。

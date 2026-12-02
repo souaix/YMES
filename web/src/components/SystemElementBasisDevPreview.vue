@@ -97,13 +97,17 @@ const focusedElementNo = ref<string | null>('DEV_EQP_TEMP')
 const notice = ref('合成 DEV 假資料；查詢、CRUD 與簽核狀態只在本頁記憶體模擬。')
 const audit = ref<string[]>(['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。'])
 const visibleRows = computed(() => rows.value.filter((row) => row.issueState === stateFilter.value && row.elementNo.toUpperCase().includes(searchElementNo.value.trim().toUpperCase())))
-const selectedRows = computed(() => selectedElementNos.value.map((no) => rows.value.find((row) => row.elementNo === no)).filter((row): row is ElementRow => Boolean(row)))
-const focusedRow = computed(() => rows.value.find((row) => row.elementNo === focusedElementNo.value))
+const selectedRows = computed(() => selectedElementNos.value.map((no) => visibleRows.value.find((row) => row.elementNo === no)).filter((row): row is ElementRow => Boolean(row)))
+const focusedRow = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : undefined)
 const stateCounts = computed(() => Object.fromEntries(stateOptions.map((state) => [state.value, rows.value.filter((row) => row.issueState === state.value).length])) as Record<IssueState, number>)
 
 const modalOpen = ref(false)
+const confirmAction = ref<'delete' | 'approve' | null>(null)
+const confirmTargets = ref<ElementRow[]>([])
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
 const editingElementNo = ref<string | null>(null)
+const sourceNo = ref<string | null>(null)
+const sourceSnapshot = ref('')
 const editingDataStamp = ref<number | null>(null)
 const formError = ref('')
 const applySaved = ref(false)
@@ -122,8 +126,12 @@ function resetFixture(): void {
   selectedElementNos.value = ['DEV_EQP_TEMP']
   focusedElementNo.value = 'DEV_EQP_TEMP'
   modalOpen.value = false
+  confirmAction.value = null
+  confirmTargets.value = []
   formMode.value = 'add'
   editingElementNo.value = null
+  sourceNo.value = null
+  sourceSnapshot.value = ''
   editingDataStamp.value = null
   formError.value = ''
   applySaved.value = false
@@ -141,28 +149,40 @@ function valueRuleLabel(row: ElementRow): string {
   if (row.valueType === 3) return row.mesParameter || 'MES Parameter'
   return '不限制'
 }
-function selectRow(row: ElementRow): void { focusedElementNo.value = row.elementNo }
+watch(visibleRows, (visible) => {
+  const valid = new Set(visible.map((row) => row.elementNo))
+  selectedElementNos.value = selectedElementNos.value.filter((no) => valid.has(no))
+  focusedElementNo.value = selectedElementNos.value.length === 1 ? selectedElementNos.value[0]! : null
+}, { flush: 'sync' })
+function selectRow(row: ElementRow): void {
+  if (modalOpen.value || confirmAction.value) return
+  selectedElementNos.value = [row.elementNo]; focusedElementNo.value = row.elementNo
+}
 function toggleSelection(elementNo: string, event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedElementNos.value = target.checked ? [...new Set([...selectedElementNos.value, elementNo])] : selectedElementNos.value.filter((no) => no !== elementNo)
-  focusedElementNo.value = elementNo
+  focusedElementNo.value = selectedElementNos.value.length === 1 ? selectedElementNos.value[0]! : null
 }
 function selectAllVisible(event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
-  if (target instanceof HTMLInputElement) selectedElementNos.value = target.checked ? visibleRows.value.map((row) => row.elementNo) : []
-}
-function selectedTargets(): ElementRow[] {
-  const targetNos = selectedElementNos.value.length ? [...selectedElementNos.value] : focusedRow.value ? [focusedRow.value.elementNo] : []
-  if (focusedRow.value && !targetNos.includes(focusedRow.value.elementNo)) targetNos.unshift(focusedRow.value.elementNo)
-  return targetNos.map((no) => rows.value.find((row) => row.elementNo === no)).filter((row): row is ElementRow => Boolean(row))
+  if (target instanceof HTMLInputElement) {
+    selectedElementNos.value = target.checked ? visibleRows.value.map((row) => row.elementNo) : []
+    focusedElementNo.value = selectedElementNos.value.length === 1 ? selectedElementNos.value[0]! : null
+  }
 }
 
 function openForm(mode: 'add' | 'edit' | 'copy', row?: ElementRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   if (mode !== 'add' && !row) return
+  if (mode !== 'add' && (!focusedRow.value || focusedRow.value.elementNo !== row?.elementNo)) return
   if (mode === 'edit' && row?.issueState !== 0) { notice.value = '只有 Unfrozen 特性可以修改。'; return }
   formMode.value = mode
   editingElementNo.value = mode === 'edit' ? row?.elementNo ?? null : null
+  sourceNo.value = mode !== 'add' ? row?.elementNo ?? null : null
+  sourceSnapshot.value = mode !== 'add' && row ? JSON.stringify(row) : ''
   editingDataStamp.value = mode === 'edit' ? row?.dataStamp ?? null : null
   applySaved.value = false
   formError.value = ''
@@ -279,6 +299,14 @@ function validateForm(): string {
   return ''
 }
 function saveForm(keepOpen: boolean): void {
+  if (!usesDevelopmentPreview.value || !modalOpen.value || confirmAction.value) return
+  if (formMode.value !== 'add') {
+    const source = focusedRow.value
+    if (!source || source.elementNo !== sourceNo.value || JSON.stringify(source) !== sourceSnapshot.value) {
+      modalOpen.value = false; notice.value = '來源特性或選取已變更，請重新選取。'; return
+    }
+  }
+  if (formMode.value === 'edit' && form.elementNo.trim() !== editingElementNo.value) { formError.value = '修改時不可變更 ElementNo。'; return }
   const validation = validateForm()
   if (validation) { formError.value = validation; return }
   const elementNo = form.elementNo.trim()
@@ -310,11 +338,12 @@ function saveForm(keepOpen: boolean): void {
     }
     rows.value.unshift(row)
     focusedElementNo.value = elementNo
-    selectedElementNos.value = [elementNo]
     audit.value.unshift(`${formMode.value === 'copy' ? '複製' : '新增'} ${elementNo}；建立 Unfrozen fixture。`)
   }
   stateFilter.value = 0
   searchElementNo.value = ''
+  selectedElementNos.value = [elementNo]
+  focusedElementNo.value = elementNo
   notice.value = '主檔變更只在本機 DEV fixture 模擬；沒有寫入 Service 或資料庫。'
   formError.value = ''
   applySaved.value = keepOpen
@@ -323,16 +352,28 @@ function saveForm(keepOpen: boolean): void {
     formMode.value = 'add'
     editingElementNo.value = null
     editingDataStamp.value = null
+    sourceNo.value = null
+    sourceSnapshot.value = ''
     Object.assign(form, emptyForm())
   } else {
     const row = rows.value.find((item) => item.elementNo === editingElementNo.value)
     editingDataStamp.value = row?.dataStamp ?? null
+    sourceSnapshot.value = row ? JSON.stringify(row) : ''
   }
 }
-function deleteSelected(): void {
-  const targets = selectedTargets()
-  if (!targets.length) { notice.value = '請先選取要刪除的特性。'; return }
-  if (!window.confirm('刪除所選特性？Active 會退役為 Unused；Unfrozen／Unused 會實體刪除。')) return
+function requestConfirmation(action: 'delete' | 'approve'): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value || !selectedRows.value.length) return
+  confirmTargets.value = cloneRows(selectedRows.value); confirmAction.value = action
+}
+function runConfirmation(): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !confirmAction.value) return
+  const action = confirmAction.value; const targets = confirmTargets.value
+  const same = targets.length === selectedRows.value.length && targets.every((snapshot, index) => JSON.stringify(selectedRows.value[index]) === JSON.stringify(snapshot))
+  confirmAction.value = null; confirmTargets.value = []
+  if (!same) { notice.value = '選取或特性資料已變更，請重新確認。'; return }
+  if (action === 'delete') deleteSelected(targets); else approveSelected(targets)
+}
+function deleteSelected(targets: ElementRow[]): void {
   let stoppedReason = ''
   for (const snapshot of targets) {
     const row = rows.value.find((item) => item.elementNo === snapshot.elementNo)
@@ -346,13 +387,10 @@ function deleteSelected(): void {
     } else { stoppedReason = 'Pending 特性不可刪除；舊流程會停止後續逐筆處理。'; break }
   }
   selectedElementNos.value = []
-  if (!rows.value.some((row) => row.elementNo === focusedElementNo.value)) focusedElementNo.value = rows.value[0]?.elementNo ?? null
+  focusedElementNo.value = null
   notice.value = stoppedReason || '批次刪除已逐筆模擬；先前成功列不會回滾。'
 }
-function approveSelected(): void {
-  const targets = selectedTargets()
-  if (!targets.length) { notice.value = '請先選取要簽核的特性。'; return }
-  if (!window.confirm('簽核所選 Unfrozen 特性？')) return
+function approveSelected(targets: ElementRow[]): void {
   let stoppedReason = ''
   for (const snapshot of targets) {
     const row = rows.value.find((item) => item.elementNo === snapshot.elementNo)
@@ -363,6 +401,7 @@ function approveSelected(): void {
     else { row.issueState = 2; audit.value.unshift(`${row.elementNo} 無簽核 Job／Detail 示意，直接核准為 Active。`) }
   }
   selectedElementNos.value = []
+  focusedElementNo.value = null
   notice.value = stoppedReason || '批次簽核已在 DEV fixture 逐筆模擬。'
 }
 </script>
@@ -370,6 +409,7 @@ function approveSelected(): void {
 <template>
   <main class="element-page">
     <template v-if="usesDevelopmentPreview">
+      <div :inert="modalOpen || confirmAction !== null">
       <header class="element-header">
         <div><div class="element-eyebrow">SYS · SS302 · ELEMENT BASIS</div><h1>特性設定</h1><p>特性定義與值限制 · 原生選項為資料庫 ValueList</p></div>
         <div class="element-header-actions"><span class="element-dev-badge">DEV 假資料預覽</span><button class="element-button secondary" type="button" @click="emit('close')">關閉</button></div>
@@ -386,8 +426,8 @@ function approveSelected(): void {
             <button class="element-button primary" type="button" @click="openForm('add')">新增</button>
             <button class="element-button secondary" type="button" :disabled="!focusedRow || focusedRow.issueState !== 0" @click="focusedRow && openForm('edit', focusedRow)">修改</button>
             <button class="element-button secondary" type="button" :disabled="!focusedRow" @click="focusedRow && openForm('copy', focusedRow)">複製</button>
-            <button class="element-button danger" type="button" :disabled="!selectedRows.length && !focusedRow" @click="deleteSelected">刪除</button>
-            <button class="element-button secondary" type="button" :disabled="!selectedRows.length && !focusedRow" @click="approveSelected">簽核</button>
+            <button class="element-button danger" type="button" :disabled="!selectedRows.length" @click="requestConfirmation('delete')">刪除</button>
+            <button class="element-button secondary" type="button" :disabled="!selectedRows.length" @click="requestConfirmation('approve')">簽核</button>
           </div>
         </div>
         <div class="element-table-wrap"><table>
@@ -403,6 +443,7 @@ function approveSelected(): void {
         <p class="element-help">IssueState／DataStamp 在 WinForms Grid 隱藏；ElementNo 唯讀於修改視窗。Unit 欄存在於 Service／資料表，但原生 Def 沒有編輯控制項。</p>
       </section>
       <section class="element-card element-audit"><div><h2>本機操作紀錄</h2><p>僅 DEV fixture，不是 MES 稽核紀錄。</p></div><ol><li v-for="(entry, index) in audit.slice(0, 8)" :key="index">{{ entry }}</li></ol></section>
+      </div>
 
       <div v-if="modalOpen" class="element-modal-backdrop" @click.self="modalOpen = false">
         <section class="element-modal" role="dialog" aria-modal="true" aria-label="特性資料">
@@ -431,6 +472,14 @@ function approveSelected(): void {
           <p v-if="formError" class="element-error">{{ formError }}</p>
           <p class="element-help">DataStamp 編輯採本地衝突示意；實際 Unit 欄不在原生表單。ValueList 來源為 TBLSYSVALUELIST，正式代碼／語系未載入。</p>
           <div class="element-modal-actions"><button class="element-button secondary" type="button" @click="modalOpen = false">取消</button><button class="element-button secondary" type="button" @click="saveForm(true)">Apply{{ applySaved ? '（可繼續）' : '' }}</button><button class="element-button primary" type="button" @click="saveForm(false)">Confirm</button></div>
+        </section>
+      </div>
+      <div v-if="confirmAction" class="element-modal-backdrop">
+        <section class="element-modal" role="dialog" aria-modal="true" :aria-label="confirmAction === 'delete' ? '確認刪除或退役' : '確認簽核'">
+          <h2>{{ confirmAction === 'delete' ? '確認刪除／退役' : '確認簽核' }}</h2>
+          <p>依下列選取順序逐筆處理，遇錯即停止：</p>
+          <ol><li v-for="target in confirmTargets" :key="target.elementNo">{{ target.elementNo }} · {{ target.elementName }} · {{ stateLabel(target.issueState) }}</li></ol>
+          <div class="element-modal-actions"><button class="element-button secondary" type="button" @click="confirmAction = null; confirmTargets = []">取消</button><button class="element-button primary" type="button" @click="runConfirmation">確認</button></div>
         </section>
       </div>
     </template>
