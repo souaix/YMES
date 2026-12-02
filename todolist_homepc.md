@@ -127,6 +127,8 @@
 
 ## HOME RT702 產品生產週期查詢唯讀 API handoff（2026-12-02）
 
+- [x] RT702 已在 `tests/isolated/rt702-cycle` 保存純累計候選，11 項合成測試與獨立靜態複審通過；未接 API／DB，時間精度與 NULL／分組／授權等限制見模組文件。
+
 - [x] RT702 四張直接表均在 YMES、owner postgres 且 app 有 SELECT，Oracle source DDL 與 LotLog PG 參考均存在；索引及 nullable 限制詳 [RT702 模組](docs/modules/RPT/產品生產週期查詢_RT702.md)。RPT 四張設定表缺件沿 RT101／RT102 追蹤；未讀業務列或變更正式庫。
 - [x] DEV 隔離 app-browser 驗 PS 必填及取消、PS-SIC＋OP110 篩選、RO／Item 配對、Start／End 切換；僅合成資料與單元件 vue-tsc，不代表正式 API 驗收。
 - [ ] 核實 `ONLINE CYCLETIME` Function ACL、ReportType／ReportLevel／ReportDBType／FunctionName、ReportMode 實際來源、TableCondition 及可見 OP 欄位。公司端未取得 `ON_CYCLETIME` Report Basis／VisibleField 設定；RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不猜權限或 OP allowlist。
@@ -315,6 +317,8 @@
 - [ ] 公司端已完成 DEV 假資料、來源核對與 handoff；家用端自行處理 PostgreSQL／API／migration／部署／整合驗收。依本檔既有規則，不要求公司端連家用資料庫。
 
 ## HOME reactive Proxy 複製檢查（2026-12-02）
+
+- [x] QC216 DEV Op 保存已在 app-browser 重現並修復 reactive Proxy 複製失敗與成功後舊錯誤殘留；隔離 localStorage 複驗既有設定、離線／線上新增、檢驗時機驗證及重開／重整保存。單元件 vue-tsc 與獨立複審通過，詳 QC216 模組；正式 API 尚未驗收。
 
 - [x] DEV IV103 `InvStockerBasisDevPreview.vue` 已重現並修復 reactive 儲位複製錯誤；隔離 app-browser 已驗 EDIT 12／12、修改保存、複製及刪除。Copy 更改 StockerNo 後會重建預設 LocatorNo，原成功提示與實際行為不符，已修正提示；詳 [IV103 模組文件](docs/modules/INV/在製貨架基本資料.md)。此為假資料驗證，非正式資料庫／API 驗收。
 - [x] SD103 `LocatorBasisMaster.vue` 已在隔離 app-browser／本機記憶體假 API 的 Production 分流重現修改表單 `DataCloneError`，修復開表單與保存後的 reactive baseline。已驗修改、Apply、髒資料關閉警告取消、Confirm 保存及新增；尚未部署正式網站，詳 [SD103 模組](docs/modules/SMD/儲位基本資料.md)。

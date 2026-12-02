@@ -305,6 +305,7 @@ function removeAssignedOperations(): void {
 async function openOperations(): Promise<void> {
   if (!activeGroup.value) { error.value = '請先選取群組資料。'; return }
   if (activeGroup.value.issueState !== 2) { error.value = '未簽核或簽核中的群組不可設定作業站。'; return }
+  error.value = ''
   try {
     selectedCandidateNos.value = []; selectedOperationNos.value = []
     if (mockMode.value) {
@@ -322,9 +323,18 @@ async function openOperations(): Promise<void> {
   } catch (cause) { error.value = cause instanceof Error ? cause.message : '載入 Op 失敗。' }
 }
 async function saveOperations(): Promise<void> {
+  error.value = ''
   if (operationRows.value.some(row => row.inline === 1 && !row.inspTypeFai && !row.inspTypeIpqc && !row.inspTypePqc)) { error.value = '每個 InLine 作業站至少要選一種檢驗時機（FAI／IPQC／PQC）。'; return }
   try {
-    if (mockMode.value) { const store = readStore(); store.operationBindings ??= {}; store.operationBindings[activeGroup.value!.groupNo] = structuredClone(operationRows.value); writeStore(store) }
+    if (mockMode.value) {
+      const store = readStore()
+      store.operationBindings ??= {}
+      store.operationBindings[activeGroup.value!.groupNo] = operationRows.value.map(row => ({
+        opNo: row.opNo, opName: row.opName, inline: row.inline, qcItemType: row.qcItemType,
+        inspTypeFai: row.inspTypeFai, inspTypeIpqc: row.inspTypeIpqc, inspTypePqc: row.inspTypePqc,
+      }))
+      writeStore(store)
+    }
     else await request(`api/qc/item-operations?qcType=4&qcItemNo=${encodeURIComponent(activeGroup.value!.groupNo)}`, { method: 'PUT', body: JSON.stringify({ operations: operationRows.value }) })
     panel.value = ''; message.value = '作業站對應已儲存。'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : '儲存 Op 失敗。' }
