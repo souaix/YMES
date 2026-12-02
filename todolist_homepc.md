@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU101 簽核群組資料 handoff（2026-12-03）
+- [ ] IU101 DEV 元件已修選取、草稿、確認目標及身份隔離，並以 5173 合成 host 測拒刪、新增／複製、成員加入及 Enter 移除、成功刪除；新版與舊版操作分別記錄於模組。多筆部分成功、其餘成員／錯誤與背景鍵盤邊界仍待補測，正式 API 尚未接通。
 - [x] PPK／SSH 唯讀 catalog：正式 YMES 全 schema 未找到 `tblisuissuegroupbasis`、`tblisuissuejobdetail`、`tblisuissuejobstatedetail` 的同名／底線等價 relation；三表可信來源 DDL／metadata 已列公司待辦。共享 `YMES.tblusrusergroup` 存在，6 欄／四欄 PK、postgres owner、app 無 SELECT／DML；`tblusruserbasis` 存在且 app 有 SELECT。未讀業務列或更動正式 schema／權限；writers、授權、來源契約仍待核。
 - [ ] Pull 最新 main，閱讀 [IU101 規格](docs/modules/ISU/簽核群組資料_IU101.md)。公司端完成 WinForms／Service／Core／簽核 consumer source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 先核 YMES live catalog、migrations、所有 Issue／UserGroup writers、同名／等價主表、PK／unique、index、trigger、grant 與 FK。repo 缺 `TBLISUISSUEGROUPBASIS` 可信 Oracle DDL／metadata；不得從 C# 欄位推測完整 CREATE SQL。
