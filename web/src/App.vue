@@ -4976,10 +4976,10 @@ async function signOut(): Promise<void> {
         <UserGroupPrivilegeDevPreview v-else-if="isUr104UserGroupPrivilegePage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <UserGroupShowDevPreview v-else-if="isUr105UserGroupShowPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <UserChangePasswordDevPreview v-else-if="isUr106ChangePasswordPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" @close="navigateHome" />
+        <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

@@ -5747,6 +5747,8 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。
 
 ## HOME 2026-12-02 UR201 部門基本資料 handoff
+- [x] UR201–UR204 加入 DEV gate 與切換帳號／環境清除合成狀態；四元件 vue-tsc、獨立靜態複審通過。隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，UR201／202／203 的新增視窗切離會關閉；各頁 CRUD 及正式 API／資料庫未完成驗收。
+- [x] PPK／SSH 唯讀盤點：Department 已存在，14 欄、4 項 defaults 與 PK 符合來源 CREATE-only，app 有 SELECT、無表級 DML 或欄級 INSERT／UPDATE；未讀業務列或改遠端，詳模組。
 
 - [ ] Pull 最新 `main`，閱讀 [UR201 規格](docs/modules/USR/部門基本資料_UR201.md)。先依當前 live catalog 核對 `"YMES".tblusrdepartmentbasis`；家用端舊待辦已記錄欄位／型別／NULL／PK 一致、0087 已補 source DEFAULT 0，0085 已授予 `ymes_app` SELECT。UR201 無新表／migration，不要重建或覆蓋既有表。
 - [ ] 提供 UR201 Function ACL 保護的參數化、分頁 GET；依登入／授權範圍查 DepartmentNo、名稱／簡稱、成本中心及 IssueState，回傳 12 個 Grid 欄位及 DataStamp。不要暴露舊 Core 的可拼接 AdditionalXml，也不要無上限全表載入。
@@ -5756,6 +5758,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 公司端只完成 DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL、未實作／驗收 API/schema，家用端自行完成正式 live schema 核對、API 與整合驗收。
 
 ## HOME 2026-12-02 UR202 班別基本資料 handoff
+- [x] 唯讀盤點：Shift 已存在 13 欄及 PK、無 defaults，app 有 SELECT 但無表級 DML 或欄級 INSERT／UPDATE；原生 DDL 尚缺，不能由推測檔認定一致，已列公司待辦。
 
 - [ ] Pull 最新 main，閱讀 docs/modules/USR/班別基本資料_UR202.md。唯讀核對 YMES.tblusrshiftbasis 完整欄位／型別／長度語意／NULL／default／PK／unique／FK／index／trigger／owner／ymes_app 權限；既有 catalog 已記錄該表存在、PK=(departmentno,shiftno)、app 有 SELECT，不重建或覆蓋。不要套用 database/reference/mestest_first_phase_create_tables.sql 中明確標為推測的 ShiftBasis 欄位。
 - [ ] 同一 catalog 範圍查找 tblUSRShiftExceptionTime、Exception Basis 與 TBLUSROperatorLoginExcep 的實際 relation／migration／欄位／keys／FK／index／owner／權限，並取得同源同版 Oracle 原生 DDL／metadata；桌機受保護 profile 不存在，現無可信 Shift／Exception DDL。沒有證據前不新增 CREATE／migration。
@@ -5765,6 +5768,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] Work Time／Shift Exception 只在適用狀態提供入口；Work Time template 的維護 API 不併入 UR202，接續 UR203。家用端負責 live schema／必要 migration／正式 API／整合驗收；公司桌機未連 PostgreSQL、未實作正式 API。
 
 ## HOME 2026-12-02 UR203 工作日曆樣板 handoff
+- [x] 唯讀盤點：WorkTimeTemplate 全 schema 無同名或去底線 relation；缺原生 DDL 已列公司待辦，未讀業務列或修改遠端。
 
 - [ ] Pull 最新 main，閱讀 docs/modules/USR/工作日曆樣板_UR203.md。唯讀核對 tblUSRWorkTimeTemplate 的 live relation、所有欄位型別／長度語意／NULL／default／PK／unique／FK／index／trigger、owner 與 ymes_app 權限；repo 沒有主表 DDL，navigation seed 的 issuetable 不是 CREATE evidence。取得同源同版 Oracle DBMS_METADATA DDL／dictionary metadata 後才評估 migration。
 - [ ] 唯讀核對 WorkTime 日曆表與 TemplateNo 的關聯、既有使用資料、FK／歷史保留及刪除限制；UR204 表單載樣板並將 TemplateNo 寫入日曆記錄。查詢工作只讀 catalog，不讀業務列或修改遠端。
@@ -5774,6 +5778,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 家用端負責 live PostgreSQL schema／必要 migration／正式 API／整合驗收；公司桌機只交 DEV／規格，未連 PostgreSQL、未實作正式 API。
 
 ## HOME 2026-12-02 UR204 廠區工作日曆 handoff
+- [x] 唯讀盤點：WorkTime 全 schema 無同名或去底線 relation；缺原生 DDL 已列公司待辦，未讀業務列或修改遠端。
 
 - [ ] Pull 最新 main，閱讀 `docs/modules/USR/廠區工作日曆_UR204.md`。唯讀掃描 YMES 所有 schema／migrations，確認 `tblUSRWorkTime` 是否已存在，核 owner、欄位型別／NULL／default／PK／unique／FK／index／trigger、`ymes_app` 權限及 SiteNo／對象 ACL。repo 與 `D:\iMES` 目前只找到 Core DML，沒有原生 Oracle DDL；不可由欄位清單猜建表。
 - [ ] 核實 `tblUSRWorkTimeTemplate` 的活躍樣板關聯、`tblUSRWorkTime` 的 ObjType／ObjNo／WorkDate 複合鍵、WorkYear／WorkMonth、Confirm 語意及既有資料；確認 Confirm 更新是否應限定 WorkYear，避免舊 Core `SetWorkTimeConfirm` 擴大到其他年份。

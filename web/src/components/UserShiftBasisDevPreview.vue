@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type ShiftRow = {
@@ -9,8 +9,9 @@ type ShiftRow = {
 type ExceptionRow = { id: number; exceptionItemNo: string; excepReason: string; excepTime: string }
 type EditMode = 'add' | 'edit' | 'copy'
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const currentUser = computed(() => props.currentUserNo?.trim() || 'DEMO')
 const departments = [
   { departmentNo: 'ASSY', departmentName: '組裝部' },
@@ -29,6 +30,7 @@ const rows = ref<ShiftRow[]>([
   { departmentNo: 'ETCH', shiftNo: 'DAY', shiftName: '蝕刻日班', fromTime: '07:30:00', toTime: '16:30:00', description: '製程日班', creator: 'U01003', createDate: '2026/11/17 08:30:00', issueState: 1, erpNo: '', dataStamp: 2, reviser: 'U01004', reviseDate: '2026/11/27 13:12:00' },
   { departmentNo: 'QA', shiftNo: 'DAY', shiftName: '品保日班', fromTime: '08:00:00', toTime: '17:00:00', description: '品保排班', creator: 'U01004', createDate: '2026/10/03 14:00:00', issueState: -1, erpNo: '', dataStamp: 5, reviser: 'U01004', reviseDate: '2026/11/21 17:30:00' },
 ])
+const seedRows = rows.value.map((row) => ({ ...row }))
 const stateTabs: { value: IssueState; label: string }[] = [
   { value: 0, label: '未凍結' }, { value: 1, label: '簽核中' }, { value: 2, label: '啟用' }, { value: -1, label: '停用' },
 ]
@@ -180,10 +182,23 @@ function saveExceptions(confirm: boolean) {
   setMessage(`${exceptionShift.value?.departmentNo}/${exceptionShift.value?.shiftNo} 的班別異常時數已更新（DEV）。`, 'success')
   if (confirm) exceptionOpen.value = false
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  formOpen.value = false; approvalOpen.value = false; deleteOpen.value = false; workTimeOpen.value = false; exceptionOpen.value = false
+  approvalRows.value = []; exceptionShift.value = undefined; exceptionRows.value = []; exceptionSelectedIds.value = []; nextExceptionId.value = 3
+  for (const key of Object.keys(exceptionsByShift)) delete exceptionsByShift[key]
+  Object.assign(exceptionsByShift, {
+    'ASSY::DAY': [{ id: 1, exceptionItemNo: 'EX01', excepReason: '教育訓練', excepTime: '1.5' }],
+    'ETCH::DAY': [{ id: 2, exceptionItemNo: 'EX02', excepReason: '設備保養', excepTime: '2' }],
+  })
+  selectedKeys.value = []; selectedState.value = 0; searchDepartment.value = ''; searchShift.value = ''
+  rows.value = seedRows.map((row) => ({ ...row })); editMode.value = 'add'; resetForm()
+  message.value = '此頁使用本機合成資料；主檔與班別異常時間只在目前頁面記憶體內模擬。'; messageTone.value = 'info'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="shift-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header"><div><p class="eyebrow">USER / SHIFT MASTER</p><h1>班別基本資料 <span>UR202</span></h1><p class="subtitle">維護部門班別、起訖時間與班別異常時數</p></div><button class="button quiet" type="button" @click="emit('close')">關閉</button></header>
     <div class="dev-banner"><strong>DEV 假資料</strong><span>主檔與異常時數僅在目前頁面的記憶體中模擬，不呼叫 API 或資料庫。</span></div>
 
@@ -212,6 +227,8 @@ function saveExceptions(confirm: boolean) {
       <div class="grid-scroll exception-scroll"><table class="exception-table"><thead><tr><th class="check-col">選取</th><th>ExceptionItemNo</th><th>異常原因</th><th>時數</th></tr></thead><tbody><tr v-for="item in exceptionRows" :key="item.id"><td class="check-col"><input v-model="exceptionSelectedIds" type="checkbox" :value="item.id" :aria-label="`選取 ${item.exceptionItemNo || '空白列'}`"></td><td><select :value="item.exceptionItemNo" @change="handleExceptionSelection(item, $event)"><option value="">選擇異常項目</option><option v-for="basis in exceptionBasis" :key="basis.exceptionItemNo" :value="basis.exceptionItemNo">{{ basis.exceptionItemNo }}・{{ basis.excepReason }}</option></select></td><td>{{ item.excepReason || '—' }}</td><td><input v-model="item.excepTime" inputmode="decimal" placeholder="例如 1.5"></td></tr><tr v-if="!exceptionRows.length"><td colspan="4" class="empty-state">此班別沒有合成異常時數</td></tr></tbody></table></div>
       <p class="dialog-hint">原 Service/Core 會以 DepartmentNo + ShiftNo 全量重寫異常列；正式端須讓刪除舊列與新增明細在同一交易內完成。</p><footer class="dialog-actions"><button class="button quiet" type="button" @click="exceptionOpen = false">取消</button><button class="button" type="button" @click="saveExceptions(false)">Apply</button><button class="button primary" type="button" @click="saveExceptions(true)">Confirm</button></footer>
     </section></div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

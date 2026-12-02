@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type DepartmentRow = {
@@ -21,8 +21,9 @@ type DepartmentRow = {
 }
 type EditMode = 'add' | 'edit' | 'copy'
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const currentUser = computed(() => props.currentUserNo?.trim() || 'DEMO')
 const rows = ref<DepartmentRow[]>([
@@ -32,6 +33,7 @@ const rows = ref<DepartmentRow[]>([
   { departmentNo: 'MOLD', departmentName: '模具部', description: '模具維護與保養', creator: 'U01004', createDate: '2026/10/03 14:00:00', issueState: -1, departmentSName: '模具', costCenter: '', erpNo: '', controlDTConect: 0, dtConectQty: 0, dataStamp: 5, reviser: 'U01004', reviseDate: '2026/11/21 17:30:00', hasShift: false },
 ])
 
+const seedRows = rows.value.map((row) => ({ ...row }))
 const stateTabs: { value: IssueState; label: string }[] = [
   { value: 0, label: '未凍結' },
   { value: 1, label: '簽核中' },
@@ -171,10 +173,17 @@ function submitApproval(route: 'direct' | 'workflow') {
   selectedNos.value = []
 }
 function openWorkTime() { if (selectedSingle.value?.issueState !== 2) return; workTimeRow.value = selectedSingle.value; workTimeOpen.value = true }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  dialogOpen.value = false; approvalOpen.value = false; workTimeOpen.value = false; deleteOpen.value = false
+  approvalRows.value = []; workTimeRow.value = undefined; selectedNos.value = []; selectedState.value = 0; searchNo.value = ''
+  rows.value = seedRows.map((row) => ({ ...row })); editMode.value = 'add'; resetForm()
+  message.value = '此頁使用本機合成資料；新增、修改與簽核只在目前頁面記憶體中模擬。'; messageTone.value = 'info'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="department-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><p class="eyebrow">USER / DEPARTMENT MASTER</p><h1>部門基本資料 <span>UR201</span></h1><p class="subtitle">部門代號、名稱、成本中心及簽核狀態維護</p></div>
       <button class="button quiet" type="button" @click="emit('close')">關閉</button>
@@ -256,6 +265,8 @@ function openWorkTime() { if (selectedSingle.value?.issueState !== 2) return; wo
     <div v-if="deleteOpen" class="modal-backdrop" @click.self="deleteOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="確認刪除"><header class="dialog-header"><div><p class="eyebrow">DELETE / DEACTIVATE</p><h2>處理所選部門？</h2></div><button class="icon-button" type="button" @click="deleteOpen = false">×</button></header><p class="dialog-copy">啟用資料會轉為停用；未凍結或停用資料會模擬刪除。簽核中的資料會拒絕處理。</p><footer class="dialog-actions"><button class="button quiet" type="button" @click="deleteOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認處理</button></footer></section></div>
 
     <div v-if="workTimeOpen && workTimeRow" class="modal-backdrop" @click.self="workTimeOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="工作時間"><header class="dialog-header"><div><p class="eyebrow">WORK TIME ENTRY</p><h2>{{ workTimeRow.departmentNo }} 工作時間</h2></div><button class="icon-button" type="button" @click="workTimeOpen = false">×</button></header><p class="dialog-copy">原 Form 僅透過 ObjectFileHandler 開啟 UR_WorkTime（objType=1、objNo=DepartmentNo）。工作時間明細不屬 UR201，本頁不載入或修改班別時段。</p><footer class="dialog-actions"><button class="button primary" type="button" @click="workTimeOpen = false">返回部門資料</button></footer></section></div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

@@ -71,12 +71,14 @@
 - [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR302 已完成，UR303 已完成，接續 UR304「代理人查詢」。
 
 ## 2026-12-02 UR204 廠區工作日曆公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRWorkTime` 與 `TBLUSRWorkTimeTemplate` 全 schema 均無同名／去底線 alias relation，repo 無兩表可信同版 Oracle DDL；未讀業務列、未改遠端。請補部署同版 WorkTime 的 Oracle DDL／dictionary（型別／長度語意、nullable/default、PK／unique／FK／index／trigger／稽核），Template DDL 沿 UR203；並確認 SiteNo 來源與授權、年月與對象鍵、Confirm、跨午夜／負分鐘及月份替換交易語意。Core Confirm 缺 WorkYear 的行為須明確處置。
 - [x] 核對 `frmWorkTime`／inline Designer、`frmWorkTimeCopy`、標準與 Customer 的 `LoadWorkTime`／`AddWorkTime`／`DelWorkTime`／`UpdWorkTime`／Confirm／Cancel Service 方法（本文逐字相同），以及 `clsWorkTime`。完成 `function:USR:SITE WORK TIME` Vue DEV 與 [UR204 規格／家用端 handoff](docs/modules/USR/廠區工作日曆_UR204.md)。
 - [x] DEV 涵蓋 SiteNo／ObjType 0、月曆切換、啟用樣板套用、逐日排班、月份完整性檢查、Confirm 月存、Reset 與未存離開提示；跨午夜工時保留舊 Form DateDiff 負值行為。
 - [x] `tblUSRWorkTime` 的原生 DDL／metadata 不在 repo；`D:\iMES` 來源只見 DML，桌機無受保護 Oracle profile，未 live 查 MESTEST，沒有猜 CREATE SQL。家用端需核 live table、Confirm 年月範圍、Site ACL 與模板關聯。
 - [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 通過後 commit/push；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
 ## 2026-12-02 UR203 工作日曆樣板公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRWorkTimeTemplate` 和相依 `TBLUSRWorkTime` 全 schema 無同名／去底線 alias relation，repo 無可信同版 DDL；請提供部署版 Template Oracle DDL／dictionary（欄位、型別／長度語意、nullable/default、PK／unique／FK／index／trigger），WorkTime DDL 沿 UR204。另確認樣板引用、硬刪與歷史保留、跨午夜／負分鐘及簽核狀態更新規則。未讀業務列、未修改遠端。
 - [x] 核對 frmWorkTimeTemp／frmWorkTimeTempDef inline Designer、標準／Customer wsUSR Load／Add／Edit／Delete／ApproveWorkTimeTemplate、clsWorkTime 與 clsBasis_UPD；Customer／標準對應 Service 方法區段相同。完成 function:USR:WORKTIME TEMPLATE Vue DEV 與 [UR203 規格／家用端 handoff](docs/modules/USR/工作日曆樣板_UR203.md)。
 - [x] DEV 涵蓋四狀態、TemplateNo 篩選／Find、CRUD／Copy、Apply／Confirm、多選刪除／停用、直接／Issue Management 簽核模擬、跨午夜分鐘計算及色彩選擇。
 - [x] repo 沒有 tblUSRWorkTimeTemplate 原生 DDL／metadata 或可信 CREATE-only；目前只在 navigation seed／menu migration 出現 issuetable 名稱。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；沒有猜測欄位或新增 schema／migration。家用端需核 live table 與 WorkTime TemplateNo 關聯。
@@ -84,6 +86,7 @@
 
 
 ## 2026-12-02 UR202 班別基本資料公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`"YMES".tblusrshiftbasis` 已存在 13 欄、owner postgres、複合 PK `(departmentno,shiftno)`、僅 PK index，全部欄位無 default，`ymes_app` 有 table SELECT、無 table／column INSERT／UPDATE 或 table DELETE。欄位與 first-phase 推測 SQL 外觀一致，非來源完整證據；請提供部署同版 ShiftBasis Oracle DDL／dictionary（含長度語意、nullable/default、PK／unique／FK／index／trigger），不可重建。`ShiftExceptionTime` 全 schema 無同名／去底線 relation，DDL 沿 UR103 不重索；確認班別硬刪與例外明細／歷史、替換交易與跨日語意。未讀業務列、未改遠端。
 - [x] 核對標準／Customer frmShiftBasis、frmShiftDef、frmShiftExceptionTime，以及 wsUSR 班別主檔／簽核／異常時數方法、clsUSRDepartment、clsBasis_UPD、clsWorkTime；標準與 Customer 對應 Service 方法區段相同。完成 function:USR:SHIFT BASIS Vue DEV 假資料及 [UR202 規格／家用端 handoff](docs/modules/USR/班別基本資料_UR202.md)。
 - [x] DEV 涵蓋四狀態、部門／班別篩選、11 個資料欄位、Add／Edit／Copy、Apply／Confirm、刪除／停用、直接／外部簽核模擬、Work Time 入口及班別異常時間完整替換；資料只存在元件記憶體。
 - [x] repo first-phase ShiftBasis CREATE 欄位為推測，不當作原生 DDL。家用端先前只讀 catalog 已記錄 YMES.tblusrshiftbasis 存在、複合 PK 與 app SELECT；完整欄位 metadata、ShiftExceptionTime 與 Exception Basis 物件仍待家用端核實。桌機無受保護 Oracle profile，未 live 查 MESTEST；沒有新 CREATE／migration。
@@ -91,6 +94,7 @@
 
 
 ## 2026-12-02 UR201 部門基本資料公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`"YMES".tblusrdepartmentbasis` 存在 14 欄，型別／nullable／四個 default／PK 與既有 Department CREATE-only 一致、僅 PK index；`ymes_app` 有 table SELECT，無 table／column INSERT／UPDATE 或 table DELETE；未讀業務列、未修改遠端。Department 原生 DDL 已交不重索。ShiftBasis 存在但無指向 Department 的 catalog FK；請確認部門硬刪連動班別與其他程式層引用／歷史保留及權限範圍，勿由缺 FK 推斷安全可刪。
 - [x] 核對 `frmDepartmentBasis`／`frmDepartmentDef` inline Form／Designer、標準與 Customer `wsUSR` Load/Add/Edit/Delete/Approve、`clsUSRDepartment` 與 `clsBasis_UPD`；完成 `function:USR:DEPARTMENT BASIS` Vue DEV 假資料互動及 [UR201 規格／家用端 handoff](docs/modules/USR/部門基本資料_UR201.md)。
 - [x] DEV 涵蓋四狀態、DepartmentNo 搜尋、12 個可見欄位、Add／Edit／Copy、Apply／Confirm 差異、逐筆多選刪除／停用、兩種簽核路徑及 Work Time 入口提示；資料僅留在元件記憶體。
 - [x] 沿用 2026-11-20 Oracle 唯讀 DDL／metadata refs；修正 `database/reference/mestest_wip_wp803_department_create.sql` 之 CREATE-only schema 為 `"YMES"`。家用端先前已記錄 live 表欄位／PK 相符、0087 defaults、0085 SELECT 權限；UR201 不需新 schema／migration。
