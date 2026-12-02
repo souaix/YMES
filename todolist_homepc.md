@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME IW101 警示事件設定 handoff（2026-12-02）
+- [x] IW101 DEV 修正非開發區露出假資料、隱藏選取、視窗背景與目標／身分保護、數字週期保存；隔離 app-browser 驗開發區 gate、週期 5／0、複製後篩選及本人／他人逐筆刪除，單元件 typecheck 與獨立複審通過。正式 API／ACL／通知服務尚未完成。
+- [ ] 排程日期／月份空值及 0 的正式規則仍待原生來源確認，不能把本次 DEV 數字範圍測試視為完整日期驗收。
 - [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema 及 repo migration／reference：IW101 五張直接表均未找到；owner／app ACL／欄位／索引不適用，未讀業務列或修改遠端，詳模組文件。
 - [ ] 取得同版 Oracle DDL／metadata 後才核對映射及權限，不依 Core 動態 INSERT／SELECT 猜 schema 或 CREATE-only。
 - [ ] 取得去識別同版 MESTEST `TBLIEWALERTEVENTBASIS`、`TBLIEWDEFAULTEVENTBASIS`、`TBLIEWALERTCONDITION`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTBASIS` 原生 DDL／dictionary metadata，含 owner、欄位型別／長度／nullable／default、PK／unique／FK、indexes、triggers、權限與通知／等級／排程 ValueList；缺項附零筆結果。公司桌機未持有可用受保護 Oracle profile。

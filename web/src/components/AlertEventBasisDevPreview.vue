@@ -45,8 +45,9 @@ type AlertEvent = {
   recipients: RecipientRow[]
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: true })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const currentUserNo = ref('DEV-1001')
 const demoAdmin = ref(false)
@@ -129,6 +130,14 @@ const feedback = ref('')
 const editorOpen = ref(false)
 const confirmDeleteOpen = ref(false)
 const editorMode = ref<'add' | 'edit' | 'copy'>('add')
+const editorTargetId = ref('')
+const editorSourceSnapshot = ref('')
+const editorActor = ref('')
+const editorAdmin = ref(false)
+const editorSelection = ref<string[]>([])
+const deleteTargets = ref<AlertEvent[]>([])
+const deleteActor = ref('')
+const deleteAdmin = ref(false)
 const editorStep = ref<'basic' | 'conditions' | 'schedule' | 'recipients'>('basic')
 const activeNoticeLevel = ref(1)
 const editor = ref<AlertEvent>(emptyEvent(0))
@@ -168,7 +177,7 @@ const filteredEvents = computed(() => {
     .slice()
     .sort((a, b) => a.alertEventType - b.alertEventType || a.alertEventSource.localeCompare(b.alertEventSource))
 })
-const selectedEvents = computed(() => fixtures.value.filter((row) => selectedIds.value.includes(row.alertEventID)))
+const selectedEvents = computed(() => fixtures.value.filter((row) => selectedIds.value.includes(row.alertEventID) && filteredEvents.value.some((visible) => visible.alertEventID === row.alertEventID)))
 const singleSelection = computed(() => selectedEvents.value.length === 1 ? selectedEvents.value[0] : null)
 const selectionEditable = computed(() => !!singleSelection.value && (demoAdmin.value || singleSelection.value.creator === currentUserNo.value))
 const canEditSelection = computed(() => selectionEditable.value && !editorOpen.value)
@@ -189,19 +198,47 @@ const selectedChannelsLabel = (codes: string[]) => channelOptions.filter((item) 
 const eventTypeLabel = (type: number) => type === 0 ? '預設事件' : '自訂事件'
 const eventLevelLabel = (level: number) => eventLevels.find((item) => item.value === level)?.label ?? '—'
 const runLabel = (value: string) => frequentOptions.find((item) => item.value === value)?.label ?? value
+function sameIds(left: readonly string[], right: readonly string[]) {
+  const sorted = [...right].sort()
+  return left.length === right.length && [...left].sort().every((id, index) => id === sorted[index])
+}
+function closeStaleDialogs() {
+  const wasOpen = editorOpen.value || confirmDeleteOpen.value
+  editorOpen.value = false
+  confirmDeleteOpen.value = false
+  editorTargetId.value = ''
+  editorSourceSnapshot.value = ''
+  deleteTargets.value = []
+  if (wasOpen) feedback.value = '操作身分、搜尋或選取已變更，請重新選取。'
+}
+watch(usesDevelopmentPreview, (enabled) => { if (!enabled) closeStaleDialogs() }, { flush: 'sync' })
+watch([currentUserNo, demoAdmin], () => { if (editorOpen.value || confirmDeleteOpen.value) closeStaleDialogs() }, { flush: 'sync' })
+watch([searchInput, appliedSearch], () => { if (editorOpen.value || confirmDeleteOpen.value) closeStaleDialogs() }, { flush: 'sync' })
+watch(selectedIds, (ids) => {
+  if ((editorOpen.value && editorMode.value !== 'add' && !sameIds(ids, editorSelection.value)) ||
+      (confirmDeleteOpen.value && !sameIds(ids, deleteTargets.value.map((row) => row.alertEventID)))) closeStaleDialogs()
+}, { flush: 'sync' })
 
 function applySearch() {
+  if (editorOpen.value || confirmDeleteOpen.value) return
   appliedSearch.value = searchInput.value
   selectedIds.value = []
 }
 function toggleRow(id: string) {
+  if (editorOpen.value || confirmDeleteOpen.value || !filteredEvents.value.some((row) => row.alertEventID === id)) return
   selectedIds.value = selectedIds.value.includes(id) ? selectedIds.value.filter((item) => item !== id) : [...selectedIds.value, id]
 }
 function toggleAllVisible() {
+  if (editorOpen.value || confirmDeleteOpen.value) return
   selectedIds.value = selectedIds.value.length === filteredEvents.value.length ? [] : filteredEvents.value.map((row) => row.alertEventID)
 }
 function openAdd(type: 0 | 1) {
+  if (editorOpen.value || confirmDeleteOpen.value || !usesDevelopmentPreview.value) return
   editorMode.value = 'add'
+  editorTargetId.value = ''
+  editorSourceSnapshot.value = ''
+  editorActor.value = currentUserNo.value
+  editorAdmin.value = demoAdmin.value
   editor.value = emptyEvent(type)
   editorStep.value = 'basic'
   activeNoticeLevel.value = 1
@@ -209,8 +246,14 @@ function openAdd(type: 0 | 1) {
   feedback.value = ''
 }
 function openEdit() {
+  if (editorOpen.value || confirmDeleteOpen.value || !usesDevelopmentPreview.value) return
   if (!canEditSelection.value || !singleSelection.value) return
   editorMode.value = 'edit'
+  editorTargetId.value = singleSelection.value.alertEventID
+  editorSourceSnapshot.value = JSON.stringify(singleSelection.value)
+  editorActor.value = currentUserNo.value
+  editorAdmin.value = demoAdmin.value
+  editorSelection.value = [...selectedIds.value]
   editor.value = cloneEvent(singleSelection.value)
   editorStep.value = 'basic'
   activeNoticeLevel.value = 1
@@ -218,8 +261,14 @@ function openEdit() {
   feedback.value = ''
 }
 function openCopy() {
+  if (editorOpen.value || confirmDeleteOpen.value || !usesDevelopmentPreview.value) return
   if (!canEditSelection.value || !singleSelection.value) return
   editorMode.value = 'copy'
+  editorTargetId.value = singleSelection.value.alertEventID
+  editorSourceSnapshot.value = JSON.stringify(singleSelection.value)
+  editorActor.value = currentUserNo.value
+  editorAdmin.value = demoAdmin.value
+  editorSelection.value = [...selectedIds.value]
   editor.value = cloneEvent(singleSelection.value)
   editor.value.alertEventID = ''
   editor.value.creator = currentUserNo.value
@@ -232,6 +281,8 @@ function openCopy() {
 }
 function closeEditor() {
   editorOpen.value = false
+  editorTargetId.value = ''
+  editorSourceSnapshot.value = ''
 }
 function setEventType(type: 0 | 1) {
   if (editor.value.alertEventType === type) return
@@ -292,6 +343,12 @@ function updateScheduleField(field: string, value: string) {
   const key = ({ year: 'runYear', month: 'runMonth', day: 'runDay', week: 'runWeek', hour: 'runHour', min: 'runMin' } as Record<string, string>)[field]
   if (key) (editor.value as unknown as Record<string, string>)[key] = value
 }
+function isIntegerInRange(value: unknown, minimum: number, maximum = Number.MAX_SAFE_INTEGER) {
+  const text = String(value ?? '').trim()
+  if (!text) return false
+  const number = Number(text)
+  return Number.isSafeInteger(number) && number >= minimum && number <= maximum
+}
 function validateEditor() {
   if (!editor.value.alertEventName.trim()) return '請輸入事件名稱。'
   if (editor.value.alertEventType === 0 && !editor.value.alertEventSource) return '請選擇一個預設事件。'
@@ -302,19 +359,41 @@ function validateEditor() {
     if (!condition.field.trim()) return '條件欄位不可空白。'
     if (!condition.dataType) return '條件資料型態不可空白。'
     const isPeriod = !!condition.period
-    if (isPeriod ? !condition.periodTime.trim() : (!condition.operator.trim() || !condition.value.trim())) return '請完成每筆條件的運算子／值，或週期／週期時間。'
+    if (isPeriod ? !String(condition.periodTime ?? '').trim() : (!condition.operator.trim() || !condition.value.trim())) return '請完成每筆條件的運算子／值，或週期／週期時間。'
+    if (isPeriod && !isIntegerInRange(condition.periodTime, 1)) return '條件週期時間須為大於 0 的整數。'
+  }
+  if (String(editor.value.repeatTime ?? '').trim() && !isIntegerInRange(editor.value.repeatTime, 0)) return '排程再次通知間隔須為非負整數。'
+  for (const field of scheduleFields.value) {
+    if (field === 'week') continue
+    const value = scheduleFieldModel(field)
+    const minimum = field === 'year' ? 2020 : 0
+    const maximum = field === 'year' ? 2099 : field === 'month' ? 12 : field === 'day' ? 31 : field === 'hour' ? 23 : 59
+    if (String(value ?? '').trim() && !isIntegerInRange(value, minimum, maximum)) return `排程${scheduleFieldLabel(field)}須為 ${minimum} 至 ${maximum} 的整數。`
   }
   for (let level = 1; level <= noticeLevelCount.value; level += 1) {
     const rows = editor.value.recipients.filter((row) => row.noticeLevel === level)
     if (rows.length === 0 || rows.some((row) => !row.recipient.trim())) return `通知層級 ${level} 至少需要一位收件者。`
+    if (level < noticeLevelCount.value && rows.some((row) => String(row.nextNoticeTime ?? '').trim() && !isIntegerInRange(row.nextNoticeTime, 0))) return `通知收件者的下一通知時間須為非負整數。`
   }
   return ''
 }
 function saveEditor() {
+  if (!usesDevelopmentPreview.value || !editorOpen.value || confirmDeleteOpen.value) return
+  if (editorActor.value !== currentUserNo.value || editorAdmin.value !== demoAdmin.value) {
+    closeStaleDialogs(); feedback.value = '操作身分已變更，請重新開啟。'; return
+  }
+  if (editorMode.value !== 'add') {
+    const source = selectedEvents.value.find((row) => row.alertEventID === editorTargetId.value)
+    if (!source || !sameIds(selectedIds.value, editorSelection.value) || JSON.stringify(source) !== editorSourceSnapshot.value ||
+        (!demoAdmin.value && source.creator !== currentUserNo.value) ||
+        (editorMode.value === 'edit' && editor.value.alertEventID !== editorTargetId.value)) {
+      closeStaleDialogs(); feedback.value = '來源事件或權限已變更，請重新選取。'; return
+    }
+  }
   const error = validateEditor()
   if (error) {
     feedback.value = error
-    editorStep.value = error.includes('收件者') ? 'recipients' : error.includes('條件') ? 'conditions' : 'basic'
+    editorStep.value = error.includes('收件者') ? 'recipients' : error.includes('條件') ? 'conditions' : error.includes('排程') ? 'schedule' : 'basic'
     return
   }
   const saved = cloneEvent(editor.value)
@@ -327,17 +406,29 @@ function saveEditor() {
   saved.lastRunTime = editorMode.value === 'edit' ? saved.lastRunTime : '—'
   if (editorMode.value === 'edit') fixtures.value = fixtures.value.map((row) => row.alertEventID === saved.alertEventID ? saved : row)
   else fixtures.value.unshift(saved)
-  selectedIds.value = [saved.alertEventID]
-  feedback.value = editorMode.value === 'edit' ? '已在本頁 DEV 假資料更新事件。' : '已在本頁 DEV 假資料新增事件。'
   editorOpen.value = false
+  const remainsVisible = filteredEvents.value.some((row) => row.alertEventID === saved.alertEventID)
+  selectedIds.value = remainsVisible ? [saved.alertEventID] : []
+  feedback.value = editorMode.value === 'edit' ? '已在本頁 DEV 假資料更新事件。' : '已在本頁 DEV 假資料新增事件。'
+  if (!remainsVisible) feedback.value += ' 事件不符合目前查詢條件。'
 }
 function requestDelete() {
-  if (selectedEvents.value.length) confirmDeleteOpen.value = true
+  if (!usesDevelopmentPreview.value || editorOpen.value || confirmDeleteOpen.value || !selectedEvents.value.length) return
+  deleteTargets.value = selectedEvents.value.map(cloneEvent)
+  deleteActor.value = currentUserNo.value
+  deleteAdmin.value = demoAdmin.value
+  confirmDeleteOpen.value = true
 }
 function deleteSelected() {
+  if (!usesDevelopmentPreview.value || !confirmDeleteOpen.value || editorOpen.value) return
+  if (deleteActor.value !== currentUserNo.value || deleteAdmin.value !== demoAdmin.value ||
+      !sameIds(selectedIds.value, deleteTargets.value.map((row) => row.alertEventID)) ||
+      deleteTargets.value.some((target) => !selectedEvents.value.some((row) => row.alertEventID === target.alertEventID && JSON.stringify(row) === JSON.stringify(target)))) {
+    closeStaleDialogs(); feedback.value = '刪除目標或權限已變更，請重新選取。'; return
+  }
   feedback.value = ''
   let removed = 0
-  for (const row of selectedEvents.value) {
+  for (const row of deleteTargets.value) {
     if (!demoAdmin.value && row.creator !== currentUserNo.value) {
       feedback.value = removed > 0 ? `已刪除 ${removed} 筆；遇到非本人建立的事件後停止，符合舊 Form 逐筆檢查行為。` : '非管理者只能刪除本人建立的事件。'
       break
@@ -346,10 +437,12 @@ function deleteSelected() {
     removed += 1
   }
   if (removed && !feedback.value) feedback.value = `已在本頁 DEV 假資料刪除 ${removed} 筆。`
-  selectedIds.value = []
   confirmDeleteOpen.value = false
+  deleteTargets.value = []
+  selectedIds.value = []
 }
 function toggleStatus(row: AlertEvent) {
+  if (!usesDevelopmentPreview.value || editorOpen.value || confirmDeleteOpen.value || !filteredEvents.value.some((item) => item.alertEventID === row.alertEventID)) return
   if (!demoAdmin.value && row.creator !== currentUserNo.value) {
     feedback.value = '非管理者只能修改本人建立的事件。'
     return
@@ -377,6 +470,8 @@ watch(() => editor.value.alertEventLevel, (level) => {
 
 <template>
   <main class="alert-page">
+    <template v-if="usesDevelopmentPreview">
+    <div class="background-content" :inert="editorOpen || confirmDeleteOpen">
     <header class="page-head">
       <div>
         <p class="eyebrow">IEW · IW101 · DEVELOPMENT PREVIEW</p>
@@ -412,6 +507,7 @@ watch(() => editor.value.alertEventLevel, (level) => {
       <footer class="grid-footer"><span>排序：事件類型 → 事件來源；查詢欄位：AlertEventID</span><span>非管理者僅可修改、複製或刪除本人建立的事件。</span></footer>
     </section>
 
+    </div>
     <div v-if="editorOpen" class="backdrop" role="presentation" @click.self="closeEditor">
       <section class="editor" role="dialog" aria-modal="true" :aria-label="`${editorMode === 'edit' ? '修改' : editorMode === 'copy' ? '複製' : '新增'}警示事件`">
         <header class="editor-head"><div><p class="eyebrow">{{ editor.alertEventType === 0 ? 'DEFAULT EVENT' : 'CUSTOM EVENT' }} · {{ editorMode.toUpperCase() }}</p><h2>{{ editorMode === 'edit' ? '修改警示事件' : editorMode === 'copy' ? '複製警示事件' : '新增警示事件' }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header>
@@ -441,7 +537,7 @@ watch(() => editor.value.alertEventLevel, (level) => {
               <label>運算子<select v-model="condition.operator"><option>=</option><option>!=</option><option>&gt;</option><option>&gt;=</option><option>&lt;</option><option>&lt;=</option><option>LIKE</option></select></label>
               <label>條件值<input v-model="condition.value" placeholder="輸入條件值" /></label>
               <label>週期<select v-model="condition.period"><option value="">不使用</option><option value="Minutes">分鐘</option><option value="Hours">小時</option><option value="Days">日</option></select></label>
-              <label>週期時間<input v-model="condition.periodTime" type="number" min="1" placeholder="—" /></label>
+              <label>週期時間<input :value="condition.periodTime" type="number" min="1" placeholder="—" @input="condition.periodTime = ($event.target as HTMLInputElement).value" /></label>
               <button class="icon-button remove" type="button" :disabled="editor.alertEventType === 0" aria-label="移除條件" @click="removeCondition(index)">×</button>
             </div>
             <p v-if="editor.alertEventType === 0" class="help-note">預設事件的欄位來自 MES Default Event 設定。DEV 只載入代表性假資料，不查詢或執行設定中的 DataSource/SQL。</p>
@@ -452,7 +548,7 @@ watch(() => editor.value.alertEventLevel, (level) => {
             <div class="section-intro"><div><h3>執行排程</h3><p>只顯示 WinForms 依頻率啟用的欄位；此處不會排入 worker。</p></div></div>
             <div class="schedule-card"><label>執行頻率<select v-model="editor.runFrequent"><option v-for="option in frequentOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
               <label v-for="field in scheduleFields" :key="field">{{ scheduleFieldLabel(field) }}<select v-if="field === 'week'" :value="scheduleFieldModel(field)" @change="updateScheduleField(field, ($event.target as HTMLSelectElement).value)"><option v-for="day in weekOptions" :key="day" :value="day">{{ weekLabels[day] }}</option></select><input v-else :value="scheduleFieldModel(field)" :type="field === 'year' ? 'number' : 'number'" :min="field === 'year' ? 2020 : 0" :max="field === 'year' ? 2099 : field === 'month' ? 12 : field === 'day' ? 31 : field === 'hour' ? 23 : 59" @input="updateScheduleField(field, ($event.target as HTMLInputElement).value)" /></label>
-              <label>再次通知間隔（分鐘）<input v-model="editor.repeatTime" type="number" min="0" placeholder="空白代表不重複" /></label>
+              <label>再次通知間隔（分鐘）<input :value="editor.repeatTime" type="number" min="0" placeholder="空白代表不重複" @input="editor.repeatTime = ($event.target as HTMLInputElement).value" /></label>
             </div>
             <div class="summary-card"><strong>目前排程</strong><span>{{ formatSchedule(editor) }}</span><small>每 10 分鐘模式不需要設定日期或時間欄位。</small></div>
           </template>
@@ -463,7 +559,7 @@ watch(() => editor.value.alertEventLevel, (level) => {
             <div class="recipient-list"><article v-for="(recipient, index) in currentRecipients" :key="`${recipient.noticeLevel}-${index}`" class="recipient-row">
               <label>收件者<span class="required">*</span><input v-model="recipient.recipient" list="recipient-options" placeholder="群組或使用者代號" /></label>
               <label>類型<select v-model="recipient.recipientType"><option value="0">群組</option><option value="1">簽核群組</option><option value="2">工程群組</option><option value="3">庫存工程群組</option><option value="4">報表群組</option><option value="5">Hold Disposition 群組</option><option value="99">使用者</option></select></label>
-              <label v-if="activeNoticeLevel < noticeLevelCount">下一通知時間（分）<input v-model="recipient.nextNoticeTime" type="number" min="0" /></label><div v-else class="last-level"><span>下一通知時間</span><strong>最後層級，{{ editor.alertEventType === 0 ? '固定 0' : '留空' }}</strong></div>
+              <label v-if="activeNoticeLevel < noticeLevelCount">下一通知時間（分）<input :value="recipient.nextNoticeTime" type="number" min="0" @input="recipient.nextNoticeTime = ($event.target as HTMLInputElement).value" /></label><div v-else class="last-level"><span>下一通知時間</span><strong>最後層級，{{ editor.alertEventType === 0 ? '固定 0' : '留空' }}</strong></div>
               <label class="notice-text">通知內容<textarea v-model="recipient.noticeInformation" rows="2" placeholder="可留白；舊 Form 儲存空字串" /></label>
               <button class="icon-button remove" type="button" aria-label="移除收件者" @click="removeRecipient(recipient)">×</button>
             </article><datalist id="recipient-options"><option value="EQP-ENG"/><option value="EQP-SUPERVISOR"/><option value="ERF-OWNER"/><option value="ERF-LEAD"/><option value="MFG-MANAGER"/><option value="DEV-1001"/></datalist></div>
@@ -474,12 +570,15 @@ watch(() => editor.value.alertEventLevel, (level) => {
       </section>
     </div>
 
-    <div v-if="confirmDeleteOpen" class="backdrop confirm-backdrop" role="presentation" @click.self="confirmDeleteOpen = false"><section class="confirm-dialog" role="alertdialog" aria-modal="true"><p class="eyebrow">DELETE ALERT EVENT</p><h2>刪除選取事件？</h2><p>將在本頁 DEV 假資料逐筆刪除 {{ selectedEvents.length }} 筆。非管理者遇到非本人建立資料時會停止後續處理。</p><footer><button class="button" type="button" @click="confirmDeleteOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認刪除</button></footer></section></div>
+    <div v-if="confirmDeleteOpen" class="backdrop confirm-backdrop" role="presentation" @click.self="confirmDeleteOpen = false"><section class="confirm-dialog" role="alertdialog" aria-modal="true"><p class="eyebrow">DELETE ALERT EVENT</p><h2>刪除選取事件？</h2><p>將在本頁 DEV 假資料逐筆刪除 {{ deleteTargets.length }} 筆。非管理者遇到非本人建立資料時會停止後續處理。</p><ul><li v-for="row in deleteTargets" :key="row.alertEventID">{{ row.alertEventID }} · {{ row.alertEventName }} · {{ row.creator }}</li></ul><footer><button class="button" type="button" @click="confirmDeleteOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認刪除</button></footer></section></div>
     <footer class="page-footer">{{ props.developmentPreview ? 'Development preview · local synthetic data' : '此頁僅供開發預覽' }} · 不呼叫通知服務、不執行資料來源 SQL、不連接資料庫。</footer>
+    </template>
+    <section v-else class="unavailable"><h1>警示事件設定</h1><p>正式 API 尚未接通，目前無法使用此功能。</p><button class="button" type="button" @click="emit('close')">返回選單</button></section>
   </main>
 </template>
 
 <style scoped>
+.background-content{display:contents}.unavailable{margin:auto;padding:2rem;max-width:40rem;background:#fff;border:1px solid #dbe3e8;border-radius:10px}
 .alert-page{min-height:100%;padding:28px 32px 22px;background:#f4f6fa;color:#182230;font-family:inherit}.page-head,.grid-heading,.editor-head,.section-intro,.editor-foot,.grid-footer,.toolbar,.search,.toolbar-actions,.head-actions,.footer-actions,.recipient-actions,.tokens{display:flex;align-items:center;justify-content:space-between;gap:12px}.page-head{margin-bottom:18px}.eyebrow,.section-label{margin:0 0 7px;color:#52708d;font-size:11px;font-weight:800;letter-spacing:.13em}.page-head h1,.editor-head h2,.grid-heading h2{margin:0;color:#172b42}.page-head h1{font-size:28px}.subtitle{margin:7px 0 0;color:#66788d}.head-actions{justify-content:flex-end}.dev-pill,.type-tag,.status-button{border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}.dev-pill{background:#e4f3ec;color:#1d6948}.source-note{margin-bottom:14px;padding:12px 15px;border:1px solid #cfe0ef;border-radius:10px;background:#edf5fc;color:#38536b;font-size:13px}.role-switch{display:inline-flex;align-items:center;gap:8px;margin-left:12px;font-weight:700}.role-switch select{padding:5px 8px;border:1px solid #c8d5e1;border-radius:6px;background:#fff;color:#38536b}.panel{border:1px solid #e0e6ee;border-radius:12px;background:#fff;box-shadow:0 4px 14px #172b4208}.toolbar{margin-bottom:14px;padding:13px 16px;flex-wrap:wrap}.search{justify-content:flex-start}.search label{font-size:13px;font-weight:700}.search input{width:240px}.toolbar-actions{flex-wrap:wrap}.button{min-height:36px;padding:0 13px;border:1px solid #cad4df;border-radius:7px;background:#fff;color:#283b50;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.button:hover:not(:disabled){border-color:#6b8dad;background:#f4f8fc}.button:disabled{cursor:not-allowed;opacity:.46}.button.primary{border-color:#1d5d88;background:#1d5d88;color:#fff}.button.primary:hover:not(:disabled){background:#174c71}.button.quiet{border-color:transparent;background:transparent;color:#536a80}.button.danger{border-color:#efced0;color:#a4353c}.button.danger:hover:not(:disabled){background:#fff4f4}.feedback{margin:0 0 12px;padding:10px 13px;border-radius:8px;background:#fff8dd;color:#785b16;font-size:13px}.grid-panel{overflow:hidden}.grid-heading{padding:16px 18px 12px}.grid-heading h2{font-size:17px}.grid-heading>span{color:#718197;font-size:12px}.table-scroll{overflow:auto;max-height:calc(100vh - 335px)}table{width:100%;min-width:1450px;border-collapse:collapse;font-size:12px}th,td{padding:10px 9px;border-top:1px solid #e8edf2;text-align:left;vertical-align:middle;white-space:nowrap}th{position:sticky;top:0;z-index:1;background:#f6f8fb;color:#63758a;font-size:11px;font-weight:800}tbody tr{cursor:pointer}tbody tr:hover{background:#f8fbfe}tbody tr.selected{background:#edf5fc}td strong{display:block;color:#243b52}td small{display:block;margin-top:3px;color:#718197;font-size:10px}.type-tag.default{background:#e8f1fb;color:#285b84}.type-tag.custom{background:#f2ecfb;color:#64498b}.recipient-chip{display:inline-block;margin-right:4px;padding:3px 6px;border-radius:5px;background:#f0f3f7;color:#42576d}.status-button{border:0;cursor:pointer}.status-button.enabled{background:#e3f5eb;color:#24724e}.status-button.disabled{background:#f1f2f4;color:#777}.grid-footer{padding:11px 16px;color:#718197;font-size:11px}.empty{text-align:center;color:#8290a1;padding:30px}.page-footer{padding:16px 2px 0;color:#8190a2;font-size:11px}.backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;background:#14233880}.editor{display:flex;width:min(1120px,100%);max-height:min(850px,94vh);flex-direction:column;overflow:hidden;border-radius:14px;background:#fff;box-shadow:0 24px 80px #071a2c45}.editor-head{padding:20px 24px 16px;border-bottom:1px solid #e8edf2}.editor-head h2{font-size:21px}.icon-button{width:34px;height:34px;border:1px solid #d7dfe8;border-radius:7px;background:#fff;color:#5d6c7c;font-size:22px;line-height:1;cursor:pointer}.steps,.notice-tabs{display:flex;gap:5px;padding:10px 20px;border-bottom:1px solid #e8edf2;background:#f8fafc}.steps button,.notice-tabs button{padding:9px 12px;border:0;border-radius:7px;background:transparent;color:#63758a;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.steps button.active,.notice-tabs button.active{background:#e2eef8;color:#1d5d88}.editor-body{overflow:auto;min-height:340px;padding:20px 24px}.type-switch{display:flex;gap:6px;margin-bottom:18px}.type-switch button{padding:8px 13px;border:1px solid #d7dfe8;border-radius:7px;background:#fff;color:#536a80;font:inherit;cursor:pointer}.type-switch button.active{border-color:#5284aa;background:#eaf3fb;color:#245b82}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px}.form-grid label,.schedule-card label,.condition-row label,.recipient-row label{display:flex;min-width:0;flex-direction:column;gap:6px;color:#53677c;font-size:12px;font-weight:700}.form-grid input,.form-grid select,.form-grid textarea,.schedule-card input,.schedule-card select,.condition-row input,.condition-row select,.recipient-row input,.recipient-row select,.recipient-row textarea,.search input{min-height:36px;box-sizing:border-box;padding:8px 10px;border:1px solid #ccd6e0;border-radius:7px;background:#fff;color:#24384e;font:inherit;font-size:13px}.form-grid textarea,.recipient-row textarea{resize:vertical}.span-two{grid-column:span 2}.required{margin-left:4px;color:#be3c45}.check-field{align-items:center;flex-direction:row!important;align-self:end;min-height:36px}.check-field input{width:18px;min-height:18px}.channels{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0;padding:11px 12px;border:1px solid #dce3eb;border-radius:8px}.channels legend{padding:0 5px;color:#53677c;font-size:12px;font-weight:700}.channels label{display:flex;align-items:center;gap:5px;color:#344a60;font-size:12px}.channels input{width:15px;min-height:15px}.readonly-field{display:flex;flex-direction:column;gap:5px;color:#748397;font-size:11px}.readonly-field strong{color:#344a60;font-size:13px}.section-intro{margin-bottom:15px}.section-intro h3{margin:0;color:#203a53;font-size:16px}.section-intro p,.help-note{margin:6px 0 0;color:#75869a;font-size:12px}.condition-row{display:grid;grid-template-columns:1.25fr .8fr .8fr 1fr .75fr .75fr 34px;align-items:end;gap:9px;margin-bottom:10px;padding:12px;border:1px solid #e1e7ed;border-radius:9px;background:#fbfcfd}.condition-row input:read-only{background:#f0f2f5}.remove{align-self:end;font-size:20px}.remove:disabled{opacity:.35}.help-note{padding:10px 12px;border-radius:7px;background:#f3f6fa;line-height:1.6}.empty-state{padding:22px;text-align:center;color:#8794a4}.schedule-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;padding:18px;border:1px solid #e0e7ee;border-radius:10px;background:#fbfcfd}.summary-card{display:flex;flex-direction:column;gap:6px;margin-top:15px;padding:13px 15px;border-left:3px solid #5186ac;border-radius:5px;background:#f0f6fb;color:#34546e}.summary-card small{color:#75869a}.notice-tabs{padding:0 0 12px;background:#fff}.recipient-list{display:flex;flex-direction:column;gap:10px;padding-top:12px}.recipient-row{display:grid;grid-template-columns:1.15fr .9fr 1fr 34px;align-items:end;gap:10px;padding:12px;border:1px solid #e1e7ed;border-radius:9px}.recipient-row .notice-text{grid-column:span 3}.last-level{display:flex;min-height:56px;flex-direction:column;justify-content:center;gap:5px;color:#78879a;font-size:11px}.last-level strong{color:#344a60;font-size:12px}.recipient-actions{justify-content:space-between;flex-wrap:wrap;margin-top:14px}.tokens{justify-content:flex-start;flex-wrap:wrap;color:#75869a;font-size:11px}.tokens button{padding:6px 9px;border:1px solid #d8e1e9;border-radius:6px;background:#fff;color:#47657f;font:inherit;font-size:11px;cursor:pointer}.editor-foot{min-height:58px;padding:10px 22px;border-top:1px solid #e8edf2}.footer-actions{justify-content:flex-end}.validation{color:#a43b40;font-size:12px}.confirm-dialog{width:min(440px,100%);padding:22px;border-radius:12px;background:#fff;box-shadow:0 20px 70px #071a2c55}.confirm-dialog h2{margin:0;color:#213a52;font-size:19px}.confirm-dialog>p:not(.eyebrow){color:#6c7d90;font-size:13px;line-height:1.6}.confirm-dialog footer{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
 @media(max-width:900px){.alert-page{padding:18px}.page-head,.toolbar{align-items:flex-start;flex-direction:column}.toolbar-actions{width:100%}.form-grid{grid-template-columns:1fr}.span-two{grid-column:auto}.condition-row{grid-template-columns:repeat(2,minmax(0,1fr))}.recipient-row{grid-template-columns:repeat(2,minmax(0,1fr))}.recipient-row .notice-text{grid-column:span 2}.schedule-card{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-footer{align-items:flex-start;flex-direction:column}}
 </style>
