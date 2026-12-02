@@ -8,6 +8,8 @@
 - [ ] General Rule DTO 以可信 Default Rule Basis metadata／DataSet schema 定欄位與替換規則，腳本只保存、不執行；由家用端負責 PostgreSQL live schema、migration、正式 API、部署及驗收。
 
 ## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
+- [x] 0171 已建立 `"YMES".tblopcontrolrule` 共用空表（15 欄、RuleNo PK、5 個 default），postcheck 通過、未授 app 表權限、四服務 ID／狀態不變；前置備份已完整解碼及核 SHA、尚未還原演練。精確備份與限制見 [OP101 模組](docs/modules/OP/作業站法則設定.md)。不要重跑 0171；正式 API／權限仍未完成。
+- [x] 建表前唯讀盤點：OPI01 三張 FT 專用表同名／底線等價 relation 和 type 在該資料庫各 schema 均未見；來源 DDL／metadata 仍待公司提供，未讀業務列，不以其他 FT 作業站指派表代替。
 - [x] OPI01 DEV 選取、刪除確認與 DEV／使用者切換清場已修；最終 `77098d39` 局部型檢、獨立複審及指定 app-browser 合成情境通過。localStorage 檢查不是跨分頁原子 CAS；正式 API、登入／ACL 尚未驗。詳 [OPI01 模組](docs/modules/OP/集成電路測試法則設定.md)。
 - [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
 - [ ] 先取得並核對同版 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` Oracle 原生 DDL／columns／nullable/default／PK／UK／FK／index／trigger；資料字典缺件前不要由 Service 欄位或 `TBL_FTOPRULE` 反推 CREATE。現有 `TBLOPCONTROLRULE` DDL／CREATE 沿用 OP101，不重交。
