@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PM099 `XX_PMACC_WOFINISH` 配件保養工單結案已完成 THEIL Form／回報子窗／Service／Core 核對與 Vue DEV，詳 [結案規格](modules/PM/配件保養工單結案_PM099.md)。核實 Core 先更新 WOStatus／PM Plan Log，再另行檢查及移入歷史；家用端需確認 helper 交易邊界並將結案和歸檔原子化。PM_ACC DDL／metadata 仍缺，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。配件工單開立、下線亦已完成，來源差異與 API 注意事項見各自規格。公司端只做 DEV 假資料及唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署；缺少 DDL 時記錄後續做。
+最新接續點（2026-12-03）：PM_ACCPLANADJ「PM_ACC 保養計畫調整」已核對 THEIL Form／Def、標準 wsPM／clsPMBasis 與 THEIL ACC 專用 Service／Core，完成月曆／日期調整及取消風險 DEV，詳 [規格](modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。Form 呼叫一般 wsPM.Load/Edit/MoveEQPMaintenancePlan，標準 Core 寫 tblPMEQPMaintenancePlan；THEIL ACC 專用方法寫 XX_tblPMACC... 但未見此 Form 呼叫。另 Core 的取消批次順序是 insert Log、delete active、delete 同 SerialNo 全部 Log；repo 只有註解版舊 helper 範例，可讀範例依序交易執行，推演結果是新 Log 可能被同批刪掉，存在舊 Log 時可能 row-count rollback，部署 helper 尚未核實。家用端須先核 runtime alias、真正目標表與部署 helper，再設計正式 API。桌機無受保護 Oracle profile，未連 MESTEST／猜 CREATE。下一項依清冊為 PM_ACCPLANSET；公司端只做 DEV 假資料及唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 
