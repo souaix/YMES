@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 PD102 產品作業站來源補查
+
+- [ ] `MESTEST.TBLPRDOP` 的現有 source 檔依 Oracle 欄位／約束／索引字典重建，因 GET_DDL 中斷，未見完整 trigger 清單證據；雖家用舊 handoff 有「無 Trigger」概述，請以同版 Oracle 字典唯讀核對所有 trigger（含明確零筆，若有則含定義／啟用狀態）並交付證據，不讀業務列、不執行 DDL/DML。
+- [ ] 一併確認各 VARCHAR2 欄位 BYTE／CHAR、character/data length 及來源資料庫字元集，供家用端評估 PostgreSQL 欄長與 API 驗證；不可僅依 PG `varchar(n)` 推測 Oracle byte 限制。
+
 ## 2026-12-02 SYS SS502 簽核狀態變更公司端交付
 - [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成 Module／Function 選取、IssueTable 欄位、條件編輯與預覽、逐列／全選、Unfrozen／Pending／Active／Unused、確認變更 DEV。
 - [x] 以兩個 repo 已有 DDL 的 IssueTable 為合成樣本；部署端完整 IssueOption=1 Function／IssueTable 清單未核，桌機沒有受保護 Oracle profile，未 live 查 MESTEST／未猜其他表。未連 PostgreSQL／未做正式 API 或 migration。
