@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 AT102 排程歷史紀錄查詢公司端交付
+- [x] 核對 frmHistory／Designer、唯讀 frmHistoryDef／Designer、wsAUT Load／DelMesAutoRunLog 與 clsAUT Core；完成 `/YMES/AUT/History` Vue DEV 假資料查詢、選列、多選刪除模擬及唯讀明細。規格記錄起訖包含條件、EndTime NULL 排除、RunTime 欄位顯示不一致及舊 Delete 定位條件。
+- [x] `TBLMESAutoRunLog` 同版 Oracle DDL／metadata 不在 repo；桌機沒有受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。
+- [x] AT102 公司端交付完成；下一項 ATB01「B2B排程設定」。
+
 ## 公司端來源補證：QC218 產品原因對應（2026-12-02）
 
 - [ ] 家用端已以 PPK／SSH 唯讀確認 `TBLQCITEMPRDREASONMAP` 全 schema 無同名／去底線別名，另一張全域 `TBLQCITEMREASONMAP` 與三張 lookup 均存在且 app 有 SELECT；未讀業務列或修改遠端。產品對應表與全域表的 Oracle source DDL／PG CREATE-only 已交，請勿重交現有 DDL。

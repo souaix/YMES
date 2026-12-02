@@ -184,6 +184,7 @@ import RptScriptReport from './components/RptScriptReport.vue'
 import RptSubscriptionManagement from './components/RptSubscriptionManagement.vue'
 import RptReportMap from './components/RptReportMap.vue'
 import AutoRunScheduleDevPreview from './components/AutoRunScheduleDevPreview.vue'
+import AutoRunHistoryDevPreview from './components/AutoRunHistoryDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1006,6 +1007,7 @@ const fallbackMenuTree: MenuNode[] = [
     id: 'module:AUT', label: '自動執行', shortLabel: '自動', moduleNo: 'AUT', children: [{
       id: 'menu:AUT:AUTO RUN CONFIG', label: 'AUTO RUN設定', shortLabel: '排程', children: [
         { id: 'function:AUT:SCHEDULESET', label: '排程設定', shortLabel: '排程', functionNo: 'SCHEDULESET', moduleNo: 'AUT' },
+        { id: 'function:AUT:HISTORY', label: '排程歷史紀錄查詢', shortLabel: '排程歷程', functionNo: 'HISTORY', moduleNo: 'AUT' },
       ],
     }],
   },
@@ -1118,6 +1120,7 @@ const menuRoutes: Record<string, string> = {
   'function:RPT:SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
   'function:RPT:REPORT MAP': appBasePath + '/RPT/ReportMap',
   'function:AUT:SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
+  'function:AUT:HISTORY': appBasePath + '/AUT/History',
   'function:RPT:SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'function:RPT:LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1547,6 +1550,7 @@ const menuRoutes: Record<string, string> = {
 
 const functionRoutes: Record<string, string> = {
   'SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
+  'HISTORY': appBasePath + '/AUT/History',
   'QC DAILY OUTPUT': appBasePath + '/RPT/QcDailyOutput',
   'QC WEEKLY OUTPUT': appBasePath + '/RPT/QcWeeklyOutput',
   'ONLINE PRODUCTION': appBasePath + '/RPT/OnlineProduction',
@@ -1980,6 +1984,7 @@ const isRt706ScriptReportPage = computed(() => activeMasterKey.value === 'functi
 const isRt707SubscriptionManagementPage = computed(() => activeMasterKey.value === 'function:RPT:SUBSCRIPTION MANAGEMENT')
 const isRt708ReportMapPage = computed(() => activeMasterKey.value === 'function:RPT:REPORT MAP')
 const isAt101AutoRunSchedulePage = computed(() => activeMasterKey.value === 'function:AUT:SCHEDULESET')
+const isAt102AutoRunHistoryPage = computed(() => activeMasterKey.value === 'function:AUT:HISTORY')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4886,6 +4891,7 @@ async function signOut(): Promise<void> {
         <RptSubscriptionManagement v-else-if="isRt707SubscriptionManagementPage" class="framework-content office-wip-module" :current-user-no="currentUser?.userNo || 'DEV-USER'" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptReportMap v-else-if="isRt708ReportMapPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-function="openReportMapFunction" />
         <AutoRunScheduleDevPreview v-else-if="isAt101AutoRunSchedulePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <AutoRunHistoryDevPreview v-else-if="isAt102AutoRunHistoryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
