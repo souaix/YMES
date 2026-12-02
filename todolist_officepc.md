@@ -1,5 +1,9 @@
 # 公司端待辦
 
+## 2026-12-03 PD102 商業規則關聯來源補查
+
+- [ ] 現有 `MESTEST.TBLPRDOPBUSINESSRULERELATION` 來源是 GET_DDL 中斷後依欄位／約束／索引字典重建，請以同版 Oracle metadata 唯讀補查完整 trigger 清單（含無項目結果與查詢範圍，有則附定義／啟用狀態），及每個 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源資料庫字元集；不讀業務列，不執行 Oracle DDL／DML。核對六欄 PK 名稱 `PK_PRDOPBUSINESSRULERELATION` 與欄位順序，但不要臆造不同主鍵。
+
 ## 2026-12-03 PD102 產品作業站設備配方來源補查
 
 - [ ] `MESTEST.TBLPRDOPEQPRECIPE` 現有來源檔為 GET_DDL 中斷後依欄位／約束／索引字典重建，請以同版 Oracle metadata 唯讀確認完整 trigger 清單（含無項目結果及查詢範圍，若有請附定義和啟用狀態），以及各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源字元集；不讀業務資料、不執行 Oracle DDL／DML。另核對來源非唯一索引 `(SERIALNO, EQUIPMENTNO, RECIPEGROUP)` 與無 PK／unique 的證據，不得因復刻方便推定唯一鍵。
@@ -4657,3 +4661,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 SYS SS503 原生來源補件
 
 - [ ] 家用端 PPK 只讀 catalog 已確認 `TBLSYSISSUECONTROLFORM` 在 YMES 全 schema 無同名／去底線別名 relation，repo 亦無可信 DDL；未讀取業務列。請提供部署同版 Oracle 原生 DDL 與 dictionary：完整欄位型別、長度及 BYTE／CHAR／字元集、nullable／default、PK／UK／FK、完整索引及 trigger（無者提供零筆證據）。請確認實際欄名是 `Control`、`ControlName` 或兩者，以及新增／整份替換／刪除跨多次服務呼叫的交易原子性、部分失敗處理和授權規則。資料未齊前不得猜建 schema。
+
+## 2026-12-03 EP301 Function／資料範圍授權補件
+
+- [ ] 家用端確認現有登入 cookie／`[Authorize]` 只證明登入，`/api/navigation/menu-tree` 的 repository 並未依登入者套群組權限，不能以 menu 顯示、Function seed 或 PostgreSQL 表 SELECT 充當 EP301 授權。2026-12-03 PPK 僅查 `ymes` catalog：`tblusrusergroup`、`tblusrgroupbasis` 已存在但 `ymes_app` 無 SELECT；`TBLUSRGroupPriv`／`TBLUSRGroupPrivControl`／`TBLUSRGroupPriv_Class` 全 schema 無同名或去底線別名 relation；未讀使用者、群組或其他業務列。
+- [ ] 請提供部署同版 `LoadUserPriv`／`ChkUserSecurity` 等實際 Function 授權路徑的 Core／Service 或去識別 SQL，核對使用者→群組的 GroupType、AgentOf／代理有效日期、群組簽核狀態、`PrivType=0`／`PrivNo` 與 `TBLSYSFUNCTION.PrivOption` 的套用、無權限／多群組／管理員例外；確認 EP301（FunctionNo `CARRIER CATEGORY`）清單查詢是否需特定 Function 權限、可見範圍與 CRUD／簽核各自的權限及去識別合成測例。三張 GroupPriv 原生 DDL／dictionary 缺件已列 UR104，請沿原待辦提供，不重索 UserGroup 或已存在表 DDL；勿提供憑證及真實帳號或業務列。
