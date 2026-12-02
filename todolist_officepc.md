@@ -1,6 +1,8 @@
 # 公司端待辦
 
 ## 2026-12-02 IW102 警示資料設定公司端交付
+- [ ] 家用 IW101 的 2026-12-02 PPK／SSH 唯讀 catalog 已涵蓋 `TBLIEWALERTBASIS` 與引用表 `TBLIEWALERTEVENTBASIS`，全 schema 小寫去底線均無相符 relation；repo migrations／reference 無兩表名稱。此為同一輪快照，未讀業務列或修改遠端；兩表 DDL／dictionary 沿 IW101 待辦，不重複索取。
+- [ ] 請補 IW102 專用 `ALERTTYPE` ValueList／標籤及 `AlertDBType` 設定，確認 `DataStamp` 型別／初值、Edit affected-row／衝突錯誤、`AlertNo` 唯一鍵及被 IW101 引用時刪除政策、IW102 功能／資料範圍授權與歷史資料庫範圍；以去識別合成案例說明，不需真實 SQL、業務列或憑證。
 - [x] 核對 `frmAlertBasis`／Designer、`frmAlertBasisDef`、`frmTestScript`、`wsIEW`／`clsIEW` 及 `kcBasis_UPD.EditAlertBasis`；完成 Vue DEV 查詢、CRUD／複製、多選刪除、八種警示類型、Real-time／History 選擇、Script 文字檢核與合成假資料欄位預覽。
 - [x] `TBLIEWALERTBASIS` 同版 DDL／metadata 不在 repo；桌機受保護 Oracle profile 不存在，未連 Oracle／猜 CREATE-only。舊 Form 會在 Test 與 Save 執行使用者 SQL；DEV 不執行 SQL 或連資料庫。
 - [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW102 規格與家用端 handoff](docs/modules/IEW/警示資料設定_IW102.md)。下一項依 IEW FunctionKey 為 IW103「查詢警示觸發記錄」。
@@ -2837,6 +2839,9 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [ ] 公司端繼續按 `docs/MES_MENU_FUNCTION_INVENTORY.md` 逐項讀 WinForms Form/Service/Core，完成 UI 和規格後再交 API/CREATE SQL，不以圖片替代程式碼調查。
 
 ### QC211 二次檢驗抽樣計畫（公司端 2026-11-17）
+
+- [ ] 家用端 2026-12-02 唯讀核對 PostgreSQL 全 schema，`TBLQCSAMPLINGFOR2NDINSP` 無同名或去底線別名 relation；repo migration 無表名命中。未讀業務列、未修改遠端。
+- [ ] 此表 Oracle table/index DDL、10 欄、5 個 NOT NULL、defaults、無 PK/FK 與四欄唯一索引已交，不重交 DDL；請補逐文字欄 `CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`、資料庫字元集與來源版本，以及完整 trigger dictionary（若無請附零筆及查詢範圍），供家用端核對 BYTE／CHAR 映射後規劃 migration；不需業務列或憑證。
 
 - [x] 直接對照 frmSamplingFor2ndInsp / Define 的 WinForms、Designer、wsQC、clsQCBasis；記錄主 Grid、查找條件、Add/Edit/Delete/Copy、一般/Wafer plan lookup 與必填規則。
 - [x] 使用 Windows PowerShell 5.1 + Oracle.ManagedDataAccess 經本機受保護設定唯讀查 MESTEST.TBLQCSAMPLINGFOR2NDINSP 的欄位、constraints 與 indexes；取得五個 NOT NULL、唯一索引鍵序，確認沒有 PK/FK；未讀業務列、未執行 Oracle DDL、未輸出憑證。

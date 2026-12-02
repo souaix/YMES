@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type AlertType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 type AlertBasis = {
@@ -56,6 +56,7 @@ const selectedIds = ref<string[]>([])
 const feedback = ref('')
 const editorOpen = ref(false)
 const deleteConfirmOpen = ref(false)
+const deleteTargetIds = ref<string[]>([])
 const testResult = ref<{ ok: boolean; message: string; rows: Record<string, string>[] } | null>(null)
 const mode = ref<'add' | 'edit' | 'copy'>('add')
 const editor = ref<AlertBasis>(emptyBasis())
@@ -80,23 +81,33 @@ const filteredRows = computed(() => {
   const query = appliedSearch.value.trim().toLocaleUpperCase()
   return fixtures.value.filter((row) => !query || row.alertNo.toLocaleUpperCase().includes(query))
 })
-const selectedRows = computed(() => fixtures.value.filter((row) => selectedIds.value.includes(row.alertNo)))
+const selectedRows = computed(() => filteredRows.value.filter((row) => selectedIds.value.includes(row.alertNo)))
 const singleSelected = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : null)
+const isDevPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const canOperateList = computed(() => isDevPreview.value && !editorOpen.value && !deleteConfirmOpen.value)
+watch(isDevPreview, (enabled) => {
+  if (!enabled) { editorOpen.value = false; deleteConfirmOpen.value = false; deleteTargetIds.value = []; selectedIds.value = []; testResult.value = null; feedback.value = '' }
+}, { flush: 'sync' })
+watch([editor, mockHasRequiredField], () => { testResult.value = null }, { deep: true, flush: 'sync' })
 const requiredTypeLabel = (value: number) => alertTypeOptions.find((item) => item.value === value)?.label ?? '未定義'
 const requiredFieldFor = (value: number) => alertTypeOptions.find((item) => item.value === value)?.requiredField ?? '—'
 const databaseLabel = (value: number) => databaseOptions.find((item) => item.value === value)?.label ?? '—'
 
 function applySearch() {
+  if (!canOperateList.value) return
   appliedSearch.value = searchInput.value
   selectedIds.value = []
 }
 function toggleRow(alertNo: string) {
+  if (!canOperateList.value || !filteredRows.value.some((row) => row.alertNo === alertNo)) return
   selectedIds.value = selectedIds.value.includes(alertNo) ? selectedIds.value.filter((item) => item !== alertNo) : [...selectedIds.value, alertNo]
 }
 function toggleAll() {
-  selectedIds.value = selectedIds.value.length === filteredRows.value.length ? [] : filteredRows.value.map((row) => row.alertNo)
+  if (!canOperateList.value) return
+  selectedIds.value = filteredRows.value.length > 0 && filteredRows.value.every((row) => selectedIds.value.includes(row.alertNo)) ? [] : filteredRows.value.map((row) => row.alertNo)
 }
 function beginAdd() {
+  if (!canOperateList.value) return
   mode.value = 'add'
   editor.value = emptyBasis()
   mockHasRequiredField.value = true
@@ -105,7 +116,7 @@ function beginAdd() {
   editorOpen.value = true
 }
 function beginEdit() {
-  if (!singleSelected.value) return
+  if (!canOperateList.value || !singleSelected.value) return
   mode.value = 'edit'
   editor.value = cloneBasis(singleSelected.value)
   editor.value.reviser = currentUser
@@ -116,7 +127,7 @@ function beginEdit() {
   editorOpen.value = true
 }
 function beginCopy() {
-  if (!singleSelected.value) return
+  if (!canOperateList.value || !singleSelected.value) return
   mode.value = 'copy'
   editor.value = cloneBasis(singleSelected.value)
   editor.value.alertNo = ''
@@ -167,6 +178,7 @@ function runDevValidation() {
   return true
 }
 function saveBasis(closeAfterSave: boolean) {
+  if (!isDevPreview.value || !editorOpen.value || deleteConfirmOpen.value) return
   if (!runDevValidation()) return
   const savingMode = mode.value
   const saved = cloneBasis(editor.value)
@@ -187,16 +199,20 @@ function saveBasis(closeAfterSave: boolean) {
     fixtures.value.unshift(saved)
   }
   editor.value = cloneBasis(saved)
-  selectedIds.value = [saved.alertNo]
+  mode.value = 'edit'
+  selectedIds.value = filteredRows.value.some((row) => row.alertNo === saved.alertNo) ? [saved.alertNo] : []
   feedback.value = '已在本頁 DEV 假資料儲存警示設定；SQL 與查詢結果沒有送到資料庫。'
   if (closeAfterSave) closeEditor()
 }
 function requestDelete() {
-  if (selectedRows.value.length) deleteConfirmOpen.value = true
+  if (!canOperateList.value || !selectedRows.value.length) return
+  deleteTargetIds.value = selectedRows.value.map((row) => row.alertNo)
+  deleteConfirmOpen.value = true
 }
 function deleteSelected() {
+  if (!isDevPreview.value || !deleteConfirmOpen.value) return
   let removed = 0
-  for (const row of selectedRows.value) {
+  for (const row of fixtures.value.filter((candidate) => deleteTargetIds.value.includes(candidate.alertNo))) {
     if (fixtures.value.some((candidate) => candidate.alertNo.toUpperCase() === row.alertNo.toUpperCase())) {
       fixtures.value = fixtures.value.filter((candidate) => candidate.alertNo !== row.alertNo)
       removed += 1
@@ -204,6 +220,7 @@ function deleteSelected() {
   }
   feedback.value = `已在本頁 DEV 假資料刪除 ${removed} 筆警示設定。舊 Core 只刪警示資料主檔，未在此方法清理引用事件。`
   selectedIds.value = []
+  deleteTargetIds.value = []
   deleteConfirmOpen.value = false
 }
 
@@ -211,7 +228,8 @@ const modeLabel = computed(() => mode.value === 'edit' ? '修改警示資料' : 
 </script>
 
 <template>
-  <main class="basis-page">
+  <main v-if="isDevPreview" class="basis-page">
+    <div :inert="editorOpen || deleteConfirmOpen">
     <header class="page-head"><div><p class="eyebrow">IEW · IW102 · DEVELOPMENT PREVIEW</p><h1>警示資料設定</h1><p class="subtitle">維護事件類型、資料庫來源與對象查詢 Script</p></div><div class="head-actions"><span class="dev-pill">DEV 假資料</span><button class="button quiet" type="button" @click="emit('close')">返回選單</button></div></header>
     <div class="source-note"><strong>僅限 DEV 合成資料。</strong> 表單接受 SQL 文字但不會執行、解析或傳送至 Oracle／PostgreSQL；Test 與儲存均只做 SELECT/FROM 文字檢查和假資料欄位驗證。</div>
     <section class="toolbar panel"><form class="search" @submit.prevent="applySearch"><label for="basis-search">警示編號</label><input id="basis-search" v-model="searchInput" type="search" placeholder="輸入 AlertNo"/><button class="button primary" type="submit">查詢</button><button class="button" type="button" @click="searchInput = ''; applySearch()">清除</button></form><div class="toolbar-actions"><button class="button" type="button" @click="beginAdd">新增</button><button class="button" type="button" :disabled="!singleSelected" @click="beginEdit">修改</button><button class="button" type="button" :disabled="!singleSelected" @click="beginCopy">複製</button><button class="button danger" type="button" :disabled="selectedRows.length === 0" @click="requestDelete">刪除</button></div></section>
@@ -220,6 +238,7 @@ const modeLabel = computed(() => mode.value === 'edit' ? '修改警示資料' : 
       <tr v-for="row in filteredRows" :key="row.alertNo" :class="{ selected: selectedIds.includes(row.alertNo) }" @click="toggleRow(row.alertNo)"><td><input :aria-label="`選取 ${row.alertNo}`" type="checkbox" :checked="selectedIds.includes(row.alertNo)" @click.stop="toggleRow(row.alertNo)"/></td><td><strong>{{ row.alertNo }}</strong></td><td>{{ row.alertName }}</td><td>{{ databaseLabel(row.alertDBType) }}</td><td>{{ requiredTypeLabel(row.alertType) }} · {{ requiredFieldFor(row.alertType) }}</td><td><code class="script-summary">{{ row.alertScript }}</code></td><td>{{ row.description || '—' }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td><td>{{ row.dataStamp }}</td></tr>
       <tr v-if="filteredRows.length === 0"><td class="empty" colspan="12">沒有符合 AlertNo 的警示資料。</td></tr>
     </tbody></table></div><footer class="grid-footer"><span>查詢欄位：AlertNo；多筆刪除逐筆執行。</span><span>舊 Form 的 Test 與儲存都會執行 Script；本 DEV 頁不會執行。</span></footer></section>
+    </div>
 
     <div v-if="editorOpen" class="backdrop" role="presentation" @click.self="closeEditor"><section class="editor" role="dialog" aria-modal="true" :aria-label="modeLabel"><header class="editor-head"><div><p class="eyebrow">ALERT BASIS · {{ mode.toUpperCase() }}</p><h2>{{ modeLabel }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header><div class="editor-body">
       <div class="form-grid"><label>警示編號<span class="required">*</span><input v-model="editor.alertNo" :readonly="mode === 'edit'" maxlength="80" @blur="editor.alertNo = editor.alertNo.toUpperCase()"/></label><label>警示名稱<span class="required">*</span><input v-model="editor.alertName" maxlength="120"/></label>
@@ -232,9 +251,10 @@ const modeLabel = computed(() => mode.value === 'edit' ? '修改警示資料' : 
       <section class="mock-section"><div class="mock-heading"><div><h3>DEV 假資料結果欄位</h3><p>此選項代替舊 Form 實際查詢後檢查 DataSet 欄位的步驟。</p></div><span class="mock-badge">NO SQL EXECUTION</span></div><label class="mock-field"><input v-model="mockHasRequiredField" type="checkbox"/> 合成結果包含必要欄位 <code>{{ typeInfo.requiredField }}</code></label><div v-if="testResult" class="test-result" :class="testResult.ok ? 'success' : 'failure'"><strong>{{ testResult.ok ? 'DEV 檢核通過' : 'DEV 檢核未通過' }}</strong><p>{{ testResult.message }}</p><div v-if="testResult.rows.length" class="result-table"><table><thead><tr><th>{{ typeInfo.requiredField }}</th></tr></thead><tbody><tr v-for="(row, index) in testResult.rows" :key="index"><td>{{ row[typeInfo.requiredField] }}</td></tr></tbody></table></div></div></section>
     </div><footer class="editor-foot"><span class="foot-note">儲存時會再執行同一組本機 DEV 檢核，不會連資料庫。</span><div class="footer-actions"><button class="button" type="button" @click="closeEditor">取消</button><button class="button" type="button" @click="saveBasis(false)">套用</button><button class="button primary" type="button" @click="saveBasis(true)">確定</button></div></footer></section></div>
 
-    <div v-if="deleteConfirmOpen" class="backdrop confirm-backdrop" role="presentation" @click.self="deleteConfirmOpen = false"><section class="confirm-dialog" role="alertdialog" aria-modal="true"><p class="eyebrow">DELETE ALERT BASIS</p><h2>刪除選取警示資料？</h2><p>將在本頁 DEV 假資料逐筆刪除 {{ selectedRows.length }} 筆。舊 Core 的 `DelAlertBasis` 只刪警示資料表，不負責移除事件引用。</p><footer><button class="button" type="button" @click="deleteConfirmOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認刪除</button></footer></section></div>
-    <footer class="page-footer">{{ props.developmentPreview ? 'Development preview · local synthetic data' : '此頁僅供開發預覽' }} · 不呼叫 QueryScript_Test、不讀取即時或歷史資料庫。</footer>
+    <div v-if="deleteConfirmOpen" class="backdrop confirm-backdrop" role="presentation" @click.self="deleteConfirmOpen = false"><section class="confirm-dialog" role="alertdialog" aria-modal="true"><p class="eyebrow">DELETE ALERT BASIS</p><h2>刪除選取警示資料？</h2><p>將在本頁 DEV 假資料逐筆刪除 {{ deleteTargetIds.length }} 筆。舊 Core 的 `DelAlertBasis` 只刪警示資料表，不負責移除事件引用。</p><ul><li v-for="id in deleteTargetIds" :key="id">{{ id }}</li></ul><footer><button class="button" type="button" @click="deleteConfirmOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認刪除</button></footer></section></div>
+    <footer class="page-footer">Development preview · local synthetic data · 不呼叫 QueryScript_Test、不讀取即時或歷史資料庫。</footer>
   </main>
+  <section v-else class="basis-page"><h1>警示資料設定</h1><p>正式警示資料服務尚未接通。</p><button class="button quiet" type="button" @click="emit('close')">返回選單</button></section>
 </template>
 
 <style scoped>

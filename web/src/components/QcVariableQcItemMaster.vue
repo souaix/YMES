@@ -406,7 +406,16 @@ async function loadChild(mode: ChildMode): Promise<void> {
     childSelection.value = []; childOpen.value = true
   } catch (error) { setError(error) }
 }
+// Sample-plan fields are editable and cannot serve as stable Vue row keys.
+// Keep this identity in memory only; it is not a database key or saved data.
+const samplePlanRowKeys = new WeakMap<object, number>()
+let nextSamplePlanRowKey = 0
 function childKey(row: Record<string, string | number | boolean>): string {
+  if (childMode.value === 'samplePlanChanges') {
+    let key = samplePlanRowKeys.get(row)
+    if (key === undefined) { key = ++nextSamplePlanRowKey; samplePlanRowKeys.set(row, key) }
+    return `sample-plan:${key}`
+  }
   const key = row.parameterNo ?? row.factorNo ?? row.opNo
   return key === undefined ? String(row.oldSamplePlan ?? '') + ':' + String(row.newSamplePlan ?? '') + ':' + childRows.value.indexOf(row) : String(key)
 }
@@ -449,14 +458,19 @@ async function saveChild(): Promise<void> {
       return
     } catch (error) { childError.value = error instanceof Error ? error.message : String(error); return }
   }
-  const endpoint = childMode.value === 'samplePlanChanges' ? 'sample-plan-changes' : childMode
+  const endpoint = childMode.value === 'samplePlanChanges' ? 'sample-plan-changes' : childMode.value
   try {
     if (mock.value) {
       const store = readStore(); const key = activeItem.value.qcItemNo
-      if (childMode.value === 'parameters') store.parameters[key] = structuredClone(childRows.value) as unknown as ParameterRow[]
-      else if (childMode.value === 'factors') store.factors[key] = structuredClone(childRows.value) as unknown as FactorRow[]
-      else if (childMode.value === 'operations') store.operations[key] = structuredClone(childRows.value) as unknown as OperationRow[]
-      else if (childMode.value === 'samplePlanChanges') store.samplePlanChanges[key] = structuredClone(childRows.value) as unknown as SamplePlanChangeRow[]
+      if (childMode.value === 'parameters') {
+        store.parameters[key] = (childRows.value as unknown as ParameterRow[]).map(({ parameterNo, parameterValue }) => ({ parameterNo, parameterValue }))
+      } else if (childMode.value === 'factors') {
+        store.factors[key] = (childRows.value as unknown as FactorRow[]).map(({ factorNo, factorOnline, factorSpec, opNo, tableName, fieldName, factorShortRun }) => ({ factorNo, factorOnline, factorSpec, opNo, tableName, fieldName, factorShortRun }))
+      } else if (childMode.value === 'operations') {
+        store.operations[key] = (childRows.value as unknown as OperationRow[]).map(({ opNo, opName, inline, executeOrder, qcItemType, inspTypeFai, inspTypeIpqc, inspTypePqc }) => ({ opNo, opName, inline, executeOrder, qcItemType, inspTypeFai, inspTypeIpqc, inspTypePqc }))
+      } else if (childMode.value === 'samplePlanChanges') {
+        store.samplePlanChanges[key] = (childRows.value as unknown as SamplePlanChangeRow[]).map(({ oldSamplePlan, accLotQty, rejLotQty, newSamplePlan, factorNo, lotRange, aqlChkForSPlanChg }) => ({ oldSamplePlan, accLotQty, rejLotQty, newSamplePlan, factorNo, lotRange, aqlChkForSPlanChg }))
+      }
       saveStore(store)
     } else await request(apiRoot + '/' + no + '/' + endpoint, { method: 'PUT', body: JSON.stringify({ items: childRows.value }) })
     childOpen.value = false; setNotice(childTitle.value + ' 已儲存。')

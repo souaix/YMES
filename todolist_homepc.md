@@ -1,7 +1,9 @@
 # 家裡電腦接手清單
 
 ## HOME IW102 警示資料設定 handoff（2026-12-02）
-- [ ] 唯讀盤點 PostgreSQL 全 schema／migration／owner／`ymes_app` ACL，確認 `TBLIEWALERTBASIS` 對應 relation、欄位、index／constraint／trigger；取得同版 Oracle DDL／metadata 前，不新增 migration、不從 Core 動態 INSERT／UPDATE 猜 schema。
+- [x] IW102 DEV 修正非開發區假資料露出、新增／複製後連續 Apply 與隱藏選取、視窗背景及刪除目標；隔離 app-browser 驗操作與單元件 production build gate，typecheck／獨立複審通過。正式服務／ACL／SQL 模板尚未完成。
+- [x] IW101 同次 PPK／SSH 唯讀盤點已核 PostgreSQL 全 schema，`TBLIEWALERTBASIS` 與事件引用表皆未找到；repo migrations／reference 無對應 DDL，未讀業務列或修改遠端，詳 IW102 模組。
+- [ ] 取得同版 Oracle DDL／metadata 後才核對欄位、index／constraint／trigger 與 app ACL；不從 Core 動態 INSERT／UPDATE 猜 schema。
 - [ ] 取得去識別同版 MESTEST `TBLIEWALERTBASIS` 原生 DDL／dictionary metadata：owner、欄位型別／長度語意／nullable/default、PK／unique／FK／完整 index／trigger、DataStamp 初值／型別，及 `ALERTTYPE` ValueList。公司桌機沒有可用受保護 Oracle profile，未 live 查。
 - [ ] 依 [IW102 規格](docs/modules/IEW/警示資料設定_IW102.md)設計固定 AlertType／AlertDBType enum、AlertNo 正規化與唯一性、服務端授權／稽核、DataStamp compare-and-increment／affected-row 衝突結果。檢查被刪 `AlertNo` 的事件引用和正式 FK／retention 政策後再定義刪除交易。
 - [ ] 不接受／執行一般 Web client 提交的任意 `AlertScript` SQL。以固定 server-side query/template ID、AlertType 對應 relation／必要欄位 allowlist、唯讀 DB identity、參數化／timeout／row limit 重作；若保留管理員自訂查詢，另設 allowlist、read-only 限制、審查、權限及稽核。
@@ -334,6 +336,8 @@
 - [ ] 公司端已完成 DEV 假資料、來源核對與 handoff；家用端自行處理 PostgreSQL／API／migration／部署／整合驗收。依本檔既有規則，不要求公司端連家用資料庫。
 
 ## HOME reactive Proxy 複製檢查（2026-12-02）
+
+- [x] QC205（計量品管項目）Parameter／Factor／OP／SamplePlanChange DEV 保存的 Proxy 複製錯誤，以及 SamplePlanChange 多列輸入失焦已修；隔離 app-browser 驗資料保存與多列選刪。Production 分流三條 PUT 曾錯組 `[object Object]`，現改用實際模式名稱，四條路徑已以假 API 實測通過；正式 API／資料庫尚未驗收。
 
 - [x] QC216 DEV Op 保存已在 app-browser 重現並修復 reactive Proxy 複製失敗與成功後舊錯誤殘留；隔離 localStorage 複驗既有設定、離線／線上新增、檢驗時機驗證及重開／重整保存。單元件 vue-tsc 與獨立複審通過，詳 QC216 模組；正式 API 尚未驗收。
 
@@ -3513,6 +3517,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [x] 更新 QC215 模組 MD、功能索引、DB 記錄及公司交接；同步 GitHub 時一併整合當時最新 main 的 RT413／RT414／RT415／OE 變更，正常快轉、不 force，之後檢查下一個家用端項目並接續。
 
 ## 前一公司端 handoff：QC211 二次檢驗抽樣計畫（2026-11-17）
+
+- [x] 2026-12-02 以 PPK／SSH 唯讀核查 PostgreSQL 全 schema，`TBLQCSAMPLINGFOR2NDINSP` 未找到；repo 已有 Oracle table／獨立四欄 unique index DDL，未見逐欄 BYTE／CHAR、charset 或完整 trigger dictionary。詳 QC211 模組。
+- [ ] QC211 文字長度語意／charset 及 trigger 證據已列公司待辦；補齊前不據未標語意的 VARCHAR2 猜正式結構。
 
 - [ ] 讀取 docs/modules/QC/二次檢驗抽樣計畫.md、docs/DATABASE_CONNECTION.md 與 QC211 公司端紀錄；FunctionNo 為 SAMPLINGFOR2NDINSP，FunctionKey 為 QC211。
 - [ ] 比對 YMES live PostgreSQL schema 與 migrations。主表來源為 TBLQCSAMPLINGFOR2NDINSP；Oracle source DDL 與 PostgreSQL schema-only Create 參考分別在 database/reference/mestest_qc211_second_inspection_sampling_source_ddl.sql、mestest_qc211_second_inspection_sampling_create.sql。Oracle 沒有 PK constraint，只有唯一索引 U_TBLQCSAMPLINGFOR2NDINSP_01，鍵序為 QCITEMNO、QCITEMTYPE、OPNO、OLDSAMPLEPLAN；沒有 FK。只為確認缺少的結構新增 forward migration，不覆寫 YMES 資料。
