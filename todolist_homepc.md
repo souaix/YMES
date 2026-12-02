@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SS311 序號調整 handoff（2026-12-02）
+- [x] `0153_ss311_serial_create_max.sql` 已正式建立 `"YMES".tblsysserialcreatemax` 六欄、四欄 PK、`maxserialno numeric(19,0)`，app 無權、計數未初始化，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss311-0153-NrjuLwsn.dump` SHA-256 `43cb946fdceb1dea6860fee35ca547981f585a8b7fffc9f43ceed00aedfd9d65` 已完整讀取／hash 驗證，尚未還原演練。空表不代表有效計數狀態，產號／調整 API 未開，仍須核來源現有最大值與初始化、並發、防重／防倒退及授權契約。
 - [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog／migration／grants 及 `tblsysserialcreatemax` 的型別、NULL、PK／index／trigger／DataStamp；WP112 已有 Oracle source DDL／metadata／CREATE-only reference，先確認部署現況，不重複建表。
 - [ ] 保留 19 位整數，不沿用舊 Int32 Service；定義 nullable MaxSerialNo 初始化語意。四欄複合鍵 PATCH 需以 expected value／DataStamp 做 CAS、拒絕倒退並檢查 affected-row；與流水號產生器核對併發鎖定，避免重號。查詢／更新／刪除參數化並 escape LIKE wildcard，SerialType 僅允許 MONO／LOTNO／ERFNO／COMPONENTNO。

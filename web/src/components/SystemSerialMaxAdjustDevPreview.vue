@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type SerialMaxRow = { serialType: string; serialString: string; serialLength: number; decimalType: number; maxSerialNo: string | null; xxBu: string | null }
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
@@ -18,6 +18,7 @@ const seedRows: SerialMaxRow[] = [
 ]
 const rows = ref<SerialMaxRow[]>(cloneRows(seedRows))
 const selectedType = ref('MONO')
+const queryType = ref('MONO')
 const stringInput = ref('')
 const queryString = ref('')
 const hasQueried = ref(false)
@@ -26,57 +27,83 @@ const focusedKey = ref('')
 const editOpen = ref(false)
 const deleteConfirmOpen = ref(false)
 const editingKey = ref('')
+const editSnapshot = ref<SerialMaxRow | null>(null)
+const deleteTargets = ref<SerialMaxRow[]>([])
+const editBlocked = ref(false)
 const newMaxValue = ref('')
 const editError = ref('')
 const notice = ref('DEV 合成資料；查詢、調整、刪除只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。')
 const deletedCount = ref(0)
 
 function cloneRows(source: SerialMaxRow[]): SerialMaxRow[] { return source.map((row) => ({ ...row })) }
-function rowKey(row: SerialMaxRow): string { return `${row.serialType}|${row.serialString}|${row.serialLength}|${row.decimalType}` }
+function rowKey(row: SerialMaxRow): string { return JSON.stringify([row.serialType, row.serialString, row.serialLength, row.decimalType]) }
 function baseName(decimalType: number): string { return ({ 1: 'Base 10', 2: 'Base 16', 3: 'Base 36', 4: 'Base 34' } as Record<number, string>)[decimalType] ?? `未知 (${decimalType})` }
-const visibleRows = computed(() => hasQueried.value ? rows.value.filter((row) => row.serialType === selectedType.value && (!queryString.value || row.serialString.includes(queryString.value))) : [])
-const focusedRow = computed(() => visibleRows.value.find((row) => rowKey(row) === focusedKey.value) ?? null)
+const visibleRows = computed(() => hasQueried.value ? rows.value.filter((row) => row.serialType === queryType.value && (!queryString.value || row.serialString.includes(queryString.value))) : [])
 const selectedRows = computed(() => visibleRows.value.filter((row) => selectedKeys.value.includes(rowKey(row))))
-const canEdit = computed(() => !!focusedRow.value)
+const focusedRow = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : null)
+const queryDirty = computed(() => hasQueried.value && (selectedType.value !== queryType.value || stringInput.value.trim() !== queryString.value))
+const canEdit = computed(() => !!focusedRow.value && !queryDirty.value)
 const maxInt32 = 2147483647n
+const minInt32 = -2147483648n
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  editOpen.value = false; deleteConfirmOpen.value = false; rows.value = cloneRows(seedRows)
+  selectedType.value = 'MONO'; queryType.value = 'MONO'; stringInput.value = ''; queryString.value = ''; hasQueried.value = false
+  selectedKeys.value = []; focusedKey.value = ''; editingKey.value = ''; editSnapshot.value = null; deleteTargets.value = []
+  newMaxValue.value = ''; editError.value = ''; editBlocked.value = false; deletedCount.value = 0
+  notice.value = 'DEV 合成資料；查詢、調整、刪除只在瀏覽器記憶體模擬，不呼叫 Service 或資料庫。'
+}, { flush: 'sync' })
+watch(visibleRows, (visible) => {
+  const valid = new Set(visible.map(rowKey)); selectedKeys.value = selectedKeys.value.filter((key) => valid.has(key))
+  focusedKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0]! : ''
+}, { flush: 'sync' })
 
 function query(): void {
+  if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value) return
+  queryType.value = selectedType.value
   queryString.value = stringInput.value.trim()
   hasQueried.value = true
-  selectedKeys.value = []
   focusedKey.value = visibleRows.value[0] ? rowKey(visibleRows.value[0]) : ''
+  selectedKeys.value = focusedKey.value ? [focusedKey.value] : []
   notice.value = queryString.value ? `查詢 ${selectedType.value}；SerialString 包含「${queryString.value}」的 DEV 假資料。` : `查詢全部 ${selectedType.value} 的 DEV 假資料。`
 }
-function selectRow(row: SerialMaxRow): void { focusedKey.value = rowKey(row) }
+function selectRow(row: SerialMaxRow): void { if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value || queryDirty.value) return; focusedKey.value = rowKey(row); selectedKeys.value = [focusedKey.value] }
 function toggleSelection(row: SerialMaxRow, event: Event): void {
+  if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const key = rowKey(row)
   selectedKeys.value = target.checked ? [...new Set([...selectedKeys.value, key])] : selectedKeys.value.filter((value) => value !== key)
-  focusedKey.value = key
+  focusedKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0]! : ''
 }
 function toggleAll(event: Event): void {
+  if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const keys = visibleRows.value.map(rowKey)
   selectedKeys.value = target.checked ? keys : []
-  if (target.checked) focusedKey.value = keys[0] ?? ''
+  focusedKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0]! : ''
 }
 function openEdit(): void {
+  if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value || !canEdit.value) return
   const row = focusedRow.value
   if (!row) return
   editingKey.value = rowKey(row)
+  editSnapshot.value = { ...row }
   editError.value = ''
+  editBlocked.value = false
   if (row.maxSerialNo === null) {
     editError.value = 'MaxSerialNo 為 NULL；來源 Def 會以 Integer.Parse 讀取舊值，因此無法開啟編輯。'
     editOpen.value = true
+    editBlocked.value = true
     newMaxValue.value = ''
     return
   }
+  if (!/^-?\d+$/.test(row.maxSerialNo)) { editError.value = '舊值不是有效的 Int32 整數，無法編輯。'; editBlocked.value = true; editOpen.value = true; newMaxValue.value = ''; return }
   const oldValue = BigInt(row.maxSerialNo)
-  if (oldValue > maxInt32) {
+  if (oldValue > maxInt32 || oldValue < minInt32) {
     editError.value = '舊值超過 32 位元 Integer 範圍；來源 Def 的 Integer.Parse 會溢位，不能完成編輯。'
     editOpen.value = true
+    editBlocked.value = true
     newMaxValue.value = ''
     return
   }
@@ -84,8 +111,9 @@ function openEdit(): void {
   editOpen.value = true
 }
 function saveEdit(): void {
-  const row = rows.value.find((item) => rowKey(item) === editingKey.value)
-  if (!row) { editError.value = '找不到目前選取的序號記錄。'; return }
+  if (!usesDevelopmentPreview.value || !editOpen.value || deleteConfirmOpen.value || editBlocked.value) return
+  const row = focusedRow.value
+  if (queryDirty.value || !row || rowKey(row) !== editingKey.value || !editSnapshot.value || JSON.stringify(row) !== JSON.stringify(editSnapshot.value)) { editOpen.value = false; notice.value = '查詢條件或資料已變更，請重新選取。'; return }
   if (!/^\d+$/.test(newMaxValue.value)) { editError.value = 'New Max Value 必須是非負整數。'; return }
   const parsed = BigInt(newMaxValue.value)
   if (parsed > maxInt32) { editError.value = '新值超過來源 Service 的 Int32 上限 2147483647。'; return }
@@ -97,44 +125,53 @@ function saveEdit(): void {
   notice.value = `DEV 假資料已調整 ${row.serialType} / ${row.serialString} 的最大流水值；來源以 SerialType + SerialString + SerialLength + DecimalType 更新。`
   const key = rowKey(row)
   focusedKey.value = key
-  selectedKeys.value = []
+  selectedKeys.value = [key]
 }
 function removeSelected(): void {
-  const targets = selectedRows.value.length ? selectedRows.value : focusedRow.value ? [focusedRow.value] : []
+  if (!usesDevelopmentPreview.value || editOpen.value || deleteConfirmOpen.value || queryDirty.value) return
+  const targets = selectedRows.value
   if (!targets.length) return
   selectedKeys.value = targets.map(rowKey)
+  deleteTargets.value = cloneRows(targets)
   deleteConfirmOpen.value = true
 }
 function confirmDelete(): void {
-  const keys = new Set(selectedKeys.value)
+  if (!usesDevelopmentPreview.value || !deleteConfirmOpen.value || editOpen.value) return
+  const same = !queryDirty.value && deleteTargets.value.length === selectedRows.value.length && deleteTargets.value.every((snapshot, index) => JSON.stringify(snapshot) === JSON.stringify(selectedRows.value[index]))
+  if (!same || !deleteTargets.value.length) { deleteConfirmOpen.value = false; deleteTargets.value = []; notice.value = '查詢條件或選取資料已變更，請重新確認。'; return }
+  const keys = new Set(deleteTargets.value.map(rowKey))
   const countBefore = rows.value.length
   rows.value = rows.value.filter((row) => !keys.has(rowKey(row)))
   deletedCount.value = countBefore - rows.value.length
   selectedKeys.value = []
   deleteConfirmOpen.value = false
+  deleteTargets.value = []
   hasQueried.value = true
-  focusedKey.value = visibleRows.value[0] ? rowKey(visibleRows.value[0]) : ''
+  focusedKey.value = ''
   notice.value = `DEV 假資料已逐筆刪除 ${deletedCount.value} 筆；舊 Form 遇第一筆失敗會停止，之前成功的刪除不回復。`
 }
-function cancelDelete(): void { deleteConfirmOpen.value = false }
+function cancelDelete(): void { deleteConfirmOpen.value = false; deleteTargets.value = [] }
 </script>
 
 <template>
   <main v-if="usesDevelopmentPreview" class="serial-max-page">
+    <div :inert="editOpen || deleteConfirmOpen">
     <header class="page-head"><div><p class="eyebrow">SYS · SS311 · ENGINEERING SETUP</p><h1>序號調整</h1><p>查詢並維護目前流水號最大值。</p></div><button class="quiet" @click="emit('close')">關閉</button></header>
     <div class="dev-note">DEV 假資料預覽 · {{ notice }}</div>
 
     <section class="query-panel"><label>Serial Type<select v-model="selectedType"><option v-for="type in serialTypes" :key="type" :value="type">{{ type }}</option></select></label><label>Serial String<input v-model="stringInput" maxlength="50" placeholder="部分字串" @keyup.enter="query" /></label><button class="primary" @click="query">查詢</button></section>
+    <p v-if="queryDirty" role="status">查詢條件已變更，請重新查詢後操作。</p>
 
-    <section class="panel list-panel"><div class="panel-title"><div><h2>流水號最大值</h2><small>{{ hasQueried ? `查詢結果 ${visibleRows.length} 筆` : '請選擇 Serial Type 後查詢' }}</small></div><div class="actions"><button :disabled="!canEdit" @click="openEdit">編輯最大值</button><button class="danger" :disabled="!visibleRows.length || (!selectedKeys.length && !focusedRow)" @click="removeSelected">刪除</button></div></div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="!!visibleRows.length && selectedKeys.length === visibleRows.length" :disabled="!visibleRows.length" @change="toggleAll" /></th><th>SerialType</th><th>SerialString</th><th>SerialLength</th><th>DecimalType</th><th>MaxSerialNo</th><th>XX_BU</th></tr></thead><tbody><tr v-for="row in visibleRows" :key="rowKey(row)" :class="{ selected: focusedKey === rowKey(row) }" @click="selectRow(row)"><td><input type="checkbox" :checked="selectedKeys.includes(rowKey(row))" @click.stop @change="toggleSelection(row, $event)" /></td><td>{{ row.serialType }}</td><td class="mono">{{ row.serialString }}</td><td>{{ row.serialLength }}</td><td>{{ baseName(row.decimalType) }}</td><td class="numeric">{{ row.maxSerialNo ?? 'NULL' }}</td><td>{{ row.xxBu || '—' }}</td></tr><tr v-if="hasQueried && !visibleRows.length"><td colspan="7" class="empty">沒有符合條件的 DEV 假資料。</td></tr><tr v-if="!hasQueried"><td colspan="7" class="empty">尚未查詢。</td></tr></tbody></table></div>
+    <section class="panel list-panel"><div class="panel-title"><div><h2>流水號最大值</h2><small>{{ hasQueried ? `查詢結果 ${visibleRows.length} 筆` : '請選擇 Serial Type 後查詢' }}</small></div><div class="actions"><button :disabled="!canEdit" @click="openEdit">編輯最大值</button><button class="danger" :disabled="queryDirty || !selectedRows.length" @click="removeSelected">刪除</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="!!visibleRows.length && selectedKeys.length === visibleRows.length" :disabled="!visibleRows.length || queryDirty" aria-label="全選目前查詢結果" @change="toggleAll" /></th><th>SerialType</th><th>SerialString</th><th>SerialLength</th><th>DecimalType</th><th>MaxSerialNo</th><th>XX_BU</th></tr></thead><tbody><tr v-for="row in visibleRows" :key="rowKey(row)" :class="{ selected: focusedKey === rowKey(row) }" @click="selectRow(row)"><td><input type="checkbox" :checked="selectedKeys.includes(rowKey(row))" :disabled="queryDirty" :aria-label="`選取 ${row.serialType} ${row.serialString} ${row.serialLength} ${row.decimalType}`" @click.stop @change="toggleSelection(row, $event)" /></td><td>{{ row.serialType }}</td><td class="mono">{{ row.serialString }}</td><td>{{ row.serialLength }}</td><td>{{ row.decimalType }} · {{ baseName(row.decimalType) }}</td><td class="numeric">{{ row.maxSerialNo ?? 'NULL' }}</td><td>{{ row.xxBu || '—' }}</td></tr><tr v-if="hasQueried && !visibleRows.length"><td colspan="7" class="empty">沒有符合條件的 DEV 假資料。</td></tr><tr v-if="!hasQueried"><td colspan="7" class="empty">尚未查詢。</td></tr></tbody></table></div>
       <div class="panel-foot"><span>可查 SerialType：MONO、LOTNO、ERFNO、COMPONENTNO</span><span>DecimalType 1/2/3/4：Base 10/16/36/34</span></div>
     </section>
 
     <footer class="source-foot">來源：STD frmSerialMaxAdjust／Def、wsSYS.Load/Edit/DelSerialCreateMax、clsSYSEng.Show/Edit/DelSerialCreateMax。此 DEV 頁不連 Service、Oracle 或 PostgreSQL。</footer>
+    </div>
 
-    <div v-if="editOpen" class="overlay" @click.self="editOpen = false"><section class="dialog"><header><div><p class="eyebrow">EDIT SERIAL MAX</p><h2>編輯最大流水值</h2></div><button class="quiet" @click="editOpen = false">✕</button></header><div class="form-grid"><label>SerialType<input :value="focusedRow?.serialType" readonly /></label><label>SerialString<input :value="focusedRow?.serialString" readonly /></label><label>SerialLength<input :value="focusedRow?.serialLength" readonly /></label><label>DecimalType<input :value="focusedRow ? baseName(focusedRow.decimalType) : ''" readonly /></label><label>Old Max Value<input :value="focusedRow?.maxSerialNo ?? 'NULL'" readonly /></label><label>New Max Value<input v-model="newMaxValue" inputmode="numeric" autocomplete="off" :disabled="!!editError" @input="editError = ''" /></label></div><p v-if="editError" class="error">{{ editError }}</p><p v-else class="hint">預設值是舊值 + 1。來源只拒絕小於舊值，因此允許輸入相同值。</p><footer class="dialog-actions"><button class="quiet" @click="editOpen = false">取消</button><button :disabled="!!editError" @click="saveEdit">確認</button></footer></section></div>
-    <div v-if="deleteConfirmOpen" class="overlay" @click.self="cancelDelete"><section class="dialog confirm-dialog"><header><div><p class="eyebrow">DELETE SERIAL MAX</p><h2>確認刪除</h2></div></header><p>即將逐筆刪除 {{ selectedKeys.length }} 筆最大流水值記錄。遇到錯誤時，已成功的刪除不會復原。</p><footer class="dialog-actions"><button class="quiet" @click="cancelDelete">取消</button><button class="danger-button" @click="confirmDelete">確認刪除</button></footer></section></div>
+    <div v-if="editOpen" class="overlay" @click.self="editOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="編輯最大流水值"><header><div><p class="eyebrow">EDIT SERIAL MAX</p><h2>編輯最大流水值</h2></div><button class="quiet" @click="editOpen = false">✕</button></header><div class="form-grid"><label>SerialType<input :value="editSnapshot?.serialType" readonly /></label><label>SerialString<input :value="editSnapshot?.serialString" readonly /></label><label>SerialLength<input :value="editSnapshot?.serialLength" readonly /></label><label>DecimalType<input :value="editSnapshot ? baseName(editSnapshot.decimalType) : ''" readonly /></label><label>Old Max Value<input :value="editSnapshot?.maxSerialNo ?? 'NULL'" readonly /></label><label>New Max Value<input v-model="newMaxValue" inputmode="numeric" autocomplete="off" :disabled="editBlocked" @input="editError = ''" /></label></div><p v-if="editError" class="error">{{ editError }}</p><p v-else class="hint">預設值是舊值 + 1。來源只拒絕小於舊值，因此允許輸入相同值。</p><footer class="dialog-actions"><button class="quiet" @click="editOpen = false">取消</button><button :disabled="editBlocked" @click="saveEdit">確認</button></footer></section></div>
+    <div v-if="deleteConfirmOpen" class="overlay" @click.self="cancelDelete"><section class="dialog confirm-dialog" role="dialog" aria-modal="true" aria-label="確認刪除最大流水值"><header><div><p class="eyebrow">DELETE SERIAL MAX</p><h2>確認刪除</h2></div></header><p>即將逐筆刪除 {{ deleteTargets.length }} 筆最大流水值記錄。遇到錯誤時，已成功的刪除不會復原。</p><ul><li v-for="row in deleteTargets" :key="rowKey(row)">{{ row.serialType }} / {{ row.serialString }} / {{ row.serialLength }} / {{ row.decimalType }} · {{ row.maxSerialNo ?? 'NULL' }}</li></ul><footer class="dialog-actions"><button class="quiet" @click="cancelDelete">取消</button><button class="danger-button" @click="confirmDelete">確認刪除</button></footer></section></div>
   </main>
   <main v-else class="preview-off">此模組只提供 DEV 假資料預覽。</main>
 </template>
