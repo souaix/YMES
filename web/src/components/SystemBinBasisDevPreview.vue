@@ -31,11 +31,13 @@ const rows = ref<BinRow[]>(cloneRows(seedRows))
 const searchInput = ref('')
 const searchText = ref('')
 const selectedNos = ref<string[]>([])
-const focusedNo = ref<string | null>('BIN01')
+const focusedNo = ref<string | null>(null)
 const notice = ref('合成 DEV 假資料；本頁操作只在瀏覽器記憶體模擬。')
 const audit = ref<string[]>(['DEV fixture 載入；未呼叫 Service 或資料庫。'])
 const modalOpen = ref(false)
 const deleteConfirmOpen = ref(false)
+const deleteTargets = ref<BinRow[]>([])
+const sourceSnapshot = ref<BinRow | null>(null)
 const formSaved = ref(false)
 const formError = ref('')
 const form = reactive<BinForm>({ binNo: '', binOrder: 1 })
@@ -43,16 +45,16 @@ const formMode = ref<'add' | 'copy'>('add')
 
 const orderedRows = computed(() => [...rows.value].sort((a, b) => a.binOrder - b.binOrder || a.binNo.localeCompare(b.binNo)))
 const visibleRows = computed(() => orderedRows.value.filter((row) => row.binNo.includes(searchText.value)))
-const focusedRow = computed(() => rows.value.find((row) => row.binNo === focusedNo.value))
-const actionRows = computed(() => {
-  const keys = new Set(selectedNos.value)
-  if (!keys.size && focusedNo.value) keys.add(focusedNo.value)
-  else if (focusedNo.value) keys.add(focusedNo.value)
-  return orderedRows.value.filter((row) => keys.has(row.binNo))
-})
+const actionRows = computed(() => visibleRows.value.filter((row) => selectedNos.value.includes(row.binNo)))
+const focusedRow = computed(() => actionRows.value.length === 1 ? actionRows.value[0] : undefined)
 const visibleSelected = computed(() => visibleRows.value.filter((row) => selectedNos.value.includes(row.binNo)).length)
 
 watch([usesDevelopmentPreview, () => props.currentUserNo], resetFixture, { flush: 'sync' })
+watch(visibleRows, (visible) => {
+  const valid = new Set(visible.map((row) => row.binNo))
+  selectedNos.value = selectedNos.value.filter((key) => valid.has(key))
+  focusedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : null
+}, { flush: 'sync' })
 
 function cloneRows(source: BinRow[]): BinRow[] { return source.map((row) => ({ ...row, references: [...row.references] })) }
 function resetFixture(): void {
@@ -60,9 +62,11 @@ function resetFixture(): void {
   searchInput.value = ''
   searchText.value = ''
   selectedNos.value = []
-  focusedNo.value = 'BIN01'
+  focusedNo.value = null
   modalOpen.value = false
   deleteConfirmOpen.value = false
+  deleteTargets.value = []
+  sourceSnapshot.value = null
   formMode.value = 'add'
   formSaved.value = false
   formError.value = ''
@@ -72,26 +76,36 @@ function resetFixture(): void {
   audit.value = ['DEV fixture 載入；未呼叫 Service 或資料庫。']
 }
 function runQuery(): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value) return
   searchText.value = searchInput.value.trim().toUpperCase()
   selectedNos.value = []
-  focusedNo.value = visibleRows.value[0]?.binNo ?? null
+  focusedNo.value = null
   notice.value = searchText.value ? '查詢 BinNo 包含「' + searchText.value + '」的 DEV 資料。' : '顯示全部 DEV Bin，依 BinOrder 由小到大排序。'
 }
-function selectRow(row: BinRow): void { focusedNo.value = row.binNo }
+function selectRow(row: BinRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value) return
+  selectedNos.value = [row.binNo]; focusedNo.value = row.binNo
+}
 function toggleSelection(binNo: string, event: Event): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedNos.value = target.checked ? [...new Set([...selectedNos.value, binNo])] : selectedNos.value.filter((item) => item !== binNo)
-  focusedNo.value = binNo
+  focusedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : null
 }
 function selectAllVisible(event: Event): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visible = visibleRows.value.map((row) => row.binNo)
   selectedNos.value = target.checked ? [...new Set([...selectedNos.value.filter((key) => !visible.includes(key)), ...visible])] : selectedNos.value.filter((key) => !visible.includes(key))
+  focusedNo.value = selectedNos.value.length === 1 ? selectedNos.value[0]! : null
 }
 function openForm(mode: 'add' | 'copy', row?: BinRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value) return
+  if (mode === 'copy' && (!row || !focusedRow.value || row.binNo !== focusedRow.value.binNo)) return
   formMode.value = mode
+  sourceSnapshot.value = mode === 'copy' && row ? cloneRows([row])[0]! : null
   form.binNo = row?.binNo ?? ''
   form.binOrder = row?.binOrder ?? 1
   formError.value = ''
@@ -99,6 +113,10 @@ function openForm(mode: 'add' | 'copy', row?: BinRow): void {
   modalOpen.value = true
 }
 function saveForm(closeAfterSave: boolean): void {
+  if (!usesDevelopmentPreview.value || !modalOpen.value || deleteConfirmOpen.value) return
+  if (sourceSnapshot.value && (!focusedRow.value || JSON.stringify(focusedRow.value) !== JSON.stringify(sourceSnapshot.value))) {
+    modalOpen.value = false; notice.value = '來源 Bin 或選取已變更，請重新選取。'; return
+  }
   const binNo = form.binNo.trim().toUpperCase()
   const binOrder = Number(form.binOrder)
   if (!binNo) { formError.value = 'BinNo 為必填。'; return }
@@ -110,19 +128,29 @@ function saveForm(closeAfterSave: boolean): void {
   const now = new Date().toLocaleString('sv-SE', { hour12: false }).replace('T', ' ')
   rows.value.push({ binNo, binOrder, creator: currentUser.value, createDate: now, reviser: '', reviseDate: '', usedQty: 0, references: [] })
   form.binNo = binNo
-  focusedNo.value = binNo
-  selectedNos.value = []
+  const visible = visibleRows.value.some((row) => row.binNo === binNo)
+  focusedNo.value = visible ? binNo : null
+  selectedNos.value = visible ? [binNo] : []
   formSaved.value = true
   formError.value = ''
   notice.value = 'DEV 已新增 ' + binNo + '；來源會同步新增標準 Bin 數量欄位（19 個資料表，啟用 IC_FT 時 20 個）。'
   audit.value.unshift('新增 ' + binNo + '，BinOrder=' + binOrder + '；只寫入本頁假資料。')
+  formMode.value = 'add'
+  sourceSnapshot.value = null
+  if (!visible) { modalOpen.value = false; notice.value = 'DEV 已新增 ' + binNo + '；此 Bin 不符合目前查詢。'; return }
   if (closeAfterSave) modalOpen.value = false
 }
 function requestDelete(): void {
-  if (actionRows.value.length) deleteConfirmOpen.value = true
+  if (!usesDevelopmentPreview.value || modalOpen.value || deleteConfirmOpen.value || !actionRows.value.length) return
+  deleteTargets.value = cloneRows(actionRows.value)
+  deleteConfirmOpen.value = true
 }
 function deleteSelected(): void {
-  const targets = [...actionRows.value]
+  if (!usesDevelopmentPreview.value || !deleteConfirmOpen.value || modalOpen.value) return
+  const snapshots = deleteTargets.value
+  const same = snapshots.length === actionRows.value.length && snapshots.every((snapshot, index) => JSON.stringify(snapshot) === JSON.stringify(actionRows.value[index]))
+  if (!same) { deleteConfirmOpen.value = false; deleteTargets.value = []; notice.value = '選取或 Bin 資料已變更，請重新確認。'; return }
+  const targets = snapshots.map((snapshot) => rows.value.find((row) => row.binNo === snapshot.binNo)!)
   let deleted = 0
   let blockedMessage = ''
   for (const row of targets) {
@@ -140,18 +168,20 @@ function deleteSelected(): void {
     audit.value.unshift('刪除 ' + row.binNo + '；DEV 模擬 19 個標準表的動態 Bin 欄位清理。')
   }
   deleteConfirmOpen.value = false
+  deleteTargets.value = []
   if (blockedMessage) {
     notice.value = (deleted ? '前 ' + deleted + ' 筆已完成；' : '') + blockedMessage + ' 來源 Form 逐筆處理，遇錯即停止，先前成功項目不回復。'
   } else if (deleted) {
     notice.value = '已刪除 ' + deleted + ' 筆 DEV Bin；未執行真實資料庫 DDL。'
   }
-  if (!rows.value.some((row) => row.binNo === focusedNo.value)) focusedNo.value = orderedRows.value[0]?.binNo ?? null
+  selectedNos.value = []; focusedNo.value = null
 }
 function close(): void { emit('close') }
 </script>
 
 <template>
   <main v-if="usesDevelopmentPreview" class="bin-page">
+    <div :inert="modalOpen || deleteConfirmOpen">
     <header class="page-head">
       <div><div class="eyebrow">SYSTEM / ENGINEERING BASIS · SS308</div><h1>Bin 基本資料</h1><p>維護 BinNo 與數量欄位排序；刪除前檢查生產數量及設定引用。</p></div>
       <div class="head-actions"><span class="dev-pill"><i />DEV 假資料</span><button class="btn ghost" @click="close">關閉</button></div>
@@ -171,10 +201,10 @@ function close(): void { emit('close') }
       </div>
 
       <div class="table-wrap"><table>
-        <thead><tr><th class="check"><input type="checkbox" :checked="visibleRows.length > 0 && visibleSelected === visibleRows.length" @change="selectAllVisible" /></th><th>BinNo</th><th class="num">BinOrder</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead>
+        <thead><tr><th class="check"><input type="checkbox" :checked="visibleRows.length > 0 && visibleSelected === visibleRows.length" aria-label="全選可見 Bin" @change="selectAllVisible" /></th><th>BinNo</th><th class="num">BinOrder</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead>
         <tbody>
           <tr v-for="row in visibleRows" :key="row.binNo" :class="{ focused: focusedNo === row.binNo }" @click="selectRow(row)">
-            <td class="check" @click.stop><input type="checkbox" :checked="selectedNos.includes(row.binNo)" @change="toggleSelection(row.binNo, $event)" /></td>
+            <td class="check" @click.stop><input type="checkbox" :checked="selectedNos.includes(row.binNo)" :aria-label="`選取 ${row.binNo}`" @change="toggleSelection(row.binNo, $event)" /></td>
             <td class="code">{{ row.binNo }}</td><td class="num">{{ row.binOrder }}</td><td>{{ row.creator || '—' }}</td><td>{{ row.createDate || '—' }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td>
           </tr>
           <tr v-if="!visibleRows.length"><td class="empty" colspan="7">沒有符合條件的 Bin 資料。</td></tr>
@@ -192,6 +222,7 @@ function close(): void { emit('close') }
     </div>
     <section class="notice" :class="{ warn: notice.includes('阻止') }"><b>{{ notice.includes('阻止') ? '操作結果' : 'DEV 操作' }}</b><span>{{ notice }}</span></section>
     <section class="audit"><div><span class="eyebrow">DEV ACTIVITY</span><h2>本頁操作記錄</h2></div><div class="audit-list"><p v-for="(item, index) in audit.slice(0, 5)" :key="index"><i />{{ item }}</p></div></section>
+    </div>
 
     <div v-if="modalOpen" class="scrim" @click.self="modalOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="bin-dialog-title">
       <header><div><span class="eyebrow">{{ formMode === 'copy' ? 'COPY BIN' : 'NEW BIN' }}</span><h2 id="bin-dialog-title">{{ formMode === 'copy' ? '複製 Bin' : '新增 Bin' }}</h2></div><button class="icon-btn" aria-label="關閉" @click="modalOpen = false">×</button></header>
@@ -199,7 +230,7 @@ function close(): void { emit('close') }
       <footer><button class="btn ghost" @click="modalOpen = false">取消</button><button class="btn" @click="saveForm(false)">Apply</button><button class="btn primary" @click="saveForm(true)">Confirm</button></footer>
     </section></div>
 
-    <div v-if="deleteConfirmOpen" class="scrim" @click.self="deleteConfirmOpen = false"><section class="dialog confirm-dialog" role="alertdialog" aria-modal="true"><header><div><span class="eyebrow">CONFIRM DELETE</span><h2>刪除選取的 Bin？</h2></div><button class="icon-btn" aria-label="取消" @click="deleteConfirmOpen = false">×</button></header><div class="dialog-body"><p>將依序檢查數量與引用，再清理舊式動態 Bin 欄位。已成功刪除的前項不會在後續項目失敗時回復。</p><ul><li v-for="row in actionRows" :key="row.binNo"><b>{{ row.binNo }}</b><span>Order {{ row.binOrder }} · 數量 {{ row.usedQty }} · 引用 {{ row.references.length }}</span></li></ul></div><footer><button class="btn ghost" @click="deleteConfirmOpen = false">取消</button><button class="btn danger" @click="deleteSelected">確認刪除</button></footer></section></div>
+    <div v-if="deleteConfirmOpen" class="scrim" @click.self="deleteConfirmOpen = false"><section class="dialog confirm-dialog" role="alertdialog" aria-modal="true" aria-label="確認刪除 Bin"><header><div><span class="eyebrow">CONFIRM DELETE</span><h2>刪除選取的 Bin？</h2></div><button class="icon-btn" aria-label="取消" @click="deleteConfirmOpen = false">×</button></header><div class="dialog-body"><p>將依序檢查數量與引用，再清理舊式動態 Bin 欄位。已成功刪除的前項不會在後續項目失敗時回復。</p><ul><li v-for="row in deleteTargets" :key="row.binNo"><b>{{ row.binNo }}</b><span>Order {{ row.binOrder }} · 數量 {{ row.usedQty }} · 引用 {{ row.references.length }}</span></li></ul></div><footer><button class="btn ghost" @click="deleteConfirmOpen = false">取消</button><button class="btn danger" @click="deleteSelected">確認刪除</button></footer></section></div>
   </main>
   <main v-else class="bin-unavailable"><h2>SS308 僅提供 Vue DEV 假資料預覽</h2><p>請由開發預覽進入；此元件不連正式 API 或資料庫。</p></main>
 </template>

@@ -7,12 +7,15 @@
 - [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS310「分批序號規則」。
 
 ## 2026-12-02 SYS SS308 Bin基本資料公司端交付
+- [ ] 家用端只讀盤點 `YMES.tblsysbin` 已存在、app 僅 SELECT；Core 標準 19 張 Bin 表僅 7 張存在，條件表 `tblwipinvinventory_corr`、`tblsystabledesc` 與九張引用檢查表均未找到同名／去底線別名 relation。詳 [SS308 盤點](docs/modules/SYS/Bin基本資料_SS308.md)。已交 `TBLSYSBIN`、`TBLPRDFTPROGRAMBIN`、`tblwiptemp_samplebin`、`tblprdeqcsamplerule`／`tblprdeqcsamplerulebin`、`tblprdftprogramswbin` source 參考不重索；請核對部署同版動態欄／數量及固定引用的實際用途、IC_FT 啟用條件、合法 BinNo／大小寫、加刪失敗補償與歷史保留。標準 12 張缺表中，以下 9 張 repo 無同名原生來源，請提供部署同版 DDL／dictionary：`bktblinvfgdinbin`、`bktblinvscrinfailbin`、`tblwipcont_bin`、`tblwipcont_rtbin`、`tblwipcont_samplebin`、`tblwiperfbindata`、`tblwipfailbinstate`、`tblwippackinglist_bin`、`tblwipreleaselogbin`。其他既定缺件為 `tblwipinvinventory_corr`、`tblsystabledesc`、`tblprdautosplitbin`、`tblprdpkgbinprofilebin`、`tblwipcont_sortermergelot`、`tblwipcorrelationdetail`、`tblwipeqpsorterbin`；請提供尚缺原生來源／用途。缺表不得視為無引用或直接照搬逐表 ALTER／DROP。
+- [ ] 其餘 3 張標準缺表已交部分來源，**不重索已交項**：`bktblwipgoodbinstate`／`bktblwiptemp_samplebin` 已有 `mestest_wip_wp916_metadata.txt` 欄位、P/U/R constraint 與 index 欄位及 `mestest_wip_wp916_create.sql`；請僅補這兩表的 trigger、defaults、來源字元集／完整 BYTE 語意、備份啟用條件及部署同版對照。`tblwiptemp_samplebin` 已有 WP201 原生 CREATE 與 PG CREATE-only，來源只記 NONUNIQUE index 數為 1，請補**原表該 index 的名稱及欄位**與部署同版對照，不以 BK 索引推定。
 - [x] 核對 inline Form／Def、Standard／Customer Production Bin Service（兩段一致）、`clsSYSEng`／`clsBasis_UPD`；完成 `function:SYS:BIN BASIS` DEV BinNo 查詢、BinOrder 排序、新增／複製／Apply／Confirm、多選逐筆刪除與刪除守門提示。
 - [x] 引用 repo 既有 `TBLSYSBIN` MESTEST source DDL／CREATE-only；該 source 是 dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571，桌機受保護 Oracle profile 不存在，本輪未 live 查。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄 Bin 刪除的 19／20 張動態欄位更新、9 類固定引用檢查、逐筆非原子與 Service 缺 identifier 驗證；家用端先核部署 schema 再設計 API／schema。更新規格索引、清冊、handoff 與兩端 TODO。
 - [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。SS309 已接續完成，下一項 SYS SS310「分批序號規則」。
 
 ## 2026-12-02 SYS SS307 工單類別設定公司端交付
+- [ ] 家用端只讀盤點：`YMES.tblsysmotypebasis` 已存在，10 欄、app 無 CRUD，但來源的 `issuestate`／`datastamp` 兩個 `DEFAULT 0` 未設；`tbloemobasis` 已存在、app 有 SELECT，callback 目標 `tblsysmotype` 在全 schema 無同名／去底線別名 relation。已交 `TBLSYSMOTYPEBASIS` source DDL 不重索、不重建；請核部署同版 Issue Approve／Reject callback 真正目標、MTC 序號與工單引用的刪除邊界、MOTypeNo 範圍／MOTypeCode 唯一性、通知／交易失敗補償，以及原生 snapshot 的 BYTE／CHAR、字元集及部署版本相容性；勿猜建 callback 目標。詳 [SS307 盤點](docs/modules/SYS/工單類別設定_SS307.md)。
 - [x] 核對 Standard／Customer Production `frmMOTypeBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveMOType`、`clsSYSEng`／`clsBasis_UPD` 與 Serial Rule `MTC` 使用 MOTypeCode；完成 `function:SYS:MOTYPE BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve。
 - [x] 沿用 `mestest_wip_wp201_unresolved_source_ddl.sql` 的原生 `TBLSYSMOTYPEBASIS` DDL 與 `mestest_wip_wp201_create.sql` CREATE-only；受保護 Oracle profile 不存在，本輪未 live 查 Oracle。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 記錄 Add Service 未驗 MOTypeNo 0–99、Edit／Approve 非 Unfrozen 假 success、Issue callback 寫錯 `tblSYSMOType`、硬刪引用風險；詳 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。更新規格索引、功能清冊、handoff 與兩端 TODO。

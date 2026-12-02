@@ -1,5 +1,29 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 0152 Sample Bin 單表正式建置（2026-12-02）
+
+0152 遠端 runner 成功並通過 postverify：`"YMES".tblwiptemp_samplebin` 已建立 13 欄及 8 個 default，0 constraint／index，app 無權限，四容器 ID／健康不變；不得重跑。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取及 hash 驗證，**尚未還原演練**。原生來源一個 nonunique index 的名稱及欄位仍待公司補充；正式 API 未開通，不可因建表開放。
+
+依 WP201 原生 CREATE／PG CREATE-only 準備 `database/migrations/0152_ss308_temp_sample_bin.sql`，只建 `"YMES".tblwiptemp_samplebin`：13 欄全可 NULL，`bin1`–`bin8` DEFAULT 0，不授予 app、不重建其他表。來源註記一個 nonunique index 但缺名稱及欄位，因此候選不臆造該索引；待公司補來源後再處理。rollback 刻意拒絕自動刪表。專用發行候選位於家用 `.tools/ss308-0152-release-review`。
+
+正式套用前，本機隔離 PG 14.25 以只替換三項叢集識別的副本測試正常前置／建表／後檢、錯目標、名稱碰撞、異常 ACL 回滾、意外授權與非空拒絕，另以合成列驗證八個 defaults 為 0、其餘五欄為 NULL；原表索引仍待確認，來源 BYTE／CHAR 與字元集同樣待核。正式 Bin 數量／引用模型、跨表交易與權限尚未完成。
+
+## 家用端隔離 app-browser 驗證（2026-12-02）
+
+使用隔離 5284 入口載入真實 SS308 元件，以合成資料操作：選取 `BIN01` 後搜尋 `SAMPLE` 並按查詢，選取數歸零；多選 `BIN01`／`GOOD_A` 後，刪除確認列出順序與引用數，並取消；減選 `GOOD_A` 後複製 `BIN01` 為 `QA_BIN`，Apply 成功，重複 Apply 被拒絕；切換使用者會關窗並重置資料，切離 DEV 後預覽受閘門限制。
+
+本次僅驗證指定合成互動；刪除真正執行時的數量／引用阻擋、逐筆成功及部分失敗等分支尚未測試，正式 API、資料庫 DDL、權限及跨表交易也尚未完成或驗證。此次未連正式 API 或資料庫。
+
+## 家用端 PostgreSQL 唯讀盤點（2026-12-02）
+
+家用端以 PPK／SSH 查 `ymes` 全 schema catalog，核實叢集識別並使用唯讀交易；未查業務列、未修改遠端。`"YMES".tblsysbin` 已存在、owner `postgres`、7 欄、PK `(binno)` 且僅 PK index；`binorder numeric(3,0) DEFAULT 99`、`datastamp numeric(11,0) DEFAULT 0` 均可 NULL，建立／修改日期為 `timestamp(0)`，其餘欄位／nullable 與已交 dictionary 重建的 PG reference 外觀相符。未見自身 FK、指向本表的 catalog FK 或非系統 trigger；這不代表程式層沒有引用。`ymes_app` 有表級及欄級 SELECT，無表級 INSERT／UPDATE／DELETE，7 欄亦無欄級 INSERT／UPDATE。不得重建此表或直接擴權；Oracle BYTE 長度與 PG 字元長度不等同。
+
+0152 套用前，以全 schema 同名／去底線別名比對 Core 標準 19 張 Bin 數量表，有 7 張 relation 已存在：`tblinvfgdinbin`、`tblinvscrinfailbin`、`tblinvscrinventoryfailbin`、`tblinvwip_failbin`、`tblwipgoodbinstate`、`tblwipmergecontent_bin`、`tblwipsplitcontent_bin`；當時其餘 12 張未找到，其中 `tblwiptemp_samplebin` 現已由 0152 建立。上述原有 7 張 owner 均為 postgres，app 的 SELECT 僅有 `tblinvscrinfailbin`、`tblinvwip_failbin`、`tblwipgoodbinstate` 為 true，其餘為 false，七張的表級 INSERT／UPDATE／DELETE 均為 false。此為 relation／table ACL 快照，不代表已核對每個動態 Bin 欄位或欄級權限。
+
+條件啟用的 `tblwipinvinventory_corr`、`tblsystabledesc` 和九張固定引用檢查表均無同名／去底線別名 relation。**不能因缺表或未查到 FK 就略過 Bin 使用量／引用檢查，亦不能直接重播原系統逐表 ALTER／DROP。** 來源 `TBLSYSBIN` 與 `TBLPRDFTPROGRAMBIN` DDL 已在 `mestest_prd_bin_source_ddl.sql`；缺表中的 `tblwiptemp_samplebin`、`tblprdeqcsamplerule`、`tblprdeqcsamplerulebin`、`tblprdftprogramswbin` 也已有對應 source 參考，均不重索已交 DDL。其餘來源缺件列公司待辦。正式新增／刪除 API、完整引用／數量模型及交易尚未完成。
+
+0152 前標準 12 張缺表進一步比對來源：其中 `bktblinvfgdinbin`、`bktblinvscrinfailbin`、`tblwipcont_bin`、`tblwipcont_rtbin`、`tblwipcont_samplebin`、`tblwiperfbindata`、`tblwipfailbinstate`、`tblwippackinglist_bin`、`tblwipreleaselogbin` 在 repo reference SQL／TXT／MD 未找到同名來源，已請公司補部署同版原生 DDL／dictionary。`bktblwipgoodbinstate`／`bktblwiptemp_samplebin` 已有 WP916 dictionary 欄位／P-U-R constraint／索引欄位與 CREATE-only；尚缺 trigger、default、來源字元集／完整 BYTE 語意、啟用及同版對照，不能把 snapshot 未列視為不存在。`tblwiptemp_samplebin` 已由 0152 建立，WP201 原生 CREATE 記載一個非唯一索引但未載名稱／欄位；請補**原表**索引資料及同版對照，不得借用 BK 表索引推定。這三張既有來源不重索，兩張 BK 資訊不足期間不建立表。
+
 ## 狀態與範圍
 
 - FunctionKey：SS308；FunctionNo：BIN BASIS；畫面鍵：function:SYS:BIN BASIS。
@@ -61,3 +85,11 @@
 4. Delete 前核對所有既有 Bin 數量及來源列列出的九類固定引用；不得只查 UI 選中的表。家用端須用實際 deployed schema 驗證表／欄位是否存在及引用語意。若有使用量或引用，回 409 並列出阻擋來源。
 5. 不直接照搬 Oracle Core 對 19／20 張表逐欄 ALTER／DROP 的非原子流程。先盤點 YMES 目前如何保存 Good／Fail／Sample／Split／Merge／Inventory Bin 數量與歷史；維持 BinNo 業務契約，選擇能原子維護既有 YMES 模型的實作。若須 schema 變更，migration／rollback 由家用端依 live catalog 與完整資料表 DDL 編寫，逐表檢查既有資料，不依本文件猜建表。
 6. Add/Delete 應使用 transaction／一致性檢查，避免舊 Service 對部分 DDL 失敗仍回 success 的結果。提供清楚的 per-item error／引用原因；actor／時間由 server 寫入。公司端未連 PostgreSQL、未實作或驗收正式 API/schema。
+
+## 家用端隔離唯讀候選（2026-12-02）
+
+`tests/isolated/ss308-bin-read` 提供未接正式路由的七欄固定只讀查詢候選：字面參數搜尋、依 BinOrder 排序（NULL 置後及 BinNo 同序次序為候選選擇）、分頁及假權限失敗不查資料。27 項合成 handler／Npgsql command 檢查通過，沒有正式 DB／憑證、HTTP listener、授權或 schema 修改。
+
+獨立靜態複審候選 `Candidate.cs` SHA-256 `12af24853c2b1c3e169510132aa347cbceec98abc8227edcfb401139bd065e04`／測試 `Program.cs` SHA-256 `aeae2af9fc152ed88f55f253218a9e2b15daa53115bf1568a12948e993492ea5`：假 ACL 拒絕／異常時不讀 source，UTF-16／輸入與 offset 上界、固定參數 SQL、NULL DTO 及候選排序意圖未見阻擋；此為靜態複審，未證明 PostgreSQL 執行或正式權限。
+
+尚須以隔離 PostgreSQL 測試真 SQL／nullable、字元排序及型別，確認原生搜尋／排序差異、正式登入、Function ACL 與資料範圍；不得把假授權或既有 app SELECT 當成正式 API 授權。詳細範圍見候選 README。

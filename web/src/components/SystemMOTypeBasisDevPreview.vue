@@ -42,17 +42,25 @@ const focusedNo = ref<number | null>(10)
 const notice = ref('合成 DEV 假資料；查詢、CRUD、刪除與簽核只在本頁記憶體模擬。')
 const audit = ref<string[]>(['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。'])
 const visibleRows = computed(() => rows.value.filter((row) => row.issueState === stateFilter.value && String(row.moTypeNo).includes(searchText.value.trim())))
-const focusedRow = computed(() => rows.value.find((row) => row.moTypeNo === focusedNo.value))
+const focusedRow = computed(() => selectedNos.value.length === 1 ? visibleRows.value.find((row) => row.moTypeNo === selectedNos.value[0]) : undefined)
 const selectedRows = computed(() => selectedNos.value.map((no) => rows.value.find((row) => row.moTypeNo === no)).filter((row): row is MOTypeRow => Boolean(row)))
 const stateCounts = computed(() => Object.fromEntries(stateOptions.map((state) => [state.value, rows.value.filter((row) => row.issueState === state.value).length])) as Record<IssueState, number>)
 
 const modalOpen = ref(false)
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
 const editingNo = ref<number | null>(null)
+const sourceSnapshot = ref<MOTypeRow | null>(null)
 const formError = ref('')
 const formSaved = ref(false)
 const form = reactive<MOTypeForm>(emptyForm())
+const confirmAction = ref<'delete' | 'approve' | null>(null)
+const confirmTargets = ref<MOTypeRow[]>([])
 watch([usesDevelopmentPreview, () => props.currentUserNo], resetFixture, { flush: 'sync' })
+watch(visibleRows, (visible) => {
+  const keys = new Set(visible.map((row) => row.moTypeNo))
+  selectedNos.value = selectedNos.value.filter((no) => keys.has(no))
+  if (focusedNo.value !== null && !keys.has(focusedNo.value)) focusedNo.value = null
+}, { flush: 'sync' })
 
 function cloneRows(source: MOTypeRow[]): MOTypeRow[] { return source.map((row) => ({ ...row })) }
 function emptyForm(): MOTypeForm { return { moTypeNo: '', moTypeName: '', moTypeCode: '', description: '' } }
@@ -65,34 +73,46 @@ function resetFixture(): void {
   modalOpen.value = false
   formMode.value = 'add'
   editingNo.value = null
+  sourceSnapshot.value = null
   formError.value = ''
   formSaved.value = false
+  confirmAction.value = null
+  confirmTargets.value = []
   Object.assign(form, emptyForm())
   notice.value = '合成 DEV 假資料；查詢、CRUD、刪除與簽核只在本頁記憶體模擬。'
   audit.value = ['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。']
 }
 function stateLabel(state: IssueState): string { return stateNames[state] }
-function selectRow(row: MOTypeRow): void { focusedNo.value = row.moTypeNo }
+function selectRow(row: MOTypeRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
+  focusedNo.value = row.moTypeNo
+  selectedNos.value = [row.moTypeNo]
+}
 function toggleSelection(moTypeNo: number, event: Event): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedNos.value = target.checked ? [...new Set([...selectedNos.value, moTypeNo])] : selectedNos.value.filter((no) => no !== moTypeNo)
-  focusedNo.value = moTypeNo
+  focusedNo.value = target.checked ? moTypeNo : (selectedNos.value.at(-1) ?? null)
 }
 function selectAllVisible(event: Event): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   const target = event.target
-  if (target instanceof HTMLInputElement) selectedNos.value = target.checked ? visibleRows.value.map((row) => row.moTypeNo) : []
+  if (target instanceof HTMLInputElement) {
+    selectedNos.value = target.checked ? visibleRows.value.map((row) => row.moTypeNo) : []
+    focusedNo.value = selectedNos.value[0] ?? null
+  }
 }
 function actionTargets(): MOTypeRow[] {
-  const keys = selectedNos.value.length ? [...selectedNos.value] : focusedRow.value ? [focusedRow.value.moTypeNo] : []
-  if (focusedRow.value && !keys.includes(focusedRow.value.moTypeNo)) keys.unshift(focusedRow.value.moTypeNo)
-  return keys.map((key) => rows.value.find((row) => row.moTypeNo === key)).filter((row): row is MOTypeRow => Boolean(row))
+  return selectedNos.value.map((key) => visibleRows.value.find((row) => row.moTypeNo === key)).filter((row): row is MOTypeRow => Boolean(row))
 }
 function openForm(mode: 'add' | 'edit' | 'copy', row?: MOTypeRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   if (mode !== 'add' && !row) return
   if (mode === 'edit' && row?.issueState !== 0) { notice.value = '只有 Unfrozen 工單類別可以修改。'; return }
   formMode.value = mode
   editingNo.value = mode === 'edit' ? row?.moTypeNo ?? null : null
+  sourceSnapshot.value = row ? { ...row } : null
   formError.value = ''
   formSaved.value = false
   Object.assign(form, emptyForm())
@@ -111,6 +131,14 @@ function validateForm(): string {
   return ''
 }
 function saveForm(keepOpen: boolean): void {
+  if (!usesDevelopmentPreview.value || !modalOpen.value || confirmAction.value) return
+  if (sourceSnapshot.value) {
+    const source = rows.value.find((row) => row.moTypeNo === sourceSnapshot.value!.moTypeNo)
+    if (!source || JSON.stringify(source) !== JSON.stringify(sourceSnapshot.value)) {
+      formError.value = '來源資料已變更，請關閉並重新選取。'
+      return
+    }
+  }
   formError.value = validateForm()
   if (formError.value) return
   const moTypeNo = Number(form.moTypeNo)
@@ -131,12 +159,37 @@ function saveForm(keepOpen: boolean): void {
   }
   notice.value = `MOTypeNo ${moTypeNo} 已在瀏覽器記憶體中${formMode.value === 'edit' ? '更新' : '新增'}。`
   formSaved.value = true
+  if (!visibleRows.value.some((row) => row.moTypeNo === moTypeNo)) {
+    selectedNos.value = []; focusedNo.value = null; modalOpen.value = false
+    notice.value = `MOTypeNo ${moTypeNo} 已儲存，但不符合目前篩選。`
+    return
+  }
   if (!keepOpen) { modalOpen.value = false; return }
+  formMode.value = 'edit'
+  editingNo.value = moTypeNo
+  sourceSnapshot.value = { ...rows.value.find((row) => row.moTypeNo === moTypeNo)! }
 }
-function deleteSelected(): void {
+function openConfirmation(action: 'delete' | 'approve'): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   const targets = actionTargets()
   if (!targets.length) { notice.value = '請先選取要刪除的資料。'; return }
-  if (!window.confirm(`確定依序刪除 ${targets.length} 筆合成工單類別？遇到不允許狀態時會停止。`)) return
+  confirmTargets.value = targets.map((row) => ({ ...row }))
+  confirmAction.value = action
+}
+function runConfirmation(): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !confirmAction.value) return
+  const action = confirmAction.value
+  const snapshots = confirmTargets.value
+  const current = actionTargets()
+  const same = snapshots.length === current.length && snapshots.every((snapshot) => current.some((row) => row.moTypeNo === snapshot.moTypeNo && row.issueState === snapshot.issueState && row.dataStamp === snapshot.dataStamp))
+  confirmAction.value = null
+  confirmTargets.value = []
+  if (!same || !snapshots.length) { notice.value = '選取資料或版本已變更，請重新選取。'; return }
+  const targets = snapshots.map((snapshot) => rows.value.find((row) => row.moTypeNo === snapshot.moTypeNo)!)
+  if (action === 'approve') { approveTargets(targets); return }
+  deleteTargets(targets)
+}
+function deleteTargets(targets: MOTypeRow[]): void {
   let changed = false
   let stopped = false
   for (const row of targets) {
@@ -161,10 +214,7 @@ function deleteSelected(): void {
   focusedNo.value = null
   if (changed && !stopped) notice.value = `完成 ${targets.length} 筆合成刪除操作。`
 }
-function approveSelected(): void {
-  const targets = actionTargets()
-  if (!targets.length) { notice.value = '請先選取要核准的資料。'; return }
-  if (!window.confirm(`確定依序核准 ${targets.length} 筆合成工單類別？`)) return
+function approveTargets(targets: MOTypeRow[]): void {
   let changed = false
   let stopped = false
   for (const row of targets) {
@@ -186,6 +236,7 @@ function approveSelected(): void {
   <div class="motype-basis-page">
     <div v-if="!usesDevelopmentPreview" class="preview-off">此模組只提供 DEV 假資料預覽。</div>
     <template v-else>
+      <div :inert="modalOpen || confirmAction !== null">
       <header class="page-head">
         <div><div class="eyebrow">SYS · SS307 · MO TYPE BASIS</div><h1>工單類別設定</h1><p>維護工單類別名稱與代碼；MOTypeCode 可被 Serial Rule 的 MTC 欄位引用。</p></div>
         <div class="head-actions"><span class="dev-badge">DEV 假資料</span><button class="btn ghost" @click="emit('close')">返回</button></div>
@@ -202,16 +253,16 @@ function approveSelected(): void {
           <button class="btn primary" @click="openForm('add')">＋ 新增</button>
           <button class="btn" :disabled="!focusedRow || focusedRow.issueState !== 0" @click="openForm('edit', focusedRow)">編輯</button>
           <button class="btn" :disabled="!focusedRow" @click="openForm('copy', focusedRow)">複製</button>
-          <button class="btn" :disabled="!actionTargets().length" @click="deleteSelected">刪除<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
-          <button class="btn approve" :disabled="!actionTargets().length" @click="approveSelected">核准<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
+          <button class="btn" :disabled="!actionTargets().length" @click="openConfirmation('delete')">刪除<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
+          <button class="btn approve" :disabled="!actionTargets().length" @click="openConfirmation('approve')">核准<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
         </div>
       </section>
       <div class="table-wrap">
         <table>
-          <thead><tr><th class="check-col"><input type="checkbox" :checked="visibleRows.length > 0 && visibleRows.every((row) => selectedNos.includes(row.moTypeNo))" @change="selectAllVisible" /></th><th>MOType No</th><th>MOType Name</th><th>MOType Code</th><th>Description</th><th>Creator / Create Date</th><th>Reviser / Revise Date</th></tr></thead>
+          <thead><tr><th class="check-col"><input type="checkbox" aria-label="全選目前清單" :checked="visibleRows.length > 0 && visibleRows.every((row) => selectedNos.includes(row.moTypeNo))" @change="selectAllVisible" /></th><th>MOType No</th><th>MOType Name</th><th>MOType Code</th><th>Description</th><th>Creator / Create Date</th><th>Reviser / Revise Date</th></tr></thead>
           <tbody>
             <tr v-for="row in visibleRows" :key="row.moTypeNo" :class="{ focused: focusedNo === row.moTypeNo }" @click="selectRow(row)">
-              <td class="check-col" @click.stop><input type="checkbox" :checked="selectedNos.includes(row.moTypeNo)" @change="toggleSelection(row.moTypeNo, $event)" /></td>
+              <td class="check-col" @click.stop><input type="checkbox" :aria-label="`選取 ${row.moTypeNo}`" :checked="selectedNos.includes(row.moTypeNo)" @change="toggleSelection(row.moTypeNo, $event)" /></td>
               <td class="mono strong">{{ row.moTypeNo }}</td><td>{{ row.moTypeName }}</td><td><span class="code-tag">{{ row.moTypeCode || '—' }}</span></td><td class="description">{{ row.description || '—' }}</td><td>{{ row.creator }}<small>{{ row.createDate }}</small></td><td>{{ row.reviser }}<small>{{ row.reviseDate }}</small></td>
             </tr>
             <tr v-if="!visibleRows.length"><td colspan="7" class="empty">此狀態沒有符合 MOTypeNo 的資料。</td></tr>
@@ -223,11 +274,12 @@ function approveSelected(): void {
         <article class="info-card"><div class="card-title"><div><span class="eyebrow">RUNTIME BEHAVIOR</span><h2>工單類別代碼用途</h2></div><span class="mini-icon">↳</span></div><div class="behavior-row"><span class="step-no">01</span><p><b>工單編號規則</b><br />來源 `clsSYSEng` 在 Serial Rule `SourceType=MTC` 時，以 MONo 回查 MOTypeNo，再讀取此表的 MOTypeCode。</p></div><div class="behavior-row"><span class="step-no">02</span><p><b>片段取碼</b><br />序號規則可取 MOTypeCode 全碼或按 SearchStart／SerialLength 擷取片段。</p></div><div class="inline-caution">此頁只模擬主檔 CRUD／狀態。正式 Issue callback 的 SQL table 名稱與主表不一致，需在 API handoff 依規格修正。</div></article>
         <article class="info-card audit-card"><div class="card-title"><div><span class="eyebrow">DEV ACTIVITY</span><h2>本頁操作記錄</h2></div><span class="mini-icon">◷</span></div><div v-for="(item, index) in audit.slice(0, 6)" :key="`${item}-${index}`" class="audit-row"><span class="audit-dot"></span><span>{{ item }}</span></div></article>
       </section>
+      </div>
       <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
         <section class="form-modal" role="dialog" aria-modal="true" aria-labelledby="motype-form-title">
           <header class="modal-head"><div><span class="eyebrow">{{ formMode === 'edit' ? 'EDIT MO TYPE' : formMode === 'copy' ? 'COPY MO TYPE' : 'NEW MO TYPE' }}</span><h2 id="motype-form-title">{{ formMode === 'edit' ? '編輯工單類別' : formMode === 'copy' ? '複製工單類別' : '新增工單類別' }}</h2></div><button class="close-btn" aria-label="關閉" @click="modalOpen = false">×</button></header>
           <div class="form-body">
-            <div v-if="formSaved" class="saved-note">上一筆已保存到 DEV 記憶體；若要再次 Apply，請將 MOTypeNo 改成另一個尚未使用的編號。</div>
+            <div v-if="formSaved" class="saved-note">已保存到 DEV 記憶體；可繼續修改同一筆資料。</div>
             <div class="form-grid">
               <label>MOTypeNo <i>*</i><input v-model.number="form.moTypeNo" type="number" step="1" :readonly="formMode === 'edit'" placeholder="0–99" /></label>
               <label>MOTypeName <i>*</i><input v-model="form.moTypeName" placeholder="工單類別名稱" /></label>
@@ -238,6 +290,13 @@ function approveSelected(): void {
             <p class="source-note">MOTypeNo 依 Form 驗證為 0–99 整數；名稱與代碼長度以來源 DDL 為限。全部操作只修改瀏覽器假資料。</p>
           </div>
           <footer class="modal-actions"><button class="btn ghost" @click="modalOpen = false">取消</button><button class="btn" @click="saveForm(true)">Apply</button><button class="btn primary" @click="saveForm(false)">Confirm</button></footer>
+        </section>
+      </div>
+      <div v-if="confirmAction" class="modal-backdrop">
+        <section class="form-modal" role="dialog" aria-modal="true" :aria-label="confirmAction === 'delete' ? '確認刪除或退役' : '確認核准'">
+          <header class="modal-head"><h2>{{ confirmAction === 'delete' ? '確認刪除／退役' : '確認核准' }}</h2></header>
+          <div class="form-body"><p>將依序處理下列合成資料，遇不允許的狀態即停止。</p><ul><li v-for="row in confirmTargets" :key="row.moTypeNo">{{ row.moTypeNo }} · {{ row.moTypeName }} · {{ stateLabel(row.issueState) }}</li></ul></div>
+          <footer class="modal-actions"><button class="btn ghost" @click="confirmAction = null; confirmTargets = []">取消</button><button class="btn primary" @click="runConfirmation">確認</button></footer>
         </section>
       </div>
     </template>
