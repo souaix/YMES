@@ -7,6 +7,14 @@
 - Vue DEV 頁為 `web/src/components/TestRecipeBasisRawDataDevPreview.vue`，由 `web/src/App.vue` 的 `function:SYS:B_TEST RECIPE BASIS_RAW DATA` 開啟。所有列均為合成資料。
 - 公司端沒有可用的受保護 Oracle profile；repo 搜尋未找到 SSB04 主表或動態 RawData／RawRecord 的可信 Oracle DDL、metadata、PostgreSQL CREATE-only。未猜 DDL、未連 PostgreSQL、未做正式 API/schema、未執行任何 DDL。
 
+## 家用端 DEV 隔離驗證（2026-12-03）
+
+Vue 元件 SHA-256 `9f7b44fafa9e33c00fc872daf25c237495e447a4b3deb28615eb86146b42508b` 的局部 vue-tsc 通過。隔離 app-browser 使用真 Vue 元件與合成資料，CSP 禁止連線並封鎖 fetch／XHR／WebSocket；未連正式 API、資料庫或簽核服務。實測多選禁單筆編輯，依序勾兩筆再取消第二筆後編輯對應第一筆；修改查詢草稿會清選取並停用結果操作，送出查詢後顯示相符項目。編輯時切換使用者會關閉並重置；新增 QA 項目 Apply 後鎖定鍵，再次 Apply 可保存且 DataStamp 增加為 1；刪除確認顯示目標，取消後資料仍在，對話框開啟時背景隔離。
+
+追加實測 Copy QA_001 為 QA_002、Unfrozen 確認硬刪、QA_001 直接核准轉 Active 後刪除轉 Unused；MOISTURE 送入有 Detail 的 Job 轉 Pending 後 callback 核准轉 Active，CP_PROBE/BIN_CODE callback 退回 Unfrozen。新增視窗中切離 DEV 後視窗關閉，僅顯示非 DEV 提示。
+
+本次未驗 Unused 硬刪、多筆中途失敗、無 Detail Job 分支、所有欄位邊界與錯誤分支；不要以本次測試認定正式 API 或 workflow 已完成。`YMES` 資料庫全 schema 唯讀 catalog 未發現主表同名 relation／type、RawData／RawRecord 前綴 relation 或 SSB02 對應表；這不涵蓋外部 TestData DB。可信來源 DDL／metadata 與 runtime 跨庫契約仍待補齊。
+
 ## WinForms 畫面與互動
 
 - 啟動畫面預設 Unfrozen；依 IssueState 分為 Unfrozen `0`、Pending `1`、Active `2`、Unused `-1`。右鍵的變更簽核狀態選單明確隱藏。

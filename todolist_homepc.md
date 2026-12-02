@@ -9,6 +9,8 @@
 - [x] 公司端已接續清冊下一項 ISU IU103「簽核流程對應」。
 
 ## HOME ISU IU101 簽核群組資料 handoff（2026-12-03）
+- [ ] IU101 DEV 元件已修選取、草稿、確認目標及身份隔離，並以 5173 合成 host 測拒刪、新增／複製、成員加入及 Enter 移除、成功刪除；新版與舊版操作分別記錄於模組。多筆部分成功、其餘成員／錯誤與背景鍵盤邊界仍待補測，正式 API 尚未接通。
+- [x] PPK／SSH 唯讀 catalog：正式 YMES 全 schema 未找到 `tblisuissuegroupbasis`、`tblisuissuejobdetail`、`tblisuissuejobstatedetail` 的同名／底線等價 relation；三表可信來源 DDL／metadata 已列公司待辦。共享 `YMES.tblusrusergroup` 存在，6 欄／四欄 PK、postgres owner、app 無 SELECT／DML；`tblusruserbasis` 存在且 app 有 SELECT。未讀業務列或更動正式 schema／權限；writers、授權、來源契約仍待核。
 - [ ] Pull 最新 main，閱讀 [IU101 規格](docs/modules/ISU/簽核群組資料_IU101.md)。公司端完成 WinForms／Service／Core／簽核 consumer source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 先核 YMES live catalog、migrations、所有 Issue／UserGroup writers、同名／等價主表、PK／unique、index、trigger、grant 與 FK。repo 缺 `TBLISUISSUEGROUPBASIS` 可信 Oracle DDL／metadata；不得從 C# 欄位推測完整 CREATE SQL。
 - [ ] `TBLUSRUSERGROUP` 為既有共享表；先查 live owner／欄位／複合 PK／grant／所有用途與 migration 歷史，不要為 IU101 重建或覆蓋。現有 Oracle source DDL／CREATE-only reference 見 `database/reference/mestest_equipment_engineer_group_member_source_ddl.sql`、`mestest_equipment_engineer_group_member_create.sql`。
@@ -16,7 +18,7 @@
 - [x] 公司端已完成 IU102，依清冊接續 ISU IU103「簽核流程對應」。
 
 ## HOME SYS SSB04 測試項目主檔_測試原始數據 handoff（2026-12-03）
-- [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；其餘刪除確認分支、核准／callback、切 DEV、Copy 與欄位邊界仍待測。
+- [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；已補測 Copy、Unfrozen 硬刪、Active 刪除轉 Unused、直接核准、workflow callback 核准／退回與切 DEV；Unused 硬刪、多筆中途失敗、無 Detail Job、欄位邊界與錯誤分支仍待測。
 - [ ] YMES DB 全 schema catalog 未見主表同名 relation／type、RawData／RawRecord 前綴 relation 或 SSB02 轉換表；外部 TestData DB 未核。來源 DDL／metadata 與正式 API、簽核跨庫流程仍待補。
 - [ ] Pull 最新 main，閱讀 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)。公司端完成 WinForms／Service／Core／AutoLoader source review 及 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 runtime DDL。
 - [ ] 先核 YMES live catalog、migration、writers、PK／unique、index、trigger、grant、分庫與同名／等價表。公司端沒有可信 Oracle DDL／metadata／CREATE-only，未提供任何推測性 CREATE SQL。
@@ -26,6 +28,8 @@
 - [x] 公司端已完成 IU101、IU102，依清冊接續 ISU IU103「簽核流程對應」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
 
 ## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
+- [ ] DEV 最終版已驗 Copy／Apply、Unfrozen 硬刪、Active 軟刪、直接核准、Pending／callback 核准及切 DEV；workflow Pending 保留原摘要名稱，詳見 [SSB01 模組](docs/modules/SYS/測試項目主檔_SSB01.md)。多筆遇錯、Unused 硬刪、Job 無明細、callback 退回及欄位錯誤邊界仍待驗；正式 API／runtime workflow 未完成。
+- [ ] SSB01 唯讀候選已完成真 source 的隔離 PG14 合成資料 16 項測試，涵蓋 17 欄、四態、字面搜尋、上限及撤 SELECT；見 [SSB01 模組](docs/modules/SYS/測試項目主檔_SSB01.md)。C locale 及 fake gate 測試不代表正式授權、中文 collation 或 HTTP／API 已接通；正式資料範圍與 gate 仍待確認。
 - [x] 0163 已在遠端 YMES 建立空的 `tblsystestrecipebasis`（17 欄、複合 PK）；postverify 通過且 app 未授表權，四服務身分一致。部署前備份的完整解碼／SHA 與隔離測試見 SSB01 模組；尚未進行還原演練。正式 API、runtime schema／workflow、來源 trigger／額外 index／BYTE／CHAR 與來源版本仍待處理，勿重跑 migration。
 - [ ] 家用端已完成 DEV 候選修正、局部型檢和指定隔離 app-browser 操作；測試與版本分界見 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。最終版仍需逐一補測其餘編輯／複製、刪除實際分支、各核准路徑／callback、欄位邊界與錯誤情境；目前均為合成資料，不代表正式 API 或 workflow 已完成。
 - [ ] Pull 最新 main，閱讀 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。公司端已核對 `D:\iMES` Industry Base Form／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD` 與 OE／INV／WIP consumers，並完成 Vue DEV；公司端未連 PostgreSQL／未做正式 API/schema／未執行 runtime DDL。

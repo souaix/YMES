@@ -267,7 +267,7 @@ function confirmApprove(): void {
     if (index < 0 || rows.value[index].dataStamp !== snapshot.dataStamp || rows.value[index].issueState !== 0) { recordAction(`核准在 ${snapshot.testRecipeType}/${snapshot.testRecipeNo} 遇到狀態或 DataStamp 衝突，停止後續資料。`); break }
     const current = rows.value[index]
     const summaryTableName = current.testRecipeClass === 3 ? `TBLWIPEQPEDC_${current.testRecipeType}` : `TBLWIPTESTSUM_${current.testRecipeType}`
-    rows.value[index] = { ...current, issueState: approvalMode.value === 'job-detail' ? 1 : 2, summaryTableName, reviser: currentUserNo.value, reviseDate: `${fixtureDate} ${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`, dataStamp: current.dataStamp + 1 }
+    rows.value[index] = { ...current, issueState: approvalMode.value === 'job-detail' ? 1 : 2, summaryTableName: approvalMode.value === 'job-detail' ? current.summaryTableName : summaryTableName, reviser: currentUserNo.value, reviseDate: `${fixtureDate} ${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`, dataStamp: current.dataStamp + 1 }
     approved += 1
   }
   approveConfirmOpen.value = false

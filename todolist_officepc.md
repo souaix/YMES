@@ -7,6 +7,8 @@
 - [x] 更新 IU102 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU103「簽核流程對應」，直接接續。
 
 ## 2026-12-03 ISU IU101 簽核群組資料公司端交付
+- [ ] 請以部署同版 Oracle 唯讀提供 `TBLISUISSUEGROUPBASIS`、`TBLISUISSUEJOBDETAIL`、`TBLISUISSUEJOBSTATEDETAIL` 的完整 DDL／欄位 metadata（型別、長度、nullable、default）、PK／unique／FK、索引鍵序、trigger 定義及狀態、VARCHAR2 BYTE／CHAR／來源字元集；無項目亦請記錄查詢範圍與結果。這三表在家用 YMES 全 schema 同名／底線等價 relation 目前缺少，repo reference／migration 尚未找到可信 CREATE；若 IU102 後續已提供同一來源，可直接引用，不必重取。只查 metadata，不讀業務列、不執行 Oracle DDL／DML。
+- [x] 家用端已唯讀核 `YMES.tblusrusergroup`：6 欄、`(userno,groupno,grouptype,agentof)` PK、唯一 PK index，app 目前無 SELECT／DML；此為共享表，請沿用既有 DDL／reference，不要重新建立或覆蓋。
 - [x] 在 `D:\iMES` 核對 `frmIssueGroup`／Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 Issue Job／Issue State 消費者；完成 Vue DEV 與 App route。
 - [x] 完成群組查詢、Add／Edit／Copy、DataStamp、多選逐筆刪除與流程使用阻擋、Group-User 雙清單／多選／雙擊／精確 UserNo 輸入 DEV；記錄 Copy 代理人列與整組刪除重建的非原子風險。
 - [x] `TBLISUISSUEGROUPBASIS` 缺可信 Oracle DDL／metadata；桌機沒有可用受保護 Oracle profile，未猜 DDL。`TBLUSRUSERGROUP` 沿用 repo 既有共享表 DDL／CREATE-only reference，未連 PostgreSQL／未做正式 API/schema。

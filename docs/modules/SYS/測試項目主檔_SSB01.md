@@ -12,6 +12,12 @@ SSB01 管理 MES 測試參數定義，供來料測試、廠內測試與 EDC 製�
 
 這次只建立空表，未開正式 API、未授 app 權限，亦未實作 recipe 的 runtime 表／欄位、Raw Data DB、簽核或 callback。來源 trigger、額外索引、BYTE／CHAR、字元集與部署版本仍待公司端核實；不要重跑 0163。發行記錄見家用端 `.tools/ssb01-recipe-0163-release-review/README.md`。
 
+## 家用端唯讀候選隔離 PostgreSQL 驗證（2026-12-03）
+
+`PostgresTestRecipeBasisReadSource` 的來源 SHA-256 `57e6aaf3399997d41888db3e87a9de324b4d8ce6bf8f3f56b05540157644ab38` 已 source-link 至 [隔離測試](../../../tests/isolated/ssb01-read-pg/README.md)，在全新 loopback PG14 與合成資料完成 16 項測試：17 欄映射／nullable／數值／時間、四種狀態、雙鍵 C 排序、字面搜尋與 ASCII 大小寫、500／501 筆邊界、撤 SELECT 後 503。測試前檢查 live 叢集 ID、DB、port、data directory；完成後核身分與路徑，清除測試叢集、資料與一次性憑證。實際結果僅涵蓋 C locale，中文搜尋未驗；不代表正式資料庫、HTTP、授權或 app 權限已完成。on-disk hash 不能單獨證明 DLL 位元組來源。
+
+此候選沒有預設註冊真 gate／source；現有 source 為全資料範圍，只有能授權完整結果的 gate 才可搭配。正式部分資料範圍須另行實作與驗證 server-derived scope，不能依靠客戶端參數。來源 trigger／版本與簽核、runtime schema 等未完成事項維持待辦。
+
 ## 原始碼核對
 
 本機來源為 `D:\iMES` Industry Base：
@@ -97,8 +103,18 @@ DataType：0 String、1 Numeric、2 DateTime。TransferType：0 Not Change、1 U
 
 ## 家用端 DEV 預覽候選（2026-12-03）
 
+### 家用端唯讀 API 候選
+
+`GET /api/system/test-recipe-basis` 候選固定讀取 0163 的 17 欄，以狀態及 Type／No 字面查詢、型別化參數、C 排序並限制最多 500 筆；超過上限回 413，不回傳部分資料。gate 和 source 均未在正式 DI 註冊，缺任一回 503；actor 取登入 principal，權限拒絕回 403。布林 gate 只有在授權完整資料範圍時才能配合未過濾 source；若僅部分資料可讀，需由可信 server-side 權限範圍及 source 實際篩選，不能信任 client 指定。正式 Function／資料範圍、資料庫角色及查詢契約尚未完成。
+
+真 controller／合成身分、gate 和 source 的本機 loopback HTTP／handler／SQL-command 測試 19 項通過，範圍及指令見 `tests/isolated/ssb01-read-http/README.md`。隔離 app-browser `127.0.0.1:5311` 實測 gate 缺省回 503、拒絕回 403、允許回 200，顯示 QA-TYPE/QA-ITEM 的 17 欄合成資料；這是假 gate／source，沒有連正式 DB 或正式 API。該次 HTTP／browser 隔離測試未連 PostgreSQL、正式 cookie／ACL 或部署；後續真 PostgreSQL 合成測試另見前述紀錄，現有 DEV 畫面未接線。此候選沒有寫入、動態 DDL 或 workflow 行為，搜尋與排序仍須核來源語意。
+
 家用端修正勾選單筆時以所勾選資料作編輯目標，編輯／複製檢查來源快照；刪除／核准確認重驗所選資料及核准路徑，彈窗開啟時背景不可互動。新增或複製 Apply 後切為同筆編輯，避免重複新增；切換使用者或離開 DEV 同步清除視窗、草稿與選取並重置合成資料；查詢條件變更時清除選取並停用舊結果操作，點選列與勾選單筆保持一致。元件自身仍以 build DEV 與預覽旗標雙重限定，沒有接 API 或資料庫。
 
 元件局部 `vue-tsc --noEmit` 通過，候選 SHA-256 `9a5ba6cb1ee50dfa8e232819b06f981ea60207b715db8a93486be11e721028c4`。`127.0.0.1:5293` 為禁網合成資料的隔離 app-browser 測試站：最終版先選 FT_ELEC、輸入 MOISTURE 後選取歸零且列勾選停用、顯示重查提示；查詢後顯示 1 筆，選取編輯為 MTL_INCOMING/MOISTURE。
 
 較早候選 `f42010a31f1e5cf142712eb414c268e7253b5fcb0fa08595979bece99e96ce2f` 實測：雙選後取消第二筆、Edit 顯示第一筆 FT_ELEC/LEAKAGE；切身分重置；Copy QA001 後 Apply 轉 Edit、Confirm 後清單只有一筆；Approve 確認列 FT_ELEC/QA001 後取消；查詢 MOISTURE 清選取；切 DEV 關後顯示預覽限制。這些較早版操作尚未全部重測於最終版。其他分支與正式 API、資料庫、workflow 均未驗證或完成。
+
+補測 SSB01 DEV 元件 SHA-256 `0241b0106b9d5f70a8ecfb6188bac0b38b12c7ab993e24701ce1bf7652937203`：有簽核明細時送 Pending 不再提前填入摘要表名，依來源 workflow 模擬僅切狀態；callback 轉 Active 後仍保持原摘要表名。隔離 app-browser 實測 MOISTURE 送 Pending 及 callback 後摘要名均空；重置後直接核准 Active 顯示 `TBLWIPTESTSUM_MTL_INCOMING`，刪除轉 Unused 可見。FT_ELEC 複製 QA_COPY、Apply 鎖鍵並新增 Unfrozen，確認硬刪後消失；新增視窗切離 DEV 後關閉並顯示不可用提示。元件局部 vue-tsc 通過；全部為禁網合成資料，未驗正式 DB／API／簽核。
+
+剩餘多選遇錯部分完成、Unused 硬刪、Job 無明細、callback 退回、其餘欄位邊界和錯誤分支需進一步操作驗證。正式 runtime 表配置與 workflow callback 仍待實作及來源確認。
