@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SSP03 晶圓疊圖參數設定公司端交付
+- [x] 在本機 `D:\iMES` 核對 inline `frmMergeMAPParameter`／`frmMAPTemplateDef`、IC_CP_PKG Service `wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD`；完成參數頁及 MAP Template 查詢、Text／Binary／AOI Add／Edit／Copy／Delete DEV，並接入 App route。
+- [x] `tblSYSParameter` 沿用 WP208 DDL/index refs；MAP Basis／Text／Binary tables 沿用 WPP07 refs；`tbl_BSYSMAPTPLDetail_AOI` 缺同版原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
+- [x] 規格記錄 DataStamp、刪除引用風險、Base64 密碼可逆及 server-side secret／API handoff；更新索引、清冊、公司交接及兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`，不執行 build／test／browser；完成後 commit/push。下一項 SSB02「Autoloader欄名轉換設定」。
+
 ## 2026-12-02 SYS SSP01 晶圓針測資料匯出設定公司端交付
 - [x] 核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 consumer；完成 Automatic Basis、格式 Detail、Header 排序、自訂 Bin mapping 及級聯刪除 DEV。
 - [x] `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` 的可信 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile；未 live 查／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
 - [x] 規格記錄 FunctionFlag=1、DataStamp、Detail／Header／mapping 先刪後插與 Detail 刪除重排 ItemNo、路徑及 FTP server-side handoff；更新規格索引、清冊、公司交接和兩端 TODO。
-- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。下一項 SYS SSP03「晶圓疊圖參數設定」。
+- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。SSP03 已接續交付；目前下一項 SSB02「Autoloader欄名轉換設定」。
 
 ## 2026-12-02 SYS SSP02 晶圓針測等級基本資料公司端交付
 - [x] 核對 IC_CP_PKG inline Form／Def、`wsSYS` Add／Load／Edit／Delete、Load／Delete `clsSYSEng`、Add／Edit `clsP_Basis_UPD` 及 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。

@@ -1,12 +1,20 @@
 # 家裡電腦接手清單
 
+## HOME SYS SSP03 晶圓疊圖參數設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SSP03 規格](docs/modules/SYS/晶圓疊圖參數設定_SSP03.md)。公司端已核對本機 inline Form／Template Def、Service／Core，完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 唯讀核 YMES 所有 schema、migration、權限及 writers；`tblSYSParameter` 沿用 WP208、MAP Basis／Text／Binary tables 沿用 WPP07 references，已有物件沿用，不重複建立。
+- [ ] 取得部署同版 `tbl_BSYSMAPTPLDetail_AOI` Oracle DDL／dictionary metadata（欄位 BYTE／CHAR、NULL/default、PK／UK／FK、indexes、triggers）；目前 repo 缺件，桌機無 Oracle profile，未猜 CREATE。只在原生 DDL 齊備且 live schema 確認缺表後評估 CREATE-only migration。
+- [ ] Settings API 只允許 SSP03 的 ParameterNo、參數化 SQL、expected DataStamp 與單一交易；密碼欄 write-only，不讀回、不回傳 Base64／明文，使用受保護 server secret storage，log 不含值。
+- [ ] Template API 明確限定 MAPType 及對應 Basis／Text／Binary／AOI 明細，Add／Edit／Copy／Delete 主從同交易；刪除前核對 WPP06／WPP07 runtime references，未知 AOI 欄位不得猜。File Service、路徑、下載／上傳／MAP 產檔留在受控 server runtime。
+- [x] 公司端已交付 DEV 與 handoff；接續公司端清冊 SSB02「Autoloader欄名轉換設定」。
+
 ## HOME SYS SSP01 晶圓針測資料匯出設定 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP01 規格](docs/modules/SYS/晶圓針測資料匯出設定_SSP01.md)。公司端已核對 inline Form／Basis／Detail／Bin Def、Service／Core 與 WPP02 consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 取得部署同版 `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` Oracle 原生 DDL／dictionary metadata，含 BYTE／CHAR、NULL／default、PK／UK／FK、index、trigger 及字元集。桌機無受保護 Oracle profile、repo 無可信 DDL；不得從 Core SQL 或 DataSet schema 推測 CREATE。
 - [ ] 唯讀檢查 YMES 全 schema、migration、indexes、grants、writers 及等價表；既有表沿用。確認 Basis／Detail／Header／Bin mapping 的正式 PK、外鍵、delete cascade、交易原子性及 WPP02 消費 wildcard precedence。
 - [ ] API 以參數化查詢與授權實作 Basis CRUD、DataStamp optimistic concurrency、Detail／Header／Bin mapping 原子更新、複製／重排及逐筆或全批刪除結果。先確認匯出歷史引用，再決定硬刪除／停用。
 - [ ] ExportFormat／HeaderType／Property lookup 使用固定 allowlist；檔案路徑、FTP host／path 與憑證留在 server protected config。匯出產檔 API 與 SSP01 設定 CRUD 分開，透過 WPP02 runtime 產出檔案與 manifest。
-- [x] 公司端已交付 DEV 與 handoff；公司端依清冊續做 SYS SSP03「晶圓疊圖參數設定」。
+- [x] 公司端已交付 DEV 與 handoff；SSP03 已完成，後續公司端接續清冊 SSB02「Autoloader欄名轉換設定」。
 
 ## HOME SYS SSP02 晶圓針測等級基本資料 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP02 規格](docs/modules/SYS/晶圓針測等級基本資料_SSP02.md)。公司端已核對 IC_CP_PKG Form／Def、Service／Core、`clsLot` Summary consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
