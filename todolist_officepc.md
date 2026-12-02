@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS305 生產批屬性設定公司端交付
+- [x] 核對 Standard／Customer Production `frmLotPropertyBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveLotProperty`、`clsSYSEng`／`clsBasis_UPD` 及 `clsLot.UpdLotProperty_LotCreate`／`UpdLotProperty_OtherTable`；完成 `function:SYS:LOT PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選逐筆 Delete／Approve、System／Other Table。
+- [x] 沿用 `mestest_wip_wp201_unresolved_source_ddl.sql` 的原生 `TBLSYSLOTPROPERTYBASIS` DDL 與 `mestest_wip_wp201_create.sql` CREATE-only；Lot property 值表沿用 WP101 原生 DDL／CREATE-only。受保護 Oracle profile 不存在，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 記錄 SS305 無 `Controlled` 欄、Grid ValueList key 誤指 MO、`ShowLotProperty` TableType 條件 typo、`LOT PROPERTY` 簽核狀態與 Other Table 動態 identifier 安全交接。
+- [x] 更新規格索引、功能清冊、handoff 及兩端 TODO；完成靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS306「元件屬性設定」。
+
 ## 2026-12-02 SYS SS304 工單屬性設定公司端交付
 - [ ] 家用端已只讀核對：`YMES.tblsysmopropertybasis` 已存在但只有 first-phase 推測來源，請提供部署同版 MESTEST 原生 DDL／dictionary（逐欄 datatype、BYTE／CHAR、NULL／default、PK／UK／FK／index／trigger、DataStamp 初值）；請勿以已存在的 YMES 表反推來源。`TBLOEMOPROPERTY` 與 `TBLOEMOPROPERTY_RECIVE` 已有 source DDL，無須重交 DDL；請補兩表逐欄 BYTE／CHAR、資料庫字元集、index／trigger 原始 metadata 及同版證據。另沿 SS302 ValueList 既有缺件補 `TBLSYSVALUELIST` DDL／顯示列與翻譯；確認 MO Property Issue Job／Detail、下線狀態與值更新的交易／失敗補償、固定 `TBLOEMOBASIS` 欄位 allowlist、DateTime／Numeric 與授權語意。詳 [SS304 盤點](docs/modules/SYS/工單屬性設定_SS304.md)。
 - [x] 核對 Standard `frmMOPropertyBasis`／inline Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD` 及 OE `frmMOPropertyDef`／工單下線 runtime；完成 `function:SYS:MO PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table 表單。詳 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。

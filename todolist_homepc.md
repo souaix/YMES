@@ -1,12 +1,20 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS305 生產批屬性設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS305 規格](docs/modules/SYS/生產批屬性設定_SS305.md)。公司端已核 Form／Service／Core／runtime 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀盤點 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsyslotpropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；使用 repo 的 WP201 source-confirmed DDL／CREATE-only 比對，勿重建或用 first-phase 推測欄位覆蓋。
+- [ ] 同樣核對 `tblwiplotproperty` 與 `tblwiplotproperty_recive`，沿用 `database/reference/mestest_wip_wp101_{source_ddl,create}.sql`，勿重建既有表；確認來源 snapshot 與部署版本一致。
+- [ ] 正式 API 固定 DTO、PropertyNo 大小寫無關唯一、IssueState／DataStamp CAS 與 409；session actor／server time；Delete 需引用檢查。Approve 在 server 端查 `LOT PROPERTY` Issue Job／Detail，無 Detail 才直接 Active；Pending／Active／Unused 轉移按規格處理。
+- [ ] `Other Table` 僅允許 server-side 核准的表欄組合；禁止任意識別字／SQL，核實 `tblWIPLotProperty_Recive` 消耗、寫入交易及 Numeric 累加語意。來源中的 List／Approve 舊缺陷不可照搬。
+- [x] 公司端已交付 Vue DEV、來源規格與 API/schema handoff；未連 PostgreSQL／未做正式 API。公司端接續 SYS SS306「元件屬性設定」。
+
 ## HOME SYS SS304 工單屬性設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。公司已完成來源核對與 DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsysmopropertybasis` 存在狀態、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；first-phase 草稿全為推測，不要用來建表或補欄。
 - [ ] 取得部署同版 MESTEST `TBLSYSMOPROPERTYBASIS` 原生 DDL／dictionary metadata 與正式 `TBLSYSVALUELIST` rows／翻譯。桌機受保護 Oracle attachment 不存在、未 live 查 MESTEST。已知 `TBLOEMOPROPERTY`／`TBLOEMOPROPERTY_RECIVE` 值表原生 DDL 在 `database/reference/mestest_oe_work_order_source_ddl.sql`，仍須與 live schema 比對，不重建既有表。
 - [ ] 核 `MO Property` Issue Job／Detail；服務端使用固定 DTO、參數化 SQL、session actor／server time、PropertyNo case-insensitive 唯一檢查、DataStamp CAS／409、Active 退役、Pending 拒絕、硬刪前查引用。不要接受任意 TableName／FieldName／AdditionalXml／client actor／SQL。
 - [ ] 核工單下線 MOState=3 的 `tblOEMOProperty_Recive` → `tblOEMOBasis` 寫入同交易；固定 allowlist 欄位，Numeric 累加、DateTime format／空值及權限需按來源相容且避免 SQL 字串注入。
-- [x] 公司端已交付 Vue DEV 與來源/API/schema handoff；未連 PostgreSQL／未做正式 API。公司端接續 SYS SS305「生產批屬性設定」。
+- [x] 公司端已交付 Vue DEV 與來源/API/schema handoff；未連 PostgreSQL／未做正式 API。公司端現接續 SYS SS306「元件屬性設定」。
 
 ## HOME SYS SS303 訂單屬性設定 handoff（2026-12-02）
 - [x] 0149 forward SHA-256 `57bd644317db792982cf299a5f6d5c940723c13cff49017a8e7c9a5cb3794919` 已在本機隔離 PostgreSQL 14.25 完成六項驗證；測試叢集、資料與臨時憑證已清除，15531 無 listener，詳 SS303 模組。
