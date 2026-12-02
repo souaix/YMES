@@ -4971,11 +4971,11 @@ async function signOut(): Promise<void> {
         <AlertExecutionLogDevPreview v-else-if="isIw104AlertExecutionLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <AlertNoticeLogDevPreview v-else-if="isIw105AlertNoticeLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <UserSecurityDevPreview v-else-if="isUr101UserSecurityPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <UserGroupBasisDevPreview v-else-if="isUr102UserGroupBasisPage" class="framework-content" @close="navigateHome" />
-        <UserExceptionItemDevPreview v-else-if="isUr103UserExceptionItemPage" class="framework-content" @close="navigateHome" />
-        <UserGroupPrivilegeDevPreview v-else-if="isUr104UserGroupPrivilegePage" class="framework-content" @close="navigateHome" />
-        <UserGroupShowDevPreview v-else-if="isUr105UserGroupShowPage" class="framework-content" @close="navigateHome" />
-        <UserChangePasswordDevPreview v-else-if="isUr106ChangePasswordPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserGroupBasisDevPreview v-else-if="isUr102UserGroupBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <UserExceptionItemDevPreview v-else-if="isUr103UserExceptionItemPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <UserGroupPrivilegeDevPreview v-else-if="isUr104UserGroupPrivilegePage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <UserGroupShowDevPreview v-else-if="isUr105UserGroupShowPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <UserChangePasswordDevPreview v-else-if="isUr106ChangePasswordPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
