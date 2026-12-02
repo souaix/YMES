@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 SYS SSB02 Autoloader 欄名轉換設定公司端交付
+- [x] 在本機 `D:\iMES` 核對 Industry Base inline `frmALFieldConvertBasis`／Def、`wsSYS_Base`、`clsSYSEng_Industry_Base`、`clsB_Basis_UPD` 及 AutoLoader consumer；完成四種 IssueState、DocumentField 搜尋、Add／Edit／Copy、簽核模擬與依狀態硬／軟刪 Vue DEV，接入 App route。
+- [x] `TBLSYSFIELDCONVERTBASIS` 原生 Oracle DDL／metadata／PostgreSQL CREATE-only 在 repo 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
+- [x] 規格記錄欄位驗證、DataStamp、簽核分支、逐筆刪除及 AutoLoader consumer 沒有 IssueState filter 的來源風險；更新規格索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`；不執行 build／test／browser。下一項 SSB03「工單挑片資料來源維護表主檔」。
+
 ## 2026-12-02 SYS SSP03 晶圓疊圖參數設定公司端交付
 - [x] 在本機 `D:\iMES` 核對 inline `frmMergeMAPParameter`／`frmMAPTemplateDef`、IC_CP_PKG Service `wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD`；完成參數頁及 MAP Template 查詢、Text／Binary／AOI Add／Edit／Copy／Delete DEV，並接入 App route。
 - [x] `tblSYSParameter` 沿用 WP208 DDL/index refs；MAP Basis／Text／Binary tables 沿用 WPP07 refs；`tbl_BSYSMAPTPLDetail_AOI` 缺同版原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
 - [x] 規格記錄 DataStamp、刪除引用風險、Base64 密碼可逆及 server-side secret／API handoff；更新索引、清冊、公司交接及兩端 TODO。
-- [x] 靜態檢閱、`git diff --check`，不執行 build／test／browser；完成後 commit/push。下一項 SSB02「Autoloader欄名轉換設定」。
+- [x] 靜態檢閱、`git diff --check`，不執行 build／test／browser；完成後 commit/push。SSB02 已完成，下一項 SSB03「工單挑片資料來源維護表主檔」。
 
 ## 2026-12-02 SYS SSP01 晶圓針測資料匯出設定公司端交付
 - [x] 核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 consumer；完成 Automatic Basis、格式 Detail、Header 排序、自訂 Bin mapping 及級聯刪除 DEV。

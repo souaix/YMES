@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SSB02 Autoloader 欄名轉換設定 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [SSB02 規格](docs/modules/SYS/Autoloader欄名轉換設定_SSB02.md)。公司端已找到 Industry Base 原始 Form／Def、Service／Core、AutoLoader consumers 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 唯讀核 YMES 全 schema、migration、權限、writers 及同名／等價表；`TBLSYSFIELDCONVERTBASIS` 的 Oracle DDL／metadata 與 CREATE-only 在 repo 缺件。桌機無 Oracle profile、未猜 CREATE；在同版 DDL 與 live catalog 齊備前不建表。
+- [ ] 核實 DocumentField 真實 key、大小寫／唯一性、欄位長度／字元語意、IssueState／DataStamp default、索引與 trigger；核實 AutoLoader 對 Unfrozen／Pending／Active／Unused 的消費契約。
+- [ ] API 查詢參數化及 server-side 狀態篩選；Edit 使用 expected DataStamp 並只允許 Unfrozen；Add／Copy／Edit 使用欄位 allowlist。Approve 對接已設定的 Issue job；Active 軟刪為 Unused、Unfrozen／Unused 硬刪，Pending 拒絕；定義多選交易／逐筆回報與稽核。
+- [ ] AutoLoader 來源 consumer 查詢沒有 `IssueState=2` 條件；須先確認正式匯入與簽核相容性，再決定由 runtime 限制只使用 Active。不可讓使用者任意傳入 SQL／AdditionalXml。
+- [x] 公司端已交付 DEV 與 handoff；接續公司端清冊 SSB03「工單挑片資料來源維護表主檔」。
+
 ## HOME SYS SSP03 晶圓疊圖參數設定 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP03 規格](docs/modules/SYS/晶圓疊圖參數設定_SSP03.md)。公司端已核對本機 inline Form／Template Def、Service／Core，完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 唯讀核 YMES 所有 schema、migration、權限及 writers；`tblSYSParameter` 沿用 WP208、MAP Basis／Text／Binary tables 沿用 WPP07 references，已有物件沿用，不重複建立。
@@ -14,7 +22,7 @@
 - [ ] 唯讀檢查 YMES 全 schema、migration、indexes、grants、writers 及等價表；既有表沿用。確認 Basis／Detail／Header／Bin mapping 的正式 PK、外鍵、delete cascade、交易原子性及 WPP02 消費 wildcard precedence。
 - [ ] API 以參數化查詢與授權實作 Basis CRUD、DataStamp optimistic concurrency、Detail／Header／Bin mapping 原子更新、複製／重排及逐筆或全批刪除結果。先確認匯出歷史引用，再決定硬刪除／停用。
 - [ ] ExportFormat／HeaderType／Property lookup 使用固定 allowlist；檔案路徑、FTP host／path 與憑證留在 server protected config。匯出產檔 API 與 SSP01 設定 CRUD 分開，透過 WPP02 runtime 產出檔案與 manifest。
-- [x] 公司端已交付 DEV 與 handoff；SSP03 已完成，後續公司端接續清冊 SSB02「Autoloader欄名轉換設定」。
+- [x] 公司端已交付 DEV 與 handoff；SSP03、SSB02 均已完成，後續公司端接續清冊 SSB03「工單挑片資料來源維護表主檔」。
 
 ## HOME SYS SSP02 晶圓針測等級基本資料 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SSP02 規格](docs/modules/SYS/晶圓針測等級基本資料_SSP02.md)。公司端已核對 IC_CP_PKG Form／Def、Service／Core、`clsLot` Summary consumer，並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
