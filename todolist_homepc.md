@@ -4,7 +4,7 @@
 
 - [x] PPK 唯讀 catalog：RT708 三張 ReportMap、Target、Method 表及 RT902／903 共用 RT706 七張報表設定／稽核表全 schema 無同名或去底線別名；SYSFunction、SYSMenuItem、USRUserBasis 存在且 app 有 SELECT，USRUserGroup 存在但 app 無 SELECT。未讀業務列或變更遠端，詳各模組。
 - [ ] RT708 DDL、Function ACL 及 RT902／903 實際 Script、設定及資料範圍沿公司端待辦補件，勿用 DEV 假資料推定正式資料表或授權。
-- [ ] RT706／RT902／RT903 共用路徑切換 query 的畫面重建修正在候選分支 `codex/rt706-route-qa-20261202`；實際 App 隔離 app-browser 已驗 RT902／RT903 到一般 RT706 的選單切換、相鄰歷史前進／後退及查詢結果清空。仍需補 TargetID／TargetChartID、RT902 與 RT903 直接相鄰 query 切換及完整 build，再合併部署。
+- [ ] RT706／RT902／RT903 共用路徑切換 query 的畫面重建修正在候選分支 `codex/rt706-route-qa-20261202`；實際 App 隔離 app-browser 已驗選單切換、RT902／RT903 直接相鄰 query、歷史前進／後退、TargetID／TargetChartID 與結果清空。候選快照 Vite production build 通過，但完整 vue-tsc 因 Node 預設約 2 GB heap OOM 中止；目前可用記憶體不足以安全調高，待資源充足時複驗完整型別檢查後再合併部署。
 
 ## HOME RT903 產品作業站資源檢視 handoff（2026-12-02）
 - [ ] 按 [RT903 規格與 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md) 唯讀核 PostgreSQL 全部 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。
@@ -3365,6 +3365,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 家用端完成 schema 比對、API、權限與 template 後 commit/push；公司端 pull 對接。公司端本段未執行 build、測試或瀏覽器驗收。
 
 ## 前一項公司端 handoff：QC218 計數品管項目產品原因對應設定（2026-11-17）
+
+- [x] 以 PPK／SSH 唯讀核對 QC218：產品 mapping 在全 schema 缺同名／別名；全域 mapping 六欄及 PK `(qcitemno,reasonno)` 所核型別長度／NULL／default 與來源 DDL 對應，app 有 SELECT；三張 lookup 存在且 app 可讀。未讀業務列或改遠端；BYTE／CHAR 及完整 dictionary 待公司補證，詳 QC218 模組。
 
 - [ ] Pull 最新 `main`，先讀 `docs/modules/QC/計數品管項目產品原因對應設定.md`、`docs/DATABASE_CONNECTION.md` 與本節。FunctionNo=`QCITEM PRD REASON MAP`、FunctionKey=`QC218`；Vue DEV 頁 `/YMES/QC/ItemProductReasonMap` 已完成並掛到品質資料 → 品管設定。
 - [ ] 用 YMES PostgreSQL 管理連線查 live schema / migrations。Oracle 原始 DDL：`database/reference/mestest_qc218_tblqcitemprdreasonmap_source_ddl.sql`、`mestest_qc218_tblqcitemreasonmap_source_ddl.sql`；兩張 mapping 表的空結構參考：`database/reference/mestest_qc218_item_product_reason_map_create.sql`。只比對/建立缺少的 mapping 結構；`TBLQCITEMFORATTRIBUTES`、`TBLQCREASONBASIS`、`TBLPRDPRODUCTBASIS` 是共用表，另外三份 Oracle DDL 只供欄位核對，禁止重建或覆寫。

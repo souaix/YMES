@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 公司端來源補證：QC218 產品原因對應（2026-12-02）
+
+- [ ] 家用端已以 PPK／SSH 唯讀確認 `TBLQCITEMPRDREASONMAP` 全 schema 無同名／去底線別名，另一張全域 `TBLQCITEMREASONMAP` 與三張 lookup 均存在且 app 有 SELECT；未讀業務列或修改遠端。產品對應表與全域表的 Oracle source DDL／PG CREATE-only 已交，請勿重交現有 DDL。
+- [ ] 請唯讀補齊兩張 mapping 表同源同版 `ALL_TAB_COLUMNS`（特別是 `CHAR_USED`、`CHAR_LENGTH`、`DATA_LENGTH`）、資料庫 charset／collation、PK／unique／FK／index／trigger 原始 dictionary 及明確零筆結果。歷史交接稱只含 PK index、無 FK／其他 index，仍需原始結果證明；不提供業務列或憑證。
+
 ## 公司端來源補證：PD102／PD108／WP113 共用表（2026-12-02）
 
 - [ ] `TBLPRDEQUIPMENTSPEC` 已有 MESTEST 字典重建 logical DDL（`database/reference/mestest_prd_equipment_spec_source_ddl.sql`，10 欄、BYTE、四欄 PK）及 CREATE-only，不重交既有 DDL。請補可追溯同版原始 `ALL_TAB_COLUMNS`（含 CHAR_USED／CHAR_LENGTH／DATA_LENGTH、nullable/default／precision）、constraints／indexes／index columns／trigger（包含明確零筆）與來源資料庫字元集；repo 還未定位完整原始 dictionary 結果。
