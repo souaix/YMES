@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 type Scalar = string | number | null
 type TargetState = -1 | 0 | 1 | 2
@@ -17,7 +17,7 @@ interface MockRecord {
   values: Record<string, Scalar>
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const isDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
@@ -31,7 +31,7 @@ const tableFields: Record<string, string[]> = {
   TBLOEROBASIS: ['RONO', 'CUSTOMERNO', 'DESCRIPTION', 'ISSUESTATE', 'ROSTATE', 'DUEDATE', 'CREATOR', 'CREATEDATE', 'REVISER', 'REVISEDATE', 'DATASTAMP'],
 }
 
-const mockRecords = ref<Record<string, MockRecord[]>>({
+const seedRecords: Record<string, MockRecord[]> = {
   TBLOEMOBASIS: [
     { id: 'mo-001', values: { MONO: 'MO26120101', RONO: 'RO26112903', ITEMNO: 1, MOSTATE: 0, MOQTY: 240, PRODUCTNO: 'P-AX220', ISSUESTATE: 0, CREATOR: '11019', CREATEDATE: '2026-12-01 09:12:00', REVISER: null, REVISEDATE: null, DATASTAMP: 4 } },
     { id: 'mo-002', values: { MONO: 'MO26120102', RONO: 'RO26112904', ITEMNO: 1, MOSTATE: 0, MOQTY: 120, PRODUCTNO: 'P-AX225', ISSUESTATE: 1, CREATOR: '22008', CREATEDATE: '2026-12-01 10:28:00', REVISER: '33012', REVISEDATE: '2026-12-01 11:03:00', DATASTAMP: 2 } },
@@ -44,7 +44,11 @@ const mockRecords = ref<Record<string, MockRecord[]>>({
     { id: 'ro-003', values: { RONO: 'RO26113007', CUSTOMERNO: 'CUST-1001', DESCRIPTION: '試產批收料', ISSUESTATE: 2, ROSTATE: 1, DUEDATE: '2026-12-08 00:00:00', CREATOR: '11019', CREATEDATE: '2026-11-30 09:02:00', REVISER: '22008', REVISEDATE: '2026-12-01 10:22:00', DATASTAMP: 6 } },
     { id: 'ro-004', values: { RONO: 'RO26113008', CUSTOMERNO: 'CUST-1014', DESCRIPTION: '退料重收', ISSUESTATE: -1, ROSTATE: 0, DUEDATE: '2026-12-09 00:00:00', CREATOR: '33012', CREATEDATE: '2026-11-30 16:45:00', REVISER: null, REVISEDATE: null, DATASTAMP: 1 } },
   ],
-})
+}
+function makeRecords(): Record<string, MockRecord[]> {
+  return Object.fromEntries(Object.entries(seedRecords).map(([table, rows]) => [table, rows.map((row) => ({ id: row.id, values: { ...row.values } }))]))
+}
+const mockRecords = ref<Record<string, MockRecord[]>>(makeRecords())
 
 const targetStates: Array<{ value: TargetState; label: string }> = [
   { value: 0, label: 'Unfrozen' },
@@ -71,6 +75,16 @@ const selectedIds = ref<string[]>([])
 const targetState = ref<TargetState | null>(null)
 const confirmOpen = ref(false)
 const conditionInput = ref<HTMLTextAreaElement | null>(null)
+type ChangeSnapshot = { functionNo: string; table: string; state: TargetState; ids: string[]; fingerprint: string }
+const changeSnapshot = ref<ChangeSnapshot | null>(null)
+
+function resetPreview(): void {
+  mockRecords.value = makeRecords(); step.value = 'functions'; moduleFilter.value = ''; functionSearch.value = ''
+  selectedFunctionNo.value = ''; selectedField.value = 'MONO'; conditionText.value = ''; conditionError.value = ''
+  previewIds.value = []; selectedIds.value = []; targetState.value = null; confirmOpen.value = false; changeSnapshot.value = null
+  notice.value = 'DEV 合成資料；預覽及狀態變更只修改瀏覽器記憶體。'
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
 
 const visibleFunctions = computed(() => issueFunctions.filter((item) => {
   if (moduleFilter.value && item.moduleNo !== moduleFilter.value) return false
@@ -84,6 +98,26 @@ const previewRecords = computed(() => currentRecords.value.filter((row) => previ
 const selectedCount = computed(() => previewRecords.value.filter((row) => selectedIds.value.includes(row.id)).length)
 const targetStateLabel = computed(() => targetStates.find((item) => item.value === targetState.value)?.label || '')
 const previewExpression = computed(() => conditionText.value.trim() || 'ISSUESTATE IS NOT NULL')
+watch([moduleFilter, functionSearch], () => {
+  if (selectedFunctionNo.value && !visibleFunctions.value.some((item) => item.functionNo === selectedFunctionNo.value)) {
+    selectedFunctionNo.value = ''; previewIds.value = []; selectedIds.value = []; targetState.value = null
+  }
+}, { flush: 'sync' })
+watch(conditionText, () => { previewIds.value = []; selectedIds.value = []; confirmOpen.value = false; changeSnapshot.value = null }, { flush: 'sync' })
+
+function validExpressionStructure(expression: string): boolean {
+  if (expression.length > 512) return false
+  let depth = 0
+  let quoted = false
+  for (let i = 0; i < expression.length; i += 1) {
+    if (expression[i] === "'" && quoted && expression[i + 1] === "'") { i += 1; continue }
+    if (expression[i] === "'") { quoted = !quoted; continue }
+    if (quoted) continue
+    if (expression[i] === '(' && ++depth > 32) return false
+    if (expression[i] === ')' && --depth < 0) return false
+  }
+  return !quoted && depth === 0
+}
 
 function stateLabel(value: Scalar): string {
   if (value === -1) return 'Unused'
@@ -157,16 +191,21 @@ function stripOuterParentheses(expression: string): string {
 
 function parseLiteral(raw: string): Scalar {
   const value = raw.trim()
-  if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replace(/''/g, "'")
-  if (/^[+-]?\d+(?:\.\d+)?$/.test(value)) return Number(value)
+  if (value.startsWith("'") && value.endsWith("'")) {
+    const text = value.slice(1, -1).replace(/''/g, "'")
+    return text === '' ? null : text
+  }
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value))) return Number(value)
   if (value.toUpperCase() === 'NULL') return null
   if (value.toUpperCase() === 'TRUE') return 'TRUE'
   if (value.toUpperCase() === 'FALSE') return 'FALSE'
   throw new Error('DEV 預覽只接受單引號文字、數字或 NULL。')
 }
 
-function compareValues(left: Scalar, right: Scalar, operator: string): boolean {
-  if (left === null || right === null) return operator === '=' ? left === right : operator === '<>' && left !== right
+// NULL comparisons produce UNKNOWN, which is preserved through NOT / AND / OR.
+type ConditionResult = boolean | null
+function compareValues(left: Scalar, right: Scalar, operator: string): ConditionResult {
+  if (left === null || right === null) return null
   const leftNumber = typeof left === 'number' ? left : Number(left)
   const rightNumber = typeof right === 'number' ? right : Number(right)
   const numeric = typeof left === 'number' && typeof right === 'number'
@@ -181,13 +220,22 @@ function compareValues(left: Scalar, right: Scalar, operator: string): boolean {
   return false
 }
 
-function matchesCondition(rawExpression: string, row: MockRecord): boolean {
+function matchesCondition(rawExpression: string, row: MockRecord): ConditionResult {
   const expression = stripOuterParentheses(rawExpression)
   const ors = splitTopLevel(expression, 'OR')
-  if (ors.length) return ors.some((part) => matchesCondition(part, row))
+  if (ors.length) {
+    const results = ors.map((part) => matchesCondition(part, row))
+    return results.includes(true) ? true : results.includes(null) ? null : false
+  }
   const ands = splitTopLevel(expression, 'AND')
-  if (ands.length) return ands.every((part) => matchesCondition(part, row))
-  if (/^NOT\b/i.test(expression)) return !matchesCondition(expression.replace(/^NOT\b/i, '').trim(), row)
+  if (ands.length) {
+    const results = ands.map((part) => matchesCondition(part, row))
+    return results.includes(false) ? false : results.includes(null) ? null : true
+  }
+  if (/^NOT\b/i.test(expression)) {
+    const result = matchesCondition(expression.replace(/^NOT\b/i, '').trim(), row)
+    return result === null ? null : !result
+  }
 
   const isNull = expression.match(/^([A-Z_][A-Z0-9_]*)\s+IS\s+(NOT\s+)?NULL$/i)
   if (isNull) {
@@ -204,6 +252,7 @@ function matchesCondition(rawExpression: string, row: MockRecord): boolean {
 }
 
 function selectFunction(functionNo: string): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value || !visibleFunctions.value.some((item) => item.functionNo === functionNo)) return
   selectedFunctionNo.value = functionNo
   const nextFunction = issueFunctions.find((item) => item.functionNo === functionNo)
   selectedField.value = nextFunction ? (tableFields[nextFunction.issueTable] || [])[0] || '' : ''
@@ -211,10 +260,12 @@ function selectFunction(functionNo: string): void {
   conditionError.value = ''
   selectedIds.value = []
   previewIds.value = []
+  targetState.value = null
 }
 
 function nextToCondition(): void {
-  if (!selectedFunction.value) {
+  if (!isDevelopmentPreview.value || confirmOpen.value) return
+  if (!selectedFunction.value || !visibleFunctions.value.some((item) => item.functionNo === selectedFunctionNo.value)) {
     notice.value = '請先選擇一個含 IssueTable 的功能。'
     return
   }
@@ -224,6 +275,7 @@ function nextToCondition(): void {
 }
 
 function insertCondition(text: string): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value || step.value !== 'condition') return
   const input = conditionInput.value
   const start = input?.selectionStart ?? conditionText.value.length
   const end = input?.selectionEnd ?? conditionText.value.length
@@ -240,9 +292,12 @@ function insertCondition(text: string): void {
 function insertQuoteSpace(): void { insertCondition("' '") }
 
 function preview(): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value || !selectedFunction.value) return
+  previewIds.value = []; selectedIds.value = []
   conditionError.value = ''
   try {
-    previewIds.value = currentRecords.value.filter((row) => matchesCondition(previewExpression.value, row)).map((row) => row.id)
+    if (!validExpressionStructure(previewExpression.value)) throw new Error('條件括號、引號或長度無效。')
+    previewIds.value = currentRecords.value.filter((row) => matchesCondition(previewExpression.value, row) === true).map((row) => row.id)
     selectedIds.value = []
     step.value = 'preview'
     notice.value = '預覽完成：' + previewIds.value.length + ' 筆合成資料符合條件。請勾選要變更的列。'
@@ -252,15 +307,21 @@ function preview(): void {
 }
 
 function toggleRow(id: string): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value || !previewRecords.value.some((row) => row.id === id)) return
   selectedIds.value = selectedIds.value.includes(id)
     ? selectedIds.value.filter((item) => item !== id)
     : [...selectedIds.value, id]
 }
 
-function selectAll(): void { selectedIds.value = previewRecords.value.map((row) => row.id) }
-function unselectAll(): void { selectedIds.value = [] }
+function selectAll(): void { if (isDevelopmentPreview.value && !confirmOpen.value) selectedIds.value = previewRecords.value.map((row) => row.id) }
+function unselectAll(): void { if (isDevelopmentPreview.value && !confirmOpen.value) selectedIds.value = [] }
+
+function changeFingerprint(): string {
+  return JSON.stringify([selectedFunctionNo.value, previewExpression.value, previewIds.value, selectedIds.value, targetState.value, currentRecords.value])
+}
 
 function requestChange(): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value || step.value !== 'preview' || !selectedFunction.value) return
   if (targetState.value === null) {
     notice.value = '請選擇要變更成的 IssueState。'
     return
@@ -269,29 +330,39 @@ function requestChange(): void {
     notice.value = '請至少勾選一筆預覽資料。'
     return
   }
+  changeSnapshot.value = { functionNo: selectedFunction.value.functionNo, table: selectedFunction.value.issueTable, state: targetState.value,
+    ids: previewRecords.value.filter((row) => selectedIds.value.includes(row.id)).map((row) => row.id), fingerprint: changeFingerprint() }
   confirmOpen.value = true
 }
 
 function confirmChange(): void {
-  if (!selectedFunction.value || targetState.value === null) return
+  const snapshot = changeSnapshot.value
+  if (!isDevelopmentPreview.value || !confirmOpen.value || !snapshot || !selectedFunction.value ||
+      snapshot.functionNo !== selectedFunction.value.functionNo || snapshot.table !== selectedFunction.value.issueTable ||
+      snapshot.state !== targetState.value || snapshot.fingerprint !== changeFingerprint()) {
+    confirmOpen.value = false; changeSnapshot.value = null
+    notice.value = '預覽或目標已變更，請重新確認。'; return
+  }
   const now = new Date().toLocaleString('sv-SE', { hour12: false })
-  const table = selectedFunction.value.issueTable
+  const table = snapshot.table
   mockRecords.value[table] = currentRecords.value.map((row) => {
-    if (!selectedIds.value.includes(row.id)) return row
-    const values = { ...row.values, ISSUESTATE: targetState.value, REVISER: 'DEV-USER', REVISEDATE: now }
+    if (!snapshot.ids.includes(row.id)) return row
+    const values: Record<string, Scalar> = { ...row.values, ISSUESTATE: snapshot.state, REVISER: 'DEV-USER', REVISEDATE: now }
     if (typeof values.DATASTAMP === 'number') values.DATASTAMP += 1
     if (table === 'TBLOEMOBASIS') values.MOSTATE = 0
     if (table === 'TBLOEROBASIS') values.ROSTATE = 0
     return { ...row, values }
   })
-  const changed = selectedCount.value
+  const changed = snapshot.ids.length
   confirmOpen.value = false
+  changeSnapshot.value = null
   selectedIds.value = []
   preview()
   notice.value = 'DEV 模擬完成：' + changed + ' 筆已改為 ' + targetStateLabel.value + '；附帶欄位只更新合成資料。'
 }
 
 function backToFunctions(): void {
+  if (!isDevelopmentPreview.value || confirmOpen.value) return
   step.value = 'functions'
   conditionText.value = ''
   conditionError.value = ''
@@ -300,6 +371,7 @@ function backToFunctions(): void {
 
 <template>
   <main v-if="isDevelopmentPreview" class="issue-change-page">
+    <div :inert="confirmOpen">
     <header class="page-head">
       <div><p class="eyebrow">SYS SS502 · ISSUE CHANGE</p><h1>更改簽核狀態</h1><p>依功能設定的 IssueTable 篩選資料、預覽影響列，再模擬狀態變更。</p></div>
       <button class="close-button" @click="emit('close')">Close</button>
@@ -349,12 +421,14 @@ function backToFunctions(): void {
       <div class="actions"><button @click="step = 'condition'">Back</button><span class="helper">DataStamp 隱藏於預覽欄位。</span><span class="spacer"></span><button class="primary" :disabled="!selectedCount" @click="requestChange">Confirm Change</button><button @click="emit('close')">Close</button></div>
     </section>
 
+    </div>
     <div v-if="confirmOpen" class="overlay" role="presentation">
       <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <p class="eyebrow">DEV MOCK ONLY</p><h2 id="confirm-title">確認模擬簽核狀態變更</h2>
         <p>將 {{ selectedCount }} 筆 {{ selectedFunction?.issueTable }} 合成資料改為 <strong>{{ targetStateLabel }}</strong>。</p>
+        <p>確認目標（DEV 識別）：{{ changeSnapshot?.ids.join('、') }}</p>
         <p class="helper">來源程式會逐筆呼叫變更服務；本 DEV 預覽只在瀏覽器記憶體修改合成列。</p>
-        <div class="actions"><button @click="confirmOpen = false">Cancel</button><button class="primary" @click="confirmChange">Confirm</button></div>
+        <div class="actions"><button @click="confirmOpen = false; changeSnapshot = null">Cancel</button><button class="primary" @click="confirmChange">Confirm</button></div>
       </section>
     </div>
   </main>
