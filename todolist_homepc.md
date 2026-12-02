@@ -205,6 +205,8 @@
 
 ## HOME RT303 作業站生產現況查詢唯讀 API handoff（2026-12-02）
 
+- [x] DEV 隔離 app-browser 重現取消 PS 後跨製程段；修正 PS 固定套用、RO／Item 雙向配對、舊結果提示與產品版本殘留後，複驗預設、另一 PS、單填／成對查詢、清除及產品 lookup。僅合成資料、未部署或驗正式 API；與原生差異見 RT303 模組，RO 精確／前綴語意列公司待辦。
+
 - [x] 已依 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)唯讀核對正式 PostgreSQL 全 schema、欄位、PK、索引及 ACL：四張核心表均存在且 app 有 SELECT；四張報表設定表缺失，不重建共用表，未讀業務資料或改正式庫。
 - [x] 固定最小欄位的未註冊 RT303 repository 最終 SHA `37345c723483d07673d8ce49e9dbf7524ccf38398c2f2ca70696eeb8018bdaec` 已在本機隔離 Windows PG14.25／ICU 大小寫碰撞合成資料通過 36／36，包含 join、字面前綴／`_`、日期、分頁、狀態、注入及完整 Lot State 鍵；另完成獨立靜態複審，QA 已清理，不能視為正式 API 已啟用。
 - [ ] 待核報表設定／FunctionKey 與資料範圍 ACL、來源 LIKE wildcard 與單日 To 端點語意；單邊日期可能無界，尚須驗代表性資料效能、Linux 時區／locale 與跨頁一致性。
@@ -3038,9 +3040,12 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 新交接公司端 WP102 生產批開立_批次（2026-11-19）
 
+- [x] 2026-12-02 PPK／SSH 唯讀 catalog：`TBLWIPLOTPROPERTY_TEMP` 全 schema 無同名或去底線別名，Oracle DDL 已交付四欄與 PK；無額外 index／FK／trigger 是歷史交接說法，WP102 專屬原始 dictionary 結果尚未定位。家用僅準備單表候選與隔離 PG 測試；未套用正式資料庫、未授權 app，詳 [WP102 模組](docs/modules/WIP/生產批開立_批次.md)。
+- [ ] 公司端待 WP102 同源同版 Oracle 版本、NLS_NCHAR_CHARACTERSET、四欄長度 metadata、鍵值 collation、constraint／index／trigger 原始 dictionary，以及 supplementary 字元欄位 assignment 邊界確認；候選 postcheck 未比較 CHECK expression 或確認空表，需另行補強或明示局限；驗證空字串／比較與 staging writer 清理契約後，才進一步審查候選。舊 PG 參考 schema 為小寫 `ymes`，不能直接執行；正式目標為大寫 `"YMES"`。
+
 - [ ] Pull 最新 main，讀 docs/modules/WIP/生產批開立_批次.md、database/reference/mestest_wip_wp102_source_ddl.sql 與 mestest_wip_wp102_create.sql。
 - [ ] 比對 YMES PostgreSQL live schema/migrations：WP102 新增需求只有 ymes.tblwiplotproperty_temp；tblwiplotproperty 已列於 WP101 schema/reference。工單、WIP LotBasis/State/Process 與 BOM/Process/Serial lookup 都是共用表，禁止重建或覆蓋。
-- [ ] 若 TEMP table 不存在，先驗證備份再新增 forward migration；欄位為 LOTNO varchar(50) NOT NULL、PROPERTYNO varchar(20) NOT NULL、PROPERTYVALUE varchar(255) NULL、LOTSERIAL varchar(55) NULL，PK (LOTNO, PROPERTYNO)，無 FK/額外索引。Create-only SQL 僅是空表參考。
+- [ ] 若 TEMP table 不存在，先驗證備份再新增 forward migration；欄位為 LOTNO varchar(50) NOT NULL、PROPERTYNO varchar(20) NOT NULL、PROPERTYVALUE varchar(255) NULL、LOTSERIAL varchar(55) NULL，PK (LOTNO, PROPERTYNO)；無 FK/額外索引僅有歷史交接敘述，待原始 dictionary 補證。Create-only SQL 僅是空表參考。
 - [ ] 接登入保護 WP102 批次 API：重查 MOState=3、UnReleaseLotQty、Product LotBase、MO Process、BOM 及 SYS serial mode；不可信任 UI 顯示欄位，也不能使用 DEV 批號。自動序號由 server 驗證並原子保留，沿用 WP101 LotBasis/State/Process/Property domain logic，不重複實作 CRUD。
 - [ ] 一次批次請求逐筆回報結果；每筆交易需鎖定／條件扣減 MO 餘量，執行建批、StartLot、LotCreate material deduction、狀態 0→1、Property/SAP data。保留舊 Core 前批已提交、後批失敗可能部分成功的語意；不可錯誤宣稱全回滾。
 - [ ] 處理 Service 的 TEMP staging 生命週期：若使用 tblwiplotproperty_temp，依 LOTNO/PROPERTYNO 隔離並於失敗時清理；亦可採 transaction 內 staging，但要保留逐批結果。檢查 WIP_BIGQTY/WIP_SORTQTY、WIP_CIMLOTNO/WIP_INSP_NO/WIP_M_LOTNO property 對應及 SAP_PCSQTY/SAP_ARGQTY/SAP_PRDQTY 欄位。

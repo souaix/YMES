@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type FilterKey = 'psNo' | 'opNo' | 'roNo' | 'moNo' | 'productNo' | 'customerNo' | 'baseLotNo' | 'lotNo'
 type LotStateRow = {
@@ -53,12 +53,21 @@ const statusLabels: Record<number, string> = { 0: 'Queue', 1: 'Run', 2: 'Wait', 
 const totalQuantity = computed(() => resultRows.value.reduce((sum, row) => sum + row.curQty, 0))
 
 function setFilter(key: FilterKey, value: string) {
+  if (key === 'productNo' && value.trim() !== filters.productNo.trim()) productVersion.value = ''
   filters[key] = value
-  enabled[key] = value.trim() !== ''
+  enabled[key] = key === 'psNo' || value.trim() !== '' || (key === 'roNo' && roItemNo.value.trim() !== '')
 }
 function toggleFilter(key: FilterKey, checked: boolean) {
-  enabled[key] = checked
-  if (!checked && key !== 'psNo') filters[key] = ''
+  enabled[key] = key === 'psNo' || checked
+  if (!checked && key !== 'psNo') {
+    filters[key] = ''
+    if (key === 'roNo') roItemNo.value = ''
+    if (key === 'productNo') productVersion.value = ''
+  }
+}
+function setItemNo(value: string) {
+  roItemNo.value = value
+  enabled.roNo = filters.roNo.trim() !== '' || value.trim() !== ''
 }
 function openPicker(key: FilterKey) {
   pickerKey.value = key
@@ -82,6 +91,9 @@ function chooseOption(option: LookupOption) {
 }
 const roItemNo = ref('')
 const productVersion = ref('')
+watch([filters, enabled, dates, roItemNo, productVersion], () => {
+  if (hasQueried.value) notice.value = '條件已變更；目前顯示上次查詢結果，請重新查詢。'
+}, { deep: true, flush: 'sync' })
 function clearCriteria() {
   for (const key of Object.keys(filters) as FilterKey[]) filters[key] = key === 'psNo' ? 'PS-SMT-A' : ''
   Object.assign(enabled, { psNo: true, opNo: false, roNo: false, moNo: false, productNo: false, customerNo: false, baseLotNo: false, lotNo: false })
@@ -92,14 +104,20 @@ function clearCriteria() {
   dates.toOn = true
   dates.to = '2026-12-02T23:59'
   error.value = ''
+  resultRows.value = []
+  hasQueried.value = false
+  notice.value = '預設工序段為 PS-SMT-A，WIP 日期範圍預設最近兩個月。調整條件後按「查詢」。'
 }
 function query() {
   error.value = ''
+  notice.value = ''
+  resultRows.value = []
+  hasQueried.value = false
   if (!filters.psNo.trim()) {
     error.value = 'PS No 不可空白。'
     return
   }
-  if (enabled.roNo && (filters.roNo.trim() || roItemNo.value.trim()) && (!filters.roNo.trim() || !roItemNo.value.trim() || !/^\d+$/.test(roItemNo.value.trim()))) {
+  if ((filters.roNo.trim() || roItemNo.value.trim()) && (!filters.roNo.trim() || !roItemNo.value.trim() || !/^\d+$/.test(roItemNo.value.trim()))) {
     error.value = 'RO No 與數字格式的 Item No 必須一起輸入。'
     return
   }
@@ -111,9 +129,9 @@ function query() {
   }
   const prefixMatch = (source: string, value: string) => source.toLocaleLowerCase().startsWith(value.trim().toLocaleLowerCase())
   resultRows.value = sourceRows.filter((row) => {
-    if (enabled.psNo && !prefixMatch(row.psNo, filters.psNo)) return false
+    if (!prefixMatch(row.psNo, filters.psNo)) return false
     if (enabled.opNo && filters.opNo && !prefixMatch(row.opNo, filters.opNo)) return false
-    if (enabled.roNo && filters.roNo && (row.roNo !== filters.roNo || row.itemNo !== Number(roItemNo.value))) return false
+    if (enabled.roNo && filters.roNo.trim() && (row.roNo !== filters.roNo.trim() || row.itemNo !== Number(roItemNo.value.trim()))) return false
     if (enabled.moNo && filters.moNo && !prefixMatch(row.moNo, filters.moNo)) return false
     if (enabled.productNo && filters.productNo && (!prefixMatch(row.productNo, filters.productNo) || (productVersion.value && row.productVersion !== productVersion.value))) return false
     if (enabled.customerNo && filters.customerNo && !prefixMatch(row.customerNo, filters.customerNo)) return false
@@ -137,13 +155,13 @@ function quantityFor(row: LotStateRow, opNo: string) { return row.opNo === opNo 
     <aside class="fixture-banner"><strong>DEV fixture</strong><span>資料為合成內容；查詢、Lookup、清除條件皆在瀏覽器記憶體中執行，不呼叫 Service 或正式 API。</span></aside>
 
     <section class="query-card" aria-labelledby="criteria-title">
-      <div class="section-head"><div><h2 id="criteria-title">Query</h2><p>PS No 為必填；RO No 和 Item No 需成對輸入。</p></div></div>
+      <div class="section-head"><div><h2 id="criteria-title">Query</h2><p>PS No 為必填並固定套用；RO No 和 Item No 需成對輸入。</p></div></div>
       <div class="filter-grid">
         <div v-for="key in filterKeys" :key="key" class="filter-row">
-          <label class="check-label"><input :checked="enabled[key]" type="checkbox" @change="toggleFilter(key, ($event.target as HTMLInputElement).checked)"><span>{{ labels[key] }}</span></label>
+          <label class="check-label"><input :checked="enabled[key]" :disabled="key === 'psNo'" type="checkbox" @change="toggleFilter(key, ($event.target as HTMLInputElement).checked)"><span>{{ labels[key] }}</span></label>
           <input :value="filters[key]" :aria-label="labels[key]" :placeholder="key === 'psNo' ? '必填' : '前綴查詢'" @input="setFilter(key, ($event.target as HTMLInputElement).value)">
           <button class="lookup-button" type="button" @click="openPicker(key)">選取</button>
-          <input v-if="key === 'roNo'" v-model="roItemNo" class="item-input" inputmode="numeric" aria-label="Item No" placeholder="Item No">
+          <input v-if="key === 'roNo'" :value="roItemNo" class="item-input" inputmode="numeric" aria-label="Item No" placeholder="Item No" @input="setItemNo(($event.target as HTMLInputElement).value)">
           <input v-if="key === 'productNo'" v-model="productVersion" class="version-input" aria-label="Product Version" placeholder="Version">
         </div>
       </div>

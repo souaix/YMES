@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 公司端來源補充：WP102 NVARCHAR2（2026-12-02）
+
+- [ ] `TBLWIPLOTPROPERTY_TEMP` 的 DDL、四欄與 PK 已交付，勿重交 DDL；無額外索引／FK／trigger 為歷史交接說法，repo 尚未定位 WP102 專屬原始 dictionary 結果。請唯讀提供原始 constraints／indexes／index columns／triggers metadata（含明確零筆結果），以及同源同版 Oracle 版本、`NLS_NCHAR_CHARACTERSET`、四欄 `DATA_TYPE`／`CHAR_LENGTH`／`CHAR_USED`／`DATA_LENGTH` 與來源鍵值 collation／比較設定，核對 2026-11-19 抽取與現存版本的關係。
+- [ ] 以去識別合成字元釐清 NVARCHAR2 欄位長度上限包含 BMP 與 supplementary（surrogate pair）的 assignment 邊界、空字串／NULL、PK 比較與大小寫；純 SELECT CAST 只能作參考，若需要欄位寫入行為應使用獨立獲准 QA，勿讀寫正式業務列。家用端候選以官方文件推導並在隔離 PG 測試，尚未正式套用。
+
 ## 公司端來源補充：WP112（2026-12-02）
 
 - [x] 已交付 MESTEST `XX_TBLOEMO_OS_BU1` 原始 DDL／metadata；家用端已正式套用 0148 建立對應空表並完成事後檢查，`ymes_app` 尚未取得此表權限，WP112 正式 API／SAP provider 仍未完成。
@@ -174,6 +179,8 @@
 - [x] RT305「客戶產品作業站現況查詢」已完成公司端 DEV／規格／家用 handoff；下一項 RT306。
 
 ## 2026-12-02 RT303 作業站生產現況查詢公司端交付
+
+- [ ] 請依 RT303 同版原生 Form／Service／Core 核對 RO No 與 Item No 的精確或前綴比對、空白處理及成對條件行為，並確認 Product Version 單填時如何處理，提供去識別合成例；家用 DEV 現採 RO 去空白後精確比對，尚未視為正式 API 契約。
 
 - [x] 核對 `frmRPT_On_OPLotQty` inline Form／Designer、`wsReportEngine.Query`、`clsRPTBasis` 動態設定讀取及 `clsOnlineFunction.funRPTOPLotQty`；完成 PS 預設／必填、查詢條件、日期、Lookup、工序動態欄及狀態／數量行為查核。
 - [x] 完成 Vue DEV 合成資料頁、查詢與動態 OP 欄、RO+Item 驗證、Lookup、清除條件；更新 [RT303 規格](docs/modules/RPT/作業站生產現況查詢_RT303.md)、索引、清冊、交接及家用端唯讀 API handoff。
@@ -2385,7 +2392,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 ### WP102 生產批開立_批次已交付（2026-11-19）
 
 - [x] 直接對照 Form／Designer、工單／流程／BOM／LotBase／序號載入、Add/View/Tuning、Expand、Confirm 及 THEIL Service/Core；規格記錄兩種分批、序號重查／保留、批次逐筆寫入與部分成功語意。
-- [x] PowerShell 5.1 + Oracle.ManagedDataAccess 直連 MESTEST 唯讀取得 TBLWIPLOTPROPERTY_TEMP 與 TBLWIPLOTPROPERTY DDL/constraints/indexes/triggers。WP102 新增需求僅 TEMP；正式屬性表與其他 WIP 表沿用 WP101，不重複建 SQL。未查業務列、未執行 Oracle DDL/DML。
+- [x] 歷史交接記載 PowerShell 5.1 + Oracle.ManagedDataAccess 直連 MESTEST 唯讀取得 TBLWIPLOTPROPERTY_TEMP 與 TBLWIPLOTPROPERTY DDL/constraints/indexes/triggers；目前 repo 未定位 WP102 專屬原始 dictionary 結果，需依最新待辦補證。WP102 新增需求僅 TEMP；正式屬性表與其他 WIP 表沿用 WP101，不重複建 SQL。未查業務列、未執行 Oracle DDL/DML。
 - [x] 完成 Vue DEV 頁 /YMES/WIP/LotBasisBatch、三層選單、by Count/by Qty、批次 Grid、BOM/Process、Add/View/Tuning 假視窗、確認驗證及專屬 localStorage。
 - [x] 新增 WP102 模組規格、Oracle source DDL、PostgreSQL CREATE-only（僅 TEMP）及家用端 API/schema handoff；未連 YMES PostgreSQL，未實作 API/migration。
 - [x] WP102 靜態檢查並推送 GitHub；其後已接續完成 WP201、WP202。
