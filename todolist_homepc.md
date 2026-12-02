@@ -4727,6 +4727,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## EP202 配件類別資料（公司端 2026-11-16 已交接）
 
+- [x] 2026-12-03 遠端以 0174 建立共用 `"YMES".tbleqpaccessoryproperty` 12 欄空表（accessory／propertyno／accessoryversion PK），postcheck 通過，未授 app 表權限、四服務狀態不變；備份 SHA、未還原限制及來源待核事項見 [EP202 模組](docs/modules/EQP/配件/配件類別資料.md)。正式 API、Function／資料授權與交易仍待完成，不可將建表視為功能完成。
+
 公司端已依 docs/modules/EQP/配件/配件類別資料.md 完成 Vue Development 假資料頁，並直連 Oracle 查得下列來源表 DDL。請先 pull，再比對 YMES 實際 schema；只有缺表才新增 forward migration，不直接執行 Oracle 原始 DDL。
 
 來源資料：
