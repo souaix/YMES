@@ -1,6 +1,8 @@
 # 公司端待辦
 
 ## 2026-12-02 UR101 使用者基本資料公司端交付
+- [ ] 家用端 2026-12-02 PPK／SSH 唯讀 PostgreSQL catalog：UserBasis／UserGroup／Department／Shift／Customer 表均存在於 `"YMES"`，不重建。UserBasis live 有 21 欄及 `userno` PK，密碼欄 `varchar(255)` 為 YMES 雜湊使用需要；四個來源 defaults live 未設，群組表四欄 PK 含 `agentof`。未讀使用者／密碼或其他業務列、未修改遠端。
+- [ ] Oracle UserBasis／UserGroup source DDL 已交，不重索；請補部署版 `iMESUserManager.clsUSRSecurity` 可核實 source／版本（無 source 可提供經去識別的函式／SQL 與交易契約），特別 `ChangeDate` 更新、群組代理／`AgentOf` 非空及直屬值、Create／Edit／Delete／ResetPassword 與 session 失效；另確認 USER BASIS Issue Job／Detail、權限與資料範圍、表 defaults 與來源版本。必要時只提供合成案例，不提供帳號、密碼、雜湊、憑證或真實個資。
 - [x] 核對 `frmUserSecurity`／Def／Reset Password Forms、`wsUSR` Load/Add/Edit/Delete/Approve/ChangePassword；確認 IssueState 四態、UserLevel／UserType、欄位限制、核准與刪除分支。
 - [x] 完成 UR101 Vue DEV 合成資料查詢、CRUD／複製、群組、核准分支與重設密碼互動；密碼輸入短暫驗證後清除，不保存至 fixture。
 - [x] 更新 [UR101 規格／API handoff](docs/modules/USR/使用者基本資料_UR101.md) 與 CREATE-only DDL。repo 有 `TBLUSRUSERBASIS` 原生 DDL reference；桌機受保護 Oracle profile 不存在，未 live 查 MESTEST。Core `iMESUserManager.clsUSRSecurity` 基礎 source 未在可讀原始碼樹找到，已具體記錄。

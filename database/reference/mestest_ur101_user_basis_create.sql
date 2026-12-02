@@ -1,6 +1,10 @@
 -- Create-only handoff for UR101, derived from the repository's Oracle source DDL.
 -- Compare with the live YMES schema and the deployed MESTEST version before use.
 -- This is not a migration and must not be run from the company desktop.
+-- This file preserves an Oracle-derived source snapshot, not the deployed YMES schema.
+-- Unquoted ymes below resolves to lowercase; the application/migrations use the distinct quoted schema "YMES".
+-- Oracle PASSWORD varchar(50) is not the current YMES password-hash column contract: migration 0002 expands it to varchar(255).
+-- Never apply this reference to an existing installation or reduce the password column; compare live schema and migrations first.
 CREATE TABLE ymes.tblusruserbasis (
     userno varchar(10) NOT NULL,
     username varchar(50) NOT NULL,

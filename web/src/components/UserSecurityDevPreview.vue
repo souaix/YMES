@@ -5,6 +5,7 @@ type IssueState = -1 | 0 | 1 | 2
 type UserLevel = 0 | 1 | 2 | 3
 type UserType = 0 | 1 | 2
 type EditorMode = 'add' | 'edit' | 'copy'
+type Target = { userNo: string; issueState: IssueState; userLevel: UserLevel }
 
 interface UserRecord {
   userNo: string
@@ -34,7 +35,9 @@ interface UserDraft extends Omit<UserRecord, 'issueState' | 'creator' | 'createD
   confirmPassword: string
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const stateOptions: { value: IssueState; label: string }[] = [
   { value: 0, label: 'Unfrozen' },
@@ -57,7 +60,7 @@ const departmentOptions = [
 const shiftOptions = ['DEV-DAY', 'DEV-NIGHT']
 const customerOptions = ['DEV-CUSTOMER', 'DEV-CUSTOMER-02']
 
-const records = ref<UserRecord[]>([
+const makeSeedRecords = (): UserRecord[] => [
   {
     userNo: 'DEV.ADMIN', userName: 'DEV 管理者', userLevel: 0, userType: 2,
     departmentNo: '', departmentName: '', shiftNo: '', customerNo: '', mobileNo: '',
@@ -86,7 +89,8 @@ const records = ref<UserRecord[]>([
     description: '合成停用範例', issueState: -1, resetPassword: false,
     creator: 'DEV.ADMIN', createDate: '2026/12/02 08:30:00', groups: [],
   },
-])
+]
+const records = ref<UserRecord[]>(makeSeedRecords())
 
 const activeState = ref<IssueState>(0)
 const keyword = ref('')
@@ -100,6 +104,7 @@ const approvalOpen = ref(false)
 const deleteOpen = ref(false)
 const resetOpen = ref(false)
 const groupOpen = ref(false)
+const modalTarget = ref<Target | null>(null)
 const modalError = ref('')
 const resetPassword = ref('')
 const resetPasswordConfirm = ref('')
@@ -115,7 +120,6 @@ const emptyDraft = (): UserDraft => ({
 })
 const draft = reactive<UserDraft>(emptyDraft())
 
-const selectedUser = computed(() => records.value.find((record) => record.userNo === selectedUserNo.value) ?? null)
 const counts = computed(() => Object.fromEntries(stateOptions.map((option) => [
   option.value,
   records.value.filter((record) => record.issueState === option.value).length,
@@ -130,6 +134,8 @@ const visibleRecords = computed(() => {
       .some((value) => value.toLocaleLowerCase().includes(query))
   })
 })
+const selectedUser = computed(() => visibleRecords.value.find((record) => record.userNo === selectedUserNo.value) ?? null)
+const modalOpen = computed(() => editorOpen.value || approvalOpen.value || deleteOpen.value || resetOpen.value || groupOpen.value)
 const editorTitle = computed(() => ({ add: '新增使用者', edit: '修改使用者', copy: '複製使用者' })[editorMode.value])
 const lockedIdentityFields = computed(() => editorMode.value === 'edit' && draft.issueState !== 0)
 const userNoReadOnly = computed(() => editorMode.value === 'edit')
@@ -139,17 +145,31 @@ function departmentNameFor(departmentNo: string) {
   return departmentOptions.find((item) => item.no === departmentNo)?.name ?? ''
 }
 
-watch([activeState, keyword], () => {
-  if (!visibleRecords.value.some((record) => record.userNo === selectedUserNo.value)) {
-    selectedUserNo.value = visibleRecords.value[0]?.userNo ?? ''
-  }
-})
+watch([visibleRecords, selectedUserNo], () => {
+  if (!visibleRecords.value.some((record) => record.userNo === selectedUserNo.value)) selectedUserNo.value = ''
+}, { flush: 'sync' })
+
+function targetFor(record: UserRecord): Target { return { userNo: record.userNo, issueState: record.issueState, userLevel: record.userLevel } }
+function currentTarget(): UserRecord | null {
+  const record = selectedUser.value
+  const target = modalTarget.value
+  return usesDevelopmentPreview.value && record && target && record.userNo === target.userNo && record.issueState === target.issueState && record.userLevel === target.userLevel ? record : null
+}
+function resetPreview(): void {
+  editorOpen.value = false; approvalOpen.value = false; deleteOpen.value = false; groupOpen.value = false; resetOpen.value = false
+  modalTarget.value = null; Object.assign(draft, emptyDraft()); resetPassword.value = ''; resetPasswordConfirm.value = ''
+  selectedGroups.value = []; modalError.value = ''; editorError.value = ''; editorTab.value = 'basis'; editorMode.value = 'add'
+  activeState.value = 0; keyword.value = ''; records.value = makeSeedRecords(); selectedUserNo.value = 'DEV.OPR-01'
+  resetOnFirstLogin.value = false; pageMessage.value = '資料來自本機合成範例；所有變更只保留在目前頁面記憶體。'
+}
+watch(usesDevelopmentPreview, (enabled) => { if (!enabled) resetPreview() }, { flush: 'sync' })
 
 function stateLabel(value: IssueState) {
   return stateOptions.find((option) => option.value === value)?.label ?? String(value)
 }
 
 function selectUser(record: UserRecord) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   selectedUserNo.value = record.userNo
 }
 
@@ -157,14 +177,17 @@ function closeEditor() {
   draft.password = ''
   draft.confirmPassword = ''
   editorOpen.value = false
+  modalTarget.value = null
 }
 
 function beginEditor(mode: EditorMode) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if ((mode === 'edit' || mode === 'copy') && !selectedUser.value) return
   editorMode.value = mode
   editorError.value = ''
   editorTab.value = 'basis'
   const source = mode === 'add' ? null : selectedUser.value
+  modalTarget.value = source ? targetFor(source) : null
   Object.assign(draft, emptyDraft(), {
     issueState: source?.issueState,
     ...(source ? {
@@ -207,6 +230,8 @@ function validateDraft() {
 }
 
 function saveEditor() {
+  if (!usesDevelopmentPreview.value || !editorOpen.value) return
+  if (editorMode.value !== 'add' && !currentTarget()) { editorError.value = '操作目標已變更，請關閉視窗後重新選取。'; return }
   editorError.value = validateDraft()
   if (editorError.value) return
   const userNo = draft.userNo.trim()
@@ -230,7 +255,8 @@ function saveEditor() {
     resetPassword: draft.resetPassword,
     groups: [...draft.groups],
   }
-  const existing = records.value.find((record) => record.userNo === selectedUserNo.value)
+  const existing = editorMode.value === 'edit' ? currentTarget() : null
+  if (editorMode.value === 'edit' && (!existing || existing.userNo !== userNo)) { editorError.value = '操作目標已變更，請重新選取。'; return }
   if (editorMode.value === 'edit' && existing) {
     if (existing.issueState === 0) Object.assign(existing, common)
     else Object.assign(existing, {
@@ -258,10 +284,18 @@ function saveEditor() {
   draft.password = ''
   draft.confirmPassword = ''
   editorOpen.value = false
+  modalTarget.value = null
 }
 
-function deleteSelected() {
-  const record = selectedUser.value
+function openDelete() {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !selectedUser.value) return
+  modalTarget.value = targetFor(selectedUser.value); deleteOpen.value = true
+}
+function openApproval() {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !selectedUser.value || selectedUser.value.issueState !== 0) return
+  modalTarget.value = targetFor(selectedUser.value); approvalOpen.value = true
+}
+function deleteSelected(record: UserRecord) {
   if (!record) return
   if (record.issueState === 1) {
     pageMessage.value = 'Pending 狀態不可由此畫面刪除。'
@@ -274,31 +308,38 @@ function deleteSelected() {
     return
   }
   records.value = records.value.filter((item) => item.userNo !== record.userNo)
-  selectedUserNo.value = visibleRecords.value[0]?.userNo ?? records.value[0]?.userNo ?? ''
+  selectedUserNo.value = ''
   pageMessage.value = `${record.userNo} 已從本機 DEV 假資料移除。`
 }
 
 function confirmDelete() {
+  const record = currentTarget()
+  if (!record || !deleteOpen.value) { deleteOpen.value = false; modalTarget.value = null; pageMessage.value = '操作目標已變更，請重新選取。'; return }
   deleteOpen.value = false
-  deleteSelected()
+  modalTarget.value = null
+  deleteSelected(record)
 }
 
 function approveSelected(path: 'direct' | 'workflow') {
-  if (!selectedUser.value || selectedUser.value.issueState !== 0) return
-  selectedUser.value.issueState = path === 'direct' ? 2 : 1
-  activeState.value = selectedUser.value.issueState
+  const record = currentTarget()
+  if (!record || !approvalOpen.value || record.issueState !== 0) { approvalOpen.value = false; modalTarget.value = null; pageMessage.value = '操作目標已變更，請重新選取。'; return }
+  record.issueState = path === 'direct' ? 2 : 1
+  activeState.value = record.issueState
   pageMessage.value = path === 'direct'
-    ? `${selectedUser.value.userNo} 已模擬直接核准為 Active。`
-    : `${selectedUser.value.userNo} 已模擬送入 Pending 核准流程。`
+    ? `${record.userNo} 已模擬直接核准為 Active。`
+    : `${record.userNo} 已模擬送入 Pending 核准流程。`
   approvalOpen.value = false
+  modalTarget.value = null
 }
 
 function openReset() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedUser.value || ![1, 2].includes(selectedUser.value.issueState)) return
   modalError.value = ''
   resetPassword.value = ''
   resetPasswordConfirm.value = ''
   resetOnFirstLogin.value = selectedUser.value.resetPassword
+  modalTarget.value = targetFor(selectedUser.value)
   resetOpen.value = true
 }
 
@@ -306,6 +347,7 @@ function closeReset() {
   resetPassword.value = ''
   resetPasswordConfirm.value = ''
   resetOpen.value = false
+  modalTarget.value = null
 }
 
 function saveReset() {
@@ -313,29 +355,37 @@ function saveReset() {
   else if (resetPassword.value.length > 25) modalError.value = '密碼不可超過 25 個字元。'
   else if (resetPassword.value !== resetPasswordConfirm.value) modalError.value = '密碼與確認密碼不一致。'
   else modalError.value = ''
-  if (modalError.value || !selectedUser.value) return
-  selectedUser.value.resetPassword = resetOnFirstLogin.value
-  pageMessage.value = `已模擬重設 ${selectedUser.value.userNo} 密碼；輸入值不保存。`
+  if (modalError.value) return
+  const record = currentTarget()
+  if (!record || !resetOpen.value) { modalError.value = '操作目標已變更，請重新選取。'; return }
+  record.resetPassword = resetOnFirstLogin.value
+  pageMessage.value = `已模擬重設 ${record.userNo} 密碼；輸入值不保存。`
   closeReset()
 }
 
 function openGroups() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (simulatedActor.userLevel !== 0 || !selectedUser.value || selectedUser.value.userLevel === 3) return
   selectedGroups.value = [...selectedUser.value.groups]
+  modalTarget.value = targetFor(selectedUser.value)
   modalError.value = ''
   groupOpen.value = true
 }
 
 function saveGroups() {
-  if (!selectedUser.value) return
-  selectedUser.value.groups = [...selectedGroups.value]
-  pageMessage.value = `已套用 ${selectedUser.value.userNo} 的 DEV 群組設定。`
+  const record = currentTarget()
+  if (!record || !groupOpen.value || simulatedActor.userLevel !== 0 || record.userLevel === 3) { modalError.value = '操作目標已變更，請重新選取。'; return }
+  record.groups = [...selectedGroups.value]
+  pageMessage.value = `已套用 ${record.userNo} 的 DEV 群組設定。`
   groupOpen.value = false
+  modalTarget.value = null
 }
 </script>
 
 <template>
   <main class="user-security-page">
+    <template v-if="usesDevelopmentPreview">
+    <div :inert="modalOpen">
     <header class="page-header">
       <div>
         <p class="eyebrow">USR / UR101 · USER BASIS</p>
@@ -370,8 +420,8 @@ function saveGroups() {
           <button class="button primary" type="button" @click="beginEditor('add')">新增</button>
           <button class="button" type="button" :disabled="!selectedUser" @click="beginEditor('edit')">修改</button>
           <button class="button" type="button" :disabled="!selectedUser" @click="beginEditor('copy')">複製</button>
-          <button class="button danger" type="button" :disabled="!selectedUser" @click="deleteOpen = true">刪除／停用</button>
-          <button class="button" type="button" :disabled="selectedUser?.issueState !== 0" @click="approvalOpen = true">核准</button>
+          <button class="button danger" type="button" :disabled="!selectedUser" @click="openDelete">刪除／停用</button>
+          <button class="button" type="button" :disabled="selectedUser?.issueState !== 0" @click="openApproval">核准</button>
           <button class="button" type="button" :disabled="!selectedUser || simulatedActor.userLevel !== 0 || selectedUser.userLevel === 3" @click="openGroups">設定群組</button>
           <button class="button" type="button" :disabled="!selectedUser || ![1, 2].includes(selectedUser.issueState)" @click="openReset">重設密碼</button>
         </div>
@@ -421,6 +471,7 @@ function saveGroups() {
       </dl>
     </section>
 
+    </div>
     <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor">
       <section class="modal editor-modal" role="dialog" aria-modal="true" :aria-label="editorTitle">
         <header class="modal-header"><div><p class="eyebrow">UR101</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header>
@@ -459,16 +510,17 @@ function saveGroups() {
     <div v-if="deleteOpen" class="modal-backdrop" @click.self="deleteOpen = false">
       <section class="modal compact-modal" role="dialog" aria-modal="true" aria-label="確認刪除使用者">
         <header class="modal-header"><div><p class="eyebrow">UR101</p><h2>確認刪除／停用</h2></div><button class="icon-button" type="button" @click="deleteOpen = false">×</button></header>
-        <p v-if="selectedUser?.issueState === 2">{{ selectedUser.userNo }} 為 Active，將模擬移至 Unused。</p>
-        <p v-else-if="selectedUser?.issueState === 1">Pending 狀態依舊 Service 規則不可刪除。</p>
-        <p v-else>{{ selectedUser?.userNo }} 將從本機合成資料移除。</p>
-        <div class="modal-actions"><button class="button" type="button" @click="deleteOpen = false">取消</button><button class="button danger" type="button" :disabled="selectedUser?.issueState === 1" @click="confirmDelete">確認</button></div>
+        <p v-if="modalTarget?.issueState === 2">{{ modalTarget.userNo }} 為 Active，將模擬移至 Unused。</p>
+        <p v-else-if="modalTarget?.issueState === 1">{{ modalTarget.userNo }} 為 Pending，依舊 Service 規則不可刪除。</p>
+        <p v-else>{{ modalTarget?.userNo }} 將從本機合成資料移除。</p>
+        <div class="modal-actions"><button class="button" type="button" @click="deleteOpen = false">取消</button><button class="button danger" type="button" :disabled="modalTarget?.issueState === 1" @click="confirmDelete">確認</button></div>
       </section>
     </div>
 
     <div v-if="approvalOpen" class="modal-backdrop" @click.self="approvalOpen = false">
       <section class="modal compact-modal" role="dialog" aria-modal="true" aria-label="核准路徑模擬">
         <header class="modal-header"><div><p class="eyebrow">IssueManagement · USER BASIS</p><h2>核准路徑模擬</h2></div><button class="icon-button" type="button" @click="approvalOpen = false">×</button></header>
+        <p>操作帳號：{{ modalTarget?.userNo }}</p>
         <p>舊 Service 會依 USER BASIS Issue 設定決定直接核准為 Active 或送入 Pending。本機不讀簽核設定，請選擇要演示的 DEV 路徑。</p>
         <div class="modal-actions spread"><button class="button" type="button" @click="approveSelected('workflow')">模擬送簽 → Pending</button><button class="button primary" type="button" @click="approveSelected('direct')">模擬直接核准 → Active</button></div>
       </section>
@@ -476,16 +528,17 @@ function saveGroups() {
 
     <div v-if="groupOpen" class="modal-backdrop" @click.self="groupOpen = false">
       <section class="modal compact-modal" role="dialog" aria-modal="true" aria-label="設定群組">
-        <header class="modal-header"><div><p class="eyebrow">{{ selectedUser?.userNo }}</p><h2>設定群組</h2></div><button class="icon-button" type="button" @click="groupOpen = false">×</button></header>
+        <header class="modal-header"><div><p class="eyebrow">{{ modalTarget?.userNo }}</p><h2>設定群組</h2></div><button class="icon-button" type="button" @click="groupOpen = false">×</button></header>
         <p>WinForms 將此動作交由 UR_UserGroupDef；此處只模擬群組成員勾選。</p>
         <label v-for="group in groupOptions" :key="group" class="group-option"><input v-model="selectedGroups" type="checkbox" :value="group" />{{ group }}</label>
+        <p v-if="modalError" class="validation">{{ modalError }}</p>
         <div class="modal-actions"><button class="button" type="button" @click="groupOpen = false">取消</button><button class="button primary" type="button" @click="saveGroups">套用 DEV 群組</button></div>
       </section>
     </div>
 
     <div v-if="resetOpen" class="modal-backdrop" @click.self="closeReset">
       <section class="modal compact-modal" role="dialog" aria-modal="true" aria-label="重設密碼">
-        <header class="modal-header"><div><p class="eyebrow">{{ selectedUser?.userNo }}</p><h2>重設密碼</h2></div><button class="icon-button" type="button" @click="closeReset">×</button></header>
+        <header class="modal-header"><div><p class="eyebrow">{{ modalTarget?.userNo }}</p><h2>重設密碼</h2></div><button class="icon-button" type="button" @click="closeReset">×</button></header>
         <label class="stacked-field">DEV 模擬新密碼<input v-model="resetPassword" type="password" maxlength="25" autocomplete="new-password" /></label>
         <label class="stacked-field">確認密碼<input v-model="resetPasswordConfirm" type="password" maxlength="25" autocomplete="new-password" /></label>
         <label class="check-field"><input v-model="resetOnFirstLogin" type="checkbox" />首次登入需變更密碼</label>
@@ -494,6 +547,8 @@ function saveGroups() {
         <div class="modal-actions"><button class="button" type="button" @click="closeReset">取消</button><button class="button primary" type="button" @click="saveReset">模擬重設</button></div>
       </section>
     </div>
+    </template>
+    <section v-else class="dev-notice">使用者基本資料目前僅提供開發預覽，正式功能尚未開放。<button class="button quiet" type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 
