@@ -182,6 +182,7 @@ import RptOnlineProductOperationLot from './components/RptOnlineProductOperation
 import RptOnlineReasonTopTen from './components/RptOnlineReasonTopTen.vue'
 import RptScriptReport from './components/RptScriptReport.vue'
 import RptSubscriptionManagement from './components/RptSubscriptionManagement.vue'
+import RptReportMap from './components/RptReportMap.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -992,6 +993,12 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:ONLINE PRD OP LOT', label: '產品作業站總批數查詢', shortLabel: '作業站總批數', functionNo: 'ONLINE PRD OP LOT', moduleNo: 'RPT' },
         { id: 'function:RPT:ONLINE REASON TOP TEN', label: '十大不良原因查詢', shortLabel: '十大不良原因', functionNo: 'ONLINE REASON TOP TEN', moduleNo: 'RPT' },
       ],
+    }, {
+      id: 'menu:RPT:REPORT ENGINE', label: '報表引擎', shortLabel: '報表引擎', children: [
+        { id: 'function:RPT:SCRIPT REPORT', label: '描述語言報表查詢', shortLabel: '描述語言報表', functionNo: 'SCRIPT REPORT', moduleNo: 'RPT' },
+        { id: 'function:RPT:SUBSCRIPTION MANAGEMENT', label: '訂閱管理', shortLabel: '訂閱管理', functionNo: 'SUBSCRIPTION MANAGEMENT', moduleNo: 'RPT' },
+        { id: 'function:RPT:REPORT MAP', label: '報表索引', shortLabel: '報表索引', functionNo: 'REPORT MAP', moduleNo: 'RPT' },
+      ],
     }],
   },
   {
@@ -1101,6 +1108,7 @@ const menuRoutes: Record<string, string> = {
   'function:RPT:ONLINE REASON TOP TEN': appBasePath + '/RPT/OnlineReasonTopTen',
   'function:RPT:SCRIPT REPORT': appBasePath + '/RPT/ScriptReport',
   'function:RPT:SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
+  'function:RPT:REPORT MAP': appBasePath + '/RPT/ReportMap',
   'function:RPT:SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'function:RPT:LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'function:RPT:LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1538,6 +1546,8 @@ const functionRoutes: Record<string, string> = {
   'ONLINE REASON TOP TEN': appBasePath + '/RPT/OnlineReasonTopTen',
   'SCRIPT REPORT': appBasePath + '/RPT/ScriptReport',
   'SUBSCRIPTION MANAGEMENT': appBasePath + '/RPT/SubscriptionManagement',
+  'REPORT MAP': appBasePath + '/RPT/ReportMap',
+  'MO OPRESOURCE QUERY': appBasePath + '/RPT/ScriptReport',
   'SPLIT MERGE DRAW': appBasePath + '/RPT/SplitMergeDraw',
   'LOT HISTORY_FACTORY': appBasePath + '/RPT/LotHistoryFactory',
   'LOT HISTORY': appBasePath + '/RPT/LotHistory',
@@ -1957,6 +1967,7 @@ const isRt704OnlineProductOperationLotPage = computed(() => activeMasterKey.valu
 const isRt705OnlineReasonTopTenPage = computed(() => activeMasterKey.value === 'function:RPT:ONLINE REASON TOP TEN')
 const isRt706ScriptReportPage = computed(() => activeMasterKey.value === 'function:RPT:SCRIPT REPORT')
 const isRt707SubscriptionManagementPage = computed(() => activeMasterKey.value === 'function:RPT:SUBSCRIPTION MANAGEMENT')
+const isRt708ReportMapPage = computed(() => activeMasterKey.value === 'function:RPT:REPORT MAP')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -2509,6 +2520,18 @@ function openRt707Subscription(context: { launchMode: 'report' | 'add'; reportId
     try { sessionStorage.setItem('ymes-dev-rt707-launch', JSON.stringify(context)) } catch { /* DEV handoff is optional. */ }
   }
   window.history.pushState({}, '', `${route}?mode=${mode}&ReportID=${encodeURIComponent(context.reportId)}`)
+  syncRouteState()
+}
+
+function openReportMapFunction(functionNo: string): void {
+  if (!isDevelopmentPreview.value) return
+  const normalizedFunctionNo = functionNo.trim().toUpperCase()
+  const route = functionRoutes[normalizedFunctionNo]
+  if (!route) return
+  const isSyntheticScriptShortcut = normalizedFunctionNo === 'MO OPRESOURCE QUERY'
+  if (!isSyntheticScriptShortcut && !findMenuNodeByRoute(menuTree.value, route)) return
+  const destination = isSyntheticScriptShortcut ? `${route}?functionReportId=${encodeURIComponent(normalizedFunctionNo)}` : route
+  window.history.pushState({}, '', destination)
   syncRouteState()
 }
 
@@ -4849,6 +4872,7 @@ async function signOut(): Promise<void> {
         <RptOnlineReasonTopTen v-else-if="isRt705OnlineReasonTopTenPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptScriptReport v-else-if="isRt706ScriptReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-subscription="openRt707Subscription" />
         <RptSubscriptionManagement v-else-if="isRt707SubscriptionManagementPage" class="framework-content office-wip-module" :current-user-no="currentUser?.userNo || 'DEV-USER'" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptReportMap v-else-if="isRt708ReportMapPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-function="openReportMapFunction" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
