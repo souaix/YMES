@@ -8,6 +8,7 @@
 
 ## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
 
+- [ ] 家用候選分支 `codex/rt707-entry-qa-20261202` 含 RT707 隱藏選取、數值／日期驗證與單次入口防護。早期版本的隔離 app-browser 操作通過，但加入 TTL／payload 檢核後最終版及實際 App 頁面尚未完成瀏覽器複驗：瀏覽器 service_info 逾時，5245 QA host 另曾有 pre-transform 路徑問題。最終六元件 vue-tsc 通過，完整 App vue-tsc 長時間未完成而中止，較早 production build 成功但不是最終版；重新啟動並驗實際 App、重跑完整檢查後才合併部署。詳 RT707 模組候選分支的維護紀錄。
 - [x] PPK／SSH 唯讀確認三張訂閱表與共用 ReportBasis／ScriptCondition 全 schema 無同名或去底線別名 relation；owner／app SELECT／欄位／索引不適用。共用 `"YMES".tblusruserbasis` 存在、app 有 SELECT，userno／emailaddress 欄亦可讀；未讀業務列或修改正式庫。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
 - [ ] 三張訂閱表結構沿公司端 RT102 共用 DDL 待辦、ReportBasis／ScriptCondition 沿 RT102／RT706，不重複索取。待來源及 owner/排程契約確認後才規劃 migration／API，不以合成樣本猜表。
 

@@ -1,5 +1,14 @@
 # 公司端待辦
 
+## 公司端來源補證：PD102／PD108／WP113 共用表（2026-12-02）
+
+- [ ] `TBLPRDEQUIPMENTSPEC` 已有 MESTEST 字典重建 logical DDL（`database/reference/mestest_prd_equipment_spec_source_ddl.sql`，10 欄、BYTE、四欄 PK）及 CREATE-only，不重交既有 DDL。請補可追溯同版原始 `ALL_TAB_COLUMNS`（含 CHAR_USED／CHAR_LENGTH／DATA_LENGTH、nullable/default／precision）、constraints／indexes／index columns／trigger（包含明確零筆）與來源資料庫字元集；repo 還未定位完整原始 dictionary 結果。
+- [ ] `TBLPRDLABELMAP` 已有 MESTEST 字典重建 logical DDL（`database/reference/mestest_prd_product_label_map_source_ddl.sql`，BYTE 與五欄 PK）及 CREATE-only，不重交既有 DDL。請補同版原始欄位／長度語意／default、constraints／indexes／trigger 原始 dictionary 與來源字元集；沿 WP624 共用，不再重複索取相同表。
+- [ ] `XX_TBLLOTMARITX_THEIL_BU1` 已有 MESTEST 原生 DDL（`database/reference/mestest_wip_wp201_unresolved_source_ddl.sql`；LOTNO／OPNO／MATRIX_CODE，三欄 PK，MATRIX_CODE `VARCHAR2(3000 CHAR)`），不重交既有 DDL。請補同版欄位／鍵、index／trigger／FK 原始 dictionary、來源 charset／collation 與 Matrix Code 合成長度／字元集／唯一性預期；WP113／WP207 共用一次。家用端先在隔離 PG 評估超長複合 key 的 btree 限制，不能只依 source CREATE 宣稱長度相容。
+
+以上三表在家用端 2026-12-02 的正式 PostgreSQL catalog 唯讀快照中均無同名或去底線別名；未讀業務列、不建表，建立前仍需重核 live catalog。上述均只需 metadata 或去識別合成案例，不提供憑證或業務列。
+
+
 ## 公司端來源補充：WP102 NVARCHAR2（2026-12-02）
 
 - [ ] `TBLWIPLOTPROPERTY_TEMP` 的 DDL、四欄與 PK 已交付，勿重交 DDL；無額外索引／FK／trigger 為歷史交接說法，repo 尚未定位 WP102 專屬原始 dictionary 結果。請唯讀提供原始 constraints／indexes／index columns／triggers metadata（含明確零筆結果），以及同源同版 Oracle 版本、`NLS_NCHAR_CHARACTERSET`、四欄 `DATA_TYPE`／`CHAR_LENGTH`／`CHAR_USED`／`DATA_LENGTH` 與來源鍵值 collation／比較設定，核對 2026-11-19 抽取與現存版本的關係。
@@ -4160,7 +4169,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - [x] 核對 `frmPRDPrtHisAndRePrt` inline Form／Designer、`frmLabelRePrint`、`wsWIP.LoadPrdPrintHistoryLog/LoadPrdRePrintHistoryLog/LoadLabelDataByLot/AddLabelRePrintLogByProduct`、`clsLot` 對應方法及 LabelContent snapshot；完成 DEV 頁原列印／補印查詢、條件、欄位、mapping、補印視窗及四種結果情境。未使用外部列印程式、MES Service 或資料庫。
 - [x] 規格記錄 CustomerNo 條件被 Core 註解、無排序／分頁／筆數上限、ComponentNo 未進 mapping SQL、警告字串仍記 log、列印與 log 非原子、RePrintProgress 選列仍可能新增歷程等行為；詳見 [WP624 規格](docs/modules/WIP/產品列印歷程查詢及補印_WP624.md)。
-- [ ] `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG`、`TBLPRDLABELMAP` 及相關 mapping 缺可信 Oracle DDL／metadata；桌機受保護 profile 不存在，未用 PowerShell 5.1＋ODP.NET 查 MESTEST、未猜 CREATE-only。公司端未連 PostgreSQL、未實作正式 API/schema、未 build／test／browser。
+- [ ] `TBLWIPLABELPRINTLOG`、`TBLWIPLABELREPRINTLOG` 及其他尚未交付的 mapping 缺可信 Oracle DDL／metadata；`TBLPRDLABELMAP` 已有 MESTEST 邏輯 DDL／CREATE-only，原始 dictionary 證據不足之項目沿本檔 PD108 共用待辦，不重交既有 DDL。桌機受保護 profile 不存在，本次未查 MESTEST、未猜 CREATE-only。公司端未連 PostgreSQL、未實作正式 API/schema、未 build／test／browser。
 - [x] WP624 公司端交付完成；下一項依清冊 WP625「物料列印歷程查詢及補印」，再接 WP626、WP627、WP628；每項完成即正常 commit/push，持續至 WP 系列完成。
 
 ## 公司端 2026-12-01 WP625 物料列印歷程查詢及補印作業
