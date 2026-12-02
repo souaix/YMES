@@ -1,14 +1,19 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS204 單位設定公司端交付
+- [x] 核對標準／Customer `frmUnitBasis`／Def、Standard `wsSYS` 的 Load／Add／Edit／Delete／Approve／轉換名稱方法，以及 `clsSYSUnit`／`clsBasis_UPD`；完成 `function:SYS:UNIT BASIS` 的狀態篩選、UnitNo 搜尋、CRUD／Copy、批次刪除／退役、核准、轉換模式與本機 audit DEV 假資料。詳 [SS204 規格](docs/modules/SYS/單位設定_SS204.md)。
+- [x] `tblSYSUnitBasis` 在 first-phase CREATE 草稿欄位均帶推測註記，沒有可採信 MESTEST 原生 DDL／metadata。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；未依 Core DML 猜欄位，未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、選單清冊、公司交接與兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS205「年度定義」。
+
 ## 2026-12-02 SYS SS203 外部系統整合設定公司端交付
 - [x] 核對 `frmERPSetting`／Designer、Standard `wsSYS`、讀取 `clsSYSParameter`、寫入 `clsBasis_UPD`，及 Queue Form／`wsSYS`／`clsSYSEng`；完成 `function:SYS:ERP SETTING` DEV 合成 ERP API／MiddleWare、Active ERP、EAI registration、EQP／EDA EAP mode、Queue 新版 CRUD／Copy modal。密碼欄只唯寫，沒有真實設定值。詳 [SS203 規格](docs/modules/SYS/外部系統整合設定_SS203.md)。
 - [x] `TBLSYSERPSETTING` 使用 repo WP402 MESTEST dictionary metadata 與重建型 CREATE-only ref（非原生 Oracle DDL）；`TBLSYSMESSAGEQUEUEBASIS` DDL／metadata 缺件。受保護 Oracle profile 不存在，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
-- [x] 更新規格索引、選單清冊、handoff 與家用待辦；靜態檢閱、`git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS204「單位設定」。
+- [x] 更新規格索引、選單清冊、handoff 與家用待辦；靜態檢閱、`git diff --check` 後 commit/push；未 build／test／browser。SS204 已完成，下一項 SYS SS205「年度定義」。
 
 ## 2026-12-02 SYS SS202 MES參數公司端交付
 - [x] 核對 `frmMesParameter`／Def、SPC `frmMesParameterSQLCMDMap`／Def、Standard `wsSYS` 與 `clsSYSMesParameter`；完成 `function:SYS:MES PARAMETER` DEV 四狀態、ParameterNo 搜尋、CRUD／Copy、Delete／Active 退役、核准／Pending 示意、Table 值預覽及 SPC SQLCMD 編輯／排序／對應／本機測試提示。詳 [SS202 規格](docs/modules/SYS/MES參數_SS202.md)。
 - [x] 主表 `TBLSYSMESPARAMETER` 沿用 repo 已存 MESTEST 原始 DDL 與 PostgreSQL CREATE-only ref；`TBLSYSMESPARAMETERSQLCMD`／`TBLSYSMESPARAMETERSQLCMDMAP` 的 DDL／metadata 缺件。桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST；DEV 未執行 SQL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。
-- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS203 已接續完成，下一項 SYS SS204「單位設定」。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；SS203／SS204 已接續完成，下一項 SYS SS205「年度定義」。
 
 ## 2026-12-02 SYS SS201 系統參數公司端交付
 - [x] 核對 inline frmSYSParameterBasis、Standard wsSYS Load／Upd／DelPasswordRule／SMTP／SMS Test 與 clsSYSParameter；完成 function:SYS:SYS PARAMETER DEV 五頁籤、SystemInfo／Privilege／SMTP／SMS／PasswordRule、Apply／Confirm／Default、密碼遮蔽與本機測試提示。詳 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。
