@@ -46,6 +46,11 @@ README 說明 `XX_API_SETTING_MASTER_THEIL` 依 `FROMNAME=frmBatchModifyArea`、
 - 假資料可用 OPNO 查出多筆產品／版本；按 Modify 後，本機將相同 OPNO 的合成列改成新 AREANO 並保留查詢結果。列選取只呈現 Grid 行為，不改變模擬的 OPNO 批次範圍。
 - DEV 區域資料與修改只存在元件記憶體；離開頁面會重置，不使用 localStorage。
 
+## 家用端 DEV 防護與隔離測試（2026-12-03）
+
+- 預覽要求 DEV build、開發區及非空使用者；切換身分／環境或更改 OPNO 時同步清結果、選取與舊回應，舊非同步操作不得回填。以 OPNO、AREANO 與目前合成結果快照確認後才模擬修改；確認窗明示筆數及「Grid 選取不限制範圍」。確認窗是 DEV 防護，原 Form 沒有此步驟，不能據此推定正式 API 的實際更新範圍。
+- 隔離 app-browser 5317、元件 SHA-256 `9def7738ccc8951e17bfc06d329a07cf3412ac36d3b76bb7ec388956a23147e0`：`dev-op-010` 轉大寫並查得 3 筆；選第 2 列後確認窗明示 OPNO／AREANO 與 3 筆，取消不提交，再確認顯示已修改 3 筆；更改 OPNO 清結果；確認窗開啟時切 qa-b 關窗並清欄位／結果，關 DEV 停用操作。此為合成記憶體資料、未連正式 API／DB；畫面回報的模擬筆數並未證明正式資料庫更新範圍。單元件 vue-tsc 及獨立靜態複審通過。
+
 ## Oracle DDL 與家用端 handoff
 
 - 表單沒有 Oracle／Service/Core SQL；只看得到 API_NO 與 API request DTO。沒有可核實業務資料表名稱或 CREATE DDL。此功能不應由公司端臆測 Oracle 表或 PostgreSQL schema，也沒有需要新建資料表的證據。

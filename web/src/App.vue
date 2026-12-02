@@ -5350,6 +5350,7 @@ async function signOut(): Promise<void> {
           v-else-if="isProductBatchModifyAreaPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <PrdAccessoryGroupMaintain
