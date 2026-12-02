@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type Frequency = 'OnlyOnce' | 'EveryYear' | 'EveryMonth' | 'EveryWeek' | 'EveryDay' | 'EveryHour' | 'Each10Min' | 'Each5Min' | 'Each3Min' | 'Each1Min' | 'UserDefine'
 type EditorMode = 'add' | 'edit' | 'copy'
@@ -68,6 +68,10 @@ const activeJobNo = ref('DEV-AR-001')
 const editorOpen = ref(false)
 const editorMode = ref<EditorMode>('add')
 const editorJob = ref<AutoRunJob>(blankJob())
+const editingOriginalJobNo = ref('')
+watch(() => props.developmentPreview, (enabled) => {
+  if (!enabled) { editorOpen.value = false; editingOriginalJobNo.value = '' }
+}, { flush: 'sync' })
 const notice = ref('DEV 合成資料只存在目前頁面；所有操作都不會呼叫 API、資料庫或工作服務。')
 const noticeTone = ref<'info' | 'success' | 'warning'>('info')
 const visibleJobs = computed(() => {
@@ -80,6 +84,24 @@ const activeQueueCount = computed(() => queue.value.filter((item) => item.status
 const selectedJobs = computed(() => jobs.value.filter((job) => selectedJobNos.value.includes(job.jobNo)))
 const canEditSelection = computed(() => selectedJobs.value.length === 1)
 const allVisibleSelected = computed(() => visibleJobs.value.length > 0 && visibleJobs.value.every((job) => selectedJobNos.value.includes(job.jobNo)))
+watch(visibleJobs, (items) => {
+  const visibleIds = new Set(items.map((job) => job.jobNo))
+  selectedJobNos.value = selectedJobNos.value.filter((jobNo) => visibleIds.has(jobNo))
+  if (!visibleIds.has(activeJobNo.value) || (selectedJobNos.value.length > 0 && !selectedJobNos.value.includes(activeJobNo.value)))
+    activeJobNo.value = selectedJobNos.value.at(-1) ?? ''
+  if (editorOpen.value && editorMode.value === 'edit' && !selectedJobNos.value.includes(editingOriginalJobNo.value)) {
+    editorOpen.value = false
+    editingOriginalJobNo.value = ''
+    showNotice('搜尋條件已改變，原排程不再選取；請重新選取後編輯。', 'warning')
+  }
+}, { flush: 'sync' })
+watch(selectedJobNos, (ids) => {
+  if (editorOpen.value && editorMode.value === 'edit' && !ids.includes(editingOriginalJobNo.value)) {
+    editorOpen.value = false
+    editingOriginalJobNo.value = ''
+    showNotice('原排程不再選取；請重新選取後編輯。', 'warning')
+  }
+}, { flush: 'sync' })
 const scheduleFields = computed(() => ({
   year: editorJob.value.frequency === 'OnlyOnce',
   month: ['OnlyOnce', 'EveryYear'].includes(editorJob.value.frequency),
@@ -93,18 +115,20 @@ function showNotice(message: string, tone: 'info' | 'success' | 'warning' = 'inf
   notice.value = message; noticeTone.value = tone
 }
 function toggleSelection(jobNo: string): void {
-  activeJobNo.value = jobNo
-  selectedJobNos.value = selectedJobNos.value.includes(jobNo) ? selectedJobNos.value.filter((item) => item !== jobNo) : [...selectedJobNos.value, jobNo]
+  const removing = selectedJobNos.value.includes(jobNo)
+  selectedJobNos.value = removing ? selectedJobNos.value.filter((item) => item !== jobNo) : [...selectedJobNos.value, jobNo]
+  activeJobNo.value = removing ? (selectedJobNos.value.at(-1) ?? '') : jobNo
 }
 function activateJob(jobNo: string): void {
   activeJobNo.value = jobNo
-  if (!selectedJobNos.value.includes(jobNo) && selectedJobNos.value.length <= 1) selectedJobNos.value = [jobNo]
+  selectedJobNos.value = [jobNo]
 }
 function toggleAllVisible(): void {
   if (allVisibleSelected.value) {
     const visibleIds = new Set(visibleJobs.value.map((job) => job.jobNo))
     selectedJobNos.value = selectedJobNos.value.filter((jobNo) => !visibleIds.has(jobNo))
   } else selectedJobNos.value = Array.from(new Set([...selectedJobNos.value, ...visibleJobs.value.map((job) => job.jobNo)]))
+  if (!selectedJobNos.value.includes(activeJobNo.value)) activeJobNo.value = selectedJobNos.value.at(-1) ?? ''
 }
 function nextJobNo(): string {
   let number = jobs.value.length + 1
@@ -115,6 +139,7 @@ function nextJobNo(): string {
 function openEditor(mode: EditorMode): void {
   if ((mode === 'edit' || mode === 'copy') && !canEditSelection.value) return
   editorMode.value = mode
+  editingOriginalJobNo.value = mode === 'edit' ? selectedJobs.value[0].jobNo : ''
   if (mode === 'add') { editorJob.value = blankJob(); editorJob.value.jobNo = nextJobNo() }
   else {
     const source = selectedJobs.value[0]
@@ -134,7 +159,10 @@ function saveEditor(): void {
   if (editorJob.value.frequency === 'UserDefine' && (!Number.isInteger(editorJob.value.eachNSec) || Number(editorJob.value.eachNSec) <= 0)) {
     showNotice('自訂秒數必須是大於 0 的整數。', 'warning'); return
   }
-  if (jobs.value.some((job) => job.jobNo === jobNo && (editorMode.value !== 'edit' || job.jobNo !== activeJobNo.value))) {
+  if (editorMode.value === 'edit' && (jobNo !== editingOriginalJobNo.value || !selectedJobNos.value.includes(editingOriginalJobNo.value) || !visibleJobs.value.some((job) => job.jobNo === editingOriginalJobNo.value))) {
+    showNotice('原始排程已變更或不存在，請重新選取。', 'warning'); return
+  }
+  if (jobs.value.some((job) => job.jobNo === jobNo && (editorMode.value !== 'edit' || job.jobNo !== editingOriginalJobNo.value))) {
     showNotice('JobNo 已存在，請使用不同的編號。', 'warning'); return
   }
   const timestamp = new Date().toLocaleString('zh-TW', { hour12: false }).replaceAll('/', '-')
@@ -148,13 +176,21 @@ function saveEditor(): void {
     parameters: [...editorJob.value.parameters], parameterDescriptions: descriptionsFor(editorJob.value.jobName),
   }
   if (editorMode.value === 'edit') {
-    jobs.value = jobs.value.map((job) => job.jobNo === activeJobNo.value ? updated : job)
+    jobs.value = jobs.value.map((job) => job.jobNo === editingOriginalJobNo.value ? updated : job)
     showNotice('已在本頁更新合成排程設定。', 'success')
   } else {
     jobs.value = [updated, ...jobs.value]
     showNotice(editorMode.value === 'copy' ? '已複製為新的合成排程。' : '已新增合成排程。', 'success')
   }
-  activeJobNo.value = updated.jobNo; selectedJobNos.value = [updated.jobNo]; editorOpen.value = false
+  if (visibleJobs.value.some((job) => job.jobNo === updated.jobNo)) {
+    activeJobNo.value = updated.jobNo
+    selectedJobNos.value = [updated.jobNo]
+  } else {
+    activeJobNo.value = ''
+    selectedJobNos.value = []
+    showNotice(notice.value + ' 此排程不符合目前搜尋條件。', 'success')
+  }
+  editorOpen.value = false
 }
 function deleteSelected(): void {
   if (!selectedJobs.value.length) return
@@ -162,18 +198,20 @@ function deleteSelected(): void {
   if (!window.confirm('刪除選取的排程設定 ' + names + '？DEV 佇列項目會保留，以呈現原始來源未同步刪除佇列的行為。')) return
   const removed = new Set(selectedJobNos.value)
   jobs.value = jobs.value.filter((job) => !removed.has(job.jobNo))
-  selectedJobNos.value = []; activeJobNo.value = jobs.value[0]?.jobNo ?? ''
+  selectedJobNos.value = []; activeJobNo.value = ''
   showNotice('已移除合成排程主檔；既有合成佇列保持原樣。', 'success')
 }
 function toggleEnabled(): void {
-  if (!activeJob.value) return
-  jobs.value = jobs.value.map((job) => job.jobNo === activeJob.value?.jobNo
+  if (!canEditSelection.value) return
+  const target = selectedJobs.value[0].jobNo
+  jobs.value = jobs.value.map((job) => job.jobNo === target
     ? { ...job, enabled: !job.enabled, reviser: 'DEV.USER', reviseDate: new Date().toLocaleString('zh-TW', { hour12: false }) } : job)
   showNotice(activeJob.value?.enabled ? '已在 DEV 模擬啟用排程。' : '已在 DEV 模擬停用排程。', 'success')
 }
 function runSelected(): void {
-  if (!activeJob.value) return
-  const existing = queue.value.find((item) => item.jobNo === activeJob.value?.jobNo)
+  if (!canEditSelection.value) return
+  const selected = selectedJobs.value[0]
+  const existing = queue.value.find((item) => item.jobNo === selected.jobNo)
   if (existing?.status === 'Running' || existing?.status === 'Standby') {
     showNotice('此 Job 已在執行或等待中，模擬不會重複加入佇列。', 'warning'); return
   }
@@ -181,8 +219,8 @@ function runSelected(): void {
     if (!window.confirm('此 Job 目前為 Pause；要在 DEV 佇列中模擬恢復為 Running 嗎？不會執行實際工作。')) return
     existing.status = 'Running'; showNotice('已將合成佇列狀態改為 Running；沒有啟動實際工作。', 'success'); return
   }
-  queue.value = [{ jobNo: activeJob.value.jobNo, jobName: activeJob.value.jobName,
-    serverName: activeJob.value.serverName || 'DEV-WORKER-AUTO', status: 'Standby',
+  queue.value = [{ jobNo: selected.jobNo, jobName: selected.jobName,
+    serverName: selected.serverName || 'DEV-WORKER-AUTO', status: 'Standby',
     startTime: new Date().toLocaleString('zh-TW', { hour12: false }) }, ...queue.value]
   showNotice('已建立合成 Standby 佇列項目；未呼叫 worker、API、資料庫或工作 DLL。', 'success')
 }
@@ -227,7 +265,7 @@ function queueForJob(jobNo: string): QueueItem | undefined { return queue.value.
             <button class="button" type="button" :disabled="!canEditSelection" @click="openEditor('copy')">複製</button>
             <button class="button button-danger" type="button" :disabled="!selectedJobs.length" @click="deleteSelected">刪除</button>
             <button class="button" type="button" :disabled="!canEditSelection" @click="toggleEnabled">{{ activeJob?.enabled ? '停用' : '啟用' }}</button>
-            <button class="button button-run" type="button" :disabled="!activeJob" @click="runSelected">手動排程</button>
+            <button class="button button-run" type="button" :disabled="!canEditSelection" @click="runSelected">手動排程</button>
           </div>
         </div>
         <div class="selection-hint"><span>已選取 {{ selectedJobs.length }} 筆</span><span>選取一列後可編輯、複製、啟停或模擬手動排程；可多選刪除。</span></div>
@@ -275,7 +313,7 @@ function queueForJob(jobNo: string): QueueItem | undefined { return queue.value.
     </template>
     <div v-else class="not-ready-card"><p class="eyebrow">AT101 · API NOT CONNECTED</p><h1>排程設定</h1><p>此頁目前只有公司端 DEV 假資料交付。正式 API 尚未接通，因此不顯示或修改資料。</p><button class="button" type="button" @click="emit('close')">返回</button></div>
 
-    <div v-if="editorOpen" class="modal-backdrop" @click.self="editorOpen = false">
+    <div v-if="props.developmentPreview && editorOpen" class="modal-backdrop" @click.self="editorOpen = false">
       <form class="job-editor" @submit.prevent="saveEditor">
         <header class="editor-header"><div><p class="eyebrow">{{ editorMode === 'edit' ? 'EDIT JOB' : editorMode === 'copy' ? 'COPY JOB' : 'NEW JOB' }} · DEV ONLY</p><h2>{{ editorMode === 'edit' ? '編輯排程' : editorMode === 'copy' ? '複製排程' : '新增排程' }}</h2></div><button class="icon-close" type="button" aria-label="關閉" @click="editorOpen = false">×</button></header>
         <div class="editor-body">

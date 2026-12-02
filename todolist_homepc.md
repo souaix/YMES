@@ -8,6 +8,8 @@
 
 ## HOME AT101 排程設定 handoff（2026-12-02）
 
+- [x] AT101 DEV 元件已修正選取與操作目標錯位、搜尋隱藏選取及編輯中背景篩選；app-browser 以隔離合成資料確認勾選、啟停、編輯、刪除、多選、鍵盤搜尋及 DEV 切換，單元件型別檢查通過。詳模組文件；正式 API／worker 仍待來源契約。
+
 - [x] PPK／SSH 唯讀 catalog：Job、Core 指稱 Queue、候選 JobQueue 及 `tblmesautorun*` 在全 schema 均無 relation；`YMES.tblsysfunction`／`tblsysmodule` 存在、owner postgres、app SELECT，PK 分別為 functionno／moduleno。未讀業務列或修改遠端；原生 DDL／metadata 沿 RT609–RT611 公司待辦，Queue 實際名稱與 worker／權限契約仍待確認。
 - [ ] 按 [AT101 規格與 handoff](docs/modules/AUT/排程設定_AT101.md) 唯讀盤點 PostgreSQL 全部 schema、migration、owner 與 ymes_app 權限；不要讀業務列或用 DEV fixtures 推 schema。
 - [ ] 取得去識別 MESTEST TBLMESAUTORUNJOB、TBLMESAUTORUNQUEUE 的 source DDL／metadata，核對 primary／unique keys、DataStamp、RunFrequent、參數／說明欄位、Queue 狀態與時間欄位、索引及交易行為，再映射至已存在的 PostgreSQL schema。可信 DDL／metadata 未到前不建立表、不提供猜測 CREATE-only SQL。
@@ -43,7 +45,7 @@
 ## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
 
 - [ ] 家用候選分支 `codex/rt707-entry-qa-20261202` 含 RT707 隱藏選取、數值／日期驗證與單次入口防護。早期版本的隔離 app-browser 操作通過，但加入 TTL／payload 檢核後最終版及實際 App 頁面尚未完成瀏覽器複驗：瀏覽器 service_info 逾時，5245 QA host 另曾有 pre-transform 路徑問題。最終六元件 vue-tsc 通過，完整 App vue-tsc 長時間未完成而中止，較早 production build 成功但不是最終版；重新啟動並驗實際 App、重跑完整檢查後才合併部署。詳 RT707 模組候選分支的維護紀錄。
-- [ ] RT707 DEV 候選的相對日期空天數、月／年區間結束時間清空與編輯中切換使用者的 draft 失效需補驗及修正；確認前不合併候選至 main，也不部署正式站。
+- [x] RT707 DEV 候選已修正相對日期空天數／月年結束時間空值與切換使用者失效草稿；隔離 app-browser 與元件型別檢查通過，已保存於候選分支。此為假資料保護，正式身份與資料授權仍待實作。
 - [x] PPK／SSH 唯讀確認三張訂閱表與共用 ReportBasis／ScriptCondition 全 schema 無同名或去底線別名 relation；owner／app SELECT／欄位／索引不適用。共用 `"YMES".tblusruserbasis` 存在、app 有 SELECT，userno／emailaddress 欄亦可讀；未讀業務列或修改正式庫。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
 - [ ] 三張訂閱表結構沿公司端 RT102 共用 DDL 待辦、ReportBasis／ScriptCondition 沿 RT102／RT706，不重複索取。待來源及 owner/排程契約確認後才規劃 migration／API，不以合成樣本猜表。
 
