@@ -4446,6 +4446,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 設備資料：載具分類資料 EP301（公司端 UI 與 Oracle DDL 已交付）
 
+- [x] 家用端已於 2026-12-02 以 0156 完成遠端 `"YMES".tbleqpcarriercategory` 空表建立及 postverify；未授 app 權限，正式 API 待完成。事前備份 `/opt/ymes/backups/ymes-before-ep301-0156-RUnqEvDt.dump`，SHA-256 `0bb09873c89e67aae571ff016c5cfd0d3665d85b4e98a6a1e6316bf899c0e179`，完整解碼驗證但未還原演練。四個服務身分不變、API／Web healthy；來源 trigger／BYTE-CHAR 語意及字元集仍待確認，勿重建。
+
 先讀 `docs/modules/EQP/載具/載具分類資料.md`、`docs/DATABASE_CONNECTION.md` 及下列 PostgreSQL CREATE SQL。Oracle DDL 由公司電腦以 PowerShell 5.1 + ODP.NET 直接唯讀查得，不含 MES 業務資料。
 
 - [x] 公司端已對照 `frmCarrierCategory` / `frmCarrierCategoryDef`、`wsEQP`、`clsCarrierBasis`；Vue DEV UI、Function route 與逐筆 API 契約已交付。

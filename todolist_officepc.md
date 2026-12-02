@@ -4598,3 +4598,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 SYS SS404 家用盤點補件
 
 - [ ] 家用 PPK 唯讀 catalog 確認僅 `YMES.tblsyseventlog` 存在，`ymes_app` 無 SELECT；`TBLSYSERRORLOG`、`TBLMESAUTORUNLOG`、`TBLERPTRANSACTIONLOG` 的全 schema 同名／底線別名均未見。三張缺表的同版 Oracle DDL／完整 dictionary 已分別列入 SS402、AT102、SS403 待辦，請沿既有項目提供，不重索 EventLog。另請確認 SS404 各來源 Status／Result／ErrorType 分類與日期邊界、跨來源查詢角色和資料保留政策，詳 [SS404 模組](docs/modules/SYS/日誌總覽_SS404.md)。未讀取日誌、未更動遠端。
+
+## 2026-12-02 EP301 載具分類來源 metadata 待補
+
+- [ ] `TBLEQPCARRIERCATEGORY` 已有原生 Oracle DDL／PK 與已交 CREATE-only，不需重交。請以同版 Oracle 唯讀 dictionary 補 trigger 清單及定義（若無請提供零筆證據），各 VARCHAR2 欄位 CHAR_USED／CHAR_LENGTH／DATA_LENGTH 和來源字元集，確認與部署版相同；僅結構 metadata，不提供業務資料。家用端 0156 空表候選尚待審／隔離測試，詳 [EP301 模組](docs/modules/EQP/載具/載具分類資料.md)。
