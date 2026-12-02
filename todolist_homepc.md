@@ -1,19 +1,26 @@
 # 家裡電腦接手清單
 
+## HOME PRD GBOM 資料匯出 handoff（2026-12-03）
+- [x] 公司端完成 [GBOM 匯出規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)與 `/YMES/PRD/GbomExport` DEV 假資料頁。`PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 共用 `frmGBOMEx`／`UR_GBOMEx.dll`；舊選單啟動器呼叫 `WIPGBOMExport.exe`。
+- [ ] 啟動器及子程式 `.vb/.cs` 原始碼未找到；目前只有部署 DLL／EXE／PDB metadata／IL。獨立程式直接使用 Oracle ODP.NET、無可核實 Service／Core；完整 SQL、物件名稱、全部欄位及可信 DDL／metadata 未確認。取得同版完整查詢前不要猜表、CREATE-only schema 或 API 欄位契約；此功能本身不需新增資料表。
+- [ ] 由同版原始碼／受控版本完整還原主／明細查詢與 ClosedXML Excel 輸出格式；完成授權、固定 allowlist、參數化 read-only API，保留單筆／批次結果、分頁／批次上限及每筆狀態。不要把舊桌面程式中的 DB 連線字串帶入 Web/API。
+- [ ] 舊啟動器及子程式含硬編碼 FTP／Oracle 連線憑證；一個 FTP literal 曾意外出現在公司端本地工具輸出，沒有提交 repo，應視為已曝光並儘速輪替。Oracle 連線字串未輸出或使用。正式版移除明文 FTP／桌面直連；Oracle profile／DDL 未提供，公司端未連資料庫。
+- [ ] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。公司端下一項 `PD_BATCHMODIFYAREA`；已在 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 找到 Form／Designer／專案來源，會直接追 Service／Core。
+
 ## HOME PDI01 產品設備限制維護 handoff（2026-12-03）
 - [x] 公司端完成 [PDI01 規格](docs/modules/PRD/產品設備限制維護_PDI01.md)及 Vue DEV 假資料頁；反射部署 UI／Service／Core DLL 與 Core IL。Form `.vb/.cs` 原始碼未找到，UI 部分方法本文受 `COM_Search` 相依組件限制，缺漏已列明。
 - [ ] 先取得同版 Oracle 原生 DDL／完整 metadata：`tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog`。桌機無受保護 Oracle profile，未猜 CREATE。
 - [ ] 唯讀核對 YMES live schema／migrations／writers／constraints／indexes／triggers；確認設備限制鍵、ACCLevel optional column、IssueState 值、`*`、Qty／AccGroupNo 及 log State 對照。
 - [ ] 實作登入與 PDI01 FunctionKey 授權的查詢／lookup、群組 Add／Edit／Delete 與兩種 log 原子交易；Edit 的 customer/device/OP 範圍刪除後須完整重建 DataTable，Delete 需同步記錄及刪配件子列。
 - [ ] 核實配件 Release 單列刪除鍵、ACCLevel 版本分支、IssueState、Approve workflow；`SetAccessoryReleaseIssueState` 僅按 CustomerNo／DeviceNo 更新的影響範圍須確認。另查 `CopyAccessoryRelease` 的呼叫入口、目標覆寫、交易回復政策。
-- [ ] 公司端未連 PostgreSQL、未做正式 API/schema；正式 schema／API／migration／部署／驗收由家用端負責。公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
+- [ ] 公司端未連 PostgreSQL、未做正式 API/schema；正式 schema／API／migration／部署／驗收由家用端負責。其後 GBOM 匯出 DEV handoff 已完成，詳本檔上方。
 
 ## HOME PDI03 配件群組維護作業 handoff（2026-12-03）
 - [x] 公司端完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)及 Vue DEV 假資料頁；以 32 位元 PowerShell 5.1 反射部署 UI／Service／Core DLL 與 IL SQL 字串。原始 Form／Designer `.vb/.cs` 未找到，規格已區分 binary evidence 與缺失來源。
 - [ ] 先取得可信同版 Oracle DDL／metadata：`tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 與 EQP 分類／類型／配件 lookup。公司桌機沒有受保護 Oracle profile；不得由 INSERT／SELECT 欄位推測 PostgreSQL CREATE。
 - [ ] 唯讀核對 YMES live schema、migrations、writers、PK／unique／FK／indexes／triggers；確認群組識別鍵、`AccessoryNo='*'`、Qty／Category 欄位、替代配件去重及既有 Release 參照。
 - [ ] 設計 FunctionKey 授權 API：群組查詢與 lookup、交易式 Add／Edit、Copy、server-side Release 引用守門 Delete、多筆替代類型增刪；確認 Edit 先刪後加的 rollback／併發語意、Delete 對替代列的孤兒處理，以及 `ApproveAccessoryGroup` 共用簽核交易與狀態碼。
-- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01 已接續完成，詳本檔上方；公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
+- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01 與 GBOM 匯出 handoff 已完成，詳本檔上方；公司端下一項 `PD_BATCHMODIFYAREA`。
 
 ## HOME 完整前端建置待驗（2026-12-03）
 - [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
@@ -43,7 +50,7 @@
 - [ ] 同一 API 環境切換使用者時，共用元件尚未接入 currentUserNo，舊表單／請求無法依身分自動失效；需 App 傳入登入者並測試清場與舊回覆，不得宣稱已驗真登入／ACL。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
-- [x] 公司端 OPI01、OPP01、PDI03 與 PDI01 規格／DEV handoff 已完成。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
+- [x] 公司端 OPI01、OPP01、PDI03、PDI01 與 GBOM 匯出規格／DEV handoff 已完成。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端下一項 `PD_BATCHMODIFYAREA`。
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 

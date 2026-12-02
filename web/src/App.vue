@@ -293,6 +293,7 @@ import WipPackingMOLineLabelReprint from './components/WipPackingMOLineLabelRepr
 import WipInventory from './components/WipInventory.vue'
 import ProductQCSpecImport from './components/ProductQCSpecImport.vue'
 import ProductGbomBatchImport from './components/ProductGbomBatchImport.vue'
+import PrdGbomExport from './components/PrdGbomExport.vue'
 import FtProgramMaster from './components/FtProgramMaster.vue'
 import EqcSampleRuleMaster from './components/EqcSampleRuleMaster.vue'
 import ProductQcFrequencyMaster from './components/ProductQcFrequencyMaster.vue'
@@ -793,6 +794,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:PRD:PRODUCT RUN CARD MAP BASIS', label: '產品流程卡對應設定', tableName: 'tblprdruncardmap', shortLabel: '對', functionNo: 'PRODUCT RUN CARD MAP BASIS', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD QCITEM SPEC IMPORT', label: '產品品管項目規格匯入', tableName: 'tblprdqcitem', shortLabel: '檢', functionNo: 'PRD QCITEM SPEC IMPORT', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD GBOM IMPORT', label: 'GBOM批次匯入', tableName: 'tblprdbom', shortLabel: '匯', functionNo: 'PRD GBOM IMPORT', moduleNo: 'PRD' },
+      { id: 'function:PRD:PRDGBOMEXPORT_OLD', label: '產品GBOM資料匯出', shortLabel: '匯出', functionNo: 'PRDGBOMEXPORT_OLD', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD WORKTIME', label: '產品作業站標工維護', tableName: 'xx_tblprdruntime_theil_bu1', shortLabel: '工', functionNo: 'PRD WORKTIME', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OVERSTAY', label: '產品作業站Overstay維護', tableName: 'xx_tbloversetup_theil_bu1', shortLabel: '候', functionNo: 'PRD OVERSTAY', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OP RULE', label: '產品作業站法則維護', tableName: 'tblprdoprule', shortLabel: '則', functionNo: 'PRD OP RULE', moduleNo: 'PRD' },
@@ -1653,6 +1655,7 @@ const menuRoutes: Record<string, string> = {
   'function:PRD:PRODUCT RUN CARD MAP BASIS': `${appBasePath}/PRD/ProductRunCardMap`,
   'function:PRD:PRD QCITEM SPEC IMPORT': `${appBasePath}/PRD/QCSpecImport`,
   'function:PRD:PRD GBOM IMPORT': `${appBasePath}/PRD/GbomBatchImport`,
+  'function:PRD:PRDGBOMEXPORT_OLD': `${appBasePath}/PRD/GbomExport`,
   'function:PRD:FT PROGRAM BASIS': `${appBasePath}/PRD/FTPrograms`,
   'function:PRD:EQC SAMPLE RULE': `${appBasePath}/PRD/EQCSampleRules`,
   'function:PRD:PRD QCRULE BASIS': `${appBasePath}/PRD/QCFrequencyRules`,
@@ -1674,6 +1677,7 @@ const menuRoutes: Record<string, string> = {
 const functionRoutes: Record<string, string> = {
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
+  'PRDGBOMEXPORT_OLD': appBasePath + '/PRD/GbomExport',
   'SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
   'HISTORY': appBasePath + '/AUT/History',
   'B_B2B SCHEDULE': appBasePath + '/AUT/B2BScheduleSet',
@@ -2320,6 +2324,7 @@ const manufacturingOrderPage = computed(() => {
 })
 const isProductQCSpecImportPage = computed(() => activeMasterKey.value === 'function:PRD:PRD QCITEM SPEC IMPORT')
 const isProductGbomBatchImportPage = computed(() => activeMasterKey.value === 'function:PRD:PRD GBOM IMPORT')
+const isProductGbomExportPage = computed(() => activeMasterKey.value === 'function:PRD:PRDGBOMEXPORT_OLD')
 const isFtProgramPage = computed(() => activeMasterKey.value === 'function:PRD:FT PROGRAM BASIS')
 const isEqcSampleRulePage = computed(() => activeMasterKey.value === 'function:PRD:EQC SAMPLE RULE')
 const isProductQcFrequencyPage = computed(() => activeMasterKey.value === 'function:PRD:PRD QCRULE BASIS')
@@ -5217,6 +5222,12 @@ async function signOut(): Promise<void> {
         />
         <ProductGbomBatchImport
           v-else-if="isProductGbomBatchImportPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PrdGbomExport
+          v-else-if="isProductGbomExportPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
