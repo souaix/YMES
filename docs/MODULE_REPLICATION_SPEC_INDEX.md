@@ -1,5 +1,7 @@
 # MES WinForms 復刻規格索引
 
+- SS403「外部系統整合交易紀錄（ERP TRANSACTION LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/外部系統整合交易紀錄_SS403.md)。核對 inline Designer Form、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog、Core clsSYSUserLog；完成篩選、交易摘要、TakeXML 四頁籤及 SaveXML DEV。兩表 DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile 未 live 查；未猜 schema／未連 PostgreSQL。記錄 Search XML 會先讀所有符合條件的 XML 再記憶體比對、無分頁、SQL 字串拼接／LIKE wildcard 未 escape。下一項 SYS SS404「日誌總覽」。
+
 家用端最新 PostgreSQL catalog 核對（2026-11-27）：RT609、RT610、RT611 涉及的九個不同 ERP／AutoRun 目標表在所有 schema 均不存在；缺原生 source DDL，未猜建表或實作 API。詳三個模組規格及 `docs/DATABASE_CONNECTION.md`。
 
 RT601／RT602 正式 PostgreSQL schema 核對：依 0095 建立缺少的 `tblwipcont_material`、`tblwipcont_materiallot` 空表；`ymes_app` 僅 SELECT。缺 WP201 Material index 欄位 DDL及 `clsLot.LoadCont_Material_JoinLog` 原始查詢片段，正式來源亦無資料，故尚未實作正式查詢 API。詳各模組規格、公司端待辦及 `docs/DATABASE_CONNECTION.md`。

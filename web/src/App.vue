@@ -230,6 +230,7 @@ import SystemSerialSplitLotDevPreview from './components/SystemSerialSplitLotDev
 import SystemSerialMaxAdjustDevPreview from './components/SystemSerialMaxAdjustDevPreview.vue'
 import SystemEventLogDevPreview from './components/SystemEventLogDevPreview.vue'
 import SystemErrorLogDevPreview from './components/SystemErrorLogDevPreview.vue'
+import SystemErpTransactionLogDevPreview from './components/SystemErpTransactionLogDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2084,6 +2085,7 @@ const isSs310SerialSplitLotPage = computed(() => activeMasterKey.value === 'func
 const isSs311SerialMaxAdjustPage = computed(() => activeMasterKey.value === 'function:SYS:SERIAL MAX ADJUST')
 const isSs401EventLogPage = computed(() => activeMasterKey.value === 'function:SYS:EVENT LOG')
 const isSs402ErrorLogPage = computed(() => activeMasterKey.value === 'function:SYS:ERROR LOG')
+const isSs403ErpTransactionLogPage = computed(() => activeMasterKey.value === 'function:SYS:ERP TRANSACTION LOG')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5039,6 +5041,7 @@ async function signOut(): Promise<void> {
         <SystemSerialMaxAdjustDevPreview v-else-if="isSs311SerialMaxAdjustPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemEventLogDevPreview v-else-if="isSs401EventLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemErrorLogDevPreview v-else-if="isSs402ErrorLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemErpTransactionLogDevPreview v-else-if="isSs403ErpTransactionLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

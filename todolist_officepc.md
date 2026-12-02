@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS403 外部系統整合交易紀錄公司端交付
+- [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog／AddERPTransactionLog、Core clsSYSUserLog；兩端 Service 相關區段一致。完成 function:SYS:ERP TRANSACTION LOG 日期／KeyValue／Result／ExceptionFun／Search XML 查詢、選列、TakeXML 四頁籤及 SaveXML DEV。
+- [x] repo 未找到 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
+- [x] 規格記錄 Core 字串 SQL、KeyValue wildcard 未 escape、Search XML 全載後記憶體比對、無分頁及 ID join uniqueness 未確認；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。下一項 SYS SS404「日誌總覽」。
+
 ## 2026-12-02 SYS SS402 錯誤記錄公司端交付
 - [ ] 家用端 PPK 僅查 catalog：`tblsyserrorlog` 在全 schema 無同名／去底線別名 relation、repo 無可信 DDL。請提供部署同版 Oracle 原生 DDL／dictionary（完整欄位、型別、BYTE／CHAR／字元集、NULL／default、PK／UK／FK／index／trigger），並確認錯誤記錄的唯一識別／批量刪除語意、刪除授權及保留政策。不得以 EventLog DDL 或 writer 片段推建；詳 [SS402 盤點](docs/modules/SYS/錯誤記錄_SS402.md)。
 - [x] 核對 inline Designer `frmUserErrorLog`、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成 `function:SYS:ERROR LOG` 等值查詢、日期範圍、全選、刪除選取及 Delete All DEV。
