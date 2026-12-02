@@ -1,6 +1,9 @@
 # 公司端待辦
 
 ## 2026-12-02 AT102 排程歷史紀錄查詢公司端交付
+- [ ] 家用端先前於 2026-12-02 以 PPK／SSH 唯讀查詢 PostgreSQL 全 schema 的 `pg_class`，以去底線後的 `tblmesautorun%` 比對結果為 0 筆；當次未找到 `TBLMESAUTORUNLOG` 或去底線後相同的 relation，owner、app 權限、欄位及索引無從核對。此為當時快照，正式開發前需重查；未讀取業務資料、未修改遠端。
+- [ ] 請提供同源同版 Oracle `TBLMESAUTORUNLOG` 的原生 `DBMS_METADATA` DDL、owner／實際名稱及來源版本，並補逐欄型別、長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／時區／精度，以及 PK／unique／FK、完整索引與欄位、trigger 的 dictionary 結果（沒有也請明確提供零筆證據）；不需提供憑證或業務資料。
+- [ ] 請確認 `Status` 代碼、`RunTime` 單位及負值、`EndTime` 為 NULL 的語意；提供查詢／明細／刪除可靠唯一鍵，確認既有 `(JobNo, Status, StartTime)` 是否可能重複；並釐清功能與資料範圍權限、保留與刪除政策、影響筆數、交易／稽核與並發規則，可用去識別的合成案例佐證。
 - [x] 核對 frmHistory／Designer、唯讀 frmHistoryDef／Designer、wsAUT Load／DelMesAutoRunLog 與 clsAUT Core；完成 `/YMES/AUT/History` Vue DEV 假資料查詢、選列、多選刪除模擬及唯讀明細。規格記錄起訖包含條件、EndTime NULL 排除、RunTime 欄位顯示不一致及舊 Delete 定位條件。
 - [x] `TBLMESAutoRunLog` 同版 Oracle DDL／metadata 不在 repo；桌機沒有受保護 Oracle profile，未查 MESTEST／猜 CREATE-only。未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；靜態檢閱與 `git diff --check` 完成。
 - [x] AT102 公司端交付完成；下一項 ATB01「B2B排程設定」。

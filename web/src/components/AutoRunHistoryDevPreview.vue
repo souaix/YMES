@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue'
 
 type HistoryRow = {
+  // UI-only identity for these in-memory fixtures; not a production database key.
+  fixtureId: string
   jobNo: string
   status: string
   returnMsg: string
@@ -32,12 +34,15 @@ function makeTodayStart(): string {
   return localDateTime(date)
 }
 
+const collisionStart = stamp(48)
+const collisionEnd = stamp(47)
 const rows = ref<HistoryRow[]>([
-  { jobNo: 'DEV-AR-001', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-AUTO', startTime: stamp(48), endTime: stamp(47), runTimeSec: 62, memo: '每日自動同步（合成資料）' },
-  { jobNo: 'DEV-AR-002', status: 'Fail', returnMsg: 'DEV 合成錯誤：來源暫時不可用。', serverName: 'DEV-WORKER-B', startTime: stamp(115), endTime: stamp(114), runTimeSec: 14, memo: '失敗案例（合成資料）' },
-  { jobNo: 'DEV-AR-004', status: 'Fail', returnMsg: 'Job not finish, it was system interrupted', serverName: 'DEV-WORKER-AUTO', startTime: stamp(205), endTime: '', runTimeSec: -1, memo: 'Please check system problem' },
-  { jobNo: 'DEV-AR-001', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-AUTO', startTime: stamp(29 * 60), endTime: stamp(29 * 60 - 1), runTimeSec: 57, memo: '昨日執行（合成資料）' },
-  { jobNo: 'DEV-AR-003', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-B', startTime: stamp(38), endTime: stamp(36), runTimeSec: 119, memo: '手動佇列案例（合成資料）' },
+  { fixtureId: 'fixture-1', jobNo: 'DEV-AR-001', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-AUTO', startTime: collisionStart, endTime: collisionEnd, runTimeSec: 62, memo: '每日自動同步（合成資料）' },
+  { fixtureId: 'fixture-6', jobNo: 'DEV-AR-001', status: 'Fail', returnMsg: 'DEV 同時間不同狀態的合成紀錄。', serverName: 'DEV-WORKER-AUTO', startTime: collisionStart, endTime: collisionEnd, runTimeSec: 62, memo: '選取識別測試（合成資料）' },
+  { fixtureId: 'fixture-2', jobNo: 'DEV-AR-002', status: 'Fail', returnMsg: 'DEV 合成錯誤：來源暫時不可用。', serverName: 'DEV-WORKER-B', startTime: stamp(115), endTime: stamp(114), runTimeSec: 14, memo: '失敗案例（合成資料）' },
+  { fixtureId: 'fixture-3', jobNo: 'DEV-AR-004', status: 'Fail', returnMsg: 'Job not finish, it was system interrupted', serverName: 'DEV-WORKER-AUTO', startTime: stamp(205), endTime: '', runTimeSec: -1, memo: 'Please check system problem' },
+  { fixtureId: 'fixture-4', jobNo: 'DEV-AR-001', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-AUTO', startTime: stamp(29 * 60), endTime: stamp(29 * 60 - 1), runTimeSec: 57, memo: '昨日執行（合成資料）' },
+  { fixtureId: 'fixture-5', jobNo: 'DEV-AR-003', status: 'Success', returnMsg: 'DEV 合成排程完成。', serverName: 'DEV-WORKER-B', startTime: stamp(38), endTime: stamp(36), runTimeSec: 119, memo: '手動佇列案例（合成資料）' },
 ])
 
 const jobNo = ref('')
@@ -45,14 +50,15 @@ const serverName = ref('')
 const startTime = ref(makeTodayStart())
 const endTime = ref(localDateTime(new Date()))
 const applied = ref({ jobNo: '', serverName: '', startTime: startTime.value, endTime: endTime.value })
+const hasQueried = ref(false)
 const activeKey = ref('')
 const selectedKeys = ref<string[]>([])
 const detailRow = ref<HistoryRow | null>(null)
-const notice = ref('目前顯示合成排程記錄。查詢與刪除只在此頁面記憶體中操作。')
+const notice = ref('設定條件後按查詢。查詢與刪除只在此頁面記憶體中操作。')
 const noticeTone = ref<'info' | 'success' | 'warning'>('info')
 
-function rowKey(row: HistoryRow): string { return `${row.jobNo}|${row.startTime}|${row.endTime}` }
-const visibleRows = computed(() => rows.value.filter((row) => {
+function rowKey(row: HistoryRow): string { return row.fixtureId }
+const visibleRows = computed(() => hasQueried.value ? rows.value.filter((row) => {
   const key = rowKey(row)
   if (applied.value.jobNo && row.jobNo !== applied.value.jobNo) return false
   if (applied.value.serverName && row.serverName !== applied.value.serverName) return false
@@ -64,8 +70,8 @@ const visibleRows = computed(() => rows.value.filter((row) => {
   // Legacy Core uses EndTime <= requested EndTime; NULL EndTime rows do not match.
   if (end && (!rowEnd || rowEnd > end)) return false
   return Boolean(key)
-}))
-const selectedRows = computed(() => rows.value.filter((row) => selectedKeys.value.includes(rowKey(row))))
+}) : [])
+const selectedRows = computed(() => visibleRows.value.filter((row) => selectedKeys.value.includes(rowKey(row))))
 const allVisibleSelected = computed(() => visibleRows.value.length > 0 && visibleRows.value.every((row) => selectedKeys.value.includes(rowKey(row))))
 const jobOptions = computed(() => Array.from(new Set(rows.value.map((row) => row.jobNo))).sort())
 const serverOptions = computed(() => Array.from(new Set(rows.value.map((row) => row.serverName))).sort())
@@ -77,34 +83,42 @@ function showNotice(message: string, tone: 'info' | 'success' | 'warning' = 'inf
 function queryHistory(): void {
   const start = fromInput(startTime.value)
   const end = fromInput(endTime.value)
-  if (!start || !end) { showNotice('請輸入有效的起始與結束時間。', 'warning'); return }
-  if (start > end) { showNotice('起始時間不可晚於結束時間。', 'warning'); return }
+  if (!start || !end || start > end) {
+    hasQueried.value = false
+    selectedKeys.value = []
+    activeKey.value = ''
+    detailRow.value = null
+    showNotice(!start || !end ? '請輸入有效的起始與結束時間。' : '起始時間不可晚於結束時間。', 'warning')
+    return
+  }
   applied.value = { jobNo: jobNo.value.trim(), serverName: serverName.value.trim(), startTime: startTime.value, endTime: endTime.value }
   selectedKeys.value = []
   activeKey.value = ''
+  detailRow.value = null
+  hasQueried.value = true
   showNotice(`查詢完成：符合條件 ${visibleRows.value.length} 筆合成紀錄。`, 'success')
 }
 function toggleRow(row: HistoryRow): void {
   const key = rowKey(row)
-  activeKey.value = key
-  selectedKeys.value = selectedKeys.value.includes(key) ? selectedKeys.value.filter((item) => item !== key) : [...selectedKeys.value, key]
+  const removing = selectedKeys.value.includes(key)
+  selectedKeys.value = removing ? selectedKeys.value.filter((item) => item !== key) : [...selectedKeys.value, key]
+  activeKey.value = removing ? (selectedKeys.value.at(-1) ?? '') : key
 }
-function activateRow(row: HistoryRow): void { activeKey.value = rowKey(row) }
+function activateRow(row: HistoryRow): void { activeKey.value = rowKey(row); selectedKeys.value = [activeKey.value] }
 function toggleAllVisible(): void {
   if (allVisibleSelected.value) {
     const visible = new Set(visibleRows.value.map(rowKey))
     selectedKeys.value = selectedKeys.value.filter((key) => !visible.has(key))
   } else selectedKeys.value = Array.from(new Set([...selectedKeys.value, ...visibleRows.value.map(rowKey)]))
+  if (!selectedKeys.value.includes(activeKey.value)) activeKey.value = selectedKeys.value.at(-1) ?? ''
 }
 function openDetail(): void {
   detailRow.value = rows.value.find((row) => rowKey(row) === activeKey.value) ?? null
 }
 function deleteSelected(): void {
-  const targets = selectedRows.value.length
-    ? selectedRows.value
-    : rows.value.filter((row) => rowKey(row) === activeKey.value)
+  const targets = selectedRows.value
   if (!targets.length) { showNotice('請先選取要刪除的紀錄。', 'warning'); return }
-  const names = targets.map((row) => `${row.jobNo} @ ${row.startTime.replace('T', ' ')}`).join('\n')
+  const names = targets.map((row) => `${row.jobNo} · ${row.status} @ ${row.startTime.replace('T', ' ')}`).join('\n')
   if (!window.confirm(`確定刪除以下 ${targets.length} 筆合成歷史紀錄？\n${names}\n\n只會從目前 DEV 頁面移除。`)) return
   const removed = new Set(targets.map(rowKey))
   rows.value = rows.value.filter((row) => !removed.has(rowKey(row)))
@@ -134,19 +148,19 @@ function formatTime(value: string): string { return value ? value.replace('T', '
 
       <section class="results-card">
         <div class="results-toolbar">
-          <div><h2>執行紀錄</h2><p>{{ visibleRows.length }} 筆符合目前條件<span v-if="selectedRows.length"> · 已選取 {{ selectedRows.length }} 筆</span></p></div>
-          <div class="toolbar-actions"><button class="button" type="button" :disabled="!activeKey" @click="openDetail">詳細資料</button><button class="button button-danger" type="button" :disabled="!activeKey && !selectedRows.length" @click="deleteSelected">刪除選取</button></div>
+          <div><h2>執行紀錄</h2><p>{{ hasQueried ? `${visibleRows.length} 筆符合上次查詢條件` : '尚未查詢' }}<span v-if="selectedRows.length"> · 已選取 {{ selectedRows.length }} 筆</span></p></div>
+          <div class="toolbar-actions"><button class="button" type="button" :disabled="!activeKey" @click="openDetail">詳細資料</button><button class="button button-danger" type="button" :disabled="!selectedRows.length" @click="deleteSelected">刪除選取</button></div>
         </div>
         <div class="table-wrap">
           <table>
             <thead><tr><th class="check-cell"><input type="checkbox" aria-label="全選可見紀錄" :checked="allVisibleSelected" @change="toggleAllVisible" /></th><th>JobNo</th><th>Status</th><th>ServiceMessage</th><th>ServerName</th><th>StartTime</th><th>EndTime</th><th class="number-cell">RunTime_Sec</th><th>Memo</th></tr></thead>
             <tbody>
               <tr v-for="row in visibleRows" :key="rowKey(row)" :class="{ active: activeKey === rowKey(row) }" @click="activateRow(row)" @dblclick="openDetail">
-                <td class="check-cell" @click.stop><input type="checkbox" :checked="selectedKeys.includes(rowKey(row))" :aria-label="`選取 ${row.jobNo} ${formatTime(row.startTime)}`" @change="toggleRow(row)" /></td>
+                <td class="check-cell" @click.stop><input type="checkbox" :checked="selectedKeys.includes(rowKey(row))" :aria-label="`選取 ${row.jobNo} ${row.status} ${formatTime(row.startTime)}`" @change="toggleRow(row)" /></td>
                 <td class="mono job-cell">{{ row.jobNo }}</td><td><span class="status-pill" :class="row.status === 'Success' ? 'status-success' : 'status-fail'">{{ row.status }}</span></td>
                 <td class="message-cell" :title="row.returnMsg">{{ row.returnMsg }}</td><td class="mono">{{ row.serverName }}</td><td class="mono time-cell">{{ formatTime(row.startTime) }}</td><td class="mono time-cell">{{ formatTime(row.endTime) }}</td><td class="number-cell mono">{{ row.runTimeSec }}</td><td class="memo-cell" :title="row.memo">{{ row.memo }}</td>
               </tr>
-              <tr v-if="!visibleRows.length"><td colspan="9" class="empty-cell">沒有符合條件的合成紀錄</td></tr>
+              <tr v-if="!visibleRows.length"><td colspan="9" class="empty-cell">{{ hasQueried ? '沒有符合條件的合成紀錄' : '設定條件後按查詢' }}</td></tr>
             </tbody>
           </table>
         </div>
