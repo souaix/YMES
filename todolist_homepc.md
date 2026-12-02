@@ -7,6 +7,8 @@
 - [ ] RT706／RT902／RT903 共用路徑切換 query 的畫面重建修正在候選分支 `codex/rt706-route-qa-20261202`；實際 App 隔離 app-browser 已驗選單切換、RT902／RT903 直接相鄰 query、歷史前進／後退、TargetID／TargetChartID 與結果清空。候選快照 Vite production build 通過，但完整 vue-tsc 因 Node 預設約 2 GB heap OOM 中止；目前可用記憶體不足以安全調高，待資源充足時複驗完整型別檢查後再合併部署。
 
 ## HOME AT101 排程設定 handoff（2026-12-02）
+
+- [x] PPK／SSH 唯讀 catalog：Job、Core 指稱 Queue、候選 JobQueue 及 `tblmesautorun*` 在全 schema 均無 relation；`YMES.tblsysfunction`／`tblsysmodule` 存在、owner postgres、app SELECT，PK 分別為 functionno／moduleno。未讀業務列或修改遠端；原生 DDL／metadata 沿 RT609–RT611 公司待辦，Queue 實際名稱與 worker／權限契約仍待確認。
 - [ ] 按 [AT101 規格與 handoff](docs/modules/AUT/排程設定_AT101.md) 唯讀盤點 PostgreSQL 全部 schema、migration、owner 與 ymes_app 權限；不要讀業務列或用 DEV fixtures 推 schema。
 - [ ] 取得去識別 MESTEST TBLMESAUTORUNJOB、TBLMESAUTORUNQUEUE 的 source DDL／metadata，核對 primary／unique keys、DataStamp、RunFrequent、參數／說明欄位、Queue 狀態與時間欄位、索引及交易行為，再映射至已存在的 PostgreSQL schema。可信 DDL／metadata 未到前不建立表、不提供猜測 CREATE-only SQL。
 - [ ] 確認 legacy UserPriv／FunctionKey 授權，在服務端固定 JobName allowlist、型別化參數與 schedule validation；設計受權限保護的 Job CRUD／enable／queue API、原子防重複 queue 與審計。不可接受 client 任意 DLL method、SQL、worker server 或 Queue status。

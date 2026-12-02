@@ -15,6 +15,10 @@
 
 
 ## 2026-12-02 AT101 排程設定公司端交付
+
+- [ ] 家用端 PPK／SSH READ ONLY catalog：`TBLMESAUTORUNJOB`、AT101 Core 指稱的 `TBLMESAUTORUNQUEUE` 與前次待辦候選 `TBLMESAUTORUNJOBQUEUE` 在正式 PostgreSQL 全 schema 均無同名／去底線別名，`tblmesautorun*` 亦未見其他 relation；不存在表的 owner／ACL／索引不適用。`YMES.tblsysfunction`／`tblsysmodule` 存在、app 有 SELECT，但未讀實際 ActiveModule／Job 設定。未讀業務列或修改遠端。
+- [ ] Job／Queue 同版 Oracle 原始 DDL、逐欄型別／長度語意／nullable／default、PK／unique／FK／index／trigger dictionary 與 charset 沿本檔 RT609–RT611 共用缺件交付一次；AT101 Core 指 `TBLMESAUTORUNQUEUE`，請確認 Oracle 真實 owner／物件名及是否與 `TBLMESAUTORUNJOBQUEUE` 為別名／不同版本，不猜建表。
+- [ ] 請補可公開的 ActiveModule→允許 JobName／參數型別及範圍、`funChkPrivilegeForAutoRunSC` 功能與資料授權、Job／Queue 狀態轉移／防重複、worker identity／原子 claim／重試／超時恢復／失敗記錄及審計契約；使用去識別來源或合成案例，不提供憑證、真實排程參數或業務列。
 - [x] 核對 AT101 的 frmScheduleSet／Designer、frmScheduleSetDef／Designer、wsAUT AutoRun Job／Queue methods、clsAUT CRUD／Queue Core；JobName 由 ActiveModule 對應 AutoRunLib DLL 反射取得。
 - [x] 完成 /YMES/AUT/ScheduleSet fallback 選單與 Vue DEV 搜尋、Add／Edit／Copy／多選 Delete、啟停、頻率欄位、10 個參數及記憶體 Queue 狀態模擬。手動排程不呼叫 worker／API／DB，也不執行 library method；合成 job 與參數說明明確標 DEV。詳 [AT101 規格與家用端 handoff](docs/modules/AUT/排程設定_AT101.md)。
 - [x] TBLMESAUTORUNJOB／TBLMESAUTORUNQUEUE 同版 Oracle DDL／metadata 缺件；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。未連 PostgreSQL、未做正式 API/schema／部署、未 build／test／browser；已做靜態檢閱及 git diff --check。
