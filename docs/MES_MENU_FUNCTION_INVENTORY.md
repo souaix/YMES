@@ -1,10 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS203 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS204「單位設定」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS204 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS205「年度定義」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
-2026-12-02 復刻進度：SS203「外部系統整合設定」已完成公司端 DEV／規格／家用端 handoff。讀取走 `wsSYS → clsSYSParameter`、新增／修改走 `wsSYS → clsBasis_UPD`；內嵌 Queue CRUD 走 `wsSYS → clsSYSEng`。`TBLSYSERPSETTING` 有 MESTEST dictionary metadata 與重建型 CREATE-only ref；Queue table DDL 缺件。ERP／Queue 密碼以 DEV configured flag 模擬，不載入／記錄 secret；舊 Core SQL 拼接、明文密碼欄與 ActiveERP 多句更新交易語意待家用端處理。桌機無 protected Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/外部系統整合設定_SS203.md`；下一項 SYS SS204「單位設定」。
+2026-12-02 復刻進度：SS203「外部系統整合設定」與 SS204「單位設定」已完成公司端 DEV／規格／家用端 handoff。SS204 已核對 `frmUnitBasis`、`wsSYS`、`clsSYSUnit` 與 `clsBasis_UPD`；repo 無可信 `TBLSYSUNITBASIS` 原生 DDL／metadata，first-phase 草稿欄位明示為推測。桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/單位設定_SS204.md`；下一項 SYS SS205「年度定義」。
 
 WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層翻譯鍵；TBLSYSMODULE 本身沒有 ModuleName 欄位。此目錄以正式繁中資源檔對應 ModuleNoModule，並依 TBLSYSMODULE.ModuleOrder 排序。
 

@@ -1,18 +1,25 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS204 單位設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS204 規格](docs/modules/SYS/單位設定_SS204.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 `tblsysunitbasis` 的存在狀態、owner、欄位／型別／NULL／default／PK／index、migration 與 `ymes_app` 權限；不要直接採用 first-phase CREATE 草稿，該草稿將欄位標成推測。
+- [ ] 取得同版 MESTEST `TBLSYSUNITBASIS` 原生 DDL 或 dictionary metadata，核對 UnitNo 唯一鍵、UnitType／SystemUnit 關係、TransferRate／TransferFunction、IssueState 與 DataStamp 欄位。桌機無受保護 Oracle profile，未 live 查 MESTEST；缺可信證據時不要新增 CREATE／migration。
+- [ ] 正式 API 以 session actor／server clock 設 Creator、Reviser 與時間；參數化 SQL、欄位 allowlist、UnitNo + DataStamp CAS。逐筆 delete／approve 舊版遇錯停止，需明確回傳部分成功或決定原子批次；舊直接刪除 Core 沒有 DataStamp，補上併發保護並記錄差異。
+- [ ] 轉換函式名稱限 server registry allowlist，不讓 client 傳任意函式／assembly／反射指令；任何轉換執行均由伺服器端授權，API 不開通用方法執行。核實 `UNIT BASIS` Issue Job／簽核通知與狀態交易一致性。
+- [x] 公司端已完成 Vue DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL／未實作正式 API/schema。公司端下一項 SYS SS205「年度定義」。
+
 ## HOME SYS SS203 外部系統整合設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS203 規格](docs/modules/SYS/外部系統整合設定_SS203.md)。唯讀盤點 YMES 所有 schema／migration，確認 `tblsyserpsetting` 現況、owner、欄位／型別／NULL／PK／index、`ymes_app` 權限與現有 WP402 CREATE-only ref 的差異；不可讀 ERP_PWD／QUEUEPASSWORD 值或覆蓋既有資料。
 - [ ] `TBLSYSERPSETTING` MESTEST metadata 位於 `database/reference/mestest_wip_wp402_metadata.txt`；同目錄 CREATE-only 依 columns／keys 重建，非 native Oracle DDL，先比對 live schema 再決定是否可用。`TBLSYSMESSAGEQUEUEBASIS` DDL／metadata 缺件，未取得同版受保護 Oracle DDL／dictionary evidence 前不得猜 schema／PK／長度或建立 migration。
 - [ ] 設計管理權限限定的 ERP settings API；GET 只回一般欄位及 configured boolean，永不回傳 ERP／Queue 密碼或 secret reference。Write-only secret 使用核准的 secret store／加密，redact event／audit／log／error／telemetry；request 未帶新 secret 代表沿用。Actor／Creator／Reviser 取 server session，參數化 SQL、欄位 allowlist、TLS 與 endpoint／egress allowlist，避免 SSRF。
 - [ ] Edit 使用 ERP_NAME + DataStamp CAS 並回傳明確衝突；ActiveERP 單選變更與設定更新需單一交易，保證至多一筆 active。Queue CRUD 需先核 table schema／舊版篩選模式，再決定 API／transaction；測試外部連線不可直接暴露任意 URL。
-- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff，未連 PostgreSQL／未實作正式 API/schema。公司端下一項 SYS SS204「單位設定」。
+- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff，未連 PostgreSQL／未實作正式 API/schema。SS204 已接續完成，下一項為 SYS SS205「年度定義」。
 
 ## HOME SYS SS202 MES參數 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS202 規格](docs/modules/SYS/MES參數_SS202.md) 與既有 QC 因子維護 DDL refs。唯讀盤點所有 PostgreSQL schema／migration，確認 `tblsysmesparameter` 及 `tblsysmesparametersqlcmd`／`tblsysmesparametersqlcmdmap` 的實際存在狀態、版本、欄位、PK／index／constraint／trigger、owner 與 `ymes_app` 權限；不重建或重置已存在資料。
 - [ ] 主表 Oracle DDL 與 CREATE-only ref 已在 repo 的 `mestest_qc_factor_maintain_source_ddl.sql`／`mestest_qc_factor_maintain_create.sql`；先與部署 schema 比對。SQLCMD／mapping 表缺可信原生 DDL／metadata，取得同版受保護 Oracle dictionary／DDL 或 catalog 證據前，不依 Core SQL 猜 schema、PK 或 CREATE。
 - [ ] API 將參數 CRUD、狀態／簽核、SQLCMD 目錄及有序 mapping 的授權與交易邊界分清；actor／Creator／Reviser、Issue Job／核准狀態由 server session／簽核服務決定，DataStamp CAS，批次更新不可半套成功。核實舊版 Delete／Active 退役／Pending 跳過與多筆部分成功規則。
 - [ ] 舊 Core 直接把 TableName／FieldName／Condition／FunctionName／SQLCMD 拼入 SQL。正式 API 不可接受 client-supplied where／任意 SQL 或保留可執行任意 SQL 的 Test endpoint；改用 server-managed 查詢模板及物件／欄位 allowlist、參數化輸入、最小唯讀權限、結果欄位／列數上限、timeout、授權與 audit。確認 SPC ShowName 與各 consumer 合約。
-- [x] 公司端完成 WinForms／Service／Core 規格及 Vue DEV mock，DEV 不呼叫 Service／SQL；未連 PostgreSQL／未做正式 API/schema/migration/deploy。SS203 已接續完成；公司端下一項 SYS SS204「單位設定」。
+- [x] 公司端完成 WinForms／Service／Core 規格及 Vue DEV mock，DEV 不呼叫 Service／SQL；未連 PostgreSQL／未做正式 API/schema/migration/deploy。SS203／SS204 已接續完成；公司端下一項 SYS SS205「年度定義」。
 
 ## HOME SYS SS201 系統參數 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 tblsysparameter 是否存在、用途、欄位型別／NULL／default、ParameterNo 唯一性、PK／index、owner、ymes_app 權限與實際設定 consumer。
