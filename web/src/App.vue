@@ -198,6 +198,7 @@ import UserExceptionItemDevPreview from './components/UserExceptionItemDevPrevie
 import UserGroupPrivilegeDevPreview from './components/UserGroupPrivilegeDevPreview.vue'
 import UserGroupShowDevPreview from './components/UserGroupShowDevPreview.vue'
 import UserChangePasswordDevPreview from './components/UserChangePasswordDevPreview.vue'
+import UserDepartmentBasisDevPreview from './components/UserDepartmentBasisDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2020,6 +2021,7 @@ const isUr103UserExceptionItemPage = computed(() => activeMasterKey.value === 'f
 const isUr104UserGroupPrivilegePage = computed(() => activeMasterKey.value === 'function:USR:GROUP PRIVILEGE')
 const isUr105UserGroupShowPage = computed(() => activeMasterKey.value === 'function:USR:SHOW GROUP USER')
 const isUr106ChangePasswordPage = computed(() => activeMasterKey.value === 'function:USR:CHANGE PASSWORD')
+const isUr201DepartmentBasisPage = computed(() => activeMasterKey.value === 'function:USR:DEPARTMENT BASIS')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4940,6 +4942,7 @@ async function signOut(): Promise<void> {
         <UserGroupPrivilegeDevPreview v-else-if="isUr104UserGroupPrivilegePage" class="framework-content" @close="navigateHome" />
         <UserGroupShowDevPreview v-else-if="isUr105UserGroupShowPage" class="framework-content" @close="navigateHome" />
         <UserChangePasswordDevPreview v-else-if="isUr106ChangePasswordPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
