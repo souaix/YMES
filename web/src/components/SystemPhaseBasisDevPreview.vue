@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type Phase = {
@@ -16,7 +16,9 @@ type Phase = {
 }
 type PhaseForm = { phaseNo: string; phaseName: string; description: string }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const fixtureDay = '2026-12-02'
 const nowLabel = () => new Date().toLocaleString('zh-TW', { hour12: false })
 const currentUser = 'DEV01'
@@ -50,6 +52,23 @@ const editingPhaseNo = ref<number | null>(null)
 const formError = ref('')
 const applySaved = ref(false)
 const form = reactive<PhaseForm>({ phaseNo: '', phaseName: '', description: '' })
+const seededPhases = phases.value.map((phase) => ({ ...phase }))
+
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  phases.value = seededPhases.map((phase) => ({ ...phase }))
+  searchPhaseNo.value = ''
+  stateFilter.value = 0
+  selectedPhaseNos.value = [1]
+  focusedPhaseNo.value = 1
+  modalOpen.value = false
+  formMode.value = 'add'
+  editingPhaseNo.value = null
+  formError.value = ''
+  applySaved.value = false
+  Object.assign(form, { phaseNo: '', phaseName: '', description: '' })
+  notice.value = '合成 DEV 假資料；所有查詢、CRUD 與簽核狀態都只在本頁記憶體模擬。'
+  audit.value = ['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。']
+}, { flush: 'sync' })
 
 function stateLabel(state: IssueState): string { return stateNames[state] }
 function selectPhase(row: Phase): void { focusedPhaseNo.value = row.phaseNo }
@@ -164,6 +183,7 @@ function approveSelected(): void {
 
 <template>
   <main class="phase-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="phase-header">
       <div><div class="phase-eyebrow">SYS SS301 · PHASE BASIS</div><h1>階段設定</h1><p>維護製程階段代碼、名稱與說明；階段碼 99 保留。</p></div>
       <div class="phase-header-actions"><span class="phase-dev-badge">DEV 假資料</span><button class="phase-button secondary" type="button" @click="emit('close')">返回</button></div>
@@ -219,6 +239,8 @@ function approveSelected(): void {
         <div class="phase-modal-actions"><button class="phase-button secondary" type="button" @click="modalOpen = false">取消</button><button class="phase-button secondary" type="button" @click="savePhase(true)">Apply{{ applySaved ? '（可繼續）' : '' }}</button><button class="phase-button primary" type="button" @click="savePhase(false)">Confirm</button></div>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

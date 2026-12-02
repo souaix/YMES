@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 type EaiType = 0 | 1
 type EapMode = 0 | 1 | 2
@@ -19,7 +19,9 @@ type QueueRecord = {
 }
 type QueueDraft = Omit<QueueRecord, 'id'>
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const nowLabel = () => new Date().toLocaleString('zh-TW', { hour12: false })
 const erpOptions: ErpOption[] = [
   { key: 'TIPTOP', label: 'TIPTOP', passwordRequired: true, eaiRegistration: false, queueEnabled: false },
@@ -229,10 +231,22 @@ function onEapModeChange(event: Event): void {
 }
 
 loadSelected()
+const seedConfigurations = configurations.value.map((row) => ({ ...row }))
+const seedQueueRows = queueRows.value.map((row) => ({ ...row }))
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  queueModalOpen.value = false; queueEditorOpen.value = false; erpPasswordDraft.value = ''; queuePasswordDraft.value = ''
+  configurations.value = seedConfigurations.map((row) => ({ ...row })); queueRows.value = seedQueueRows.map((row) => ({ ...row })); nextQueueId = 2
+  selectedErp.value = 'TIPTOP'; activeErp.value = 'TIPTOP'; loadSelected(); formError.value = ''
+  queueEditorMode.value = 'add'; queueEditingId.value = null; queueError.value = ''
+  Object.assign(queueDraft, { erpName: 'EQP', description: '', externalSystem: 'EQP', serverName: '', queueServer: '', requestQueue: '', responseQueue: '', requestQueueMes: '', responseQueueEap: '' })
+  notice.value = '只使用合成 DEV 設定；不讀取資料庫、不連線 ERP／EAP。'; audit.value = [`DEV fixture 載入（${fixtureStamp}）；無真實帳號或密碼。`]
+}, { flush: 'sync' })
+onBeforeUnmount(() => { erpPasswordDraft.value = ''; queuePasswordDraft.value = '' })
 </script>
 
 <template>
   <div class="erp-setting-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div>
         <div class="breadcrumb">SYSTEM / SETTINGS / SS203</div>
@@ -343,6 +357,8 @@ loadSelected()
         <div class="dialog-footer"><span class="hint">確認後只更新此頁的合成 fixture。</span><div class="actions"><button class="secondary-button" type="button" @click="queueEditorOpen = false">取消</button><button class="primary-button" type="button" @click="saveQueue">確認</button></div></div>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </div>
 </template>
 

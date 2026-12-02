@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type ParameterClass = 0 | 1
@@ -13,7 +13,9 @@ type Parameter = {
 type SqlCommand = { id: string; fieldName: string; sql: string }
 type ParameterForm = Pick<Parameter, 'parameterNo' | 'parameterName' | 'parameterClass' | 'parameterType' | 'tableName' | 'fieldName' | 'condition' | 'functionName' | 'description' | 'showName'>
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const statusLabels: Record<IssueState, string> = { 2: 'Active', 1: 'Pending', 0: 'Unfrozen', '-1': 'Unused' }
 const typeLabels: Record<ParameterType, string> = { 0: 'Table', 1: 'Function', 2: 'None' }
 const classLabels: Record<ParameterClass, string> = { 0: 'MES', 1: 'SPC' }
@@ -323,10 +325,24 @@ function saveCommandMap() {
   commandTestNotice.value = `已在 DEV 假資料套用 ${selectedNo.value} 的順序對應：${mappedCommands.value.map(item => item.id).join(' → ') || '（空）'}。`
   logAction(`儲存 ${selectedNo.value} 的 SQLCMD 對應`)
 }
+const seedParameters = parameters.value.map((row) => ({ ...row }))
+const seedCommands = commands.value.map((row) => ({ ...row }))
+const seedCommandMaps: Record<string, string[]> = Object.fromEntries(Object.entries(commandMaps).map(([key, value]) => [key, [...value]]))
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  formOpen.value = false; valuePreviewOpen.value = false; dataSourceOpen.value = false; commandEditorOpen.value = false
+  parameters.value = seedParameters.map((row) => ({ ...row })); commands.value = seedCommands.map((row) => ({ ...row }))
+  for (const key of Object.keys(commandMaps)) delete commandMaps[key]
+  for (const [key, value] of Object.entries(seedCommandMaps)) commandMaps[key] = [...value]
+  selectedNo.value = ''; selectedNos.value = []; searchNo.value = ''; stateFilter.value = 0; audit.value = []
+  formMode.value = 'add'; editingNo.value = ''; resetForm(); commandMapDraft.value = []; commandMode.value = 'add'; editingCommandId.value = ''; commandError.value = ''; commandTestNotice.value = ''
+  Object.assign(commandForm, { id: '', fieldName: '', sql: '' })
+  notice.value = '僅載入合成 DEV 資料；所有維護、核准、資料來源測試與檢視均在本頁模擬。'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="mes-parameter-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div>
         <p class="eyebrow">SYS · SS202 · MES PARAMETER</p>
@@ -420,6 +436,8 @@ function saveCommandMap() {
         <section class="dialog command-dialog" role="dialog" aria-modal="true" aria-labelledby="command-title"><header class="dialog-header"><div><p class="eyebrow">SQLCMD · {{ commandMode.toUpperCase() }}</p><h2 id="command-title">{{ commandMode === 'edit' ? '編輯命令' : commandMode === 'copy' ? '複製命令' : '新增命令' }}</h2></div><button class="icon-button" aria-label="關閉" @click="commandEditorOpen = false">×</button></header><div class="form-grid one-column"><label>SQLCMDID <em>*</em><input v-model="commandForm.id" :readonly="commandMode === 'edit'" maxlength="30"></label><label>SQLFieldName <em>*</em><input v-model="commandForm.fieldName"></label><label>SQL Command <em>*</em><textarea v-model="commandForm.sql" rows="6" maxlength="500"></textarea><small>{{ commandForm.sql.length }}/500 個字元。內容只存於目前 DEV 頁面，不會執行。</small></label></div><p v-if="commandError" class="form-error">{{ commandError }}</p><footer class="dialog-actions"><button @click="commandEditorOpen = false">取消</button><button @click="saveCommand(false)">Apply</button><button class="primary-button" @click="saveCommand(true)">Confirm</button></footer></section>
       </div>
     </Teleport>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

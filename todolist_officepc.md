@@ -6,31 +6,37 @@
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS302「特性設定」。
 
 ## 2026-12-02 SYS SS206 EAP 查核規則設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：EAPCheckRuleBasis／Equipment／Detail 全 schema 無同名／去底線 relation，repo 無可信同版 DDL；請提供部署版 Oracle DDL／dictionary（欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger），及設備適用範圍、API 明細鍵、替換／刪除交易與呼叫授權語意。未讀業務列或修改遠端。
 - [x] 核對 Standard `frmeapcheckrequest`／主檔 Def、`frmEAPCheckRuleDetail`／Def、`frmSearchEquipmentNo`、Standard／Customer Production `wsSYS`、`clsSYSFunction` 與 `clsBasis_UPD`；完成 `function:SYS:EAP_CHECKREQUEST` 主檔 CRUD／Copy／批次刪除、設備適用範圍星號規則與 API 明細 DEV 假資料互動。詳 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。
 - [x] Core 使用 `tblEAPCheckRuleBasis`、`tblEAPCheckRuleEquipment`、`tblEAPCheckRuleDetail`，repo 無可信原生 DDL／metadata。桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST；未依 DML 猜 CREATE／未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS301「階段設定」。
 
 ## 2026-12-02 SYS SS205 年度定義公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：YearDefinitionBasis 已存在、10 欄、yearno PK、僅 PK index，owner postgres，app 無 table CRUD／column SELECT、INSERT、UPDATE；各欄無 default，與 first-phase 推測檔外觀一致但來源未證實。請提供部署版 Oracle DDL／dictionary、年度範圍／重疊／跨年、歷史引用與簽核規則；不重建現表。未讀業務列或改遠端。
 - [x] 核對 Standard WinForms `frmYearBasis`／Def／Designer、Standard／Customer `wsSYS`、`clsYearDefinitionBasis` 與 `clsBasis_UPD`；完成 `function:SYS:YEAR BASIS` 的四狀態、YearNo 搜尋、CRUD／Copy、批次 Delete／Active 退役、核准、日期範圍與本機 audit DEV 假資料。詳 [SS205 規格](docs/modules/SYS/年度定義_SS205.md)。
 - [x] repo 的 `tblSYSYearDefinitionBasis` first-phase CREATE 草稿欄位均標為推測，無可採信 MESTEST 原生 DDL／metadata。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；未依 Core DML 猜 schema，未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、選單清冊、公司交接與兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS206「EAP查核規則設定」。
 
 ## 2026-12-02 SYS SS204 單位設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：UnitBasis 已存在、13 欄、unitno PK、僅 PK index、owner postgres，app 有 table SELECT、無 table DML／column INSERT、UPDATE；各欄無 default，與 first-phase 推測檔外觀一致但來源未證實。請提供部署版 Oracle DDL／dictionary、單位換算函式／精度、系統單位與狀態／歷史引用語意；不重建現表。未讀業務列或改遠端。
 - [x] 核對標準／Customer `frmUnitBasis`／Def、Standard `wsSYS` 的 Load／Add／Edit／Delete／Approve／轉換名稱方法，以及 `clsSYSUnit`／`clsBasis_UPD`；完成 `function:SYS:UNIT BASIS` 的狀態篩選、UnitNo 搜尋、CRUD／Copy、批次刪除／退役、核准、轉換模式與本機 audit DEV 假資料。詳 [SS204 規格](docs/modules/SYS/單位設定_SS204.md)。
 - [x] `tblSYSUnitBasis` 在 first-phase CREATE 草稿欄位均帶推測註記，沒有可採信 MESTEST 原生 DDL／metadata。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；未依 Core DML 猜欄位，未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、選單清冊、公司交接與兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS205 已接續完成，下一項 SYS SS206「EAP查核規則設定」。
 
 ## 2026-12-02 SYS SS203 外部系統整合設定公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：ERPSetting／MessageQueueBasis 全 schema 無同名／去底線 relation；未讀 secret／設定值或改遠端。ERP 的 WP402 dictionary 欄位／鍵與重建 CREATE-only 已交，不重索清冊，但 metadata 未記完整 BYTE／CHAR 長度語意、default／trigger；請補同版 Oracle DDL 或上述缺失 dictionary 資訊。Queue 請補同版完整 DDL／metadata，並確認 ActiveERP 唯一性、設定生效交易與 secret 輪替規則。
 - [x] 核對 `frmERPSetting`／Designer、Standard `wsSYS`、讀取 `clsSYSParameter`、寫入 `clsBasis_UPD`，及 Queue Form／`wsSYS`／`clsSYSEng`；完成 `function:SYS:ERP SETTING` DEV 合成 ERP API／MiddleWare、Active ERP、EAI registration、EQP／EDA EAP mode、Queue 新版 CRUD／Copy modal。密碼欄只唯寫，沒有真實設定值。詳 [SS203 規格](docs/modules/SYS/外部系統整合設定_SS203.md)。
 - [x] `TBLSYSERPSETTING` 使用 repo WP402 MESTEST dictionary metadata 與重建型 CREATE-only ref（非原生 Oracle DDL）；`TBLSYSMESSAGEQUEUEBASIS` DDL／metadata 缺件。受保護 Oracle profile 不存在，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、選單清冊、handoff 與家用待辦；靜態檢閱、`git diff --check` 後 commit/push；未 build／test／browser。SS204／SS205 已完成，下一項 SYS SS206「EAP查核規則設定」。
 
 ## 2026-12-02 SYS SS202 MES參數公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：MESParameter 已存在、16 欄／PK／default 與 QC 既有 CREATE-only 一致，app 有 table SELECT 及 `parameterno` column UPDATE、無 table DML；此共用表不重建或重索已有 DDL。MESParameterSQLCMD／SQLCMDMap 全 schema 無同名／去底線 relation，repo 無可信原生 DDL；請補部署版兩表 Oracle DDL／dictionary、排序／綁定／執行權限及交易語意。未讀業務列、未修改遠端。
 - [x] 核對 `frmMesParameter`／Def、SPC `frmMesParameterSQLCMDMap`／Def、Standard `wsSYS` 與 `clsSYSMesParameter`；完成 `function:SYS:MES PARAMETER` DEV 四狀態、ParameterNo 搜尋、CRUD／Copy、Delete／Active 退役、核准／Pending 示意、Table 值預覽及 SPC SQLCMD 編輯／排序／對應／本機測試提示。詳 [SS202 規格](docs/modules/SYS/MES參數_SS202.md)。
 - [x] 主表 `TBLSYSMESPARAMETER` 沿用 repo 已存 MESTEST 原始 DDL 與 PostgreSQL CREATE-only ref；`TBLSYSMESPARAMETERSQLCMD`／`TBLSYSMESPARAMETERSQLCMDMAP` 的 DDL／metadata 缺件。桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST；DEV 未執行 SQL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、選單清冊、handoff 及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；SS203–SS205 已接續完成，下一項 SYS SS206「EAP查核規則設定」。
 
 ## 2026-12-02 SYS SS201 系統參數公司端交付
+- [ ] 家用 PPK／SSH 唯讀 catalog：SYSParameter 已存在 25 欄、parameterno 單欄 PK／僅 PK index，app 有 table SELECT、無 table DML／column INSERT、UPDATE；未讀參數值、secret 或 default 表達式，未改遠端。Repo 缺可信部署同版 Oracle DDL／dictionary；請提供完整 DDL／metadata、跨類別 ParameterNo 唯一性、PasswordRule 批次／刪除交易與設定消費者語意，不重建現表。
 - [x] 核對 inline frmSYSParameterBasis、Standard wsSYS Load／Upd／DelPasswordRule／SMTP／SMS Test 與 clsSYSParameter；完成 function:SYS:SYS PARAMETER DEV 五頁籤、SystemInfo／Privilege／SMTP／SMS／PasswordRule、Apply／Confirm／Default、密碼遮蔽與本機測試提示。詳 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。
 - [x] tblSYSParameter 無可信同版 Oracle DDL／CREATE-only；已知兩個本機 attachment 路徑不存在，未 live 查 MESTEST、不猜 CREATE。DEV 不讀真實密碼、不連 Service／資料庫、不寄信／發簡訊；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 更新規格索引、清冊、handoff 與兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。

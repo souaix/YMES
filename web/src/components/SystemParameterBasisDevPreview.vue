@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 type Group = 'system' | 'privilege' | 'smtp' | 'sms' | 'password'
 type Rule = { id: string; label: string; enabled: boolean; value: string }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const initialState = {
   system: {
@@ -150,10 +152,16 @@ function testSms() {
   const pending = dirty.sms ? ' SMS 尚有未套用變更。' : ''
   notice.value = `DEV 模擬：簡訊測試對象 ${recipients.length} 個（未送出）。${pending}`
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  resetPreview(); activeTab.value = 'system'; form.smtp.passwordInput = ''; form.sms.passwordInput = ''
+  notice.value = '僅載入 DEV 合成設定；不會連線、儲存系統參數或傳送郵件／簡訊。'
+}, { flush: 'sync' })
+onBeforeUnmount(() => { form.smtp.passwordInput = ''; form.sms.passwordInput = '' })
 </script>
 
 <template>
   <section class="parameter-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS / SYS PARAMETER / SS201</div><h1>系統參數</h1><p>集中檢視 System Info、權限、郵件／簡訊服務與密碼規則。</p></div>
       <div class="heading-actions"><span class="dev-pill">DEV 合成資料</span><button class="quiet-button" type="button" @click="emit('close')">關閉</button></div>
@@ -219,6 +227,8 @@ function testSms() {
       <div class="audit-strip"><span><strong>DEV audit</strong> · 最近套用記錄</span><ul v-if="audit.length"><li v-for="entry in audit" :key="entry">{{ entry }}</li></ul><span v-else class="subtle">尚無</span></div>
       <footer class="footer-actions"><span>僅本頁狀態 · 不連 Service／資料庫／郵件或 SMS provider</span><div><button class="quiet-button" type="button" @click="resetPreview">還原 DEV 假資料</button><button class="secondary-button" type="button" :disabled="!hasChanges" @click="persist(false)">Apply</button><button class="primary-button" type="button" @click="persist(true)">Confirm</button></div></footer>
     </section>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

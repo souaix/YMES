@@ -4993,13 +4993,13 @@ async function signOut(): Promise<void> {
         <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemObjectFileFormDevPreview v-else-if="isSs105SystemObjectFileFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemParameterBasisDevPreview v-else-if="isSs201SystemParameterPage" class="framework-content" @close="navigateHome" />
-        <MesParameterDevPreview v-else-if="isSs202MesParameterPage" class="framework-content" @close="navigateHome" />
-        <ErpSettingDevPreview v-else-if="isSs203ErpSettingPage" class="framework-content" @close="navigateHome" />
-        <SystemUnitBasisDevPreview v-else-if="isSs204UnitBasisPage" class="framework-content" @close="navigateHome" />
-        <SystemYearBasisDevPreview v-else-if="isSs205YearBasisPage" class="framework-content" @close="navigateHome" />
-        <SystemEapCheckRequestDevPreview v-else-if="isSs206EapCheckRequestPage" class="framework-content" @close="navigateHome" />
-        <SystemPhaseBasisDevPreview v-else-if="isSs301PhaseBasisPage" class="framework-content" @close="navigateHome" />
+        <SystemParameterBasisDevPreview v-else-if="isSs201SystemParameterPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <MesParameterDevPreview v-else-if="isSs202MesParameterPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <ErpSettingDevPreview v-else-if="isSs203ErpSettingPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemUnitBasisDevPreview v-else-if="isSs204UnitBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemYearBasisDevPreview v-else-if="isSs205YearBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemEapCheckRequestDevPreview v-else-if="isSs206EapCheckRequestPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemPhaseBasisDevPreview v-else-if="isSs301PhaseBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type Rule = {
   checkRequestNo: string
@@ -34,7 +34,9 @@ type Equipment = { equipmentNo: string; equipmentName: string; equipmentType: st
 type RuleForm = { checkRequestNo: string; description: string }
 type DetailForm = { checkApiSerial: string; checkApiName: string; checkPhase: '0' | '1'; lotExecuteType: CheckDetail['lotExecuteType']; timeOutLimit: string }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const today = '2026-12-02'
 const currentUser = 'DEV01'
 const nowLabel = () => new Date().toLocaleString('zh-TW', { hour12: false })
@@ -318,10 +320,23 @@ function deleteSelectedDetails(): void {
   selectedDetailKeys.value = []
   notice.value = '已在 DEV 模擬逐筆刪除；多筆遇錯停止，先成功列不回滾。'
 }
+const seedRules = rules.value.map((row) => ({ ...row }))
+const seedEquipmentRules = equipmentRules.value.map((row) => ({ ...row }))
+const seedDetails = details.value.map((row) => ({ ...row }))
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  ruleModalOpen.value = false; detailModalOpen.value = false; equipmentModalOpen.value = false
+  rules.value = seedRules.map((row) => ({ ...row })); equipmentRules.value = seedEquipmentRules.map((row) => ({ ...row })); details.value = seedDetails.map((row) => ({ ...row }))
+  Object.assign(search, { checkRequestNo: '', equipmentType: '', equipmentNo: '' }); focusedRuleNo.value = ''; selectedRuleNos.value = []; selectedEquipmentKeys.value = []; selectedDetailKeys.value = []
+  ruleFormMode.value = 'add'; editingRuleNo.value = ''; ruleFormError.value = ''; ruleApplyMode.value = false; Object.assign(ruleForm, { checkRequestNo: '', description: '' })
+  detailFormMode.value = 'add'; editingDetailKey.value = ''; detailFormError.value = ''; detailApplyMode.value = false; Object.assign(detailForm, { checkApiSerial: '', checkApiName: '', checkPhase: '0', lotExecuteType: 'Lot', timeOutLimit: '' })
+  Object.assign(equipmentSearch, { equipmentType: '', equipmentNo: '' }); selectedCandidateNos.value = []; equipmentNotice.value = '設備清單僅為合成資料；舊畫面只列 Active 且非 Chamber 的設備。'
+  notice.value = '目前為合成 DEV 資料；所有查詢與異動只在瀏覽器記憶體模擬。'; audit.value = ['DEV fixture 載入；未呼叫 MES Service、Oracle 或 PostgreSQL。']
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="eap-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="eap-header">
       <div>
         <div class="eap-eyebrow">SYS SS206 · EAP_CHECKREQUEST</div>
@@ -461,6 +476,8 @@ function deleteSelectedDetails(): void {
         <div class="eap-modal-actions"><button class="eap-button secondary" type="button" @click="equipmentModalOpen = false">取消</button><button class="eap-button primary" type="button" :disabled="!selectedCandidateNos.length" @click="addSelectedEquipment">加入所選</button></div>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 
