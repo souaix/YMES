@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1
 type LogDetail = { userNo: string; issueGroupNo: string; description: string; issueDate: string }
@@ -43,9 +43,12 @@ const fixtures: CreatorIssueFixture[] = [
 
 const rows = ref<CreatorIssueRow[]>([])
 const hasQueried = ref(false)
+const appliedCriteria = ref('')
+const queryDirty = computed(() => hasQueried.value && JSON.stringify(criteria) !== appliedCriteria.value)
 const activeIssueMasterNo = ref('')
-const selectedIssue = computed(() => rows.value.find((row) => row.issueMasterNo === activeIssueMasterNo.value) ?? null)
+const selectedIssue = computed(() => !queryDirty.value ? rows.value.find((row) => row.issueMasterNo === activeIssueMasterNo.value) ?? null : null)
 const detailOpen = ref(false)
+const detailSnapshot = ref<CreatorIssueRow | null>(null)
 const queryMessage = ref('載入中…')
 
 function statusLabel(state: IssueState): string {
@@ -55,9 +58,19 @@ function withinDateRange(value: string, from: string, through: string): boolean 
   if (!from && !through) return true
   if (!value) return false
   const day = value.slice(0, 10)
-  return day >= (from || '0000-01-01') && day <= (through || '9999-12-31')
+  return day >= (from || '2000-01-01') && day <= (through || '3000-01-01')
+}
+function validDate(value: string): boolean {
+  if (!value) return true
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const parsed = new Date(`${value}T00:00:00.000Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
 }
 function runQuery(): void {
+  if (!dev.value || detailOpen.value) return
+  if (![criteria.fromCreateDate, criteria.endCreateDate, criteria.fromFinishDate, criteria.endFinishDate].every(validDate)) { rows.value = []; activeIssueMasterNo.value = ''; hasQueried.value = true; appliedCriteria.value = JSON.stringify(criteria); queryMessage.value = '請輸入有效的日期。'; return }
+  if ((criteria.fromCreateDate && criteria.endCreateDate && criteria.fromCreateDate > criteria.endCreateDate) || (criteria.fromFinishDate && criteria.endFinishDate && criteria.fromFinishDate > criteria.endFinishDate)) { rows.value = []; activeIssueMasterNo.value = ''; hasQueried.value = true; appliedCriteria.value = JSON.stringify(criteria); queryMessage.value = '起始日期不可晚於結束日期。'; return }
+  appliedCriteria.value = JSON.stringify(criteria)
   rows.value = fixtures
     .filter((row) => {
       if (criteria.issueMasterNo !== '' && row.issueMasterNo !== criteria.issueMasterNo) return false
@@ -73,19 +86,31 @@ function runQuery(): void {
   queryMessage.value = rows.value.length ? `已載入 ${rows.value.length} 筆由目前使用者送出的合成簽核記錄。` : '查無符合條件的送簽記錄。'
 }
 function selectIssue(row: CreatorIssueRow): void {
+  if (!dev.value || detailOpen.value || queryDirty.value || !rows.value.includes(row)) return
   activeIssueMasterNo.value = row.issueMasterNo
 }
 function openDetail(): void {
-  if (selectedIssue.value) detailOpen.value = true
+  const row = selectedIssue.value
+  if (dev.value && !detailOpen.value && row && row.creator === currentUser.value) { detailSnapshot.value = { ...row, done: row.done.map(entry => ({ ...entry })), waiting: row.waiting.map(step => ({ ...step })) }; detailOpen.value = true }
 }
 
+const sortedDone = computed(() => [...(detailSnapshot.value?.done ?? [])].sort((a, b) => a.issueDate.localeCompare(b.issueDate)))
+const sortedWaiting = computed(() => [...(detailSnapshot.value?.waiting ?? [])].sort((a, b) => a.jobSerialNo - b.jobSerialNo))
+watch(queryDirty, dirty => { if (dirty) activeIssueMasterNo.value = '' }, { flush: 'sync' })
+watch([dev, () => props.currentUserNo], () => {
+  detailOpen.value = false; detailSnapshot.value = null; rows.value = []; activeIssueMasterNo.value = ''; hasQueried.value = false; appliedCriteria.value = ''
+  Object.assign(criteria, { issueMasterNo: '', issueNo: '', jobNo: '', fromCreateDate: '', endCreateDate: '', fromFinishDate: '', endFinishDate: '' })
+  queryMessage.value = '載入中…'
+  if (dev.value) runQuery()
+}, { flush: 'sync' })
 onMounted(runQuery)
 </script>
 
 <template>
   <main v-if="dev" class="creator-issue-page">
+    <div :inert="detailOpen">
     <header class="page-heading"><div><p class="eyebrow">ISU · IU203</p><h1>送簽者資料查詢</h1><p class="subtitle">查詢目前登入者送出的簽核案件與流程摘要。</p></div><div class="header-actions"><span class="dev-badge">DEV 合成資料</span><span class="user-pill">{{ currentUser }}</span><button @click="emit('close')">關閉功能</button></div></header>
-    <section class="notice" role="status">{{ queryMessage }} DEV 假設清單中的案件均由目前登入者送出；正式 API 必須以登入 session 限定 Creator。</section>
+    <section class="notice" role="status">{{ queryMessage }} DEV 假設清單中的案件均由目前登入者送出；正式 API 必須以登入 session 限定 Creator。<span v-if="queryDirty"> 查詢條件已修改，請重新查詢。</span></section>
     <section class="panel search-panel">
       <div class="panel-heading"><div><h2>查詢條件</h2><p>IssueMasterNo／IssueNo／JobNo 為完全相等比對；建立與結案日期可分別設定區間。</p></div><span>Creator 固定為 {{ currentUser }}</span></div>
       <form class="search-grid" @submit.prevent="runQuery">
@@ -106,11 +131,12 @@ onMounted(runQuery)
         <tr v-if="!rows.length"><td colspan="8" class="empty">{{ hasQueried ? '沒有符合條件的送簽記錄。' : '查詢中…' }}</td></tr>
       </tbody></table></div>
     </section>
-    <div v-if="detailOpen && selectedIssue" class="modal-backdrop" @click.self="detailOpen = false"><section class="modal" role="dialog" aria-modal="true" aria-label="送簽詳細資料">
-      <header class="modal-heading"><div><p class="eyebrow">IU203 · 唯讀</p><h2>{{ selectedIssue.issueSubject }}</h2></div><button class="icon-button" aria-label="關閉" @click="detailOpen = false">×</button></header>
-      <section class="issue-data"><div><small>Issue Subject</small><strong>{{ selectedIssue.issueSubject }}</strong></div><div><small>Issue Master No</small><strong>{{ selectedIssue.issueMasterNo }}</strong></div><div><small>Job No</small><strong>{{ selectedIssue.jobNo }}</strong></div><div class="wide"><small>Create Date</small><strong>{{ selectedIssue.createDate }}</strong></div></section>
-      <section class="memo-section"><h3>Done Issue</h3><template v-if="selectedIssue.done.length"><article v-for="(entry, index) in selectedIssue.done" :key="`${entry.issueDate}-${index}`"><strong>Issue User No:</strong> {{ entry.userNo }}<br /><strong>Issue Group No:</strong> {{ entry.issueGroupNo }}<br /><strong>Description:</strong> {{ entry.description }}<br /><strong>IssueDate:</strong> {{ entry.issueDate }}</article></template><p v-else class="empty-inline">尚無完成簽核節點。</p></section>
-      <section v-if="selectedIssue.waiting.length" class="memo-section"><h3>Waiting Issue</h3><article v-for="step in selectedIssue.waiting" :key="`${step.issueMasterNo}-${step.jobSerialNo}`"><strong>Issue Master No:</strong> {{ step.issueMasterNo }}<br /><strong>Job Serial No:</strong> {{ step.jobSerialNo }}</article></section>
+    </div>
+    <div v-if="detailOpen && detailSnapshot" class="modal-backdrop" @click.self="detailOpen = false"><section class="modal" role="dialog" aria-modal="true" aria-label="送簽詳細資料">
+      <header class="modal-heading"><div><p class="eyebrow">IU203 · 唯讀</p><h2>{{ detailSnapshot.issueSubject }}</h2></div><button class="icon-button" aria-label="關閉" @click="detailOpen = false">×</button></header>
+      <section class="issue-data"><div><small>Issue Subject</small><strong>{{ detailSnapshot.issueSubject }}</strong></div><div><small>Issue Master No</small><strong>{{ detailSnapshot.issueMasterNo }}</strong></div><div><small>Job No</small><strong>{{ detailSnapshot.jobNo }}</strong></div><div class="wide"><small>Create Date</small><strong>{{ detailSnapshot.createDate }}</strong></div></section>
+      <section class="memo-section"><h3>Done Issue</h3><template v-if="sortedDone.length"><article v-for="(entry, index) in sortedDone" :key="`${entry.issueDate}-${index}`"><strong>Issue User No:</strong> {{ entry.userNo }}<br /><strong>Issue Group No:</strong> {{ entry.issueGroupNo }}<br /><strong>Description:</strong> {{ entry.description }}<br /><strong>IssueDate:</strong> {{ entry.issueDate }}</article></template><p v-else class="empty-inline">尚無完成簽核節點。</p></section>
+      <section v-if="sortedWaiting.length" class="memo-section"><h3>Waiting Issue</h3><article v-for="(step, index) in sortedWaiting" :key="JSON.stringify([step.issueMasterNo, step.jobSerialNo, index])"><strong>Issue Master No:</strong> {{ step.issueMasterNo }}<br /><strong>Job Serial No:</strong> {{ step.jobSerialNo }}</article></section>
       <footer class="modal-actions"><button @click="detailOpen = false">Close</button></footer>
     </section></div>
   </main>

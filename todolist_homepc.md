@@ -8,6 +8,8 @@
 - [ ] 未取得可信同版 DDL／確認 live catalog 前不建 migration；公司端下一項為 OP104「作業站基本資料」。
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
+- [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
+- [ ] PPK／SSH 唯讀 ymes 全 schema：IssueJobLog／LogDetail／JobStateDetail 同名及去底線 relation／type 均未見，repo 缺可信 DDL；未讀業務列或查外部 DB，正式 Detail 的 Creator 驗證及資料 ACL 仍待設計。詳 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。
 - [ ] Pull 最新 main，閱讀 [IU203 規格](docs/modules/ISU/送簽者資料查詢_IU203.md)。公司端已核對 `frmCreatorIssue`／Detail／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail`／`tblisuissuejobstatedetail` 等價 relation；公司端 repo 未找到可信 Oracle DDL／metadata，不可由 C# SELECT 欄位反推完整 CREATE。
 - [ ] 唯讀 API 以登入 session 固定 Creator，IssueMasterNo／IssueNo／JobNo 完全相等；CreateDate／FinishDate 各自支援無日期、單邊與雙邊 inclusive 區間，保留單邊 2000／3000 邊界與迄日 23:59:59。使用參數化查詢、分頁／上限與資料 ACL。
@@ -15,12 +17,19 @@
 - [ ] 同版 Oracle DDL／metadata 取得並比對 live schema 前不建 migration；公司端下一項依清冊 ISU IU202「簽核記錄查詢」。
 
 ## HOME ISU IU201 簽核狀態查詢 handoff（2026-12-03）
+
+- [x] PPK／SSH 唯讀確認 ymes 全 schema 未見 IssueJobState／StateDetail 同名及去底線等價 relation／type；repo 缺可信來源 DDL，已列公司待辦，不可猜建表；未讀業務列，不涵蓋外部 DB。詳 [IU201 模組](docs/modules/ISU/簽核狀態查詢_IU201.md)。
+- [x] DEV 查詢條件變更提示與清選取、日期驗證及身分／環境重置已修；局部型檢、獨立靜態複審與隔離合成資料 app-browser 指定情境通過，實測範圍詳模組；正式 API／真實資料仍待驗。
+
 - [ ] Pull 最新 main，閱讀 [IU201 規格](docs/modules/ISU/簽核狀態查詢_IU201.md)。公司端已核對 `frmIssueState`／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejobstate`／`tblisuissuejobstatedetail` 同名或底線等價 relation。公司端沒有可信 Oracle DDL／metadata，不可由程式 SQL 反推完整 CREATE；確認缺表且取得可信來源後才擬 CREATE-only migration。
 - [ ] 做唯讀 API 查詢與 DTO：IssueMasterNo／IssueNo／JobNo／Creator 完全相等，CreateDate 可無日期、單邊或雙邊；保留來源單邊 2000／3000 邊界、EndCreateDate 當日 23:59:59、Priority 升冪及全節點明細 JobSerialNo 排序。參數化、依登入身分授權，增加分頁／上限，不可暴露未授權欄位。
 - [ ] 明確 IU201 是 `IssueJobState` 現況資料；不可混成已結束歷史或 IU202／IU203。公司端已接續完成 IU203，下一項依清冊 ISU IU202「簽核記錄查詢」。
 
 ## HOME ISU IU104 簽核明細列表 handoff（2026-12-03）
+- [ ] DEV 已修身份／環境重置、巢狀視窗及簽核／節點目標快照、刪除確認並補 FormName／WebURL；局部型檢及合成 app-browser 已驗節點編輯保留、刪除取消／確認、同階逐筆核准及切身分／DEV，詳 [IU104 模組](docs/modules/ISU/簽核明細列表_IU104.md)。新增／複製、Reject、多筆刪除／空階壓縮與衝突等分支仍待驗，正式 API／workflow 未完成。
+- [ ] PPK／SSH 唯讀 ymes 全 schema 未發現 IssueJobState／StateDetail、IssueJobLog／LogDetail、IssueContent、IssueJobSQLState／SQLLog、IssueAttachment 同名或去底線 relation／type；共用 UserGroup 存在但 app 無 CRUD。未讀業務列、未查外部 DB，可信 DDL／metadata 待公司補；詳 [IU104 模組](docs/modules/ISU/簽核明細列表_IU104.md)。
+- [ ] DEV 簽核內容 history 預覽目前顯示合成 issue 的整份歷程；`LoadIssueJobLogDetail` 的 IssueMasterNo／JobSerialNo／UserNo／IssueGroupNo 是否全部用作 SQL 過濾，待公司核實，勿猜來源語意。
 - [ ] Pull 最新 main，閱讀 [IU104 規格](docs/modules/ISU/簽核明細列表_IU104.md)。公司端已核對 `D:\iMES` 的 Form／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 Oracle／PostgreSQL DDL。
 - [ ] 唯讀核對 YMES 全 schema／migration／views／writers／owner-grant／PK／unique／FK／index／trigger 與等價 relation：`tblIsuIssueJobState`／Detail、JobLog／LogDetail、IssueContent、IssueJobSQLState／Log、IssueAttachment，以及共用 `tblUSRUserGroup`。公司端 repo 未找到可信來源 DDL／metadata，不得依 C# DML 猜 CREATE SQL。
 - [ ] 設計登入者待辦、簽核明細／歷程／附件、Approve／Reject、AllowChange 後續節點 CRUD API。用登入 session 作身分來源，server 原子驗證最小 JobSerialNo、當前未簽節點、直接群組成員與 AllowChange；處理平行節點、重複送出／併發與明確 conflict 回應。
