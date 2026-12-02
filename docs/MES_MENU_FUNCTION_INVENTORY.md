@@ -734,7 +734,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | WIP STATE | 產品作業站現況查詢 | 現況 | frmWIPStateReport | RT_WIPStateReport.dll | RT304 | 0 |
 | YIELD REPORT | 產品作業站良率查詢 | 在製品 | frmYieldReport | RT_YieldReport.dll | RT401 | 0 |
 
-公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」、RT707「訂閱管理」、RT708「報表索引」與 RT902「工單作業站資源檢視」均已完成來源核對、Vue DEV 互動、規格及家用端 handoff。RT706 共用 RPT 設定／查詢紀錄、RT707 訂閱表、RT708 三張索引表同版 Oracle DDL／metadata 缺件；RT902 專屬 ReportBasis／ScriptCondition／ReportScript／直接表設定列也未在 repo，桌機受保護 profile 不可用，未猜 CREATE。下一項依 FunctionKey 清冊為 RT903「產品作業站資源檢視」。
+公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」、RT707「訂閱管理」、RT708「報表索引」、RT902「工單作業站資源檢視」與 RT903「產品作業站資源檢視」均已完成來源核對、Vue DEV 互動、規格及家用端 handoff。RT706／RT902／RT903 共用 RPT 設定／查詢紀錄、RT707 訂閱表、RT708 三張索引表同版 Oracle DDL／metadata 缺件；RT902／RT903 專屬 ReportBasis／ScriptCondition／ReportScript／直接表設定列也未在 repo，桌機受保護 profile 不可用，未猜 CREATE。RT904–RT906 已完成；下一項 AT101「排程設定」。
 
 ### IEW — 預警管理（順序 16）
 

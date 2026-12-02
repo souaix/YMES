@@ -9,6 +9,12 @@
 以上三表在家用端 2026-12-02 的正式 PostgreSQL catalog 唯讀快照中均無同名或去底線別名；未讀業務列、不建表，建立前仍需重核 live catalog。上述均只需 metadata 或去識別合成案例，不提供憑證或業務列。
 
 
+## 2026-12-02 RT903 產品作業站資源檢視公司端交付
+- [x] 核對 RT903 是選單清冊未掛 MenuItem 的 `PRODUCT OPRESOURCE QUERY` FunctionNo，`RT_Script.dll` 啟動共用 `frmRPT_Script`；確認固定 ReportId、ReportType 2、條件驗證、Query DataSet／Chart／QueryLog 共用行為，以及 `wsRPT`、`wsReportEngine`、`clsRPTBasis`、`clsReportServer` 路徑。
+- [x] 完成 RT708 DEV 索引的固定 RT903 快捷；共用 Script Report 頁由 URL 固定帶 `PRODUCT OPRESOURCE QUERY`，載入明確標示的合成條件及結果，支援查詢篩選與 CSV。未把未知設定或合成欄位當作實際 RT903 契約。詳 [RT903 規格與家用端 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md)。
+- [x] repo 沒有 RT903 ReportBasis／ScriptCondition／原始 ReportScript／資料來源設定列，故實際查詢條件、欄位、直接表及 DDL 均無法確認；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱與 `git diff --check`。
+- [x] RT903 公司端交付完成；RT904–RT906 已有規格與 DEV，下一項 AT101「排程設定」已找到原始 Form／Designer，接續核對 Service／Core。
+
 ## 2026-12-02 RT902 工單作業站資源檢視公司端交付
 - [x] 核對 RT902 是選單清冊未掛 MenuItem 的 `MO OPRESOURCE QUERY` FunctionNo，`RT_Script.dll` 啟動共用 `frmRPT_Script`；確認 `ReportId=FunctionNo`、ReportType 2、條件驗證、Query DataSet／Chart／QueryLog 共用行為，以及 `wsRPT`、`wsReportEngine`、`clsRPTBasis`、`clsReportServer` 路徑。
 - [x] 完成 RT708 DEV 索引的固定 RT902 快捷；共用 Script Report 頁由 URL 固定帶 `MO OPRESOURCE QUERY`，載入清楚標示的合成條件及結果，支援查詢篩選與 CSV。未把未知設定或合成欄位當作實際 RT902 契約。詳 [RT902 規格與家用端 handoff](docs/modules/RPT/工單作業站資源檢視_RT902.md)。
