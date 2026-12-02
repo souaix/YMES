@@ -1,8 +1,14 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM099 PM_ACC 配件保養工單下線（2026-12-03）
+- [x] 公司端完成 [PM_ACC 配件保養工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)及 `/YMES/PM/AccWorkOrderRelease` Vue DEV；已直接核對 THEIL Form／Designer、`THEIL.wsPM` Service、`clsPMBasis` Core。
+- [ ] 家用端核對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplanlog` live schema／現有 migration，並確認 SOP Basis／Item／Tool／Substitution 表與既有 API。來源只證實表名與查詢／更新欄位，沒有型別、長度、PK／index DDL；不要直接由欄位清單猜 CREATE SQL。
+- [ ] 正式 API 需固定 IssueState=2 且有 WOStatus=1 明細、查詢支援工單／Creator／類型／建立日期；Release transaction 重新驗證狀態，更新 detail 為 2，PM Order 同步 plan log ExecuteState=3，REQ Order 不更新；回報 row-count／併發衝突及 EventLog。
+- [x] 公司端沒有使用 PostgreSQL、沒有實作正式 API/schema、沒有受保護 Oracle profile；未連 MESTEST、未猜 CREATE SQL。接續公司端 `XX_PMACC_WOBASIS` 開立來源核對；家用端仍只負責 PostgreSQL/API/schema/migration/部署。
+
 ## HOME handoff：CUSRECEIVE 原始碼缺件、接續 PM（2026-12-03）
 - [x] 公司端已盤點清冊 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`，在 `D:\TP-iMes` 與 `D:\iMES` 全樹均未找到；沒有可核對 Service／Core，未以其他收料功能猜 UI／DDL。詳 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。取得同版來源後再補做。
-- [x] 公司端依清冊繼續有來源的 PM `XX_PMACC_WOBASISRELEASE`；`frmPMWORelease` 原始碼在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\PM\PM_WORelease`。家用端仍只處理 PostgreSQL/API/schema 工作。
+- [x] 當時依清冊接續 PM `XX_PMACC_WOBASISRELEASE`；後續已找到 THEIL 專屬來源並完成交接，詳上方 PM099 handoff。家用端仍只處理 PostgreSQL/API/schema 工作。
 
 ## HOME handoff：ACC STATE CHANGE DESCRIPTION 公司端 DEV 完成（2026-12-03）
 - [x] 公司端完成 [配件狀態變更原因輸入](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)，直接核對配件狀態監控呼叫端、WinForms、Service、Core，並完成只用 DEV 假資料的原因子窗預覽。

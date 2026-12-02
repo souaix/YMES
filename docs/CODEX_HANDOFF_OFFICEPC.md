@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：WIP `BR_L_COOS_GEN` 與 EMS `ACC STATE CHANGE DESCRIPTION` 公司端 DEV handoff 均已完成，分別詳 [BR 外包回貨規格](modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md) 與 [配件狀態變更原因輸入](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。ACC 子窗直接核對兩個狀態監控呼叫端、WinForms／Service／Core；因無原生 MenuItem，App 僅加 DEV 預覽入口。家用端需核 `TBLEMSACCESSORYREASONS` live schema、配件狀態權限與現況比對，確保目前狀態、Log、原因列交易一致。INV `CUSRECEIVE` 缺來源已記錄於 [來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)；接續 PM `XX_PMACC_WOBASISRELEASE`，Form 來源位於本機 `D:\TP-iMes\DEV_SILVA\STD\MESWin\PM\PM_WORelease`。
+最新接續點（2026-12-03）：PM099 `XX_PMACC_WOBASISRELEASE` 已完成 THEIL 專屬 Form／inline Designer、`THEIL.wsPM` Service、`clsPMBasis` Core 核對及 DEV handoff，詳 [配件保養工單下線規格](modules/PM/配件保養工單下線_PM099.md)。此功能與通用 PM302 分開；來源已找到，直接表 DDL／metadata 仍缺，桌機指定受保護 attachment 不存在，未連 MESTEST／猜 CREATE。接續 PM099 `XX_PMACC_WOBASIS` 開立 Form 的 Service／Core 核對。公司端只做 DEV 假資料及唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。較早完成的 WIP `BR_L_COOS_GEN`、EMS `ACC STATE CHANGE DESCRIPTION` 及 INV `CUSRECEIVE` 缺件盤點詳各自規格與待辦。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 
@@ -218,7 +218,7 @@
 - [x] Mount、Unmount、序號交換及 Enter 寫入仍停用；本次只靜態檢閱，沒有 build／test／browser、直接連 PostgreSQL、驗收 API 或部署。
 - [x] 2026-12-01 公司端以受保護 Oracle profile、PowerShell 5.1 + ODP.NET 唯讀取得 WP301 `TBLINVWIPINVENTORY_RAWLOG` MESTEST 原始 DDL／metadata／PostgreSQL CREATE-only；見 `database/reference/mestest_wip_wp301_rawlog_*`。未查業務資料列、未執行 Oracle DDL/DML。
 - [x] 2026-11-30 的桌機 attachment／profile 狀態檢查是當日快照，當時 profile 未設定；RawLog DDL 待辦已由 12/01 查詢完成。writer API 與操作流程仍交家用端，正式寫入按鈕維持停用。
-- [ ] PM099 的 PM_ACC 開立／下線 THEIL 專案來源缺失；目前只找到標準 `PM_WORelease` Form，不能替代客製版本。詳細 Form／Service／Core 搜尋結果見[公司端待辦](../todolist_officepc.md)。
+- [x] 歷史待辦所記 PM099 THEIL 專案來源缺口已於 2026-12-03 解決：已找到 PM_ACC 開立與下線 Form；下線 Service／Core 已核對並交付，開立功能續由公司端核對。詳細記錄見[公司端待辦](../todolist_officepc.md)。
 
 ## 公司端目前交接：RPT RT310 包裝拆並箱歷程查詢（2026-11-30）
 

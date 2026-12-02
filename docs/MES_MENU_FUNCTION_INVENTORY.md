@@ -1,8 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：EMS `ACC STATE CHANGE DESCRIPTION` 已完成來源核對與公司端 DEV handoff，詳 [規格](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。清冊原始入口仍標示「未掛入 MenuItem」；App 只新增清楚標示 DEV 預覽的入口。INV `CUSRECEIVE` 來源盤點已完成，清冊列出的 Form／DLL 不在本機 `D:\TP-iMes`／`D:\iMES` 檔名搜尋結果，詳 [缺件紀錄](modules/INV/收料_CUSRECEIVE_來源盤點.md)。接續 PM `XX_PMACC_WOBASISRELEASE`。
+最新接續點（2026-12-03）：PM099 `XX_PMACC_WOBASISRELEASE` 已完成 THEIL Form／Service／Core 核對與 DEV handoff，詳 [配件保養工單下線規格](modules/PM/配件保養工單下線_PM099.md)；App DEV 預覽以獨立識別鍵與通用 PM302 區分。直接表 DDL／metadata 尚缺，未猜 CREATE。下一項 PM099 `XX_PMACC_WOBASIS` 配件保養工單開立。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；接續 PM `XX_PMACC_WOBASISRELEASE`。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線現已完成，接續 PM099 配件保養工單開立。
 
 2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 

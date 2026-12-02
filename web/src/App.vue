@@ -482,6 +482,7 @@ import PmFixedQuantitySetUp from './components/PmFixedQuantitySetUp.vue'
 import PmFixedTimesSetUp from './components/PmFixedTimesSetUp.vue'
 import PmWorkOrderBasis from './components/PmWorkOrderBasis.vue'
 import PmWoRelease from './components/PmWoRelease.vue'
+import PmAccWoReleaseDevPreview from './components/PmAccWoReleaseDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -996,6 +997,7 @@ const fallbackMenuTree: MenuNode[] = [
       id: 'menu:PM:PM WO', label: '保養工單', shortLabel: '保養工單', children: [
         { id: 'function:PM:PMWO BASIS', label: '開立保養工單', shortLabel: '開立工單', functionNo: 'PMWO BASIS', moduleNo: 'PM' },
         { id: 'function:PM:PMWO RELEASE', label: '保養工單下線', shortLabel: '工單下線', functionNo: 'PMWO RELEASE', moduleNo: 'PM' },
+        { id: 'function:PM:XX_PMACC_WOBASISRELEASE', label: 'PM_ACC 配件保養工單下線（DEV 預覽）', shortLabel: '配件工單DEV', functionNo: 'XX_PMACC_WOBASISRELEASE', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1585,6 +1587,7 @@ const menuRoutes: Record<string, string> = {
   'function:PM:EQP FIXED TIME SETUP': appBasePath + '/PM/FixedTimesSetup',
   'function:PM:PMWO BASIS': appBasePath + '/PM/WorkOrderBasis',
   'function:PM:PMWO RELEASE': appBasePath + '/PM/WorkOrderRelease',
+  'function:PM:XX_PMACC_WOBASISRELEASE': appBasePath + '/PM/AccWorkOrderRelease',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
@@ -2232,6 +2235,7 @@ const isPmFixedQuantitySetUpPage = computed(() => activeMasterKey.value === 'fun
 const isPmFixedTimesSetUpPage = computed(() => activeMasterKey.value === 'function:PM:EQP FIXED TIME SETUP')
 const isPmWorkOrderBasisPage = computed(() => activeMasterKey.value === 'function:PM:PMWO BASIS')
 const isPmWoReleasePage = computed(() => activeMasterKey.value === 'function:PM:PMWO RELEASE')
+const isPmAccWoReleaseDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOBASISRELEASE')
 const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
 const isInvSemiProductInPage = computed(() => activeMasterKey.value === 'function:INV:SEMI PRODUCT IN')
@@ -4718,6 +4722,12 @@ async function signOut(): Promise<void> {
         />
         <PmWorkOrderBasis
           v-else-if="isPmWorkOrderBasisPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PmAccWoReleaseDevPreview
+          v-else-if="isPmAccWoReleaseDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"

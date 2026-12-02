@@ -1,5 +1,6 @@
 # MES WinForms 復刻規格索引
 
+- PM099 `XX_PMACC_WOBASISRELEASE`「PM_ACC 配件保養工單下線」：[功能規格與家用端 API／schema handoff](modules/PM/配件保養工單下線_PM099.md)。核對 THEIL 專屬 Form／inline Designer、`THEIL.wsPM.LoadPMACCWoBasis`／`LoadPMACCWoDetail`／`ReleaseACCWoDetail` 與 `clsPMBasis`；完成獨立 DEV 預覽、主從查詢、五種狀態、SOP 檢視、Release／Release All 及 PM Plan Log 模擬。與 PM302 通用下線分開；直接表 DDL／metadata 缺件，未猜 CREATE。下一項 PM099 `XX_PMACC_WOBASIS`。
 - IU202「簽核記錄查詢」：[來源規格與家用端 API／schema handoff](modules/ISU/簽核記錄查詢_IU202.md)。核對 inline `frmIssueLog`、`wsISSUE.LoadIssueJobLog`／`LoadIssueJobLogDetail`、`clsIssue`；完成 4 欄精確查詢、獨立建立／結案日期、IssueMasterNo 排序及選取列載入 JobSerialNo 排序唯讀歷程 DEV。`TBLISUISSUEJOBLOG`／`TBLISUISSUEJOBLOGDETAIL` 缺可信 Oracle DDL／metadata，未猜 schema；Creator 欄可自選，正式端須另核資料 ACL、參數化及分頁。未連 PostgreSQL／未做正式 API。下一個缺規格的 FunctionKey 為 OP104「作業站基本資料」。
 - IU203「送簽者資料查詢」：[來源規格與家用端 API／schema handoff](modules/ISU/送簽者資料查詢_IU203.md)。已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue`；完成登入者限定的 Create／Finish 日期與 3 欄精確查詢、狀態 Grid、Done／Waiting 只讀明細 DEV。repo 缺 JobLog／LogDetail／StateDetail 表可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。家用端須從登入 session 鎖定 Creator、Detail 再驗資料 ACL、參數化／分頁；詳規格。下一項依清冊 ISU IU202「簽核記錄查詢」。
 - IU201「簽核狀態查詢」：[來源規格與家用端 API／schema handoff](modules/ISU/簽核狀態查詢_IU201.md)。已核對 `frmIssueState`、`wsISSUE.LoadIssueJobState`／Detail、`clsIssue`；完成 4 個精確文字條件、單／雙端建立日期、Priority 排序、選取主檔載入全節點的唯讀 Vue DEV。repo 缺 `TBLISUISSUEJOBSTATE`／Detail 可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。交接登入者 ACL、參數化查詢、日期邊界、分頁與現況／歷史界線；IU203 已接續完成，下一項依清冊 ISU IU202「簽核記錄查詢」。
@@ -36,7 +37,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-最新接續點（2026-12-03）：EMS `ACC STATE CHANGE DESCRIPTION` 公司端 DEV handoff 已完成，詳 [配件狀態變更原因輸入](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。INV `CUSRECEIVE` 的 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll` 本機來源盤點已完成但未找到 Form、專案或 binary，未猜畫面／資料表，詳 [來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。接續 PM `XX_PMACC_WOBASISRELEASE`，Form 在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\PM\PM_WORelease`。
+最新接續點（2026-12-03）：PM099 `XX_PMACC_WOBASISRELEASE` 已完成 THEIL 專屬來源核對、DEV 預覽與 [規格／handoff](modules/PM/配件保養工單下線_PM099.md)；原先 2026-11-30 的來源缺口已解決，下一項 PM099 `XX_PMACC_WOBASIS`。此前 EMS `ACC STATE CHANGE DESCRIPTION` 已交付，INV `CUSRECEIVE` 缺來源已記錄。
 - ACC STATE CHANGE DESCRIPTION「配件狀態變更原因輸入」：[功能規格](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。核對配件狀態監控兩種呼叫端、inline Form／Designer、`wsEQP.LoadAccessoryBasis`、`wsEMS.LoadAccessoryState`／`ChangeAccessoryState`、`wsQC` ReasonType=8 lookups、`clsAccState.ChangeACCState` 及權限／現況檢查。DEV 頁復刻原因分類、跨類別勾選、Get Description、手動改字與 OK 驗證，以合成狀態／歷程預覽；此功能無原生 MenuItem。既有 Oracle source DDL 覆蓋配件主檔／狀態／狀態 Log 及兩張 QC 原因表；`TBLEMSACCESSORYREASONS` 缺可信 DDL，桌機無受保護 Oracle profile，未 live 查；家用端須核 live schema、狀態權限、current-state compare 與狀態／Log／原因三表交易。
 - CUSRECEIVE「收料」：[來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。清冊列 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`，但 `D:\TP-iMes`、`D:\iMES` 遞迴檔名搜尋與標準 WinForms／Service／Core 內容搜尋均無結果；沒有可驗證來源，未臆造 DEV UI 或 schema。接續有來源的 PM `XX_PMACC_WOBASISRELEASE`。
 

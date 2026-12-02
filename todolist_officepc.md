@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-03 PM099 PM_ACC 配件保養工單下線 DEV 交付
+- [x] 找回 THEIL 專屬來源並核對 Form／inline Designer、`THEIL.wsPM` Service 與 `clsPMBasis` Core；確認查詢僅列 IssueState=2 且有 WOStatus=1 明細，PM Order 下線更新 Plan Log，設備狀態及設備 PM 累計更新已停用。
+- [x] 完成 `/YMES/PM/AccWorkOrderRelease` Vue DEV：多條件查詢、主從 Grid、五種狀態篩選、SOP 唯讀檢視、Release／Release All、PM Plan Log 假更新；與通用 PM302 分開，不連正式 API。
+- [ ] PM_ACC 三張直接表及 SOP 來源的可信 Oracle DDL／metadata 未取得；筆電指定 attachment 在此桌機不存在，repo 也沒有 source DDL。未連 MESTEST、未猜欄位型別／CREATE SQL。詳 [PM099 配件工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)。
+- [x] 更新清冊、索引、handoff 與兩端待辦；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOBASIS`（PM_ACC 配件保養工單開立）。
+
 ## 2026-12-03 INV CUSRECEIVE 原始碼缺件盤點
 - [x] 依清冊確認 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`。PowerShell 遞迴搜尋 `D:\TP-iMes`、`D:\iMES` 檔名皆無結果；標準 `MESWin`／`MESws_STD`／`MESkc` 內容搜尋也沒有 Form／Service／Core 命中。
 - [x] 缺少直接來源，未以類似收料或進料功能推測畫面、表名、DDL 或 API，未做 Vue 假頁。詳 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。若取得 `IV_CUSReceive_THEIL.dll` 或同版原始碼再補做。
@@ -1221,11 +1227,11 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 
 家用端查核與各流程依賴詳見 [PM301](docs/modules/PM/開立保養工單_PM301.md)、[PM302](docs/modules/PM/保養工單下線_PM302.md)、[PM303](docs/modules/PM/保養工單完成與回報_PM303.md)。
 
-## 公司端 PM099 PM_ACC 保養工單原始碼缺口（2026-11-30）
+## 歷史追蹤：PM099 PM_ACC 保養工單來源缺口（2026-11-30，2026-12-03 已找到）
 
-- [ ] 清冊有兩項共用 FunctionKey `PM099` 的 THEIL 功能：`XX_PMACC_WOBASISRELEASE`（Form `frmPMWORelease`，ExecutionFile `PM_WORelease_THEIL.dll`）與 `XX_PMACC_WOBASIS`（Form `frmPMACCWoBasis_THEIL`，ExecutionFile `PM_ACCWOBasis_THEIL.dll`）。
-- [x] 已搜尋 `D:\iMES\CSiMES\STD\MESWin\PM`、`Customer\Production\MESWin\PM`、`STD\MESws_STD` 與 `STD\MESkc`。只找到標準 `PM_WORelease\frmPMWoRelease.vb`；THEIL 專案／客製來源未找到，不能假定標準畫面等同客製下線功能。`frmPMACCWoBasis_THEIL` 及其可對應的 Form／Service／Core 來源亦未找到。
-- [ ] 來源到位後先依 Form／Designer、Service、Core 完成客製開立及下線邏輯；缺來源期間依選單清冊繼續其他可核對功能。
+- [x] 清冊有兩項共用 FunctionKey `PM099` 的 THEIL 功能：`XX_PMACC_WOBASISRELEASE`（`frmPMWORelease`／`PM_WORelease_THEIL.dll`）與 `XX_PMACC_WOBASIS`（`frmPMACCWoBasis_THEIL`／`PM_ACCWOBasis_THEIL.dll`）。
+- [x] 2026-12-03 在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production` 找到兩個 THEIL Form；下線功能的 `THEIL.wsPM` Service 與 `clsPMBasis` Core 已核對並完成 DEV handoff。標準 PM302 不等同 PM099 客製版。
+- [ ] 接續核對 `PM_ACCWOBasis_THEIL` 的 Form／Designer、Service、Core，完成 `XX_PMACC_WOBASIS` 開立流程；缺失 DDL／metadata 另依受保護 Oracle profile 只讀查核。
 
 ## WIP 在製品管理優先接續：WP803 正式 API UI 對接（2026-11-27）
 
