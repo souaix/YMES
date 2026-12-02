@@ -93,6 +93,8 @@
 
 ## HOME RT701 產品產能查詢唯讀 API handoff（2026-12-02）
 
+- [x] 已補獨立 RT701 彙總候選及 11 項合成測試，涵蓋數量與 NULL 邊界；未接 API 或資料庫，正式上游篩選、PS 欄位、ACL／ReportMode 與原生相容性仍待確認。詳 RT701 模組與 `tests/isolated/rt701-aggregation/README.md`。
+
 - [x] 唯讀核對 RT701 四張直接表與 SysParameter 在 YMES 均存在且 app 可 SELECT，Oracle DDL 已有；RPT 四張設定表仍缺，沿 RT101／RT102 公司待辦追蹤。未讀業務列、未改正式庫，ReportMode 同步與 ACL 待核；詳 [RT701 模組](docs/modules/RPT/產品產能查詢_RT701.md)。
 - [x] DEV 隔離 app-browser 重現並修正 PS 必填但可取消套用導致跨 PS 查詢；複驗 PS 空值、PS-SIC 與 OP110 篩選。單元件 vue-tsc 通過，僅假資料，尚未部署或驗正式 API。
 - [ ] 核對 `ONLINE PRODUCTION` Function ACL、報表資料來源／ReportMode 與可見資料範圍。公司端查不到 repo 內的 `ON_PRODUCTION` ReportType／ReportLevel／ReportDBType／FunctionName／Report Principle／VisibleField 資料列；取得可信設定依據前，不猜 OP 欄位或報表權限。RPT 設定表 DDL／metadata 沿 RT101／RT102 缺件追蹤，不由通用 Query Engine 猜表。
