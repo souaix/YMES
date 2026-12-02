@@ -2,7 +2,7 @@
 
 ## HOME AT102 排程歷史紀錄查詢 handoff（2026-12-02）
 - [x] AT102 DEV 修正初始查詢、選取與刪除對象；隔離 app-browser 驗證單筆、全選、取消、同時間不同狀態僅刪選取列及空日期清除，單元件 vue-tsc 通過。缺件已列公司待辦；詳模組文件。
-- [ ] AT102 起訖顛倒的瀏覽器操作因日期輸入未完成，後續補驗；本次確認視窗由隔離 host 模擬，正式 API、資料庫與部署尚未驗收。
+- [ ] AT102 起訖顛倒的瀏覽器操作因日期輸入未完成；後續重啟隔離 host 前曾連線失敗，原分頁進入 data 錯誤頁後被 Browser Use URL 政策阻擋，仍待補驗。本次確認視窗由隔離 host 模擬，正式 API、資料庫與部署尚未驗收。
 - [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBLMESAutoRunLog` 是否已存在及欄位／索引；Oracle 同版 source DDL／metadata 仍缺，勿由 Core 的 `SELECT *` 或 INSERT 欄位推測完整 schema。
 - [ ] 取得去識別同版 MESTEST `TBLMESAutoRunLog` dictionary：欄位型別／長度／nullable／default、PK／unique／FK、索引、trigger 與明確零筆結果，並確認 Status 值、RunTime 單位／負值、EndTime NULL、資料保留與刪除政策。
 - [ ] 若正式來源和 schema 足以實作，按 [AT102 規格](docs/modules/AUT/排程歷史紀錄查詢_AT102.md)設計登入授權、固定欄位 allowlist、參數化 JobNo／ServerName 精確查詢及 StartTime >=／EndTime <=。加查詢範圍／timeout／列數上限和穩定排序；detail 使用可信唯一鍵。
