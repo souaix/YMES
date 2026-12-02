@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS206 EAP 查核規則設定公司端交付
+- [x] 核對 Standard `frmeapcheckrequest`／主檔 Def、`frmEAPCheckRuleDetail`／Def、`frmSearchEquipmentNo`、Standard／Customer Production `wsSYS`、`clsSYSFunction` 與 `clsBasis_UPD`；完成 `function:SYS:EAP_CHECKREQUEST` 主檔 CRUD／Copy／批次刪除、設備適用範圍星號規則與 API 明細 DEV 假資料互動。詳 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。
+- [x] Core 使用 `tblEAPCheckRuleBasis`、`tblEAPCheckRuleEquipment`、`tblEAPCheckRuleDetail`，repo 無可信原生 DDL／metadata。桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST；未依 DML 猜 CREATE／未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS301「階段設定」。
+
 ## 2026-12-02 SYS SS205 年度定義公司端交付
 - [x] 核對 Standard WinForms `frmYearBasis`／Def／Designer、Standard／Customer `wsSYS`、`clsYearDefinitionBasis` 與 `clsBasis_UPD`；完成 `function:SYS:YEAR BASIS` 的四狀態、YearNo 搜尋、CRUD／Copy、批次 Delete／Active 退役、核准、日期範圍與本機 audit DEV 假資料。詳 [SS205 規格](docs/modules/SYS/年度定義_SS205.md)。
 - [x] repo 的 `tblSYSYearDefinitionBasis` first-phase CREATE 草稿欄位均標為推測，無可採信 MESTEST 原生 DDL／metadata。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；未依 Core DML 猜 schema，未連 PostgreSQL／未做正式 API/schema/migration/deploy。
