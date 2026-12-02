@@ -4,7 +4,7 @@
 
 ## 目前接續點（2026-12-02）
 
-**SYS SS301「階段設定」公司端交付完成**：核對 Standard Form／Def、Standard 與 Customer Production 相同的 Service 區段、clsSYSEng／clsBasis_UPD；完成四狀態、CRUD／複製、批次刪除／退役與簽核模擬 DEV。詳 [SS301 規格](modules/SYS/階段設定_SS301.md)。repo first-phase CREATE 欄位均標成推測，桌機沒有受保護 Oracle profile，未 live 查 MESTEST。簽核 SQL 使用 tblSYSPhase，其餘 CRUD 使用 tblSYSPhaseBasis，家用端須先確認兩者關係及簽核交易；未連 PostgreSQL／未做正式 API/schema。下一項 SYS SS302「特性設定」。
+**SYS SS302「特性設定」公司端交付完成**：核對 `frmElementBasis`／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`；完成四狀態、ElementNo 搜尋、CRUD／Copy、批次 Delete／Approve、ValidList／Min-Max／MES Parameter DEV。沿用已取得的 `TBLSYSELEMENTBASIS` Oracle DDL／metadata 修正 first-phase CREATE-only ref；ValueList keys/provider 已核對，但實際 `TBLSYSVALUELIST` rows／繁中映射不在 repo，交家用端確認 YMES 等價來源。桌機無可用受保護 Oracle profile，本次未另開連線、未讀業務列；未連 PostgreSQL／未做正式 API/schema。詳 [SS302 規格](modules/SYS/特性設定_SS302.md)。下一項 SYS SS303「訂單屬性設定」。
 
 以下為先前 checkpoint 歷史記錄；上方為目前接續點。
 
@@ -34,7 +34,7 @@
 
 2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
-最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件，桌機無受保護 Oracle profile、未 live 查 MESTEST。公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS302「特性設定」。
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS302 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件；公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS303「訂單屬性設定」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

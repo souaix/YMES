@@ -1,10 +1,15 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS302 特性設定公司端交付
+- [x] 核對 `frmElementBasis`／`frmElementDef`、Standard／Customer Production `wsSYS` 方法段、`clsSYSEng` 與 `clsBasis_UPD`；完成 `function:SYS:ELEMENT BASIS` DEV 假資料四狀態、ElementNo 搜尋、Add／Edit／Copy、逐筆批次 Delete／Approve、ValidList／Min-Max／MES Parameter 互動。詳 [SS302 規格](docs/modules/SYS/特性設定_SS302.md)。
+- [x] 沿用先前 PowerShell 5.1 + ODP.NET 唯讀取得的 `TBLSYSELEMENTBASIS` DDL／metadata，修正 first-phase CREATE-only reference 的 DEFAULT 與來源註記。ValueList provider/key 已確認；實際 `TBLSYSVALUELIST` 資料列／繁中資源未在 repo，交家用端確認。未使用聊天憑證或讀業務資料。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；只做靜態檢閱與 `git diff --check`，未 build／test／browser。下一項 SYS SS303「訂單屬性設定」。
+
 ## 2026-12-02 SYS SS301 階段設定公司端交付
 - [ ] 家用 PPK／SSH 唯讀 catalog：`"YMES".tblsysphasebasis` 已存在 9 欄、`phaseno` PK／僅 PK index、owner postgres；`datastamp` 可 NULL 且無 default，app 無 table CRUD／column SELECT、INSERT、UPDATE。欄位型別／nullable／PK 僅與 first-phase 推測檔外觀一致，不代表原生同版；不可重建或憑猜測 SQL 補欄。`TBLSYSPHASE` 在 PostgreSQL 全 schema 無同名／去底線 relation（含 view），不能藉此推定 Oracle 無 synonym。請提供部署同版 PhaseBasis 原生 Oracle DDL／dictionary（型別／長度語意、nullable/default、PK／unique／FK／index／trigger）、`tblSYSPhase` 真實物件／同義詞及其簽核目標，並確認 Add 未寫 DataStamp 時初值、IssueState、PhaseNo 99 保留及簽核交易／補償規則。未讀業務列、未改遠端。
 - [x] 核對 Standard frmPhaseBasis／Def、Standard／Customer Production Service 相同的 wsSYS 區段、clsSYSEng／clsBasis_UPD；完成 function:SYS:PHASE BASIS 四狀態、搜尋、CRUD／Copy、逐筆 Delete／Approve、Active 退役與簽核 DEV 假資料。詳 [SS301 規格](docs/modules/SYS/階段設定_SS301.md)。
 - [x] tblSYSPhaseBasis first-phase CREATE 欄位均明示推測，桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜可信 DDL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。已記錄核准 SQL 使用 tblSYSPhase、CRUD 使用 tblSYSPhaseBasis 的待核差異，以及硬刪除未用 DataStamp。
-- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS302「特性設定」。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。SS302 已接續完成，下一項 SYS SS303「訂單屬性設定」。
 
 ## 2026-12-02 SYS SS206 EAP 查核規則設定公司端交付
 - [ ] 家用 PPK／SSH 唯讀 catalog：EAPCheckRuleBasis／Equipment／Detail 全 schema 無同名／去底線 relation，repo 無可信同版 DDL；請提供部署版 Oracle DDL／dictionary（欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger），及設備適用範圍、API 明細鍵、替換／刪除交易與呼叫授權語意。未讀業務列或修改遠端。
@@ -2648,11 +2653,12 @@ OPB03 已知 CRUD 不受以下兩個細節阻擋，目前採明載的 YMES 行�
 
 OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14欄及共用Element21欄原生DDL已完整，**不需重造Element表或重取這兩表DDL**；live欄位／九個參考default差異／權限是否需forward修正由家用端另查，不能以reference差異當作live已缺欄。
 
-- [ ] 從 `STD/MESws_STD/wsSTD/wsSYS/wsSYS.cs` 的 `LoadElementValue`、`ChkElementValueValid` 追到真正SYS Core完整方法，交付呼叫鏈及程式路徑／方法定位。整理DataType／ValueType／InputType／Controlled／AllowNull分支、ValidList與FormatString真正grammar、Min／Max與空值規則、MES Parameter關聯／讀取限制及錯誤回應；實際Core類別由原碼確認，不猜名稱或把DEV validValues當provider。
+- [x] SYS Element 的 `LoadElementValue`／`ChkElementValueValid` 呼叫鏈與 Core 方法、DataType／ValueType／InputType／Controlled／AllowNull、ValidList／Min-Max、MES Parameter 動態來源已由 SS302 直接追碼並記錄；FormatString 僅傳遞／保存，這些方法沒有 grammar 驗證。參見 [SS302 規格](docs/modules/SYS/特性設定_SS302.md)。DEV validation 不宣稱取代 SYS Core runtime 行為。
 - [ ] 從 `frmOPGroupAttrib` 及 `DelOPGroupAttrib` Service／Core查清InputAbortLog實際設定讀取來源、key／default／失敗分支，以及abortLog傳到哪個記錄器、實體及欄位。只交已讀到的程式證據；缺檔／provider要精確標示，不能預設0、只收原因不保存或宣稱刪除流程完整。此項不要求公司端對資料庫執行查改或建表。
-- [ ] 查明 `TBLSYSELEMENTBASIS` 的DataType／TransferType／ValueType／Controlled／InputType／AllowNull等選項在原生程式的真ValueList查找key／provider與繁中resource／常數。可讀源碼／資源直接附出處；若只能依賴DB設定，標出真依賴交家用端判定，不用Vue硬編碼label／fallback補成正式目錄，也不新增公司端DB操作待辦。
+- [x] 已確認動態 ValueList keys／provider：`TBLSYSELEMENTBASIS` 的 DataType／TransferType／ValueType／ElementType／ElementType_D／Controlled；InputType／AllowNull 是 Form inline 值。Provider 從 `TBLSYSVALUELIST` 讀 ColumnValue／DisplayText 並呼叫語系轉換。
+- [ ] `TBLSYSVALUELIST` 實際資料列與繁中 resource 映射不在 repo；家用端確認 YMES 是否有可用等價目錄並提供正式 label。DEV sample 不可作正式 options；不猜建表或值。
 
-家用端可先接既有主表盤點、真Customer／ECN／Element raw metadata reader及交易骨架；未交付的值驗證或作廢記錄分支不得假成功。公司端交付上述來源後更新 [OPB01模組](docs/modules/OP/作業站參數群組設定.md) 及本檔交回；下方其他來源與UI待辦全部保留。
+家用端可先接既有主表盤點、真Customer／ECN／Element raw metadata reader及交易骨架；未交付的作廢記錄分支不得假成功。共用 Element 的來源鏈與限制已補入 [OPB01模組](docs/modules/OP/作業站參數群組設定.md)；下方其他來源與UI待辦全部保留。
 
 **前次家用端回饋：公司整合歷史（2026-11-20）**
 

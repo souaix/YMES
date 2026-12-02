@@ -218,6 +218,7 @@ import SystemUnitBasisDevPreview from './components/SystemUnitBasisDevPreview.vu
 import SystemYearBasisDevPreview from './components/SystemYearBasisDevPreview.vue'
 import SystemEapCheckRequestDevPreview from './components/SystemEapCheckRequestDevPreview.vue'
 import SystemPhaseBasisDevPreview from './components/SystemPhaseBasisDevPreview.vue'
+import SystemElementBasisDevPreview from './components/SystemElementBasisDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2060,6 +2061,7 @@ const isSs204UnitBasisPage = computed(() => activeMasterKey.value === 'function:
 const isSs205YearBasisPage = computed(() => activeMasterKey.value === 'function:SYS:YEAR BASIS')
 const isSs206EapCheckRequestPage = computed(() => activeMasterKey.value === 'function:SYS:EAP_CHECKREQUEST')
 const isSs301PhaseBasisPage = computed(() => activeMasterKey.value === 'function:SYS:PHASE BASIS')
+const isSs302ElementBasisPage = computed(() => activeMasterKey.value === 'function:SYS:ELEMENT BASIS')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5003,6 +5005,7 @@ async function signOut(): Promise<void> {
         <SystemYearBasisDevPreview v-else-if="isSs205YearBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemEapCheckRequestDevPreview v-else-if="isSs206EapCheckRequestPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemPhaseBasisDevPreview v-else-if="isSs301PhaseBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemElementBasisDevPreview v-else-if="isSs302ElementBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

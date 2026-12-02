@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS302 特性設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS302 規格](docs/modules/SYS/特性設定_SS302.md) 與 `database/reference/mestest_first_phase_create_tables.sql` 的 source-confirmed `tblsyselementbasis`。唯讀盤點 YMES 各 schema／migration／catalog 與 app 權限，逐欄比對型別、長度語意、NULL/default、PK／index；不要重建既有表。Oracle Source DDL 在 `database/reference/mestest_opb01_operation_group_attribute_source_ddl.sql`，`VARCHAR2` BYTE／CHAR 語意仍須比對。
+- [ ] 找正式 options／ValueList 來源：MES `ValueListProvider` 從 `TBLSYSVALUELIST` 讀 ColumnValue／DisplayText 並翻譯，但 repo 無同版 ValueList DDL、資料列及完整繁中資源。確認 YMES 等價來源；未補證前 API 不回 DEV label，也不猜建 `TBLSYSVALUELIST`。
+- [ ] 實作 FunctionKey `SYS:ELEMENT BASIS` API：List／search／state、options、Create／Update／Delete／Approve。Use session actor／server time、參數化 SQL、白名單 DTO、ElementNo case-insensitive duplicate check、ValueType/DataType ValidList 驗證、Update／state CAS；回報 409 衝突。不可接受 arbitrary SQL、AdditionalXml、client Actor 或 client approval SQL。
+- [ ] Reference Parameter 只由服務端核准的 MES ParameterClass=0 來源處理。舊 Core ParameterType=0 會依 metadata 組 TableName／FieldName／Condition 查詢，Type=1 執行 FunctionName，Type=2 回空表；需固定 allowlist 或沿用已安全封裝的系統服務，不讓 Web body 指定 SQL／函式。
+- [ ] 核實正式 Issue Job／Detail `ELEMENT BASIS`，接入既有 Issue 流程；無安全簽核接法時 fail closed。刪除先盤點 YMES 真實引用，避免舊 WinForms 未啟用的 `ChkElementUsedState` 缺陷；Pending 不可刪，Active 改 Unused；hard delete 需 row-version 條件與同交易引用檢查。
+- [ ] 公司端只交 Vue DEV／來源規格與 Create-only reference，未連 YMES PostgreSQL、未實作正式 API/schema／migration、未驗收 Production。
+
 ## HOME SYS SS301 階段設定 handoff（2026-12-02）
 - [x] DEV 修正搜尋隱藏選取、單選／多選目標、確認快照及新增後 Apply 轉修改；隔離 app-browser 驗搜尋清選、多選確認 1／2、代碼 8 Apply 後 Confirm 同筆更新及 DEV gate。局部 vue-tsc／獨立靜態複審通過；正式 API／DB 未驗收。
 - [x] PPK／SSH 唯讀盤點：`"YMES".tblsysphasebasis` 已存在 9 欄、PK(phaseno)，DataStamp 可 NULL 且無 default；app 無 CRUD／column SELECT、INSERT、UPDATE。`tblsysphase` 全 schema 未找到，既有主檔僅與推測 ref 外觀一致。未讀業務列或改遠端；原生 DDL、簽核目標與交易證據已列公司待辦。
@@ -7,7 +15,7 @@
 - [ ] 取得部署同版 MESTEST TBLSYSPHASEBASIS 原生 DDL／dictionary metadata。repo database/reference/mestest_first_phase_create_tables.sql 欄位註解均標示推測，不能當 DDL；桌機 profile 不存在且未 live 查 Oracle。核實 PhaseNo 範圍／99 保留、PhaseName／Description 長度、IssueState 與 DataStamp default。
 - [ ] 核對 Service 簽核 SQL 的 tblSYSPhase 是否為 tblSYSPhaseBasis 的 view／synonym、歷史表或程式錯誤，再決定正式 Approve／Reject 寫入；確認 Issue Job／Detail、簽核 SQL 執行位置、StartIssueProcess → Pending CAS → email 的交易／補償語意。
 - [ ] 正式 API 使用 session actor／server time、參數化 SQL、PhaseNo 0–98 驗證、PhaseNo + DataStamp CAS；硬刪除需版本條件及引用檢查。定義多筆操作是逐筆回報或整批交易，勿接受 client 任意簽核 SQL／actor／AdditionalXml。
-- [x] 公司端已完成 DEV／來源規格及 handoff；未連 PostgreSQL／未實作或驗收正式 API/schema。公司端接續 SYS SS302「特性設定」。
+- [x] 公司端已完成 DEV／來源規格及 handoff；未連 PostgreSQL／未實作或驗收正式 API/schema。公司端接續 SYS SS303「訂單屬性設定」。
 
 ## HOME SYS SS206 EAP 查核規則設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。唯讀盤點所有 PostgreSQL schema／migration／catalog，確認 `tbleapcheckrulebasis`、`tbleapcheckruleequipment`、`tbleapcheckruledetail` 的存在、owner、欄位／型別／長度／NULL／default、PK／unique／index／外鍵與 `ymes_app` 權限。
@@ -4280,7 +4288,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 本檔是公司電腦從 MES Oracle MESTEST 原始 DDL 轉換的 PostgreSQL 空表 CREATE SQL，沒有匯入業務資料。IF NOT EXISTS 不會修正已存在表的錯誤欄位。
 - [x] 公司端已從 WinForms/Service 確認配件選項來源為 MESTEST.TBLEQPACCESSORYTYPE，並以 PowerShell 5.1 + ODP.NET 取得原始 DDL、9 欄 nullable/default、PK/索引/FK；來源與空表 PostgreSQL CREATE SQL 已交付。
 - [ ] 家用電腦先比對 ymes.tbleqpaccessorytype；缺表才建 migration。ACC Type options 依舊 Service 篩 IssueState=2、AccessoryType 非空提供。
-- [ ] 核實 tblsyselementbasis 既有 YMES 結構與 MES Oracle DDL；目前 mestest_first_phase_create_tables.sql 中部分欄位有「推測」註記。依 WinForms ValueList 確認屬性選項與 PropertyType=1 查詢規則後，才實作 /api/system/elements?elementType=1。
+- [ ] 家用端唯讀比對 `tblsyselementbasis` YMES live 結構與公司端 source-confirmed Oracle DDL／first-phase CREATE-only reference（詳 [SS302](docs/modules/SYS/特性設定_SS302.md)）；此處 bootstrap 草稿已改為來源欄位/default，但 Oracle `VARCHAR2` BYTE／CHAR 語意仍待確認。ValueList 實際選項與正式 label 未交付前，不可把 DEV label 用於 `/api/system/elements?elementType=1`。
 - [ ] EP103 Vue 工程群組選擇器依賴共用 `GET /api/equipment/engineer-groups`，回傳 `engineerGroupNo`、`engineerGroupName`；與 EP102 群組清單 API 共用，不另建表。
 - [ ] 實作設備類別清單/查詢、新增、修改、複製、刪除及核准 API。修改/核准/刪除使用 DataStamp；EDIT 僅 IssueState=0，核准僅 0，刪除只接受 0/-1/2，並沿用舊 Service 的引用檢查。
 - [ ] 核實並實作 wsEQP.ApproveEquipmentType 對簽核 Job/Detail 的流程；無待簽工作可直接到 2，有簽核流程先到 1，再依結果到 2 或退回 0。
