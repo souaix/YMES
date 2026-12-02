@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS404 日誌總覽 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS404 規格](docs/modules/SYS/日誌總覽_SS404.md)。公司端已核 overview/detail inline WinForms、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] EventLog 沿用 WP109 DDL／migration 0064 shared provider，唯讀核部署 schema／columns／indexes／grants，不重複建表。先取得同版 Oracle TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES 全 schema relation／migration／app grants／現有 writers。repo 缺三表來源 schema 證據；不得從 Core SQL 或 Grid 欄位猜 DDL。
+- [ ] 核對各來源實際日期欄位及類別：ErrorLog RecordDate/ErrorType、AutoRun StartTime/ErrorType/Status/LogClass、ERP CreateDate/ErrorType/Result/LogClass、EventLog RecordDate；確認 query 1個月限制、現有資料量、成功值與 ErrorType 語意。
+- [ ] 建立唯讀參數化摘要及明細 API，保留 Event／Warning／Error 跨三來源統計、登入 KeyField 語意、每日百分比及 Top10 對應維度；有限日期區間 server-side 強制、明細穩定排序／分頁／totalCount，回傳 payload 不超上限。
+- [ ] 依已核實 DDL 決定 CREATE-only migration，記錄 DDL hash、欄位映射、索引／grants 與 postverify；沒有來源 DDL 的表先不建。未提供三表 Create SQL 是因 source schema 缺件，未猜型別或 constraint。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS502「簽核狀態變更」。
+
 ## HOME SYS SS403 外部系統整合交易紀錄 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS403 規格](docs/modules/SYS/外部系統整合交易紀錄_SS403.md)。公司端已核 inline Form、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
 - [ ] 先取得同版 Oracle TBLERPTRANSACTIONLOG 與 TBLERPTRANSACTIONXMLLOG DDL／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES live catalog／migration／所有 schema relation／app grants。repo 沒有兩表 schema 證據；不能從 writer 欄位列表猜型別或直接產生 CREATE SQL。

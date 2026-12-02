@@ -1,8 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS403 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS404「日誌總覽」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS502「簽核狀態變更」（SYS SS405–SS501 沒有清冊項目）。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
+
+2026-12-02 復刻進度：SYS SS404「日誌總覽」已核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／各來源 Service 與 Core clsSYSUserLog；完成一個月範圍 Query、事件／警告／錯誤與每日登入／Top10 圖表、圓餅開明細、來源四分頁 DEV。TBLSYSEVENTLOG 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 schema；未連 PostgreSQL／未做正式 API。記錄明細 SQL 上限 5,000 無穩定排序、Service/Core 未 enforce 一個月上限及結束日補零缺漏風險。詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)，下一項 SYS SS502「簽核狀態變更」。
 
 2026-12-02 復刻進度：SYS SS403「外部系統整合交易紀錄」已核對 inline Form／Designer、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog 與 Core clsSYSUserLog；完成日期、KeyValue、Result、ExceptionFun、XML 搜尋、TakeXML 四頁籤與 SaveXML DEV。repo 找不到 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 schema；未連 PostgreSQL／未做正式 API。記錄 Search XML 全載 XML 後記憶體比對、查詢無分頁、SQL 字串拼接與 LIKE wildcard 未 escape。詳 [SS403 規格](modules/SYS/外部系統整合交易紀錄_SS403.md)，下一項 SYS SS404「日誌總覽」。
 
