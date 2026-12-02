@@ -1,17 +1,23 @@
 # 公司端待辦
 
+## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
+- [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
+- [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
+- [ ] `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 缺可信同版 Oracle DDL／完整 metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST、未猜欄位／CREATE。取得後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary，不讀業務列。
+- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。下一項接續 OPP01「晶圓測試法則設定」。
+
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
 - [ ] 請對照同版 `frmOPBasis`／`clsOpBasis.DelOPBasis` 釐清 `TBLOPGROUPDETAIL` 已引用時，已核准 OP 改為不使用（IssueState 2 → -1）是否必須阻擋；OP104 規格「刪除前先檢查」與既有 OP105 測試「可停用並保留群組引用」的記述不同。另請確認來源 `DataStamp` 為 NULL 與 0 的更新／衝突語意，以及哪些作業站與群組寫入端會共用父列鎖；不需重交已有 DDL、不讀業務列。家用本次先保留原有停用與 NULL/0 行為，不能視為已證實來源契約。
 - [x] 直接核對 `frmOPBasis`／`frmOPBasisDef` Form／inline Designer、`wsOP`、`clsOpBasis`；完成本機 localStorage 假資料查詢、狀態篩選、多選、CRUD、核准／刪除、OPType／PSNo DEV lookup 與非 0 IssueState 的受限修改。
 - [x] DEV 核准／刪除及群組引用阻擋只模擬 UI 狀態，不呼叫 API；OP 主清單隱藏來源隱藏的 IssueState／ErrorQtyToSPC，補 OSOption、ERP 與 audit 欄位。
 - [x] 更新 [OP104 規格](docs/modules/OP/作業站主檔.md)、索引、選單清冊、handoff 與兩端 TODO；使用既有 Oracle DDL／CREATE reference，未連 Oracle／PostgreSQL，未實作正式 API/schema，未 build／test／browser；`git diff --check` 靜態檢閱。
-- [ ] 下一個未完成功能規格為 OPI01「集成電路測試法則設定」；先核對目標 FunctionKey 的 Form／Designer／Service／Core，再完成 Vue DEV 及 handoff。
+- [x] OPI01 已接續完成，最新進度見本檔頂部；下一項未完成規格為 OPP01「晶圓測試法則設定」。
 
 ## 2026-12-03 ISU IU202 簽核記錄查詢公司端交付
 - [x] 在 `D:\iMES` 核對 inline `frmIssueLog`／Designer、`wsISSUE.LoadIssueJobLog`／`LoadIssueJobLogDetail`、`clsIssue` 同名 Core 查詢；Vue DEV 頁與 App route 已完成。
 - [x] 完成手動 Query、IssueMasterNo／IssueNo／JobNo／Creator 精確條件、建立／結案日期獨立區間、IssueMasterNo 主清單排序、選取列載入 JobSerialNo 排序只讀節點明細。
 - [ ] `tblIsuIssueJobLog`／`tblIsuIssueJobLogDetail` 缺可信 Oracle DDL／metadata；桌機無受保護 profile。取得設定後僅用 PowerShell 5.1 + ODP.NET 唯讀查同版 MESTEST DDL／columns／constraints／indexes／triggers，不讀業務列、不寫 Oracle、不猜 CREATE。
-- [x] 更新 IU202 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱與 `git diff --check`，不跑 build／test／browser。OP104「作業站基本資料」已補完主清單 DEV 互動；下一個未完成功能規格為 OPI01「集成電路測試法則設定」。
+- [x] 更新 IU202 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱與 `git diff --check`，不跑 build／test／browser。後續 OP104 與 OPI01 已完成；目前接續 OPP01。
 
 ## 2026-12-03 ISU IU203 送簽者資料查詢公司端交付
 - [x] 在 `D:\iMES` 核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue.LoadIssueJobLog`／Show Issue Log／State Detail；完成 Vue DEV 與 App route。
