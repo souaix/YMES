@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type EditMode = 'add' | 'edit' | 'copy' | null
@@ -92,11 +92,20 @@ const mode = ref<EditMode>(null)
 const form = ref({ accessoryNo: '', accessoryVersion: '01', accessoryType: '', accessoryCategory: '', vendorNo: '', modelNo: '', assetNo: '', description: '' })
 const audit = ref({ creator: '', createDate: '', reviser: '', reviseDate: '' })
 const lookupKind = ref<'type' | 'vendor' | 'property' | null>(null)
+const lookupReadOnly = ref(false)
 const typeOptions = ref<{ accessoryType: string; accessoryCategory: string }[]>([
   { accessoryType: 'DEV-ACC-01', accessoryCategory: '治具' }, { accessoryType: 'DEV-ACC-02', accessoryCategory: '耗材' },
 ])
 const vendorOptions = ref<string[]>(['DEV-V001', 'DEV-V002', 'DEV-V003'])
 const propertyOptions = ref<string[]>(['SIZE', 'MATERIAL', 'SPEC'])
+type LookupKind = 'type' | 'vendor' | 'property'
+const lookupErrors = ref<Record<LookupKind, string>>({ type: '', vendor: '', property: '' })
+const lookupBusy = ref<Record<LookupKind, boolean>>({ type: false, vendor: false, property: false })
+let lookupEpoch = 0
+let loadEpoch = 0
+let contextEpoch = 0
+let importEpoch = 0
+let disposed = false
 const propertyOpen = ref(false)
 const propertyMode = ref<EditMode>(null)
 const propertyActive = ref('')
@@ -129,27 +138,44 @@ function apiPath(path: string): string {
   if (!props.apiBaseUrl.trim()) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(props.apiBaseUrl.replace(/\/+$/, '') + '/', location.origin)).toString()
 }
-async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+class ApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message) }
+}
+async function api<T>(path: string, init: RequestInit = {}, isCurrent: () => boolean = () => true): Promise<T> {
   const response = await fetch(apiPath(path), { credentials: 'include', ...init })
+  if (!isCurrent()) throw new Error('過期的請求已忽略。')
   if (response.status === 401) { location.assign(appBase + '/'); throw new Error('登入狀態已逾期，請重新登入。') }
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { detail?: string; title?: string; message?: string } | null
-    if (response.status === 404) throw new Error('EP203 API 尚未建立，請依 todolist_homepc.md 完成資料表與 API。')
-    throw new Error(body?.detail || body?.message || body?.title || 'API 回應錯誤 (' + response.status + ')。')
+    if (!isCurrent()) throw new Error('過期的請求已忽略。')
+    if (response.status === 404) throw new ApiError(404, 'EP203 API 尚未建立，請依 todolist_homepc.md 完成資料表與 API。')
+    throw new ApiError(response.status, body?.detail || body?.message || body?.title || 'API 回應錯誤 (' + response.status + ')。')
   }
   return response.status === 204 ? undefined as T : await response.json() as T
 }
 async function load(): Promise<void> {
+  const id = ++loadEpoch
+  const context = contextEpoch
+  const current = () => !disposed && id === loadEpoch && context === contextEpoch
   loading.value = true; error.value = ''
   try {
-    if (mock.value) rows.value = readLocal(storageKey, makeSeed())
-    else rows.value = await api<AccessoryRow[]>('api/equipment/accessory-basis?issueState=all&currentOnly=false')
+    let data: AccessoryRow[]
+    if (mock.value) data = readLocal(storageKey, makeSeed())
+    else data = await api<AccessoryRow[]>('api/equipment/accessory-basis?issueState=all&currentOnly=false', {}, current)
+    if (!current()) return
+    rows.value = data
     selectedKeys.value = selectedKeys.value.filter(key => rows.value.some(row => rowKey(row) === key))
     if (!visibleRows.value.some(row => rowKey(row) === activeKey.value)) activeKey.value = visibleRows.value[0] ? rowKey(visibleRows.value[0]) : ''
-  } catch (e) { rows.value = []; error.value = e instanceof Error ? e.message : '配件基本資料載入失敗。' }
-  finally { loading.value = false }
+  } catch (e) { if (current()) { rows.value = []; error.value = e instanceof Error ? e.message : '配件基本資料載入失敗。' } }
+  finally { if (current()) loading.value = false }
 }
 async function loadLookups(): Promise<void> {
+  if (importOpen.value) { importEpoch++; importRows.value = []; importPreviewToken.value = null; importFileName.value = '' }
+  const id = ++lookupEpoch
+  const context = contextEpoch
+  const current = () => !disposed && id === lookupEpoch && context === contextEpoch
+  lookupErrors.value = { type: '', vendor: '', property: '' }
+  lookupBusy.value = { type: false, vendor: false, property: false }
   if (mock.value) {
     typeOptions.value = [{ accessoryType: 'DEV-ACC-01', accessoryCategory: '治具' }, { accessoryType: 'DEV-ACC-02', accessoryCategory: '耗材' }]
     vendorOptions.value = ['DEV-V001', 'DEV-V002', 'DEV-V003']
@@ -157,15 +183,26 @@ async function loadLookups(): Promise<void> {
     return
   }
   typeOptions.value = []; vendorOptions.value = []; propertyOptions.value = []
-  try {
-    const result = await api<{ accessoryType: string; accessoryCategory: string }[]>('api/equipment/accessory-types?issueState=2')
-    typeOptions.value = result.map(row => ({ accessoryType: row.accessoryType, accessoryCategory: row.accessoryCategory }))
-  } catch { /* API lookup error is shown when the user opens the selector. */ }
-  try {
-    const result = await api<{ vendorNo: string }[]>('api/equipment/vendors?issueState=2')
-    vendorOptions.value = result.map(row => row.vendorNo)
-  } catch { /* API lookup error is shown when the user opens the selector. */ }
-  try { const result = await api<{ propertyNo: string }[]>('api/equipment/accessory-properties/definitions?propertyType=1'); propertyOptions.value = result.map(row => row.propertyNo) } catch { /* Property definitions are supplied by the home-PC API. */ }
+  async function fetchOptions<T>(kind: LookupKind, path: string, apply: (items: T[]) => void): Promise<void> {
+    lookupBusy.value[kind] = true
+    try {
+      const result = await api<T[]>(path, {}, current)
+      if (!current()) return
+      if (!Array.isArray(result)) throw new Error('無效的選項格式')
+      apply(result)
+    } catch (e) {
+      if (!current()) return
+      lookupErrors.value[kind] = e instanceof ApiError && e.status === 413 ? (kind === 'type' ? '配件類別選項超過 500 筆上限，請聯絡系統管理員處理。' : '選項超過上限，請聯絡系統管理員處理。')
+        : e instanceof ApiError && e.status === 403 ? '沒有權限載入選項。'
+        : e instanceof ApiError && e.status === 503 ? '選項服務暫時無法使用，請稍後重試。'
+        : '選項載入失敗，請重試。'
+    } finally { if (current()) lookupBusy.value[kind] = false }
+  }
+  await Promise.all([
+    fetchOptions<{ accessoryType: string; accessoryCategory: string }>('type', 'api/equipment/accessory-types?issueState=2', (items) => { typeOptions.value = items.map(row => ({ accessoryType: row.accessoryType, accessoryCategory: row.accessoryCategory })) }),
+    fetchOptions<{ vendorNo: string }>('vendor', 'api/equipment/vendors?issueState=2', (items) => { vendorOptions.value = items.map(row => row.vendorNo) }),
+    fetchOptions<{ propertyNo: string }>('property', 'api/equipment/accessory-properties/definitions?propertyType=1', (items) => { propertyOptions.value = items.map(row => row.propertyNo) }),
+  ])
 }
 function query(): void { appliedSearch.value = searchText.value.trim(); selectedKeys.value = []; void load() }
 function selectRow(row: AccessoryRow): void { activeKey.value = rowKey(row); error.value = '' }
@@ -175,6 +212,7 @@ function toggleRow(row: AccessoryRow): void {
   activeKey.value = rowKey(row)
 }
 function openForm(next: Exclude<EditMode, null>): void {
+  if (!mock.value) return
   const source = current.value
   if (next !== 'add' && !source) { error.value = '請先選取一筆配件資料。'; return }
   if (next === 'edit' && source?.issueState !== 0) { error.value = '只有未簽核資料可以修改。'; return }
@@ -199,7 +237,7 @@ function validateForm(): string {
   return ''
 }
 async function saveMain(): Promise<void> {
-  if (!mode.value) return
+  if (!mock.value || !mode.value) return
   const problem = validateForm(); if (problem) { error.value = problem; return }
   busy.value = true; error.value = ''
   const action = mode.value; const source = current.value
@@ -233,6 +271,7 @@ async function saveMain(): Promise<void> {
   finally { busy.value = false }
 }
 async function removeRows(): Promise<void> {
+  if (!mock.value) return
   const list = targets.value
   if (!canDelete.value || !list.length || !window.confirm('確定刪除選取的配件資料？')) return
   busy.value = true; error.value = ''
@@ -252,6 +291,7 @@ async function removeRows(): Promise<void> {
   finally { busy.value = false }
 }
 async function approveRows(): Promise<void> {
+  if (!mock.value) return
   const list = targets.value
   if (!canApprove.value || !list.length || !window.confirm('確定送出選取的配件資料核准？')) return
   busy.value = true; error.value = ''
@@ -266,6 +306,7 @@ async function approveRows(): Promise<void> {
   finally { busy.value = false }
 }
 async function openProperties(): Promise<void> {
+  if (!mock.value) return
   const selected = current.value
   if (!selected) { error.value = '請先選取一筆配件資料。'; return }
   propertyOpen.value = true; propertyActive.value = ''; error.value = ''
@@ -276,6 +317,7 @@ async function openProperties(): Promise<void> {
   } catch (e) { properties.value = []; error.value = e instanceof Error ? e.message : '配件屬性載入失敗。' }
 }
 function openPropertyForm(next: Exclude<EditMode, null>): void {
+  if (!mock.value) return
   const row = properties.value.find(item => item.propertyNo === propertyActive.value)
   if (next !== 'add' && !row) { error.value = '請先選取一筆屬性。'; return }
   if (next === 'edit' && row?.issueState !== 0) { error.value = '只有未簽核的屬性可以修改。'; return }
@@ -283,6 +325,7 @@ function openPropertyForm(next: Exclude<EditMode, null>): void {
   propertyForm.value = row && next !== 'add' ? { propertyNo: next === 'edit' ? row.propertyNo : '', defaultValue: row.defaultValue || '', propertySequence: String(row.propertySequence ?? 1), description: row.description || '' } : { propertyNo: '', defaultValue: '', propertySequence: '1', description: '' }
 }
 async function saveProperty(): Promise<void> {
+  if (!mock.value) return
   const selectedAccessory = current.value
   if (!selectedAccessory || !propertyMode.value) return
   if (!propertyForm.value.propertyNo.trim()) { error.value = '屬性編號為必填。'; return }
@@ -307,6 +350,7 @@ async function saveProperty(): Promise<void> {
   } catch (e) { error.value = e instanceof Error ? e.message : '屬性儲存失敗。' }
 }
 async function deleteProperty(): Promise<void> {
+  if (!mock.value) return
   const selectedAccessory = current.value; const row = properties.value.find(item => item.propertyNo === propertyActive.value)
   if (!selectedAccessory || !row) { error.value = '請先選取一筆屬性。'; return }
   if (![0, 2, -1].includes(row.issueState)) { error.value = '簽核中的屬性不可刪除。'; return }
@@ -318,6 +362,7 @@ async function deleteProperty(): Promise<void> {
   } catch (e) { error.value = e instanceof Error ? e.message : '刪除屬性失敗。' }
 }
 async function approveProperty(): Promise<void> {
+  if (!mock.value) return
   const row = properties.value.find(item => item.propertyNo === propertyActive.value)
   if (!row || row.issueState !== 0) { error.value = '請選取未簽核屬性。'; return }
   try {
@@ -338,6 +383,10 @@ function parseCsvLine(line: string): string[] {
   values.push(value); return values
 }
 async function previewImport(event: Event): Promise<void> {
+  if (!mock.value) return
+  const id = ++importEpoch
+  const context = contextEpoch
+  const current = () => !disposed && id === importEpoch && context === contextEpoch && importOpen.value
   const file = (event.target as HTMLInputElement).files?.[0]
   importRows.value = []; importFileName.value = file?.name || ''
   if (!file) return
@@ -347,13 +396,17 @@ async function previewImport(event: Event): Promise<void> {
     if (mock.value) { error.value = 'WinForms 使用 Excel 第一工作表七欄；Development 假資料模式目前只預覽 CSV，正式 API 負責解析 Excel。'; return }
     try {
       const data = new FormData(); data.append('file', file)
-      const result = await api<{ previewToken: string; rows: ImportPreview[] }>('api/equipment/accessory-basis/import/preview', { method: 'POST', body: data })
+      const result = await api<{ previewToken: string; rows: ImportPreview[] }>('api/equipment/accessory-basis/import/preview', { method: 'POST', body: data }, current)
+      if (!current()) return
       importPreviewToken.value = result.previewToken; importRows.value = result.rows
-    } catch (e) { error.value = e instanceof Error ? e.message : 'Excel 預覽失敗。' }
+    } catch (e) { if (current()) error.value = e instanceof Error ? e.message : 'Excel 預覽失敗。' }
     return
   }
   if (extension !== 'csv') { error.value = '僅支援 .xls、.xlsx 或 Development CSV。'; return }
-  const lines = (await file.text()).split(/\r?\n/).filter(line => line.trim())
+  let text: string
+  try { text = await file.text() } catch { if (current()) error.value = '檔案讀取失敗。'; return }
+  if (!current()) return
+  const lines = text.split(/\r?\n/).filter(line => line.trim())
   const header = parseCsvLine(lines.shift() || '').map(value => value.trim().toLowerCase())
   const names = ['accessoryno', 'accessorytype', 'accessorycategory', 'vendorno', 'modelno', 'assetno', 'description']
   const seen = new Set<string>()
@@ -362,8 +415,10 @@ async function previewImport(event: Event): Promise<void> {
     const row: ImportPreview = { accessoryNo: get(names[0]), accessoryType: get(names[1]), accessoryCategory: get(names[2]), vendorNo: get(names[3]), modelNo: get(names[4]), assetNo: get(names[5]), description: get(names[6]), result: '可匯入', message: '' }
     if (!row.accessoryNo || !row.accessoryType || !row.accessoryCategory || !row.vendorNo) { row.result = '失敗'; row.message = '配件編號、類別、分類及供應商必填。' }
     else if (rows.value.some(item => item.accessoryNo.toUpperCase() === row.accessoryNo.toUpperCase()) || seen.has(row.accessoryNo.toUpperCase())) { row.result = '失敗'; row.message = '配件編號已存在或重複。' }
+    else if (lookupBusy.value.type || lookupErrors.value.type) { row.result = '失敗'; row.message = lookupBusy.value.type ? '配件類別選項載入中，請稍後重新預覽。' : '配件類別選項載入失敗，請重試後重新預覽。' }
     else if (!typeOptions.value.some(item => item.accessoryType === row.accessoryType)) { row.result = '失敗'; row.message = '配件類別不存在或尚未核准。' }
     else if (typeOptions.value.find(item => item.accessoryType === row.accessoryType)?.accessoryCategory !== row.accessoryCategory) { row.result = '失敗'; row.message = '配件分類與類別設定不符。' }
+    else if (lookupBusy.value.vendor || lookupErrors.value.vendor) { row.result = '失敗'; row.message = lookupBusy.value.vendor ? '供應商選項載入中，請稍後重新預覽。' : '供應商選項載入失敗，請重試後重新預覽。' }
     else if (!vendorOptions.value.includes(row.vendorNo)) { row.result = '失敗'; row.message = '供應商不存在或尚未核准。' }
     seen.add(row.accessoryNo.toUpperCase())
     return row
@@ -371,6 +426,7 @@ async function previewImport(event: Event): Promise<void> {
   if (!importRows.value.length) error.value = '檔案沒有資料列。'
 }
 async function submitImport(): Promise<void> {
+  if (!mock.value) return
   const valid = importRows.value.filter(row => row.result === '可匯入')
   if (!valid.length) { error.value = '沒有可匯入的資料。'; return }
   try {
@@ -397,13 +453,28 @@ async function importTemplate(): Promise<void> {
     const blob = await response.blob(); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'ACC_BASIS.xlsx'; a.click(); URL.revokeObjectURL(url)
   } catch (e) { error.value = e instanceof Error ? e.message : '範本下載失敗。' }
 }
-function selectLookup(item: string | { accessoryType: string; accessoryCategory: string }): void { if (typeof item === 'string') { if (lookupKind.value === 'property') propertyForm.value.propertyNo = item; else form.value.vendorNo = item } else { form.value.accessoryType = item.accessoryType; form.value.accessoryCategory = item.accessoryCategory } lookupKind.value = null }
+function selectLookup(item: string | { accessoryType: string; accessoryCategory: string }): void { if (lookupReadOnly.value || !mock.value) return; if (typeof item === 'string') { if (lookupKind.value === 'property') propertyForm.value.propertyNo = item; else form.value.vendorNo = item } else { form.value.accessoryType = item.accessoryType; form.value.accessoryCategory = item.accessoryCategory } lookupKind.value = null }
+function openReadOnlyTypeLookup(): void { if (mock.value) return; lookupReadOnly.value = true; lookupKind.value = 'type' }
 function setAllRows(event: Event): void { selectedKeys.value = (event.target as HTMLInputElement).checked ? visibleRows.value.map(row => row.accessoryNo) : [] }
 function closePage(): void { window.history.pushState({}, '', appBase + '/'); window.dispatchEvent(new PopStateEvent('popstate')) }
 
 watch(status, () => { selectedKeys.value = []; activeKey.value = ''; void load() })
-watch(() => props.developmentPreview, () => { void load(); void loadLookups() })
+watch(importOpen, (open) => {
+  if (!open) { importEpoch++; importRows.value = []; importPreviewToken.value = null; importFileName.value = '' }
+}, { flush: 'sync' })
+watch(lookupKind, (kind) => { if (kind === null) lookupReadOnly.value = false }, { flush: 'sync' })
+watch(() => [props.developmentPreview, props.apiBaseUrl, props.currentUserNo], () => {
+  contextEpoch++; lookupEpoch++; loadEpoch++
+  lookupKind.value = null; mode.value = null; propertyOpen.value = false; propertyMode.value = null
+  importOpen.value = false; importRows.value = []; importPreviewToken.value = null; importFileName.value = ''
+  form.value = { accessoryNo: '', accessoryVersion: '01', accessoryType: '', accessoryCategory: '', vendorNo: '', modelNo: '', assetNo: '', description: '' }
+  rows.value = []; selectedKeys.value = []; activeKey.value = ''
+  typeOptions.value = []; vendorOptions.value = []; propertyOptions.value = []
+  lookupErrors.value = { type: '', vendor: '', property: '' }; lookupBusy.value = { type: false, vendor: false, property: false }
+  void load(); void loadLookups()
+}, { flush: 'sync' })
 onMounted(() => { void load(); void loadLookups() })
+onBeforeUnmount(() => { disposed = true; contextEpoch++; lookupEpoch++; loadEpoch++; importEpoch++ })
 </script>
 
 <template>
@@ -424,6 +495,7 @@ onMounted(() => { void load(); void loadLookups() })
       <button class="win-btn" @click="query">查詢</button>
     </section>
     <p v-if="mock" class="mock-note">本機 Development 假資料，只存於瀏覽器 localStorage；正式區固定呼叫 API。</p>
+    <p v-else class="mock-note">配件主檔 API 尚未完成，寫入功能暫不開放；可查看已核准的配件類別選項。</p>
     <p v-if="error" class="message error">{{ error }}</p>
     <p v-if="notice" class="message success">{{ notice }}</p>
 
@@ -452,18 +524,19 @@ onMounted(() => { void load(); void loadLookups() })
       <footer class="grid-footer">資料總筆數 <b>{{ visibleRows.length }}</b></footer>
       </div>
       <div class="actions">
-        <button class="win-btn primary" @click="openForm('add')">新增(A)</button>
-        <button class="win-btn" :disabled="!canEdit" @click="openForm('edit')">修改(E)</button>
-        <button class="win-btn" :disabled="!canDelete || busy" @click="removeRows">刪除(D)</button>
-        <button class="win-btn" :disabled="!canCopy" @click="openForm('copy')">複製(C)</button>
-        <button class="win-btn" :disabled="!canApprove || busy" @click="approveRows">核准</button>
-        <button class="win-btn" :disabled="!current" @click="openProperties">屬性</button>
-        <button class="win-btn" @click="importOpen = true">匯入</button>
+        <button class="win-btn primary" :disabled="!mock" @click="openForm('add')">新增(A)</button>
+        <button class="win-btn" :disabled="!mock || !canEdit" @click="openForm('edit')">修改(E)</button>
+        <button class="win-btn" :disabled="!mock || !canDelete || busy" @click="removeRows">刪除(D)</button>
+        <button class="win-btn" :disabled="!mock || !canCopy" @click="openForm('copy')">複製(C)</button>
+        <button class="win-btn" :disabled="!mock || !canApprove || busy" @click="approveRows">核准</button>
+        <button class="win-btn" :disabled="!mock || !current" @click="openProperties">屬性</button>
+        <button class="win-btn" :disabled="!mock" @click="importOpen = true">匯入</button>
+        <button v-if="!mock" class="win-btn" @click="openReadOnlyTypeLookup">查看配件類別選項</button>
         <button class="win-btn close" @click="closePage">關閉</button>
       </div>
     </section>
 
-    <div v-if="mode" class="backdrop" @click.self="mode = null">
+    <div v-if="mode && mock" class="backdrop" @click.self="mode = null">
       <section class="dialog main-dialog">
         <header class="dialog-head">
           <h2>配件基本資料定義（{{ mode === 'add' ? '新增' : mode === 'edit' ? '修改' : '複製' }}）</h2>
@@ -500,7 +573,8 @@ onMounted(() => { void load(); void loadLookups() })
         <header class="dialog-head"><h2>{{ lookupKind === 'type' ? '選擇配件類別' : lookupKind === 'vendor' ? '選擇供應商' : '選擇屬性編號' }}</h2><button class="x" @click="lookupKind = null">×</button></header>
         <div class="lookup-list">
           <div v-if="lookupKind === 'type'">
-          <button v-for="item in typeOptions" :key="item.accessoryType" class="lookup-option" @click="selectLookup(item)">{{ item.accessoryType }}<span>{{ item.accessoryCategory }}</span></button>
+          <p v-if="lookupReadOnly">僅供檢視</p>
+          <button v-for="item in typeOptions" :key="item.accessoryType" class="lookup-option" :disabled="lookupReadOnly" @click="selectLookup(item)">{{ item.accessoryType }}<span>{{ item.accessoryCategory }}</span></button>
         </div>
         <div v-else-if="lookupKind === 'vendor'">
           <button v-for="item in vendorOptions" :key="item" class="lookup-option" @click="selectLookup(item)">{{ item }}</button>
@@ -508,12 +582,14 @@ onMounted(() => { void load(); void loadLookups() })
         <div v-else>
           <button v-for="item in propertyOptions" :key="item" class="lookup-option" @click="selectLookup(item)">{{ item }}</button>
         </div>
-          <p v-if="(lookupKind === 'type' ? typeOptions.length : lookupKind === 'vendor' ? vendorOptions.length : propertyOptions.length) === 0" class="empty">沒有可選資料</p>
+          <p v-if="lookupBusy[lookupKind]" class="empty">選項載入中…</p>
+          <template v-else-if="lookupErrors[lookupKind]"><p class="empty" role="alert">{{ lookupErrors[lookupKind] }}</p><button type="button" class="win-btn" @click="loadLookups">重試</button></template>
+          <p v-else-if="(lookupKind === 'type' ? typeOptions.length : lookupKind === 'vendor' ? vendorOptions.length : propertyOptions.length) === 0" class="empty">沒有可選資料</p>
         </div>
       </section>
     </div>
 
-    <div v-if="propertyOpen" class="backdrop" @click.self="propertyOpen = false">
+    <div v-if="propertyOpen && mock" class="backdrop" @click.self="propertyOpen = false">
       <section class="dialog sub-dialog">
         <header class="dialog-head"><h2>配件屬性｜{{ current?.accessoryNo }} / {{ current?.accessoryVersion }}</h2><button class="x" @click="propertyOpen = false">×</button></header>
         <div class="actions">
@@ -537,7 +613,7 @@ onMounted(() => { void load(); void loadLookups() })
         <footer class="dialog-foot"><button class="win-btn" @click="propertyOpen = false">關閉</button></footer>
       </section>
     </div>
-    <div v-if="propertyMode" class="backdrop nested" @click.self="propertyMode = null">
+    <div v-if="propertyMode && mock" class="backdrop nested" @click.self="propertyMode = null">
       <form class="dialog property-form" @submit.prevent="saveProperty">
         <header class="dialog-head"><h2>屬性定義（{{ propertyMode === 'edit' ? '修改' : propertyMode === 'copy' ? '複製' : '新增' }}）</h2><button type="button" class="x" @click="propertyMode = null">×</button></header>
         <label class="form-row"><span>屬性編號</span><div class="picker"><input :value="propertyForm.propertyNo" readonly class="kd-input"><button type="button" class="win-btn" :disabled="propertyMode === 'edit'" @click="lookupKind = 'property'">…</button></div></label>
@@ -548,7 +624,7 @@ onMounted(() => { void load(); void loadLookups() })
       </form>
     </div>
 
-    <div v-if="importOpen" class="backdrop" @click.self="importOpen = false">
+    <div v-if="importOpen && mock" class="backdrop" @click.self="importOpen = false">
       <section class="dialog import-dialog">
         <header class="dialog-head"><h2>配件基本資料匯入</h2><button class="x" @click="importOpen = false">×</button></header>
         <div class="import-file"><input type="file" accept=".xlsx,.xls,.csv" @change="previewImport"><button class="win-btn" @click="importTemplate">下載範本</button></div>

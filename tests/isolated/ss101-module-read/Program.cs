@@ -22,6 +22,9 @@ Check((await Query()).Status == 503 && source.Calls == 0, "ACL failure fails clo
 permission.Fail = false;
 Check((await Query(page: 0)).Status == 400 && (await Query(size: 101)).Status == 400, "page limits");
 Check((await Query(search: new string('A', 11))).Status == 400, "search max");
+Check((await Query(search: "A\0B")).Status == 400, "NUL is invalid before provider");
+Check((await Query(search: "\ud800")).Status == 400, "unpaired high surrogate is invalid");
+Check((await Query(search: "\udc00")).Status == 400, "unpaired low surrogate is invalid");
 Check(source.Calls == 0, "invalid request never reads");
 
 var first = await Query();

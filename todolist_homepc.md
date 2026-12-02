@@ -256,7 +256,9 @@
 - [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS202「MES參數」。
 
 ## HOME SYS SS101 系統模組 handoff（2026-12-02）
-- [x] 已建立 `tests/isolated/ss101-module-read` 唯讀查詢候選，24 項合成 handler／Npgsql command 檢查與獨立靜態複審通過；固定 SQL／參數、假 ACL fail-closed、排序分頁及 timeout 已測。尚未連隔離 PostgreSQL、真 HTTP 或正式 route／授權，詳模組。
+- [x] 已建立 `tests/isolated/ss101-module-read` 唯讀查詢候選，最初 24 項合成 handler／Npgsql command 檢查與獨立靜態複審通過；固定 SQL／參數、假 ACL fail-closed、排序分頁及 timeout 已測。最初測試未連 PostgreSQL 或 HTTP，後續補驗範圍見下一項；尚未接正式 route／授權。
+- [x] 2026-12-03 補隔離 PG14 合成資料／SELECT-only test role／READ ONLY transaction 與 loopback 真 HTTP 24 項；純 handler 新增 NUL／未配對 surrogate 拒絕後 27 項通過，測試服務與叢集／憑證已清理。此為假身份／假 ACL，未接正式路由，詳 [SS101 模組](docs/modules/SYS/系統模組_SS101.md)。
+- [ ] DEV 不分大小寫與候選 SQL 大小寫敏感搜尋不同，須核對原生契約並與 UI 統一。正式 route 在 server session／Function entitlement／資料範圍及錯誤處理核實前保持未註冊；還需真權限、效能／取消、跨頁一致性與 UI 驗收。
 - [x] SS101–105 加入開發環境與身份切換保護，五元件局部 vue-tsc／獨立靜態複審通過；隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，SS101 新增與 SS104 流程圖視窗切離後關閉。拖曳中切離、完整 CRUD 與正式 API／DB 尚未驗收。
 - [x] SS101–105 PPK／SSH 唯讀 catalog：Module／Function／MenuItem 存在，欄位與來源 CREATE-only 對齊，app 有 SELECT 無 DML；MenuItem_Disable 缺表且 repo 無其可信 DDL。FlowBasis／NodeBasis 已存在但僅與推測檔相符，XML CLOB、SS103 三表與 SS105 ObjectFile 均未找到；詳各模組。未讀業務列或改遠端，缺件已列公司待辦。
 - [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。
