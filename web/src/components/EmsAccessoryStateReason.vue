@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface AccessoryFixture {
   accessoryNo: string
@@ -29,29 +29,32 @@ interface StateChangeLog {
 
 const props = defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
-const userNo = computed(() => props.currentUserNo?.trim() || 'DEV001')
+const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true && Boolean(props.currentUserNo?.trim()))
+const userNo = computed(() => props.currentUserNo?.trim() ?? '')
 const stateOptions = [
   { value: 1, label: 'DEV 可用' },
   { value: 2, label: 'DEV 待檢修' },
   { value: 3, label: 'DEV 隔離' },
 ]
-const accessoryRows = ref<AccessoryFixture[]>(isDev.value ? [
+const makeAccessories = (): AccessoryFixture[] => [
   { accessoryNo: 'DEV-ACC-001', accessoryCategory: 'DEV-CATEGORY-A', accessoryVersion: 'DEV-V1', state: 1 },
   { accessoryNo: 'DEV-ACC-002', accessoryCategory: 'DEV-CATEGORY-B', accessoryVersion: 'DEV-V2', state: 2 },
-] : [])
-const subtypeRows = isDev.value ? [
+]
+const accessoryRows = ref<AccessoryFixture[]>(isDev.value ? makeAccessories() : [])
+const subtypeRows = [
   { reasonSubType: 'DEV-OPS', reasonSubTypeName: 'DEV 操作異常' },
   { reasonSubType: 'DEV-QUALITY', reasonSubTypeName: 'DEV 品質異常' },
   { reasonSubType: 'DEV-MAINT', reasonSubTypeName: 'DEV 保養檢查' },
-] : []
-const reasonRows = ref<ReasonFixture[]>(isDev.value ? [
+]
+const sortedSubtypeRows = [...subtypeRows].sort((a, b) => a.reasonSubType.localeCompare(b.reasonSubType))
+const makeReasons = (): ReasonFixture[] => [
   { reasonNo: 'DEV-R8-001', reasonName: 'DEV 量測結果異常', reasonLevel: 1, reasonSubType: 'DEV-OPS', description: 'DEV 檢查目前量測結果', checked: false },
   { reasonNo: 'DEV-R8-002', reasonName: 'DEV 使用時發現異音', reasonLevel: 1, reasonSubType: 'DEV-OPS', description: 'DEV 使用時有異音', checked: false },
   { reasonNo: 'DEV-R8-003', reasonName: 'DEV 外觀損傷', reasonLevel: 1, reasonSubType: 'DEV-QUALITY', description: 'DEV 外觀需確認', checked: false },
   { reasonNo: 'DEV-R8-004', reasonName: 'DEV 校驗逾期', reasonLevel: 2, reasonSubType: 'DEV-QUALITY', description: 'DEV 校驗日期待確認', checked: false },
   { reasonNo: 'DEV-R8-005', reasonName: 'DEV 定期保養', reasonLevel: 1, reasonSubType: 'DEV-MAINT', description: 'DEV 依計畫安排保養', checked: false },
-] : [])
+]
+const reasonRows = ref<ReasonFixture[]>(isDev.value ? makeReasons() : [])
 
 const accessoryNo = ref('DEV-ACC-001')
 const targetState = ref(2)
@@ -62,6 +65,14 @@ const error = ref('')
 const notice = ref('')
 const stateChangeLog = ref<StateChangeLog[]>([])
 const stateAtDialogOpen = ref<number | null>(null)
+const dialogContext = ref<{ accessoryNo: string; targetState: number; userNo: string } | null>(null)
+function resetContext(): void {
+  showReasonWindow.value = false; dialogContext.value = null; stateAtDialogOpen.value = null
+  accessoryRows.value = isDev.value ? makeAccessories() : []; reasonRows.value = isDev.value ? makeReasons() : []
+  accessoryNo.value = 'DEV-ACC-001'; targetState.value = 2; activeSubtype.value = 'DEV-OPS'
+  description.value = ''; error.value = ''; notice.value = ''; stateChangeLog.value = []
+}
+watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
 const selectedAccessory = computed(() => isDev.value ? accessoryRows.value.find((row) => row.accessoryNo === accessoryNo.value) : undefined)
 const currentState = computed(() => selectedAccessory.value?.state ?? 0)
 const visibleReasons = computed(() => isDev.value ? reasonRows.value.filter((row) => row.reasonSubType === activeSubtype.value).sort((a, b) => a.reasonNo.localeCompare(b.reasonNo)) : [])
@@ -71,7 +82,8 @@ const stateName = (state: number) => stateOptions.find((item) => item.value === 
 function openReasonWindow(): void {
   error.value = ''
   notice.value = ''
-  if (!isDev.value || !selectedAccessory.value) return
+  if (!isDev.value || !selectedAccessory.value || showReasonWindow.value) return
+  if (!stateOptions.some((item) => item.value === targetState.value)) { error.value = '目標狀態無效。'; return }
   if (currentState.value === targetState.value) {
     error.value = '目標狀態與目前狀態相同，無需變更。'
     return
@@ -80,10 +92,12 @@ function openReasonWindow(): void {
   activeSubtype.value = subtypeRows[0]?.reasonSubType ?? ''
   description.value = ''
   stateAtDialogOpen.value = currentState.value
+  dialogContext.value = { accessoryNo: accessoryNo.value, targetState: targetState.value, userNo: userNo.value }
   showReasonWindow.value = true
 }
 
 function fillDescription(): void {
+  if (!isDev.value || !showReasonWindow.value) return
   error.value = ''
   if (selectedReasons.value.length === 0) {
     error.value = '請至少勾選一筆原因代碼。'
@@ -98,7 +112,8 @@ function fillDescription(): void {
 
 function confirmStateChange(): void {
   error.value = ''
-  if (!isDev.value || !selectedAccessory.value) return
+  if (!isDev.value || !showReasonWindow.value || !selectedAccessory.value || !dialogContext.value) return
+  if (dialogContext.value.accessoryNo !== accessoryNo.value || dialogContext.value.targetState !== targetState.value || dialogContext.value.userNo !== userNo.value || !stateOptions.some((item) => item.value === targetState.value) || targetState.value === selectedAccessory.value.state) { error.value = '配件、使用者或目標狀態已變更，請重新開啟。'; return }
   if (description.value.trim() === '') {
     error.value = '原因描述不可為空。'
     return
@@ -133,6 +148,7 @@ function confirmStateChange(): void {
 
 <template>
   <main class="acc-reason-page">
+    <div :inert="showReasonWindow">
     <header class="acc-reason-header">
       <div><p class="acc-reason-eyebrow">EMS · 配件狀態 · DEV</p><h1>配件狀態變更原因</h1><p>模擬配件狀態監控開啟的原因輸入視窗</p></div>
       <div class="acc-reason-header-actions"><span v-if="isDev" class="acc-reason-dev">DEV 合成資料</span><button type="button" class="acc-reason-button" @click="emit('close')">關閉</button></div>
@@ -164,12 +180,13 @@ function confirmStateChange(): void {
       </section>
     </template>
 
-    <div v-if="showReasonWindow" class="acc-reason-backdrop" role="presentation">
+    </div>
+    <div v-if="isDev && showReasonWindow" class="acc-reason-backdrop" role="presentation">
       <section class="acc-reason-dialog" role="dialog" aria-modal="true" aria-labelledby="acc-reason-dialog-title">
         <header class="acc-reason-dialog-head"><div><p class="acc-reason-eyebrow">ACC State Change Description · DEV</p><h2 id="acc-reason-dialog-title">Adjust Reason</h2><p>{{ selectedAccessory?.accessoryNo }} · {{ stateName(currentState) }} → {{ stateName(targetState) }}</p></div><button type="button" class="acc-reason-button" @click="showReasonWindow = false">Close</button></header>
         <div class="acc-reason-dialog-grids">
           <div class="acc-reason-grid-wrap"><table class="acc-reason-grid acc-reason-subtypes"><thead><tr><th>ReasonSubType</th><th>ReasonSubTypeName</th></tr></thead><tbody>
-            <tr v-for="row in subtypeRows" :key="row.reasonSubType" :class="{ 'acc-reason-active': activeSubtype === row.reasonSubType }" @click="activeSubtype = row.reasonSubType"><td>{{ row.reasonSubType }}</td><td>{{ row.reasonSubTypeName }}</td></tr>
+            <tr v-for="row in sortedSubtypeRows" :key="row.reasonSubType" :class="{ 'acc-reason-active': activeSubtype === row.reasonSubType }" @click="activeSubtype = row.reasonSubType"><td>{{ row.reasonSubType }}</td><td>{{ row.reasonSubTypeName }}</td></tr>
           </tbody></table></div>
           <div class="acc-reason-grid-wrap"><table class="acc-reason-grid"><thead><tr><th>Check</th><th>ReasonNo</th><th>ReasonName</th><th>Level</th><th>Description</th></tr></thead><tbody>
             <tr v-for="row in visibleReasons" :key="row.reasonNo"><td><input v-model="row.checked" type="checkbox" :aria-label="`選取 ${row.reasonNo}`"></td><td>{{ row.reasonNo }}</td><td>{{ row.reasonName }}</td><td>{{ row.reasonLevel }}</td><td>{{ row.description }}</td></tr>
