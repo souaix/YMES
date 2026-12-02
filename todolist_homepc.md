@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS104 系統建模 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。唯讀盤點 PostgreSQL 所有 schema、migration、`tblsysflowbasis`／`tblsysflownodebasis`／`tblsysflownodexml_clob` 的欄位／型別／NULL／default、PK／unique／FK／index、owner 與 `ymes_app` 權限。
+- [ ] repo `mestest_first_phase_create_tables.sql` 的 FlowBasis／NodeBasis 註解為推測，不得直接建表或寫 migration；FlowNodeXML CLOB DDL 亦缺。先取得部署同版 Oracle DDL／dictionary metadata，再決定是否新增 CREATE-only reference／migration；未有證據前不可猜長度、LOB 型別、key。
+- [ ] 取得同版 `ExecuteSQLNoneQuery_ArrayBinding` 實作或交易證據；確認 `UpdSYSFlowNode` 的 FlowNo + DataStamp CAS 是否能檢查更新筆數，NodeBasis／三語 XML 全部替換是否原子 rollback。正式 API 需單一交易、參數化 SQL、固定欄位 allowlist、session actor／audit。
+- [ ] 核對 `CopySYSFlow` 是否只複製 default `NodeXmlString` 而遺失 EN／CHS、NodeID／GroupNo／連線如何重映射；核實 FlowNo 格式、FlowOrder 範圍、DataStamp 衝突及刪除引用規則。子流程需在伺服器檢查循環引用；不得執行瀏覽器傳入的 XML／DLL。
+- [ ] 定義多筆刪除原子性或逐筆結果、刪除時子流程參照檢查及權限；流程保存零節點／空 XML 等狀態需比對舊 Core。公司端只完成 DEV，未連 PostgreSQL／未做正式 API/schema。
+
 ## HOME SYS SS103 系統資料表 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。唯讀盤點 PostgreSQL 所有 schema／migrations，確認 `tblsystablemap`、`tblsystabledesc`、`tblsysformdesc` 是否已存在及用途；核欄位型別、NULL/default、PK／unique／FK／index／trigger、owner 與 app 權限，勿覆蓋既有物件。
 - [ ] Repo 沒有可信同版 MESTEST DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST。若 live YMES 缺表，取得同源同版 Oracle DDL／dictionary metadata，核對 `DataType`、三語描述、FormDesc key、附件 RTF ZIP BLOB 欄位與長度後，才產 PostgreSQL CREATE-only reference／必要 migration；不可依 Core DML 猜欄位或直接套 CREATE。

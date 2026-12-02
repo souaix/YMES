@@ -209,6 +209,7 @@ import UserAgentShowDevPreview from './components/UserAgentShowDevPreview.vue'
 import SystemModuleDevPreview from './components/SystemModuleDevPreview.vue'
 import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
 import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
+import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2042,6 +2043,7 @@ const isUr304UserAgentShowPage = computed(() => activeMasterKey.value === 'funct
 const isSs101SystemModulePage = computed(() => activeMasterKey.value === 'function:SYS:SYS MODULE')
 const isSs102SystemFunctionPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FUNCTION')
 const isSs103SystemTablePage = computed(() => activeMasterKey.value === 'function:SYS:SYSTEM TABLE')
+const isSs104SystemFlowPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FLOW')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4973,6 +4975,7 @@ async function signOut(): Promise<void> {
         <SystemModuleDevPreview v-else-if="isSs101SystemModulePage" class="framework-content" @close="navigateHome" />
         <SystemFunctionDevPreview v-else-if="isSs102SystemFunctionPage" class="framework-content" @close="navigateHome" />
         <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" @close="navigateHome" />
+        <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

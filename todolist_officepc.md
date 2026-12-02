@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS104 系統建模公司端交付
+- [x] 核對標準 `frmFlowBasis`／Def／`frmFlowDraw`／節點 Def、`wsSYS`／`wsOP` Service、`clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS FLOW` Vue DEV 流程 CRUD／Copy／多選刪除、圖形預覽與 Function／BR／子流程／連線／AND 群組互動。詳 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。
+- [x] `TBLSYSFLOWBASIS`、`TBLSYSFLOWNODEBASIS`、`TBLSYSFLOWNODEXML_CLOB` 沒有可信同版 DDL；repo first-phase 前兩表欄位註解明示推測。桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不採用猜測 CREATE。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS105「系統物件對應表」。
+
 ## 2026-12-02 SYS SS103 系統資料表公司端交付
 - [x] 核對標準 `frmSystemTable`／Def／Map／MapSelect／export Form、Standard／Customer `wsSYS` wrappers、Standard `clsSYSFunction`；完成 `function:SYS:SYSTEM TABLE` Vue DEV 三頁籤、搜尋／篩選、CRUD／Copy／多選刪除、靜態 Diff Compare、附件文字預覽及 Word 匯出範圍預覽。詳 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。
 - [x] `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC` 在 repo 無可信原生 DDL／CREATE-only reference；桌機無受保護 Oracle profile，本輪未 live 查 MESTEST。未猜 CREATE；家用端先核 PostgreSQL catalog，同版 Oracle DDL／metadata 到位後才產 CREATE-only／migration。未連 PostgreSQL／未做正式 API/schema/deploy。
