@@ -1,10 +1,17 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM099 PM_ACC 配件保養工單開立（2026-12-03）
+- [x] 公司端完成 [PM_ACC 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)及 `/YMES/PM/AccWorkOrderBasis` Vue DEV；已核對 THEIL Form／子窗／Service／Core 與通用 PM Service／Core。
+- [ ] 優先核對部署版本是否有 View、Trigger 或客製路由讓 THEIL `XX_tblPMACC...` 資料可由通用 `wsPM.ApprovePMWoBasis`、`DelPMWoBasis`、`EditPMWoDetail`、`DelPMWoDetail` 更新。靜態標準 Core SQL 指向 `tblPMWoBasis`／`tblPMWoDetail`；不要將其直接接成 PM_ACC API。
+- [ ] 比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplan`、`xx_tblpmaccmaintenanceplanlog` 及配件 SOP lookup 的 live schema／既有 migration 與 Oracle metadata。來源只證實程式使用欄位，未提供型別、PK／FK、索引 DDL；不要由欄位清單猜 CREATE。
+- [ ] 正式新增 API 需在交易內區分 PM（主檔狀態 2、明細 1、plan log ExecuteState=2、移除來源計畫）與 REQ（主檔狀態 0、明細 0、不寫 plan log）；確認 row count、併發計畫重複開單、核准工作流程、刪除後計畫復原／log 規則及操作記錄。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema、未做 migration／部署；Oracle MESTEST 仍待公司桌機安全配置唯讀 profile 後查 metadata。公司端接續清冊 `XX_PMACC_WOFINISH` 配件保養工單結案。
+
 ## HOME handoff：PM099 PM_ACC 配件保養工單下線（2026-12-03）
 - [x] 公司端完成 [PM_ACC 配件保養工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)及 `/YMES/PM/AccWorkOrderRelease` Vue DEV；已直接核對 THEIL Form／Designer、`THEIL.wsPM` Service、`clsPMBasis` Core。
 - [ ] 家用端核對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplanlog` live schema／現有 migration，並確認 SOP Basis／Item／Tool／Substitution 表與既有 API。來源只證實表名與查詢／更新欄位，沒有型別、長度、PK／index DDL；不要直接由欄位清單猜 CREATE SQL。
 - [ ] 正式 API 需固定 IssueState=2 且有 WOStatus=1 明細、查詢支援工單／Creator／類型／建立日期；Release transaction 重新驗證狀態，更新 detail 為 2，PM Order 同步 plan log ExecuteState=3，REQ Order 不更新；回報 row-count／併發衝突及 EventLog。
-- [x] 公司端沒有使用 PostgreSQL、沒有實作正式 API/schema、沒有受保護 Oracle profile；未連 MESTEST、未猜 CREATE SQL。接續公司端 `XX_PMACC_WOBASIS` 開立來源核對；家用端仍只負責 PostgreSQL/API/schema/migration/部署。
+- [x] 公司端沒有使用 PostgreSQL、沒有實作正式 API/schema、沒有可用受保護 Oracle profile；未連 MESTEST、未猜 CREATE SQL。`XX_PMACC_WOBASIS` 開立已接續完成；目前公司端再處理 `XX_PMACC_WOFINISH` 結案。家用端仍只負責 PostgreSQL/API/schema/migration/部署。
 
 ## HOME handoff：CUSRECEIVE 原始碼缺件、接續 PM（2026-12-03）
 - [x] 公司端已盤點清冊 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`，在 `D:\TP-iMes` 與 `D:\iMES` 全樹均未找到；沒有可核對 Service／Core，未以其他收料功能猜 UI／DDL。詳 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。取得同版來源後再補做。

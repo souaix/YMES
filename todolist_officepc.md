@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 PM099 PM_ACC 配件保養工單開立 DEV 交付
+- [x] 直接核對 THEIL 主 Form／inline Designer、建立與明細子窗、THEIL `wsPM` Service／`clsPMBasis` Core；另核對通用 `wsPM`／`clsPMBasis` 的核准、刪除、明細編輯 SQL，確認其仍寫標準 `tblPM...` 而 THEIL 查詢／新增寫 `XX_tblPMACC...`。此來源落差已明列，DEV 不呼叫正式服務。
+- [x] 完成 `/YMES/PM/AccWorkOrderBasis` Vue DEV 假資料：PM 計畫轉工單、REQ 特殊需求、狀態分頁、主從清單、核准／刪除保護、Unfrozen 明細編輯／刪除、SOP 檢視；PM Order 與 REQ Order 依來源分流狀態與欄位。
+- [ ] PM_ACC 主檔、明細、maintenance plan／log 及配件 SOP 來源的可信 Oracle DDL／metadata 未取得；本機指定受保護 attachment 不存在，未連 MESTEST，未猜 CREATE。家用端應先確認 View／Trigger／版本部署是否解決通用 mutation 與 PM_ACC 表名落差，再規劃正式 API。
+- [x] 新增 [PM099 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)，更新清冊、索引、handoff 與兩端 TODO；完成靜態檢閱及 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
+
 ## 2026-12-03 PM099 PM_ACC 配件保養工單下線 DEV 交付
 - [x] 找回 THEIL 專屬來源並核對 Form／inline Designer、`THEIL.wsPM` Service 與 `clsPMBasis` Core；確認查詢僅列 IssueState=2 且有 WOStatus=1 明細，PM Order 下線更新 Plan Log，設備狀態及設備 PM 累計更新已停用。
 - [x] 完成 `/YMES/PM/AccWorkOrderRelease` Vue DEV：多條件查詢、主從 Grid、五種狀態篩選、SOP 唯讀檢視、Release／Release All、PM Plan Log 假更新；與通用 PM302 分開，不連正式 API。
 - [ ] PM_ACC 三張直接表及 SOP 來源的可信 Oracle DDL／metadata 未取得；筆電指定 attachment 在此桌機不存在，repo 也沒有 source DDL。未連 MESTEST、未猜欄位型別／CREATE SQL。詳 [PM099 配件工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)。
-- [x] 更新清冊、索引、handoff 與兩端待辦；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOBASIS`（PM_ACC 配件保養工單開立）。
+- [x] 更新清冊、索引、handoff 與兩端待辦；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。`XX_PMACC_WOBASIS` 後續已完成；目前接續 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
 
 ## 2026-12-03 INV CUSRECEIVE 原始碼缺件盤點
 - [x] 依清冊確認 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`。PowerShell 遞迴搜尋 `D:\TP-iMes`、`D:\iMES` 檔名皆無結果；標準 `MESWin`／`MESws_STD`／`MESkc` 內容搜尋也沒有 Form／Service／Core 命中。
