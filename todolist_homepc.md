@@ -798,6 +798,7 @@
 - [ ] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，且 repo 已有來源 DDL；僅核對結構，不重建或重新向公司索取。`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
 ## HOME WPI05 配件領用單維護 handoff（2026-12-02）
 
+- [x] `TBLEMSACCESSORYSTATELOG` 已以 0165 在遠端建立空表並通過 postcheck，四服務身分一致、未授 app 表權限；執行前 schema dump 已完整解碼並核 SHA，尚未還原演練。來源對照、獨立靜態審及隔離 PG 測試見 [配件歷史資料查詢模組](docs/modules/EMS/配件歷史資料查詢.md)，不可重跑 0165。Oracle 字元語意及完整 trigger/index 等待公司補證。
 - [x] 修正 WPI05 DEV Preview 缺少 `close` emit 宣告導致 `vue-tsc` TS2551 與返回無法觸發；實際 wrapper／子元件隔離 app-browser 按「返回」確認事件傳遞，完整 `vue-tsc`（4 GB）exit 0。測試服務已停止並確認 5183 無 listener；詳見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
 
 - [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
