@@ -193,6 +193,27 @@ import AlertEventLogDevPreview from './components/AlertEventLogDevPreview.vue'
 import AlertExecutionLogDevPreview from './components/AlertExecutionLogDevPreview.vue'
 import AlertNoticeLogDevPreview from './components/AlertNoticeLogDevPreview.vue'
 import UserSecurityDevPreview from './components/UserSecurityDevPreview.vue'
+import UserGroupBasisDevPreview from './components/UserGroupBasisDevPreview.vue'
+import UserExceptionItemDevPreview from './components/UserExceptionItemDevPreview.vue'
+import UserGroupPrivilegeDevPreview from './components/UserGroupPrivilegeDevPreview.vue'
+import UserGroupShowDevPreview from './components/UserGroupShowDevPreview.vue'
+import UserChangePasswordDevPreview from './components/UserChangePasswordDevPreview.vue'
+import UserDepartmentBasisDevPreview from './components/UserDepartmentBasisDevPreview.vue'
+import UserShiftBasisDevPreview from './components/UserShiftBasisDevPreview.vue'
+import UserWorkTimeTemplateDevPreview from './components/UserWorkTimeTemplateDevPreview.vue'
+import UserSiteWorkTimeDevPreview from './components/UserSiteWorkTimeDevPreview.vue'
+import UserAgentSetDevPreview from './components/UserAgentSetDevPreview.vue'
+import UserAgentDeleteDevPreview from './components/UserAgentDeleteDevPreview.vue'
+import UserAgentCurrentDevPreview from './components/UserAgentCurrentDevPreview.vue'
+import UserAgentShowDevPreview from './components/UserAgentShowDevPreview.vue'
+import SystemModuleDevPreview from './components/SystemModuleDevPreview.vue'
+import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
+import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
+import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
+import SystemObjectFileFormDevPreview from './components/SystemObjectFileFormDevPreview.vue'
+import SystemParameterBasisDevPreview from './components/SystemParameterBasisDevPreview.vue'
+import MesParameterDevPreview from './components/MesParameterDevPreview.vue'
+import ErpSettingDevPreview from './components/ErpSettingDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2010,6 +2031,27 @@ const isIw103AlertEventLogPage = computed(() => activeMasterKey.value === 'funct
 const isIw104AlertExecutionLogPage = computed(() => activeMasterKey.value === 'function:IEW:ALERTEXECUTIONLOG')
 const isIw105AlertNoticeLogPage = computed(() => activeMasterKey.value === 'function:IEW:ALERT NOTICE LOG')
 const isUr101UserSecurityPage = computed(() => activeMasterKey.value === 'function:USR:USER BASIS')
+const isUr102UserGroupBasisPage = computed(() => activeMasterKey.value === 'function:USR:GROUP BASIS')
+const isUr103UserExceptionItemPage = computed(() => activeMasterKey.value === 'function:USR:USER EXCEPTIONITEM')
+const isUr104UserGroupPrivilegePage = computed(() => activeMasterKey.value === 'function:USR:GROUP PRIVILEGE')
+const isUr105UserGroupShowPage = computed(() => activeMasterKey.value === 'function:USR:SHOW GROUP USER')
+const isUr106ChangePasswordPage = computed(() => activeMasterKey.value === 'function:USR:CHANGE PASSWORD')
+const isUr201DepartmentBasisPage = computed(() => activeMasterKey.value === 'function:USR:DEPARTMENT BASIS')
+const isUr202ShiftBasisPage = computed(() => activeMasterKey.value === 'function:USR:SHIFT BASIS')
+const isUr203WorkTimeTemplatePage = computed(() => activeMasterKey.value === 'function:USR:WORKTIME TEMPLATE')
+const isUr204SiteWorkTimePage = computed(() => activeMasterKey.value === 'function:USR:SITE WORK TIME')
+const isUr301UserAgentSetPage = computed(() => activeMasterKey.value === 'function:USR:AGENT SET')
+const isUr302UserAgentDeletePage = computed(() => activeMasterKey.value === 'function:USR:AGENT DELETE')
+const isUr303UserAgentCurrentPage = computed(() => activeMasterKey.value === 'function:USR:SHOW CURRENT AGENT')
+const isUr304UserAgentShowPage = computed(() => activeMasterKey.value === 'function:USR:SHOW USER AGENT')
+const isSs101SystemModulePage = computed(() => activeMasterKey.value === 'function:SYS:SYS MODULE')
+const isSs102SystemFunctionPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FUNCTION')
+const isSs103SystemTablePage = computed(() => activeMasterKey.value === 'function:SYS:SYSTEM TABLE')
+const isSs104SystemFlowPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FLOW')
+const isSs105SystemObjectFileFormPage = computed(() => activeMasterKey.value === 'function:SYS:SYS OBJECT FILE FORM')
+const isSs201SystemParameterPage = computed(() => activeMasterKey.value === 'function:SYS:SYS PARAMETER')
+const isSs202MesParameterPage = computed(() => activeMasterKey.value === 'function:SYS:MES PARAMETER')
+const isSs203ErpSettingPage = computed(() => activeMasterKey.value === 'function:SYS:ERP SETTING')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4925,6 +4967,27 @@ async function signOut(): Promise<void> {
         <AlertExecutionLogDevPreview v-else-if="isIw104AlertExecutionLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <AlertNoticeLogDevPreview v-else-if="isIw105AlertNoticeLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <UserSecurityDevPreview v-else-if="isUr101UserSecurityPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <UserGroupBasisDevPreview v-else-if="isUr102UserGroupBasisPage" class="framework-content" @close="navigateHome" />
+        <UserExceptionItemDevPreview v-else-if="isUr103UserExceptionItemPage" class="framework-content" @close="navigateHome" />
+        <UserGroupPrivilegeDevPreview v-else-if="isUr104UserGroupPrivilegePage" class="framework-content" @close="navigateHome" />
+        <UserGroupShowDevPreview v-else-if="isUr105UserGroupShowPage" class="framework-content" @close="navigateHome" />
+        <UserChangePasswordDevPreview v-else-if="isUr106ChangePasswordPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserDepartmentBasisDevPreview v-else-if="isUr201DepartmentBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserShiftBasisDevPreview v-else-if="isUr202ShiftBasisPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserWorkTimeTemplateDevPreview v-else-if="isUr203WorkTimeTemplatePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" @close="navigateHome" />
+        <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentShowDevPreview v-else-if="isUr304UserAgentShowPage" class="framework-content" @close="navigateHome" />
+        <SystemModuleDevPreview v-else-if="isSs101SystemModulePage" class="framework-content" @close="navigateHome" />
+        <SystemFunctionDevPreview v-else-if="isSs102SystemFunctionPage" class="framework-content" @close="navigateHome" />
+        <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" @close="navigateHome" />
+        <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" @close="navigateHome" />
+        <SystemObjectFileFormDevPreview v-else-if="isSs105SystemObjectFileFormPage" class="framework-content" @close="navigateHome" />
+        <SystemParameterBasisDevPreview v-else-if="isSs201SystemParameterPage" class="framework-content" @close="navigateHome" />
+        <MesParameterDevPreview v-else-if="isSs202MesParameterPage" class="framework-content" @close="navigateHome" />
+        <ErpSettingDevPreview v-else-if="isSs203ErpSettingPage" class="framework-content" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

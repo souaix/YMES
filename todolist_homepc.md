@@ -1,5 +1,118 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS203 外部系統整合設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS203 規格](docs/modules/SYS/外部系統整合設定_SS203.md)。唯讀盤點 YMES 所有 schema／migration，確認 `tblsyserpsetting` 現況、owner、欄位／型別／NULL／PK／index、`ymes_app` 權限與現有 WP402 CREATE-only ref 的差異；不可讀 ERP_PWD／QUEUEPASSWORD 值或覆蓋既有資料。
+- [ ] `TBLSYSERPSETTING` MESTEST metadata 位於 `database/reference/mestest_wip_wp402_metadata.txt`；同目錄 CREATE-only 依 columns／keys 重建，非 native Oracle DDL，先比對 live schema 再決定是否可用。`TBLSYSMESSAGEQUEUEBASIS` DDL／metadata 缺件，未取得同版受保護 Oracle DDL／dictionary evidence 前不得猜 schema／PK／長度或建立 migration。
+- [ ] 設計管理權限限定的 ERP settings API；GET 只回一般欄位及 configured boolean，永不回傳 ERP／Queue 密碼或 secret reference。Write-only secret 使用核准的 secret store／加密，redact event／audit／log／error／telemetry；request 未帶新 secret 代表沿用。Actor／Creator／Reviser 取 server session，參數化 SQL、欄位 allowlist、TLS 與 endpoint／egress allowlist，避免 SSRF。
+- [ ] Edit 使用 ERP_NAME + DataStamp CAS 並回傳明確衝突；ActiveERP 單選變更與設定更新需單一交易，保證至多一筆 active。Queue CRUD 需先核 table schema／舊版篩選模式，再決定 API／transaction；測試外部連線不可直接暴露任意 URL。
+- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff，未連 PostgreSQL／未實作正式 API/schema。公司端下一項 SYS SS204「單位設定」。
+
+## HOME SYS SS202 MES參數 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS202 規格](docs/modules/SYS/MES參數_SS202.md) 與既有 QC 因子維護 DDL refs。唯讀盤點所有 PostgreSQL schema／migration，確認 `tblsysmesparameter` 及 `tblsysmesparametersqlcmd`／`tblsysmesparametersqlcmdmap` 的實際存在狀態、版本、欄位、PK／index／constraint／trigger、owner 與 `ymes_app` 權限；不重建或重置已存在資料。
+- [ ] 主表 Oracle DDL 與 CREATE-only ref 已在 repo 的 `mestest_qc_factor_maintain_source_ddl.sql`／`mestest_qc_factor_maintain_create.sql`；先與部署 schema 比對。SQLCMD／mapping 表缺可信原生 DDL／metadata，取得同版受保護 Oracle dictionary／DDL 或 catalog 證據前，不依 Core SQL 猜 schema、PK 或 CREATE。
+- [ ] API 將參數 CRUD、狀態／簽核、SQLCMD 目錄及有序 mapping 的授權與交易邊界分清；actor／Creator／Reviser、Issue Job／核准狀態由 server session／簽核服務決定，DataStamp CAS，批次更新不可半套成功。核實舊版 Delete／Active 退役／Pending 跳過與多筆部分成功規則。
+- [ ] 舊 Core 直接把 TableName／FieldName／Condition／FunctionName／SQLCMD 拼入 SQL。正式 API 不可接受 client-supplied where／任意 SQL 或保留可執行任意 SQL 的 Test endpoint；改用 server-managed 查詢模板及物件／欄位 allowlist、參數化輸入、最小唯讀權限、結果欄位／列數上限、timeout、授權與 audit。確認 SPC ShowName 與各 consumer 合約。
+- [x] 公司端完成 WinForms／Service／Core 規格及 Vue DEV mock，DEV 不呼叫 Service／SQL；未連 PostgreSQL／未做正式 API/schema/migration/deploy。SS203 已接續完成；公司端下一項 SYS SS204「單位設定」。
+
+## HOME SYS SS201 系統參數 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 tblsysparameter 是否存在、用途、欄位型別／NULL／default、ParameterNo 唯一性、PK／index、owner、ymes_app 權限與實際設定 consumer。
+- [ ] repo 無可信同版 Oracle DDL／metadata，桌機 attachment 設定不存在且未查 MESTEST；若 live YMES 缺表，先取得部署同版 Oracle DDL／dictionary metadata，不可依 Core DML 推完整 schema 或直接執行 CREATE-only。
+- [ ] 為 System Parameter 管理 API 加 server-side entitlement、ParameterNo／欄位 allowlist、session actor、參數化 SQL、批次原子交易和明確衝突回應。核實舊 Core 以 ParameterNo 單欄 Delete／Insert 的唯一鍵與跨 ParameterType 行為；PasswordRule 的 DelPasswordRule + UpdParameter 必須合併為同一個交易並保留 Default。
+- [ ] SMTP／SMS secret 僅 write-only，讀取端只回 configured，不輸出／記錄 secret；不可沿用 PasswordEncoding 作保護。測試寄送端點限制收件人、速率及 provider host，並核權限。確認權限類參數是否等同登入授權、快取更新／撤銷時間與 AllowExecuteLot／AllowLotProductChange 下游讀取點。
+- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL／未做正式 API/schema。公司端下一項接續 SYS SS202「MES參數」。
+
+## HOME SYS SS105 系統物件對應表 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS105 規格](docs/modules/SYS/系統物件對應表_SS105.md)。唯讀核對 YMES 所有 schema／migration／`tblsysobjectfile` 欄位、型別、NULL/default、PK／unique／index、owner、app 權限與 runtime 消費端；repo 無可信同版 Oracle DDL，桌機未 live 查 MESTEST。
+- [ ] 若 live schema 缺表，先取得部署同版 Oracle DDL／dictionary metadata，再決定 CREATE-only reference／migration；不可依 Core DML 猜長度或約束。核實 DataStamp 更新列數／衝突，空白三語描述能否清除，以及 ObjectId 是否被其他模組引用；刪除須回報引用衝突。
+- [ ] Web API 對 FileName／FormName 使用固定已核准 ObjectId → route／handler allowlist；不得反射載入 DLL、執行 server 任意檔案或讓 browser 下載 assembly。以參數化 CRUD、管理權限、server-side actor／audit 和 DataStamp CAS 更新；只將舊檔名映射保留作相容性 metadata。
+- [ ] 公司端已完成 SS105 DEV／來源規格／handoff，未連 PostgreSQL／未做正式 API/schema；下一項公司端接續 SYS SS202「MES參數」。
+
+## HOME SYS SS104 系統建模 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。唯讀盤點 PostgreSQL 所有 schema、migration、`tblsysflowbasis`／`tblsysflownodebasis`／`tblsysflownodexml_clob` 的欄位／型別／NULL／default、PK／unique／FK／index、owner 與 `ymes_app` 權限。
+- [ ] repo `mestest_first_phase_create_tables.sql` 的 FlowBasis／NodeBasis 註解為推測，不得直接建表或寫 migration；FlowNodeXML CLOB DDL 亦缺。先取得部署同版 Oracle DDL／dictionary metadata，再決定是否新增 CREATE-only reference／migration；未有證據前不可猜長度、LOB 型別、key。
+- [ ] 取得同版 `ExecuteSQLNoneQuery_ArrayBinding` 實作或交易證據；確認 `UpdSYSFlowNode` 的 FlowNo + DataStamp CAS 是否能檢查更新筆數，NodeBasis／三語 XML 全部替換是否原子 rollback。正式 API 需單一交易、參數化 SQL、固定欄位 allowlist、session actor／audit。
+- [ ] 核對 `CopySYSFlow` 是否只複製 default `NodeXmlString` 而遺失 EN／CHS、NodeID／GroupNo／連線如何重映射；核實 FlowNo 格式、FlowOrder 範圍、DataStamp 衝突及刪除引用規則。子流程需在伺服器檢查循環引用；不得執行瀏覽器傳入的 XML／DLL。
+- [ ] 定義多筆刪除原子性或逐筆結果、刪除時子流程參照檢查及權限；流程保存零節點／空 XML 等狀態需比對舊 Core。公司端只完成 DEV，未連 PostgreSQL／未做正式 API/schema。
+
+## HOME SYS SS103 系統資料表 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。唯讀盤點 PostgreSQL 所有 schema／migrations，確認 `tblsystablemap`、`tblsystabledesc`、`tblsysformdesc` 是否已存在及用途；核欄位型別、NULL/default、PK／unique／FK／index／trigger、owner 與 app 權限，勿覆蓋既有物件。
+- [ ] Repo 沒有可信同版 MESTEST DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST。若 live YMES 缺表，取得同源同版 Oracle DDL／dictionary metadata，核對 `DataType`、三語描述、FormDesc key、附件 RTF ZIP BLOB 欄位與長度後，才產 PostgreSQL CREATE-only reference／必要 migration；不可依 Core DML 猜欄位或直接套 CREATE。
+- [ ] 設計 Function ACL 保護的 TableMap／TableDesc／FormDesc CRUD 與唯讀 schema metadata API。沿用核實後的複合 key、參數化 SQL、DataStamp／ETag CAS、server-side actor/audit；metadata 只開核准 YMES schema／object allowlist，穩定分頁及 row cap，不提供任意 SQL 或 Oracle DBA catalog。
+- [ ] 多筆刪除需明定全批交易或逐筆結果；核實 table/form descriptions 與 mapping 的 referential integrity。Diff Compare 用受核准 Form/control manifest，不載入／執行 browser assembly。附件設大小／內容／解壓限制並確認舊格式相容；Word export 在 server 端產生，不使用 Office COM。
+- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff，未連 PostgreSQL／實作或驗收正式 API/schema；下一項公司端接續 SYS SS104「系統建模」。
+
+## HOME SYS SS102 系統功能 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS102 規格](docs/modules/SYS/系統功能_SS102.md)。唯讀核對 YMES `tblsysfunction`、`tblsysmenuitem`、`tblsysmenuitem_disable` schema／migration／PK／owner／`ymes_app` 權限與部署中的導航讀取路徑；Oracle source DDL／CREATE-only ref 已在 repo，桌機未 live 查 Oracle，勿重複建表。
+- [ ] 取得部署同版 Service／Core，確認 MenuState 同時出現在啟用／停用表時的裁決、`UpdMenu_Disable` batch transaction、FunctionNo／DataStamp 衝突、改 ModuleNo 後兩模組排序、刪除與 MenuItem／權限／收藏的關聯，以及多選部分失敗規則。
+- [ ] 正式 API 需檢查 SS102 管理授權，actor／Creator／Reviser 取自 session，參數化 SQL，FunctionNo 唯一鍵與 DataStamp CAS；排序、選單搬移及多筆刪除須明確交易。限制 IssueTable 至 server metadata allowlist。
+- [ ] FunctionKey 對照到伺服器固定 route allowlist；ExecutionFile／FormName 不可在瀏覽器執行 DLL／EXE，WebURL 需 host／scheme allowlist；另核 PrivOption／IssueOption 是否需要服務端授權／簽核檢查。
+- [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS202「MES參數」。
+
+## HOME SYS SS101 系統模組 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。
+- [ ] 確認 `ModuleNo` 對 `tblsysmenuitem`／`tblsysfunction`、使用者權限與 `{ModuleNo}Module` 資源翻譯的 live FK／引用／刪除規則；不得照搬舊 Form 直接刪除模組造成孤兒選單或功能。
+- [ ] 若實作 CRUD，登入端檢查 SS101 entitlement，ModuleNo 大寫且最多 10 字、ModuleOrder 正整數；SQL 參數化，DataStamp CAS，Creator/Reviser 取自 server identity。ModuleOrder 全表重排需使用單一交易／鎖，明定重複順序、併發、超出筆數及多筆 Delete 原子性。
+- [ ] 公司端 SS101–SS103 已完成 DEV／來源規格；未連 PostgreSQL／做正式 API/schema/migration。公司端 SS103 已完成，下一項接續 SS104「系統建模」。
+
+## HOME UR304 代理人查詢 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR304 規格](docs/modules/USR/代理人查詢_UR304.md) 與 UR301–UR303。取得部署同版 `objUSRSecurity.LoadUserAgent` source／版本或可信去識別 SQL，確認 `UserNo` 是委任人還是代理人、`Agent`／`AgentOf` 方向、日期過濾、結果關聯／排序、GroupType 重複列及空條件 All 的真實查詢範圍。
+- [ ] 唯讀核對 YMES 實際 relation、欄位／型別／NULL、PK／索引、owner、migration 與 `ymes_app` 權限；`TBLUSRUSERGROUP` 目前只有候選關聯證據，勿以它直接推定 schema／授權。不要讀非必要業務列。
+- [ ] 正式 API 從已驗證 session 取得 actor，執行 UR304 entitlement 與資料範圍檢查；不可因 client 提供任意 UserNo 或空條件就列舉所有代理設定。若核准 All，須有穩定排序、分頁／上限、查詢跨度及稽核；SQL 參數化，僅回傳授權範圍內 UserNo／Agent／AgentDate／AgentCreateDate。
+- [x] Find 僅是 UI 精確定位，不需要獨立搜尋 API；Print 在舊 Form 隱藏，不需新增匯出。公司端後續已完成 SYS SS101／SS102／SS103，下一項為 SS104「系統建模」。
+
+## HOME UR303 代理現況查詢 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR303 規格](docs/modules/USR/代理現況查詢_UR303.md) 與 UR301／UR302。取得部署同版 `objUSRSecurity.LoadUserAgent` source／版本或可核實 SQL；確認 UserNo 是委任人或代理人、`Agent`／`AgentOf` 方向、Core 是否只回傳有效期限內資料、空日期的預設、排序與多 GroupType 重複列。
+- [ ] 唯讀核對 YMES 實際查詢 relation、欄位／型別／NULL、PK／索引、owner、migration history、`ymes_app` 權限及 UserSecurity join；`TBLUSRUSERGROUP` 只有既有 MESTEST DDL／YMES catalog 記錄，目前仍是候選表，不能據此假定查詢來源或授權 app。
+- [ ] 正式 API 僅回傳授權範圍內的目前 UserNo、Agent、AgentDate、AgentCreateDate；主體取自 session、參數化、固定日期政策、排序與分頁上限。Print 舊版隱藏，無需新增匯出；公司端只完成 Vue DEV，未連 PG／實作 API。
+- [x] UR304「代理人查詢」已完成公司端 DEV／規格／handoff；詳 [UR304 規格](docs/modules/USR/代理人查詢_UR304.md)。公司端後續已完成 SYS SS101／SS102／SS103，下一項為 SS104「系統建模」。
+
+## HOME UR302 取消使用者代理人 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR302 規格](docs/modules/USR/取消使用者代理人_UR302.md) 與 UR301。取得部署同版 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core source、版本或可核實 SQL trace；確認空 Agent／預設日期的刪除條件、全數與單筆的範圍、跨 GroupType 多列、重複關係及沒有符合資料時的回應。標準與 Customer Service 相同，但不等於 Core 語意已知。
+- [ ] 唯讀核對 live YMES relation、owner、migration history、索引及 `ymes_app` 權限，確認代理欄位和 UR301 建立代理的實際關係；`TBLUSRUSERGROUP` 只能列為候選目標，未有 Core 證據前不推定、不授權任意 DML、不新增 CREATE／migration。
+- [ ] 正式 API 明確分開「刪除本人單一代理」與「清除本人全部代理」，subject 從已驗證 session 取得，使用參數化 SQL／交易並記錄刪除筆數、actor 和稽核。家用端負責正式 API／schema／整合驗收；公司端只交付 Vue DEV。
+- [ ] 公司端 UR303 已完成，下一項為 UR304「代理人查詢」。
+
+## HOME UR301 使用者代理人設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR301 規格](docs/modules/USR/使用者代理人設定_UR301.md)。取得與部署版一致的 `objUSRSecurity.SetUserAgent`／`LoadUserAgent` Core source、版本或可核實 SQL trace；確認 Service 傳入 UserNo、Agent、AgentDate 後實際新增／替換哪些關聯列，及每個 GroupType、AgentOf 方向與有效期限語意。IC variant 不可代替標準 Core。
+- [ ] 唯讀核對 YMES `tblusrusergroup` 及相關 relation、migration history、owner、欄位／型別／NULL／default／PK／unique／index／trigger 和 `ymes_app` 權限。此表有 MESTEST source DDL 與既有 YMES catalog 記錄，但與 UR301 的實際寫入關係尚未證實；`ymes_app` 目前無 table-level SELECT，勿直接授予任意 membership DML。
+- [ ] 正式 API 以登入 session 定義目前使用者，不信任 request body 的 subject；驗證目標 Agent 有效、不得自我代理、期限與授權範圍，參數化並交易式更新已核實的關聯，回傳清楚結果與稽核。只在有可信原生 DDL 且 live schema 證實缺物件後才新增 migration；公司端僅完成 Vue DEV，未連 PG／實作 API。
+- [ ] 公司端 UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」；該功能會另行交付 Form／Service／Core 行為與 handoff。
+
+## HOME UR106 變更密碼安全 handoff（2026-12-02）
+- [ ] 依 [UR106 規格](docs/modules/USR/變更密碼_UR106.md) 取得部署版 `objUSRSecurity.EditUserSecurity`／登入驗證／PasswordRule source 與版本，核實 `DateFeq`、`WrongNum`、歷史密碼、`ResetPassword`、密碼儲存、交易及 session 失效語意；公司端可讀 Core 缺基礎實作。
+- [ ] 唯讀核對 live `"YMES".tblusruserbasis.password` 欄型別、現存 migration 與登入寫入／驗證路徑；UR101 家用端 metadata 記錄 `varchar(255)`。不要從舊 Oracle 50 字元限制縮短欄位、讀出密碼／hash，或直接新增／執行 CREATE-only SQL。
+- [ ] 設計登入者限定的密碼變更 API（建議 `POST /api/me/password`，目標 UserNo 取自已驗證 session）；伺服器驗證舊密碼與帳號狀態、確認已核准的雜湊／遷移政策，並伺服器端強制動態 PasswordRule。不得信任舊 WinForms `gPassword` 或 client-side 驗證／`PasswordEncoding`。
+- [ ] 確認明文密碼只在必要的 request／驗證期間短暫處理，不寫入 log／event／telemetry；加上 rate limit、安全錯誤、稽核、成功後適當 session／refresh token 失效與前端清除。確認 ChangePassword 是否清除首次登入旗標，提供只含合成帳號的驗收案例。
+- [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+## HOME UR105 顯示群組使用者 handoff（2026-12-02）
+- [ ] 唯讀核對已存在的 YMES.tblusrusergroup、migration 0124、owner／權限和實際讀取路徑；UR101 家用端 metadata 記錄 `ymes_app` 無 table-level SELECT。不要重建成員表；決定使用安全 view／固定 API 查詢或既有 data-access service 的最小讀取授權。
+- [ ] 取得部署版 `objUSRSecurity.LoadUserGroup` 原生 source／版本或去識別 SQL，確認 `UserName` join、空條件的 All 範圍、UserNo／GroupNo 優先順序、`AgentOf`／日期語意及角色／組織資料範圍。勿將另一個 `clsUSRGroup.LoadUserGroup` 當成 Form 實際呼叫的 Core。
+- [ ] 實作唯讀 API，明確區分單一 UserNo、單一 GroupNo、受限 All 三種模式；參數化、GroupType 0–6 allowlist、穩定排序、分頁／上限、server-side Function／資料範圍授權與 audit。確認 UserName lookup 與代理欄位僅回傳授權所需資料。
+- [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+## HOME UR104 群組權限設定 handoff（2026-12-02）
+- [ ] 依 [UR104 規格](docs/modules/USR/群組權限設定_UR104.md) 唯讀盤點 PostgreSQL 全 schema／migration history、owner／權限，以及 `TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class`、UR102 群組主檔和 Function／OP／PS／Accessory lookup 的實際 relation、欄位、PK／unique／FK／index、defaults 與使用狀態。公司端只有 Core SQL 欄位引用，沒有完整 schema 證據。
+- [ ] 取得部署 MES 同版以上三張權限表的 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata；現桌機無可用受保護 Oracle profile，未 live 查 MESTEST。核對型別、長度、nullable、default、key、index、trigger、audit 欄位後再決定 migration；不從程式 INSERT 欄位推成完整 CREATE。
+- [ ] 正式 API server-side 驗證群組管理權限；查詢受管制功能、有效 Module、OP IssueState=2、ProductionSegment、Accessory 類別／狀態、現有 PrivType 0／1／2／11 權限及 UpdateDBFlag=1 控制項。使用參數化查詢、固定欄位 allowlist、分頁／筆數上限及 audit。
+- [ ] 更新 API 要明確區分「未提交此 PrivType」與「傳入空清單以清除」；同一 transaction 更新系統／OP／PS 權限、控制項及模治具類別狀態。核定 PrivType 11 的 `NotSelected` sentinel、群組停用／刪除與功能停用時的授權保留規則；不可接受任意 AdditionalXml／欄位名。
+- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+## HOME UR103 除外工時項目基本資料 handoff（2026-12-02）
+- [ ] 依 [UR103 規格](docs/modules/USR/除外工時項目基本資料_UR103.md) 唯讀盤點 PostgreSQL 全 schema／migration history，查找除外工時主檔與 `TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 的實際 relation、欄位／PK／FK／index／owner／權限；repo 沒有此主檔 CREATE-only，不能推測表名或欄位建 migration。
+- [ ] 取得部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 原生程式或 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata。公司端可讀樹缺基礎 Core、桌機無受保護 Oracle profile；不要因 IC variant 或 WorkTime child references 猜出主檔名。
+- [ ] 取得主檔原生 DDL 後核實單字元 numeric `ExceptionItemNo` 實際型別／PK／唯一約束、`ExcepReason` 長度、稽核欄位、default、FK／trigger；同時只讀核對 Shift／Operator exception child references 是否允許硬刪、歷史名稱是否需保留。
+- [ ] 實作 `/api/user-exception-items` 查詢／新增／修改／刪除。新增／修改由 server 建立 Creator／Reviser／時間；key 唯一且 Edit 不改 key，Reason 最長 50。查詢參數化／分頁；不接受 `AdditionalXml`。硬刪除依舊 Service，但先保護 child references／audit；多選回傳逐筆結果或採明確原子策略。
+- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+## HOME UR102 群組基本資料 handoff（2026-12-02）
+- [ ] 唯讀核對 YMES live PostgreSQL 全 schema、既有 migration／DDL history、owner／權限及 `TBLUSRGroupBasis`、`TBLUSRGroupPriv`、`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 欄位／型別／defaults／PK／indexes；不要將 `mestest_first_phase_create_tables.sql` 中標為「推測」的 GroupBasis 欄位視為正式 schema。
+- [ ] 取得與部署 MES 同版的 Oracle `TBLUSRGroupBasis`、`TBLUSRGroupPriv` 原生 DDL／metadata 後，對照 [UR102 規格](docs/modules/USR/群組基本資料_UR102.md)；現桌機未能使用受保護 Oracle profile，兩表結構缺直接證據。`TBLUSRUSERGROUP` 與 `XX_TBLWAITPRIV` source DDL／CREATE-only 已有 repo references，不要重建或假設 live migration 狀態。
+- [ ] 依 UR102 handoff 實作群組清單／CRUD／複製／核准／刪除 API。編輯／核准／刪除由 server 重讀 IssueState／DataStamp；`GROUP BASIS` IssueManagement 缺 Job／Detail 直核、有流程啟動 Pending、核准 2／退回 0；Active 刪除轉 Unused，0／-1 清除關聯後刪除，Pending 拒絕。
+- [ ] 實作全量成員替換 API：GroupLeader 必須自動加入，含來源要求的代理人／`GroupType`／`AgentOf` 規則；以交易確保先清除再新增不會留下半套。User lookup／授權限 UserLevel 0／3 排除、GroupLeader 僅 UserLevel 0／1。
+- [ ] 一般群組權限維護沿 UR104；THEIL 等待權限只允許 `XX_TBLWAITPRIV` 的 11 個欄位，固定 server allowlist、參數化、transaction、audit。核對現有 service 動態欄位 SQL；不得讓用戶提供任意 FunctionNo／欄位名。
+- [ ] 僅在 live catalog 證實缺表／欄位且取得原生 DDL 後新增 forward migration；完成權限、簽核／通知、DataStamp 衝突、多筆部分失敗與成員代理案例驗收。公司端僅完成 DEV 假資料，未連 PG／實作 API；公司端下一項為 UR104。
+
 ## HOME UR101 使用者基本資料 handoff（2026-12-02）
 - [x] 已建立隔離登入狀態／Cookie 合成候選 `tests/isolated/ur101-auth-state`，18 項斷言通過並經獨立靜態複審；涵蓋原生狀態候選及停用、重啟用、登出後複製 Cookie 的限制。未接正式登入或資料庫；現有帳號遷移、正式 API 整合、可撤銷 session 及部署仍待完成。
 - [x] UR101 DEV 加入開發環境閘門、可見資料選取與確認視窗目標保護；隔離 app-browser 驗篩選刪除後不選隱藏帳號、群組、直接核准、編輯中切離 DEV 及重設。單元件 vue-tsc 與獨立靜態複審通過；正式 API／完整表單／密碼流程與部署尚未驗收。
@@ -20,7 +133,7 @@
 - [ ] 唯讀盤點 PostgreSQL catalog／migration／API；取得 `TBLIEWAutoRunDetail`、`TBLIEWAutoRunLog` 同版 Oracle DDL／metadata 前不猜 schema，依 [IW105 規格](docs/modules/IEW/查詢警示通知記錄_IW105.md)核對欄位、鍵、索引與保留政策。
 - [ ] 修正／驗證 Core AlertNoticeLog JOIN：舊 SQL 寫 `b.AlertEventID=b.AlertEventID`，確認正確 AlertEventID／InformationID key，避免跨事件錯連／重複。查詢改參數化 allowlist，加入服務端 Function／Creator 範圍、穩定排序／分頁／timeout，不接受任意 AdditionalXml。
 - [ ] 在來源部署／provider 確認 Worker SQL placeholder `:p58` 與綁定 `p8` 是否造成插入失敗；以去識別結果確認通知明細的實際生成時點和交易。不得用通知明細推論通道送達成功。
-- [ ] 確認 NoticeLevel／RecipientType ValueList、收件者及 NoticeInformation 欄位遮罩／匯出授權、稽核與保留。公司端只完成 DEV 合成資料預覽，IEW FunctionKey 已完成，UR101 已接續交付；公司端目前續做 UR102。
+- [ ] 確認 NoticeLevel／RecipientType ValueList、收件者及 NoticeInformation 欄位遮罩／匯出授權、稽核與保留。公司端只完成 DEV 合成資料預覽，IEW FunctionKey 已完成，USR UR101–UR103 已接續交付；公司端目前續做 UR104。
 
 ## HOME IW104 查詢警示執行記錄 handoff（2026-12-02）
 - [x] IW104 DEV 修正日期驗證、舊查詢狀態、確認視窗及操作目標與 DEV 預覽重設；isolated app-browser 驗未勾日期查詢、日期空值／反序、條件變更停止操作與匯出、同 InformationID 不同記錄的繼續／暫停／手動關閉、確認窗背景隔離及開發預覽重設。單元件 vue-tsc 與獨立靜態複審通過；僅合成資料，正式 API、Worker 與部署未驗收。
@@ -5609,3 +5722,37 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] Query／command 依 Function ACL 重查單據版本、State=2、ERPNo、可信 ERP source、`INVType`、MOState 及回補前置條件；原始 `LoadFGDInNoUnionSCRInNo` 沒傳 `IsERP=true`，不能只用 ERPNo 將其它來源單送去 TipTopICD。以鎖及 idempotency key 防止重複取消。
 - [ ] 持久化 `UndoCreateStockInData` intent／request／response 與 timeout unknown outcome。只有確認 ERP 取消成功後，在單一本地 transaction 回復各庫存／Lot／reservation／release log 並完成 `State=-1`；ERP 成功但 MES 失敗須保留可恢復狀態、提供對帳與安全重試，不能讓 `State=-2` 永久漏出。
 - [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。
+
+## HOME 2026-12-02 UR201 部門基本資料 handoff
+
+- [ ] Pull 最新 `main`，閱讀 [UR201 規格](docs/modules/USR/部門基本資料_UR201.md)。先依當前 live catalog 核對 `"YMES".tblusrdepartmentbasis`；家用端舊待辦已記錄欄位／型別／NULL／PK 一致、0087 已補 source DEFAULT 0，0085 已授予 `ymes_app` SELECT。UR201 無新表／migration，不要重建或覆蓋既有表。
+- [ ] 提供 UR201 Function ACL 保護的參數化、分頁 GET；依登入／授權範圍查 DepartmentNo、名稱／簡稱、成本中心及 IssueState，回傳 12 個 Grid 欄位及 DataStamp。不要暴露舊 Core 的可拼接 AdditionalXml，也不要無上限全表載入。
+- [ ] 新增／複製驗證欄長、必要欄位、唯一 DepartmentNo；Creator／CreateDate 由 server 設定。編輯僅允許 IssueState=0，使用 DepartmentNo + DataStamp CAS，更新 Reviser／ReviseDate 並遞增版本。不要沿用 WinForms Apply 遺漏 ControlDTConect／DTConectQty 的缺陷。
+- [ ] 刪除／停用逐筆重查狀態與版本：0／-1 硬刪須核 `tblusrshiftbasis` 子資料與歷程保留政策，在單一交易處理關聯及部門，並補舊 Service 硬刪路徑未使用 DataStamp 的缺口；2 以 CAS 轉 -1；1 拒絕。明定多筆請求全批原子或部分成功並逐筆回報。
+- [ ] 核准由 server 依實際 `DEPARTMENT BASIS` Issue Job Map 接 Issue Management；Direct／Pending、核准／退回、通知需交易安全、冪等。不可由 browser 決定正式路徑或直接更新 IssueState。Work Time 明細另屬 UR_WorkTime，不在 UR201 API 寫入。
+- [ ] 公司端只完成 DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL、未實作／驗收 API/schema，家用端自行完成正式 live schema 核對、API 與整合驗收。
+
+## HOME 2026-12-02 UR202 班別基本資料 handoff
+
+- [ ] Pull 最新 main，閱讀 docs/modules/USR/班別基本資料_UR202.md。唯讀核對 YMES.tblusrshiftbasis 完整欄位／型別／長度語意／NULL／default／PK／unique／FK／index／trigger／owner／ymes_app 權限；既有 catalog 已記錄該表存在、PK=(departmentno,shiftno)、app 有 SELECT，不重建或覆蓋。不要套用 database/reference/mestest_first_phase_create_tables.sql 中明確標為推測的 ShiftBasis 欄位。
+- [ ] 同一 catalog 範圍查找 tblUSRShiftExceptionTime、Exception Basis 與 TBLUSROperatorLoginExcep 的實際 relation／migration／欄位／keys／FK／index／owner／權限，並取得同源同版 Oracle 原生 DDL／metadata；桌機受保護 profile 不存在，現無可信 Shift／Exception DDL。沒有證據前不新增 CREATE／migration。
+- [ ] 建立 Function ACL 保護、參數化、分頁的 ShiftBasis query；回傳 DepartmentNo／ShiftNo／ShiftName／FromTime／ToTime／Description／Creator／CreateDate／ERPNo／Reviser／ReviseDate、IssueState、DataStamp。Add／Copy 由 server 設 audit、驗證複合鍵與長度；Edit 僅接受 IssueState=0 並以複合鍵＋DataStamp CAS。ymes_app 目前 SELECT 不代表可寫，採最小權限正式寫入路徑。
+- [ ] Delete／Approve server-side 重查狀態與版本；確認硬刪對異常工時／使用者登入例外／日曆資料與 FK 的影響，修正硬刪未帶 DataStamp、多筆可能部分成功。簽核路徑依 SHIFT BASIS Issue Job Map 決定，direct／pending／approve／reject 不採信 browser 決定。
+- [ ] 班別異常時數設唯讀 GET 與完整替換 PUT；檢查 ExceptionItem 有效且唯一、0 < ExcepTime <= 24；單一交易處理 DELETE／INSERT、並發與稽核，空清單明確代表清空。先確認現行 Core helper 的 transaction 行為。
+- [ ] Work Time／Shift Exception 只在適用狀態提供入口；Work Time template 的維護 API 不併入 UR202，接續 UR203。家用端負責 live schema／必要 migration／正式 API／整合驗收；公司桌機未連 PostgreSQL、未實作正式 API。
+
+## HOME 2026-12-02 UR203 工作日曆樣板 handoff
+
+- [ ] Pull 最新 main，閱讀 docs/modules/USR/工作日曆樣板_UR203.md。唯讀核對 tblUSRWorkTimeTemplate 的 live relation、所有欄位型別／長度語意／NULL／default／PK／unique／FK／index／trigger、owner 與 ymes_app 權限；repo 沒有主表 DDL，navigation seed 的 issuetable 不是 CREATE evidence。取得同源同版 Oracle DBMS_METADATA DDL／dictionary metadata 後才評估 migration。
+- [ ] 唯讀核對 WorkTime 日曆表與 TemplateNo 的關聯、既有使用資料、FK／歷史保留及刪除限制；UR204 表單載樣板並將 TemplateNo 寫入日曆記錄。查詢工作只讀 catalog，不讀業務列或修改遠端。
+- [ ] 提供 Function ACL 保護、參數化、穩定排序與分頁 GET，按 TemplateNo／IssueState 查詢；回傳 TemplateNo、StartTime、EndTime、ExceptTime、ActualTime、TemplateColor、Description、audit、IssueState、DataStamp。新增由 server 建 Creator/CreateDate 並保證唯一；編輯只允許狀態 0、key 不可改，以 DataStamp CAS 更新 Reviser/ReviseDate。
+- [ ] 核准與刪除由 server 重查狀態／版本：0／-1 硬刪前確認日曆引用及 FK；2 依產品政策 CAS 停用為 -1；1 拒絕一般刪除。核准依 WORKTIME TEMPLATE Issue Job Map 接 Issue Management；待簽核 approve／reject 必須同步 DataStamp／audit 並有冪等交易，不複製舊 Core 純改狀態 SQL。多筆刪除需原子或逐筆結果。
+- [ ] 由 server 依核定規則重算 ActualTime（分鐘），驗證 ExceptTime、起訖時間、跨午夜與結果範圍；不採信 browser 傳來的 ActualTime。按可信 DDL 決定 PG Time／numeric 型別與 TemplateColor ARGB 映射，不從 Core DML 推 CREATE。
+- [ ] 家用端負責 live PostgreSQL schema／必要 migration／正式 API／整合驗收；公司桌機只交 DEV／規格，未連 PostgreSQL、未實作正式 API。
+
+## HOME 2026-12-02 UR204 廠區工作日曆 handoff
+
+- [ ] Pull 最新 main，閱讀 `docs/modules/USR/廠區工作日曆_UR204.md`。唯讀掃描 YMES 所有 schema／migrations，確認 `tblUSRWorkTime` 是否已存在，核 owner、欄位型別／NULL／default／PK／unique／FK／index／trigger、`ymes_app` 權限及 SiteNo／對象 ACL。repo 與 `D:\iMES` 目前只找到 Core DML，沒有原生 Oracle DDL；不可由欄位清單猜建表。
+- [ ] 核實 `tblUSRWorkTimeTemplate` 的活躍樣板關聯、`tblUSRWorkTime` 的 ObjType／ObjNo／WorkDate 複合鍵、WorkYear／WorkMonth、Confirm 語意及既有資料；確認 Confirm 更新是否應限定 WorkYear，避免舊 Core `SetWorkTimeConfirm` 擴大到其他年份。
+- [ ] 建立按授權 SiteNo、年份、月份查詢的唯讀 API；整月替換需同一交易，驗證月份完整日期集合、每日唯一、樣板仍啟用與權限範圍。server 重算 ActualTime、處理跨午夜規則、寫入 Confirm/audit 並回傳逐日結果；不接受 browser 傳入的確認狀態。
+- [ ] 只有取得同版可信 Oracle DDL／metadata 且確認 live table 不存在後，才考慮 PostgreSQL migration。家用端負責 live schema／正式 API／整合驗收；公司桌機只交 Vue DEV／規格，未連 PostgreSQL。

@@ -1,6 +1,10 @@
 # MES Oracle 選單與功能目錄
 
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS203 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS204「單位設定」。
+
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
+
+2026-12-02 復刻進度：SS203「外部系統整合設定」已完成公司端 DEV／規格／家用端 handoff。讀取走 `wsSYS → clsSYSParameter`、新增／修改走 `wsSYS → clsBasis_UPD`；內嵌 Queue CRUD 走 `wsSYS → clsSYSEng`。`TBLSYSERPSETTING` 有 MESTEST dictionary metadata 與重建型 CREATE-only ref；Queue table DDL 缺件。ERP／Queue 密碼以 DEV configured flag 模擬，不載入／記錄 secret；舊 Core SQL 拼接、明文密碼欄與 ActiveERP 多句更新交易語意待家用端處理。桌機無 protected Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/外部系統整合設定_SS203.md`；下一項 SYS SS204「單位設定」。
 
 WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層翻譯鍵；TBLSYSMODULE 本身沒有 ModuleName 欄位。此目錄以正式繁中資源檔對應 ModuleNoModule，並依 TBLSYSMODULE.ModuleOrder 排序。
 
@@ -748,13 +752,15 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | ALERTEVENTLOG | 查詢警示觸發記錄 | 警示設定 | frmAlertEventLog | IW_AlertEventLog.dll | IW103 | 0 |
 | ALERTEXECUTIONLOG | 查詢警示執行記錄 | 警示設定 | frmAlertExecutionLog | IW_AlertExecutionLog.dll | IW104 | 0 |
 
-2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；其後 UR101 亦已完成，USR 目前接續 UR102。
+2026-12-02 復刻進度：IW101「警示事件設定」、IW102「警示資料設定」、IW103「查詢警示觸發記錄」、IW104「查詢警示執行記錄」及 IW105「查詢警示通知記錄」公司端 DEV／規格／家用端 API handoff 已完成，規格分別見 [`警示事件設定_IW101.md`](modules/IEW/警示事件設定_IW101.md)、[`警示資料設定_IW102.md`](modules/IEW/警示資料設定_IW102.md)、[`查詢警示觸發記錄_IW103.md`](modules/IEW/查詢警示觸發記錄_IW103.md)、[`查詢警示執行記錄_IW104.md`](modules/IEW/查詢警示執行記錄_IW104.md) 與 [`查詢警示通知記錄_IW105.md`](modules/IEW/查詢警示通知記錄_IW105.md)。IEW 分類已完成；USR 全部 FunctionKey 已交付公司端 DEV／規格／handoff，下一項為 SYS SS101「系統模組」。
 
 ### USR — 使用者管理（順序 17）
 
 分類：使用者 [USER CONFIG]、部門 [DEPARTMENT]、代理人 [AGENT]
 
-2026-12-02 復刻進度：UR101「使用者基本資料」已完成公司端 DEV／規格／家用端 API handoff，見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)。目前下一個未完成 FunctionKey 為 UR102「群組基本資料」。UR101 的 Core `clsUSRSecurity` 基礎 source 未在可讀原始碼樹找到；`TBLUSRUSERBASIS` repo Oracle source DDL 可引用，但桌機無受保護 profile、未 live 查 Oracle。
+2026-12-02 復刻進度：UR101「使用者基本資料」、UR102「群組基本資料」、UR103「除外工時項目基本資料」、UR104「群組權限設定」、UR105「顯示群組使用者」及 UR106「變更密碼」已完成公司端 DEV／規格／家用端 handoff，規格見 [`使用者基本資料_UR101.md`](modules/USR/使用者基本資料_UR101.md)、[`群組基本資料_UR102.md`](modules/USR/群組基本資料_UR102.md)、[`除外工時項目基本資料_UR103.md`](modules/USR/除外工時項目基本資料_UR103.md)、[`群組權限設定_UR104.md`](modules/USR/群組權限設定_UR104.md)、[`顯示群組使用者_UR105.md`](modules/USR/顯示群組使用者_UR105.md) 與 [`變更密碼_UR106.md`](modules/USR/變更密碼_UR106.md)。UR102 群組主檔／一般權限、UR103 除外項目主檔及 UR104 三張群組權限表的同版原生 DDL 缺件；UR103 基礎 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 缺可讀 Core source。UR105 使用已有 source DDL 的 `TBLUSRUSERGROUP`，家用端記錄 `ymes_app` 無 table-level SELECT；UR106 不新增資料表，沿用 UR101 已記錄的 live 密碼欄 `varchar(255)`，家用端需核實部署版密碼驗證與安全策略。桌機未 live 查 Oracle／未連 PostgreSQL。UR301–UR304 已完成公司端 DEV／規格／handoff；UR304 Core 尚缺，All 空條件與代理方向待家用端確認。USR 清冊已交付，下一項 SYS SS101「系統模組」。
+
+2026-12-02 補記：UR201「部門基本資料」已完成 Form／Service／Core 核對、Vue DEV 假資料、規格與家用端 handoff；沿用已存在的 MESTEST 14 欄 DDL／metadata，修正 CREATE-only 目標為 YMES。沒有新增 schema／migration，桌機未連 PostgreSQL。UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，本分類下一個未完成項目為 UR304「代理人查詢」，詳 docs/modules/USR/部門基本資料_UR201.md。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |
@@ -773,9 +779,29 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | USER EXCEPTIONITEM | 除外工時項目基本資料 | 使用者 | frmUSRExceptionItem | UR_ExceptionItem.dll | UR103 | 0 |
 | WORKTIME TEMPLATE | 工作日曆樣板 | 部門 | frmWorkTimeTemp | UR_WorkTimeTemp.dll | UR203 | 0 |
 
+2026-12-02 補記：UR202「班別基本資料」已核對 Form／Designer、標準與 Customer Service（方法區段一致）、clsUSRDepartment／clsBasis_UPD／clsWorkTime，完成班別 CRUD／簽核／停用及 ShiftExceptionTime DEV 互動。repo 的 first-phase ShiftBasis 欄位是推測；家用端 catalog 已記錄既有 ShiftBasis 複合 PK 與 SELECT，完整欄位 metadata、ShiftExceptionTime／Exception Basis DDL 待家用端核對。桌機沒有受保護 Oracle profile，未查 MESTEST；未連 PostgreSQL／未做正式 API／schema。詳 docs/modules/USR/班別基本資料_UR202.md；UR203、UR204 已完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR203「工作日曆樣板」已核對 Form／Def、標準／Customer Service、clsWorkTime／clsBasis_UPD 與 UR204 TemplateNo 使用；完成 DEV CRUD／簽核／刪除與跨午夜工時計算。repo 沒有 tblUSRWorkTimeTemplate 原生 DDL，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需核 live 主表與 WorkTime 關聯。詳 docs/modules/USR/工作日曆樣板_UR203.md；UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR204「廠區工作日曆」已核對 Form／Copy Form、標準／Customer 六個 WorkTime Service 方法與 clsWorkTime，完成 DEV 月曆／樣板逐日套用／整月確認。`tblUSRWorkTime` DDL 不在 repo／D:\iMES，桌機無受保護 Oracle profile，未 live 查 MESTEST／猜 CREATE。家用端需唯讀核 YMES schema、Site ACL、模板 FK 與 Confirm 年月範圍；詳 docs/modules/USR/廠區工作日曆_UR204.md；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR301「使用者代理人設定」已完成 `frmUserAgentSet`、標準／Customer `LoadUserSecurity`／`SetUserAgent` Service 核對與 Vue DEV。`objUSRSecurity.SetUserAgent` Core 缺件；`TBLUSRUSERGROUP` 是候選關聯但寫入方向尚未證實，需家用端取得同版 Core 後再核 YMES catalog／權限；桌機無 Oracle profile，未連 PostgreSQL。詳 `docs/modules/USR/使用者代理人設定_UR301.md`；UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR302「取消使用者代理人」已核對 Form／inline Designer、標準／Customer `DelUserAgent` 與 `LoadUserAgentJoinUserSecurity`；兩個 Service 方法本文逐行相同。完成全數／單一代理 DEV 清單與確認互動。標準 Core 兩個實作缺件；省略 Agent 時的刪除條件及關聯表寫入目標待家用端同版來源／live catalog 核實。詳 `docs/modules/USR/取消使用者代理人_UR302.md`；UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR303「代理現況查詢」已核對 `frmUserAgentCur`／inline Designer 與標準／Customer `LoadUserAgent` Service（方法逐行相同），完成目前使用者唯讀 Grid、精確 Find 與 DEV 合成資料。標準 Core 缺件，代理方向／期限過濾未知；未用 Oracle／未連 PostgreSQL。詳 `docs/modules/USR/代理現況查詢_UR303.md`；下一項 UR304「代理人查詢」。
+
 ### SYS — 系統管理（順序 18）
 
 分類：模組 [MODULES]、參數 [PARAMETER]、工程設定 [ENG SETUP]、行業包 [INDUSTRY]、系統紀錄 [SYSTEM LOG]、工具 [TOOLS]、系统监控管理 [MONITOR BASIS]
+
+2026-12-02 復刻進度：SS102「系統功能」已完成公司端 DEV／規格／家用端 handoff。核對標準 `frmSystemFunction`／Def、Standard／Customer `wsSYS` wrapper、標準 `clsSYSFunction`／`clsBasis_UPD`；沿用 repo `TBLSYSFUNCTION` source DDL 與 CREATE-only ref，未 live 查 Oracle。功能 CRUD／FunctionOrder、DataStamp、選單啟用／停用及 URL／DLL 路由風險待家用端依模組規格確認；未連 PostgreSQL／未做正式 API。SS103–SS105 已接續完成，下一項 SYS SS202「MES參數」。
+
+2026-12-02 復刻進度：SS103「系統資料表」已完成公司端 DEV／規格／家用端 handoff。核對標準 `frmSystemTable`／Def／Map／MapSelect、Standard／Customer `wsSYS` wrappers 與 Standard `clsSYSFunction`；新增三頁籤 TableMap／TableDesc／FormDesc 合成互動、靜態 Diff Compare fixture、附件文字預覽及 Word 匯出預覽。Core 引用 `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC`，但 repo 無可信 DDL／CREATE-only refs，桌機沒有受保護 Oracle profile，未 live 查 MESTEST；不猜 CREATE。家用端先核 live schema／取得同版 DDL，再設計 API／必要 CREATE-only；公司端未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/系統資料表_SS103.md`。SS104–SS105 已完成，下一項 SYS SS202「MES參數」。
+2026-12-02 復刻進度：SS104「系統建模」已完成公司端 DEV／規格／家用端 handoff。核對標準 Flow Basis／Def／Draw／node Def、SYS／OP Service 與 SYS／Basis Core；完成流程主檔、圖形預覽及節點／連線／AND 群組編輯。`TBLSYSFLOWBASIS`／`TBLSYSFLOWNODEBASIS` first-phase 欄位註解為推測，`TBLSYSFLOWNODEXML_CLOB` 缺可信 DDL；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。家用端先核 live schema／同版原生 metadata、保存交易與三語 XML copy。未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/系統建模_SS104.md`。SS105 已完成，下一項 SYS SS202「MES參數」。
+2026-12-02 復刻進度：SS105「系統物件對應表」已完成公司端 DEV／來源規格／家用端 handoff。核對 inline Form／Def、Standard Service、`clsSYSFunction`／`clsBasis_UPD` 與 runtime `clsObjectFile.LoadObjectFile`；完成 ObjectId 搜尋、三語描述、Add／Edit／多選 Delete／audit。`tblSYSObjectFile` 缺可信同版 DDL；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。此表的 FileName／FormName 供舊 runtime 解析 DLL／起始 Form，Web 必須固定 route allowlist，禁止任意 assembly 載入。未連 PostgreSQL／未做正式 API。詳 `docs/modules/SYS/系統物件對應表_SS105.md`。下一項 SYS SS202「MES參數」。
+2026-12-02 復刻進度：SS201「系統參數」已完成公司端 DEV／來源規格／家用端 handoff。核對 frmSYSParameterBasis、Standard wsSYS parameter batch／test methods 與 clsSYSParameter；完成 System Info／Privilege／SMTP／SMS／Password Rule 五頁籤、Apply／Confirm／Default、測試提示及 DEV audit。tblSYSParameter 無可信 DDL／CREATE-only；本機已知 Oracle attachments 不存在，未 live 查 MESTEST／未猜 CREATE。記錄 batch delete/insert、PasswordRule 先刪後批次重建、ParameterNo 單欄刪除、權限與機敏設定 API handoff；DEV 不讀密碼、不送郵件／簡訊，未連 PostgreSQL／未做正式 API。詳 docs/modules/SYS/系統參數_SS201.md。下一項 SYS SS202「MES參數」。
+2026-12-02 復刻進度：SS101「系統模組」已完成公司端 DEV／規格／家用端 handoff。核對標準 `frmSYSModuleBasis`／Def、wsSYS CRUD／LoadModule 及 `clsSYSFunction`／`clsBasis_UPD`；沿用 repo `TBLSYSMODULE` 原生 DDL。舊 Core 重新編排全表 ModuleOrder 的 transaction／併發與刪除模組引用仍待家用端確認；未重新查 Oracle、未連 PostgreSQL。後續接續 SS102「系統功能」。
 
 | FunctionNo | 功能名稱 | 分類 | FormName | ExecutionFile | FunctionKey | ExecutionMode |
 | --- | --- | --- | --- | --- | --- | ---: |

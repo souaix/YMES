@@ -4,9 +4,37 @@
 
 ## 目前接續點（2026-12-02）
 
-**UR101「使用者基本資料」公司端交付完成**：已核對 `frmUserSecurity`／Def／Reset Password Forms、`wsUSR` 的 Load/Add/Edit/Delete/Approve/ChangePassword 與 `TBLUSRUSERBASIS` repo source DDL，完成 DEV 合成帳號 UI 與規格／家用端 API handoff。[UR101 規格](modules/USR/使用者基本資料_UR101.md)；`clsUSRSecurity` 基礎 Core 原始碼未在可讀 source tree 找到，repo DDL 可用但桌機無受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／做正式 API/schema／部署；下一項依清冊為 UR102「群組基本資料」。
+**SYS SS203「外部系統整合設定」公司端交付完成**：核對 `frmERPSetting`、`wsSYS`、讀取 `clsSYSParameter`、寫入 `clsBasis_UPD` 與 Queue Form／Service／`clsSYSEng`；Vue DEV／來源規格／家用端 API handoff 見 [SS203 規格](modules/SYS/外部系統整合設定_SS203.md)。ERP table 有 repo MESTEST metadata 與重建型 CREATE-only ref；Queue table DDL 缺件。桌機 protected Oracle profile 不存在，未 live 查 MESTEST；密碼只顯示合成 configured 狀態，不保留輸入值。未連 PostgreSQL／未做正式 API/schema。下一項 SYS SS204「單位設定」。
 
-最新狀態：IEW IW101–IW105 與 USR UR101 已完成公司端 Vue DEV／來源規格／家用端 API handoff。UR101 引用的 `TBLUSRUSERBASIS` DDL 已在 repo source reference；桌機沒有受保護 Oracle profile，本次未 live 查 MESTEST，Core `clsUSRSecurity` 基礎實作也缺可讀 source。全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR102「群組基本資料」。
+以下為先前 checkpoint 歷史記錄；上方為目前接續點。
+
+**SYS SS102「系統功能」公司端交付完成**：標準 Form／Def、Customer／Standard Service wrapper、Standard Core、選單隱藏搬移與排序流程已核對；Vue DEV、DDL 比對與家用端 handoff 見 [SS102 規格](modules/SYS/系統功能_SS102.md)。既有 Oracle source DDL／YMES CREATE-only ref 可用，但桌機無本輪 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。當時下一項 SYS SS103「系統資料表」（現已完成），接續 SS104。
+
+**SYS SS201「系統參數」公司端交付完成**：核對 inline frmSYSParameterBasis、Standard wsSYS parameter batch／SMTP／SMS test methods 與 clsSYSParameter；Vue DEV／家用端 handoff 見 [SS201 規格](modules/SYS/系統參數_SS201.md)。本機已知 Oracle attachment paths 不存在，tblSYSParameter 無可信 DDL／CREATE-only，未 live 查 MESTEST／未猜 CREATE。DEV 不讀機敏密碼、不連資料庫或送郵件／簡訊；未連 PostgreSQL／未做正式 API/schema。舊 batch 以 ParameterNo 刪除再插入，PasswordRule 另呼叫 Del 後再 Upd，交易／唯一鍵及 server-side 授權待家用端核實。下一項 SYS SS202「MES參數」。
+
+**SYS SS105「系統物件對應表」公司端交付完成**：核對 inline `frmObjectFileForm`／Def、Standard `wsSYS` wrappers、`clsSYSFunction`／`clsBasis_UPD` 與 runtime `clsObjectFile.LoadObjectFile`；DEV／家用端 handoff 見 [SS105 規格](modules/SYS/系統物件對應表_SS105.md)。Core 使用 `tblSYSObjectFile`，repo 無可信 DDL／CREATE-only，桌機無可用 Oracle profile，未 live 查 MESTEST、未猜 CREATE。舊 runtime 會以此表 ObjectId 查 DLL／起始 Form；Web 端不得動態載入任意 DLL，需固定核准 route allowlist。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS202「MES參數」。
+
+**SYS SS104「系統建模」公司端交付完成**：標準 `frmFlowBasis`／Def／Draw／節點 Def、`wsSYS`／`wsOP` Service 與 `clsSYSFunction`／`clsBasis_UPD` Core 已核對；Vue DEV、三張表 DDL 缺口與家用端 handoff 見 [SS104 規格](modules/SYS/系統建模_SS104.md)。Repo first-phase FlowBasis／NodeBasis 欄位只是推測，FlowNodeXML CLOB DDL 也缺；桌機無可用受保護 Oracle profile，未 live 查 MESTEST、未猜 CREATE。家用端先核 live schema 並取得同版 DDL，再處理三語 XML 複製、DataStamp 與圖形保存交易。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS105「系統物件對應表」。
+
+**SYS SS103「系統資料表」公司端交付完成**：標準 `frmSystemTable`／Def／Map／MapSelect、Standard／Customer Service wrappers、Standard Core 已核對；Vue DEV 與家用端 handoff 見 [SS103 規格](modules/SYS/系統資料表_SS103.md)。Core 引用的 `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC` 在 repo 沒有可信 DDL／CREATE-only refs；桌機無受保護 Oracle profile，未 live 查 MESTEST，未猜 CREATE。家用端先核 live PostgreSQL catalog，再依同版原生 DDL 決定 schema／API。SS104 已完成，下一項 SS105「系統物件對應表」。
+
+**SYS SS101「系統模組」公司端交付完成**：來源、模組排序交易風險與家用端 handoff 見 [SS101 規格](modules/SYS/系統模組_SS101.md)。Oracle source DDL 與 CREATE-only reference 已在 repo；`TBLSYSMODULE` 同時是主選單目錄，刪除引用與重排併發／交易待家用端核實。桌機未連 PostgreSQL／未做正式 API；後續接續 SYS SS102。
+
+**UR301「使用者代理人設定」公司端交付完成**：Form／Service／Core 缺件、代理人截止檢查及家用端 schema/API handoff 見 [UR301 規格](modules/USR/使用者代理人設定_UR301.md)。標準 Core `objUSRSecurity.SetUserAgent` 未找到；雖有 `TBLUSRUSERGROUP` source DDL，尚不能確認為本功能寫入目標。桌機無受保護 Oracle profile；未連 PostgreSQL／未做正式 API；UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+**UR302「取消使用者代理人」公司端交付完成**：全數／單筆取消的來源流程、Service 空 Agent 的未明確語意及家用端核對項目見 [UR302 規格](modules/USR/取消使用者代理人_UR302.md)。標準 Core `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` 未找到；`TBLUSRUSERGROUP` 寫入關係仍待核。桌機無受保護 Oracle profile；未連 PostgreSQL／未做正式 API；UR303 已完成，下一項 UR304「代理人查詢」。
+
+**UR303「代理現況查詢」公司端交付完成**：來源、Find 規則、Core 缺件及期限／代理方向待確認事項見 [UR303 規格](modules/USR/代理現況查詢_UR303.md)。標準 Core `objUSRSecurity.LoadUserAgent` 未找到；`TBLUSRUSERGROUP` 僅為候選關聯。桌機無受保護 Oracle profile；未連 PostgreSQL／未做正式 API；下一項 UR304「代理人查詢」。
+
+**UR203「工作日曆樣板」公司端交付完成**：來源、實際工時計算、簽核／刪除缺陷與家用端 API handoff 見 [UR203 規格](modules/USR/工作日曆樣板_UR203.md)。repo 沒有可信主表 DDL，桌機無受保護 Oracle profile；家用端需核 live schema 及日曆 TemplateNo 關聯。未連 PostgreSQL／未做正式 API；下一項 UR204「廠區工作日曆」。
+**UR202「班別基本資料」已完成**：詳細來源、互動、DDL 缺口與家用端 API handoff 見 [UR202 規格](modules/USR/班別基本資料_UR202.md)。桌機沒有受保護 Oracle profile，未查 Oracle；家用端既有 catalog 已記錄 ShiftBasis 表存在、複合主鍵與 app SELECT，ShiftExceptionTime／Exception Basis 結構仍待家用端核。未連 PostgreSQL／未做正式 API／schema；UR203「工作日曆樣板」已接續完成。
+
+
+**UR106「變更密碼」公司端交付完成**：核對標準／Customer `frmChangePassword` 與 `wsUSR.ChangePassword`，完成 `function:USR:CHANGE PASSWORD` Vue DEV 假資料；記錄舊密碼只在 WinForms 端對 `gPassword` 快取比較、Service 只收新密碼，基礎 `objUSRSecurity.EditUserSecurity` Core source 缺件，以及桌面端呼叫前更新 `gPassword` 的失敗狀態風險。[UR106 規格與家用端安全 handoff](modules/USR/變更密碼_UR106.md)。未送出或保存密碼；UR101 已記錄 live 密碼欄為 `varchar(255)`，不新增資料表。未連 PostgreSQL／未使用 Oracle／未做正式 API/schema／部署。UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS203 已完成公司端 Vue DEV／來源規格／家用端 handoff。USR 多個 Core 實作與部分 DDL 缺件，詳各模組文件；SS103–SS105、SS201 資料表缺可信 DDL，SS202 SQLCMD mapping 表 DDL 缺件；SS203 Queue table DDL 缺件，ERP table 使用重建型 CREATE-only ref；SS104 的 first-phase 草稿欄位為推測。桌機無受保護 Oracle profile、未 live 查 MESTEST。公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS204「單位設定」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

@@ -1,12 +1,128 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS203 外部系統整合設定公司端交付
+- [x] 核對 `frmERPSetting`／Designer、Standard `wsSYS`、讀取 `clsSYSParameter`、寫入 `clsBasis_UPD`，及 Queue Form／`wsSYS`／`clsSYSEng`；完成 `function:SYS:ERP SETTING` DEV 合成 ERP API／MiddleWare、Active ERP、EAI registration、EQP／EDA EAP mode、Queue 新版 CRUD／Copy modal。密碼欄只唯寫，沒有真實設定值。詳 [SS203 規格](docs/modules/SYS/外部系統整合設定_SS203.md)。
+- [x] `TBLSYSERPSETTING` 使用 repo WP402 MESTEST dictionary metadata 與重建型 CREATE-only ref（非原生 Oracle DDL）；`TBLSYSMESSAGEQUEUEBASIS` DDL／metadata 缺件。受保護 Oracle profile 不存在，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、選單清冊、handoff 與家用待辦；靜態檢閱、`git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS204「單位設定」。
+
+## 2026-12-02 SYS SS202 MES參數公司端交付
+- [x] 核對 `frmMesParameter`／Def、SPC `frmMesParameterSQLCMDMap`／Def、Standard `wsSYS` 與 `clsSYSMesParameter`；完成 `function:SYS:MES PARAMETER` DEV 四狀態、ParameterNo 搜尋、CRUD／Copy、Delete／Active 退役、核准／Pending 示意、Table 值預覽及 SPC SQLCMD 編輯／排序／對應／本機測試提示。詳 [SS202 規格](docs/modules/SYS/MES參數_SS202.md)。
+- [x] 主表 `TBLSYSMESPARAMETER` 沿用 repo 已存 MESTEST 原始 DDL 與 PostgreSQL CREATE-only ref；`TBLSYSMESPARAMETERSQLCMD`／`TBLSYSMESPARAMETERSQLCMDMAP` 的 DDL／metadata 缺件。桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST；DEV 未執行 SQL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS203 已接續完成，下一項 SYS SS204「單位設定」。
+
+## 2026-12-02 SYS SS201 系統參數公司端交付
+- [x] 核對 inline frmSYSParameterBasis、Standard wsSYS Load／Upd／DelPasswordRule／SMTP／SMS Test 與 clsSYSParameter；完成 function:SYS:SYS PARAMETER DEV 五頁籤、SystemInfo／Privilege／SMTP／SMS／PasswordRule、Apply／Confirm／Default、密碼遮蔽與本機測試提示。詳 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。
+- [x] tblSYSParameter 無可信同版 Oracle DDL／CREATE-only；已知兩個本機 attachment 路徑不存在，未 live 查 MESTEST、不猜 CREATE。DEV 不讀真實密碼、不連 Service／資料庫、不寄信／發簡訊；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、handoff 與兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
+
+## 2026-12-02 SYS SS105 系統物件對應表公司端交付
+- [x] 核對 inline `frmObjectFileForm`／Def、Standard `wsSYS` `Load/Add/Edit/DelObjectFileForm`、`clsSYSFunction`／`clsBasis_UPD` 及 runtime `clsObjectFile.LoadObjectFile`；完成 `function:SYS:SYS OBJECT FILE FORM` DEV ObjectId 搜尋、欄位 Grid、三語描述、Add／Edit／多選 Delete 與 DataStamp／audit 示意。詳 [SS105 規格](docs/modules/SYS/系統物件對應表_SS105.md)。
+- [x] Core 目標 `tblSYSObjectFile`；repo 無可信 Oracle DDL／CREATE-only reference，桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不猜 CREATE。舊 runtime 會用 ObjectId 對應 DLL／Form；Web 僅能映射固定 route allowlist。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
+
+## 2026-12-02 SYS SS104 系統建模公司端交付
+- [x] 核對標準 `frmFlowBasis`／Def／`frmFlowDraw`／節點 Def、`wsSYS`／`wsOP` Service、`clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS FLOW` Vue DEV 流程 CRUD／Copy／多選刪除、圖形預覽與 Function／BR／子流程／連線／AND 群組互動。詳 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。
+- [x] `TBLSYSFLOWBASIS`、`TBLSYSFLOWNODEBASIS`、`TBLSYSFLOWNODEXML_CLOB` 沒有可信同版 DDL；repo first-phase 前兩表欄位註解明示推測。桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不採用猜測 CREATE。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS105「系統物件對應表」。
+
+## 2026-12-02 SYS SS103 系統資料表公司端交付
+- [x] 核對標準 `frmSystemTable`／Def／Map／MapSelect／export Form、Standard／Customer `wsSYS` wrappers、Standard `clsSYSFunction`；完成 `function:SYS:SYSTEM TABLE` Vue DEV 三頁籤、搜尋／篩選、CRUD／Copy／多選刪除、靜態 Diff Compare、附件文字預覽及 Word 匯出範圍預覽。詳 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。
+- [x] `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC` 在 repo 無可信原生 DDL／CREATE-only reference；桌機無受保護 Oracle profile，本輪未 live 查 MESTEST。未猜 CREATE；家用端先核 PostgreSQL catalog，同版 Oracle DDL／metadata 到位後才產 CREATE-only／migration。未連 PostgreSQL／未做正式 API/schema/deploy。
+- [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS104「系統建模」。
+
+## 2026-12-02 SYS SS102 系統功能公司端交付
+- [x] 核對標準 Form／Def、Standard／Customer Service wrapper、標準 Core；完成 `function:SYS:SYS FUNCTION` Vue DEV 查詢、CRUD／複製、多選刪除、ExecutionMode、FunctionOrder 與 MenuState 隱藏／啟用互動。規格與家用端 handoff 見 [SS102](docs/modules/SYS/系統功能_SS102.md)。
+- [x] 沿用 repo 既有 Oracle source DDL／YMES CREATE-only reference；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST；未連 PostgreSQL／未實作 API/schema/migration/deploy。選單搬移 transaction、跨模組排序、刪除關聯及 FunctionKey／URL server allowlist 待家用端確認。
+- [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS103 已完成，下一項 SYS SS104「系統建模」。
+
+## 2026-12-02 SYS SS101 系統模組公司端交付
+- [x] 核對標準 `frmSYSModuleBasis`／Def inline Designer、標準 wsSYS `Add/Edit/Del/LoadModule` Service，以及 `clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS MODULE` Vue DEV ModuleNo／ModuleOrder CRUD、複製、多選刪除、順序重排及稽核欄位示意。規格見 [SS101](docs/modules/SYS/系統模組_SS101.md)。
+- [x] Oracle `TBLSYSMODULE` source DDL 與 YMES CREATE-only reference 已在 repo；本次未重新 live 查 MESTEST。表同時供主選單使用，ModuleNo 與 MenuItem／Function／資源鍵的刪除關聯待家用端核實；Core 重排交易／鎖定語意未證實。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、交接與兩端待辦；靜態檢閱後 `git diff --check`、commit/push；未 build／test／browser。後續接續 SYS SS102「系統功能」。
+
+## 2026-12-02 UR304 代理人查詢公司端交付
+- [x] 核對 `frmUserAgentShow` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（方法本文相同），完成 `function:USR:SHOW USER AGENT` DEV 指定 UserNo／All 查詢、四欄 Grid 與 Find 定位；規格見 [UR304](docs/modules/USR/代理人查詢_UR304.md)。
+- [x] Form All 模式省略 UserNo；Service 將空條件傳至 Core。標準 `objUSRSecurity.LoadUserAgent` Core 缺件，無法確認代理方向、有效日期、全量範圍或資料授權。`TBLUSRUSERGROUP` 只屬候選；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
+- [x] 更新規格索引、清冊、交接檔與兩端待辦；未做正式 API／schema／migration／部署，未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；USR 分類交付後接續 SYS「系統模組」（SS101）。
+
+## 2026-12-02 UR303 代理現況查詢公司端交付
+- [x] 核對 `frmUserAgentCur` inline Form／Designer、標準與 Customer `LoadUserAgent` Service（本文逐行相同），完成 `function:USR:SHOW CURRENT AGENT` DEV 目前使用者、唯讀代理 Grid 與精確 Find；規格見 [UR303](docs/modules/USR/代理現況查詢_UR303.md)。
+- [x] `objUSRSecurity.LoadUserAgent` 標準 Core 未找到；有效日期過濾、代理方向和回傳關聯未證實。Repo 有 `TBLUSRUSERGROUP` source DDL，但未證實為本功能查詢目標；桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；下一項 UR304「代理人查詢」。
+
+## 2026-12-02 UR302 取消使用者代理人公司端交付
+- [x] 核對 `frmUserAgentDel` inline Form／Designer、標準與 Customer `DelUserAgent`／`LoadUserAgentJoinUserSecurity`（方法本文逐行相同），完成 `function:USR:AGENT DELETE` DEV 全數／單筆取消、代理 Grid、查詢選擇與確認對話框；規格見 [UR302](docs/modules/USR/取消使用者代理人_UR302.md)。
+- [x] 標準 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core 缺件。全部取消時舊 Form 省略 Agent；Core 的空值刪除範圍與 `TBLUSRUSERGROUP` 關係未證實。桌機無受保護 Oracle profile，未 live 查 MESTEST／未連 PostgreSQL／未猜 CREATE SQL。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR303 已完成，下一項 UR304「代理人查詢」。
+
+## 2026-12-02 UR301 使用者代理人設定公司端交付
+- [x] 核對 `frmUserAgentSet` inline Form／Designer、標準與 Customer `LoadUserSecurity`／`SetUserAgent` Service，完成 `function:USR:AGENT SET` Vue DEV 搜尋／手輸代理人、截止日期、來源檢查與成功回執；規格見 [UR301](docs/modules/USR/使用者代理人設定_UR301.md)。
+- [x] 標準 `objUSRSecurity.SetUserAgent` Core 實作未找到；`TBLUSRUSERGROUP` 雖有既有 source DDL，但是否為 UR301 的寫入目標未證實。桌機無受保護 Oracle profile，未即時查 MESTEST／未猜 schema 或 CREATE SQL；家用端先取得部署同版 Core 並唯讀核實 live relation／權限，再設計正式 API。
+- [x] 更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 後 commit/push；UR302 已完成，UR303 已完成，接續 UR304「代理人查詢」。
+
+## 2026-12-02 UR204 廠區工作日曆公司端交付
+- [x] 核對 `frmWorkTime`／inline Designer、`frmWorkTimeCopy`、標準與 Customer 的 `LoadWorkTime`／`AddWorkTime`／`DelWorkTime`／`UpdWorkTime`／Confirm／Cancel Service 方法（本文逐字相同），以及 `clsWorkTime`。完成 `function:USR:SITE WORK TIME` Vue DEV 與 [UR204 規格／家用端 handoff](docs/modules/USR/廠區工作日曆_UR204.md)。
+- [x] DEV 涵蓋 SiteNo／ObjType 0、月曆切換、啟用樣板套用、逐日排班、月份完整性檢查、Confirm 月存、Reset 與未存離開提示；跨午夜工時保留舊 Form DateDiff 負值行為。
+- [x] `tblUSRWorkTime` 的原生 DDL／metadata 不在 repo；`D:\iMES` 來源只見 DML，桌機無受保護 Oracle profile，未 live 查 MESTEST，沒有猜 CREATE SQL。家用端需核 live table、Confirm 年月範圍、Site ACL 與模板關聯。
+- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。靜態檢閱與 `git diff --check` 通過後 commit/push；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
+
+## 2026-12-02 UR203 工作日曆樣板公司端交付
+- [x] 核對 frmWorkTimeTemp／frmWorkTimeTempDef inline Designer、標準／Customer wsUSR Load／Add／Edit／Delete／ApproveWorkTimeTemplate、clsWorkTime 與 clsBasis_UPD；Customer／標準對應 Service 方法區段相同。完成 function:USR:WORKTIME TEMPLATE Vue DEV 與 [UR203 規格／家用端 handoff](docs/modules/USR/工作日曆樣板_UR203.md)。
+- [x] DEV 涵蓋四狀態、TemplateNo 篩選／Find、CRUD／Copy、Apply／Confirm、多選刪除／停用、直接／Issue Management 簽核模擬、跨午夜分鐘計算及色彩選擇。
+- [x] repo 沒有 tblUSRWorkTimeTemplate 原生 DDL／metadata 或可信 CREATE-only；目前只在 navigation seed／menu migration 出現 issuetable 名稱。桌機受保護 Oracle profile 不存在，未 live 查 MESTEST；沒有猜測欄位或新增 schema／migration。家用端需核 live table 與 WorkTime TemplateNo 關聯。
+- [x] 已更新規格索引、功能清冊、公司交接檔與兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR204「廠區工作日曆」已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+
+## 2026-12-02 UR202 班別基本資料公司端交付
+- [x] 核對標準／Customer frmShiftBasis、frmShiftDef、frmShiftExceptionTime，以及 wsUSR 班別主檔／簽核／異常時數方法、clsUSRDepartment、clsBasis_UPD、clsWorkTime；標準與 Customer 對應 Service 方法區段相同。完成 function:USR:SHIFT BASIS Vue DEV 假資料及 [UR202 規格／家用端 handoff](docs/modules/USR/班別基本資料_UR202.md)。
+- [x] DEV 涵蓋四狀態、部門／班別篩選、11 個資料欄位、Add／Edit／Copy、Apply／Confirm、刪除／停用、直接／外部簽核模擬、Work Time 入口及班別異常時間完整替換；資料只存在元件記憶體。
+- [x] repo first-phase ShiftBasis CREATE 欄位為推測，不當作原生 DDL。家用端先前只讀 catalog 已記錄 YMES.tblusrshiftbasis 存在、複合 PK 與 app SELECT；完整欄位 metadata、ShiftExceptionTime 與 Exception Basis 物件仍待家用端核實。桌機無受保護 Oracle profile，未 live 查 MESTEST；沒有新 CREATE／migration。
+- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。UR203、UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
+
+
+## 2026-12-02 UR201 部門基本資料公司端交付
+- [x] 核對 `frmDepartmentBasis`／`frmDepartmentDef` inline Form／Designer、標準與 Customer `wsUSR` Load/Add/Edit/Delete/Approve、`clsUSRDepartment` 與 `clsBasis_UPD`；完成 `function:USR:DEPARTMENT BASIS` Vue DEV 假資料互動及 [UR201 規格／家用端 handoff](docs/modules/USR/部門基本資料_UR201.md)。
+- [x] DEV 涵蓋四狀態、DepartmentNo 搜尋、12 個可見欄位、Add／Edit／Copy、Apply／Confirm 差異、逐筆多選刪除／停用、兩種簽核路徑及 Work Time 入口提示；資料僅留在元件記憶體。
+- [x] 沿用 2026-11-20 Oracle 唯讀 DDL／metadata refs；修正 `database/reference/mestest_wip_wp803_department_create.sql` 之 CREATE-only schema 為 `"YMES"`。家用端先前已記錄 live 表欄位／PK 相符、0087 defaults、0085 SELECT 權限；UR201 不需新 schema／migration。
+- [x] 已更新選單清冊、規格索引、公司交接檔與兩端待辦。公司桌機本次未重新查 Oracle／未連 PostgreSQL／未實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱及 `git diff --check` 後 commit/push；UR202「班別基本資料」已接續完成。
+
+## 2026-12-02 UR106 變更密碼公司端交付
+- [x] 核對標準／Customer `frmChangePassword` inline Form／Designer 與 `wsUSR.ChangePassword`；確認舊密碼只在桌面端對 `gPassword` 快取比較、Service 只收新密碼與 `ResetPassword=0`，並記錄 Core 實作缺件及呼叫前更新 `gPassword` 的失敗狀態風險。
+- [x] 完成 `function:USR:CHANGE PASSWORD` Vue DEV 遮罩輸入、合成政策檢查、成功／取消清空；不保存、不輸出、不送出密碼，且明示未驗證舊密碼。
+- [x] 更新 [UR106 規格與家用端安全 handoff](docs/modules/USR/變更密碼_UR106.md)、清冊與規格索引。UR101 已記錄 live `TBLUSRUSERBASIS.password` 為 `varchar(255)`；本功能不新增資料表或 CREATE-only SQL。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未使用 Oracle；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR202「班別基本資料」已接續完成。
+
+## 2026-12-02 UR105 顯示群組使用者公司端交付
+- [x] 核對 `frmUserGroupShow`／inline Designer、標準／Customer `wsUSR.LoadUserGroup` 與 `clsUSRGroup.LoadUserGroup`；確認 UserNo、GroupNo、All 三種唯讀查詢、七個 Grid 欄位、GroupType 0–6 對照、UserNo Find 定位及隱藏 Print。
+- [x] 完成 `function:USR:SHOW GROUP USER` Vue DEV 假資料查詢、使用者／群組選擇、全體成員、GroupType 顯示與 UserNo 定位，不提供編輯功能。
+- [x] 更新 [UR105 規格與家用端 API／schema handoff](docs/modules/USR/顯示群組使用者_UR105.md)、清冊與規格索引。`TBLUSRUSERGROUP` source DDL／CREATE-only 已存在；Form 委派的 `objUSRSecurity.LoadUserGroup` 缺可讀 Core source，家用端先前 metadata 顯示 `ymes_app` 無 table-level SELECT。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR106「變更密碼」已接續完成。
+
+## 2026-12-02 UR104 群組權限設定公司端交付
+- [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
+- [x] 完成 `function:USR:GROUP PRIVILEGE` Vue DEV 合成群組、四類權限雙清單、搜尋、加入／移除、ControlPriv／控制項設定、Apply／Confirm／還原。
+- [x] 更新 [UR104 規格與家用端 API／schema handoff](docs/modules/USR/群組權限設定_UR104.md)、清冊與規格索引。`TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class` 原生同版 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜 CREATE-only。家用端核 live PG、Oracle DDL、權限及完整替換 transaction。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR105「顯示群組使用者」已接續完成。
+
+## 2026-12-02 UR103 除外工時項目基本資料公司端交付
+- [x] 核對 `frmUSRExceptionItem`／Def inline Designer、標準及 Customer `wsUSR` 的 Load/Add/Edit/Delete Service；追 `clsWorkTime` 對班別例外與操作員登入例外 `ExceptionItemNo` 的使用。
+- [x] 完成 `function:USR:USER EXCEPTIONITEM` Vue DEV 合成清單、單字元數字代碼／50 字原因、CRUD／複製／多選刪除與 Confirm／Apply 互動；不加來源沒有的 IssueState／核准流程。
+- [x] 更新 [UR103 規格與家用端 API／schema handoff](docs/modules/USR/除外工時項目基本資料_UR103.md)。基礎 `clsUSRSecurity` 實作與 ExceptionItem 主檔原生 DDL／metadata 不在可讀 source／repo references；直接表名不猜。刪除的下游使用與外鍵仍待家用端核對。
+- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；UR104 群組權限設定已接續完成。
+
+## 2026-12-02 UR102 群組基本資料公司端交付
+- [x] 核對 THEIL BU1 `frmGroupBasis_THEIL_BU1`／Def／WaitPrivilege Form、標準 `wsUSR`／`clsUSRGroup`、THEIL `wsUSR`／`clsUSRGroup`；確認四態、GroupLeader level、DataStamp、GROUP BASIS IssueManagement 分支、刪除及成員／等待權限流程。
+- [x] 完成 `function:USR:GROUP BASIS` Vue DEV 合成清單、四態搜尋、CRUD／複製、多選核准／刪除、成員雙清單及 THEIL 等待權限面板；一般群組權限明示為 UR104 示意。
+- [x] 更新 [UR102 規格與家用端 API／schema handoff](docs/modules/USR/群組基本資料_UR102.md)。成員 `TBLUSRUSERGROUP` 與等待權限 `XX_TBLWAITPRIV` 沿用 repo 已核 source DDL／CREATE-only；`TBLUSRGroupBasis`、`TBLUSRGroupPriv` 同版原生 DDL／metadata 缺件，既有 first-phase GroupBasis 欄位標為推測，不當作 schema。
+- [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；當時下一項 UR103「除外工時項目基本資料」現已完成。
+
 ## 2026-12-02 UR101 使用者基本資料公司端交付
 - [ ] 家用端 2026-12-02 PPK／SSH 唯讀 PostgreSQL catalog：UserBasis／UserGroup／Department／Shift／Customer 表均存在於 `"YMES"`，不重建。UserBasis live 有 21 欄及 `userno` PK，密碼欄 `varchar(255)` 為 YMES 雜湊使用需要；四個來源 defaults live 未設，群組表四欄 PK 含 `agentof`。未讀使用者／密碼或其他業務列、未修改遠端。
 - [ ] Oracle UserBasis／UserGroup source DDL 已交，不重索；請補部署版 `iMESUserManager.clsUSRSecurity` 可核實 source／版本（無 source 可提供經去識別的函式／SQL 與交易契約），特別 `ChangeDate` 更新、群組代理／`AgentOf` 非空及直屬值、Create／Edit／Delete／ResetPassword 與 session 失效；另確認 USER BASIS Issue Job／Detail、權限與資料範圍、表 defaults 與來源版本。必要時只提供合成案例，不提供帳號、密碼、雜湊、憑證或真實個資。
 - [x] 核對 `frmUserSecurity`／Def／Reset Password Forms、`wsUSR` Load/Add/Edit/Delete/Approve/ChangePassword；確認 IssueState 四態、UserLevel／UserType、欄位限制、核准與刪除分支。
 - [x] 完成 UR101 Vue DEV 合成資料查詢、CRUD／複製、群組、核准分支與重設密碼互動；密碼輸入短暫驗證後清除，不保存至 fixture。
 - [x] 更新 [UR101 規格／API handoff](docs/modules/USR/使用者基本資料_UR101.md) 與 CREATE-only DDL。repo 有 `TBLUSRUSERBASIS` 原生 DDL reference；桌機受保護 Oracle profile 不存在，未 live 查 MESTEST。Core `iMESUserManager.clsUSRSecurity` 基礎 source 未在可讀原始碼樹找到，已具體記錄。
-- [x] 未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。下一項依清冊為 UR102「群組基本資料」。
+- [x] 未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。當時下一項為 UR102「群組基本資料」，現已完成。
 
 ## 2026-12-02 IW105 查詢警示通知記錄公司端交付
 - [ ] 家用端 2026-12-02 PPK／SSH 唯讀核 PostgreSQL 全 schema，`TBLIEWAUTORUNDETAIL`、`TBLIEWAUTORUNLOG`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTEVENTBASIS` 小寫去底線均無相符 relation；owner／app SELECT／欄位／索引不適用，repo migrations／reference 無 AutoRun Detail／Log 名稱。未讀業務列、未修改遠端。Log 表 DDL 沿 IW104、收件者及事件表 DDL 沿 IW101 待辦，不重索。

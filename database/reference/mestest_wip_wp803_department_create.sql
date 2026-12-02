@@ -2,7 +2,7 @@
 -- translated to PostgreSQL CREATE-only for home-PC schema comparison.
 -- Existing first-phase bootstrap contains the same 14 columns and PK but lacks
 -- four Oracle defaults. CREATE IF NOT EXISTS does not repair an existing table.
-CREATE TABLE IF NOT EXISTS ymes.tblusrdepartmentbasis (
+CREATE TABLE IF NOT EXISTS "YMES".tblusrdepartmentbasis (
     departmentno varchar(20) NOT NULL,
     departmentname varchar(50) NOT NULL,
     description varchar(255),
@@ -19,4 +19,4 @@ CREATE TABLE IF NOT EXISTS ymes.tblusrdepartmentbasis (
     revisedate timestamp without time zone,
     CONSTRAINT pk_tblusrdepartmentbasis PRIMARY KEY (departmentno)
 );
-COMMENT ON TABLE ymes.tblusrdepartmentbasis IS 'MES Oracle source: MESTEST.TBLUSRDEPARTMENTBASIS; WP803 department lookup';
+COMMENT ON TABLE "YMES".tblusrdepartmentbasis IS 'MES Oracle source: MESTEST.TBLUSRDEPARTMENTBASIS; WP803 department lookup';
