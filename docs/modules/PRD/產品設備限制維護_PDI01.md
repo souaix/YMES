@@ -1,0 +1,83 @@
+# PDI01 產品設備限制維護
+
+## 功能與入口
+
+- 功能代碼：`I_EQUIPMENT RELEASE`；FunctionKey=`PDI01`；清冊 Form=`frmPRDEquipmentRelease`；主表目錄指向 `tblPRDEquipmentRelease`。
+- DEV 網頁入口：`/YMES/PRD/EquipmentRelease`，產品資料 → 封測行業設定。
+- 模組維護產品／Device／OP 可用設備限制，也管理特定設備對應的配件類型、數量與配件編號；頁面另有目前設定與異動歷程。
+- Vue DEV 只使用合成資料和 `localStorage`，不呼叫 MES Service／API、Oracle 或 YMES PostgreSQL。
+
+## 原始碼與二進位來源
+
+在 `D:\iMES`、`D:\TP-iMes` 搜尋 `frmPRDEquipmentRelease`、`EquipmentRelease` 與 `.vb`／`.cs` 檔名，沒有找到此客製 Form／Designer 原始碼。可讀的部署 UI DLL 有兩套：
+
+- `D:\iMES\CSiMES\Customer\Production\MES_C_DLL\PD_I_PRD_EquipmentRelease.dll`
+- `D:\TP-iMes\iMES_THEIL_TP\Customer\Production\MES_C_DLL\PD_I_PRD_EquipmentRelease.dll`
+
+另反射本機 `D:\iMES\CSiMES\Customer\Production\MES_S_DLL\wsIC_FT_PKG.dll` 與 `MEStc_IC_FT_PKG.dll`。使用 32 位元 Windows PowerShell 5.1 取得型別、控制項欄位、方法簽章及 Core IL SQL literal。這是 deployed binary evidence，不能當成完整原始碼或 PDB source；UI 某些方法本文因 `COM_Search` 相依組件未能在反射工作階段載入而未解析。沒有呼叫 DLL 方法，也未讀取資料庫業務列。
+
+## Form／Service／Core 證據
+
+### 主窗 `frmPRDEquipmentRelease`
+
+- 目前設定頁：`TreeViewDetail`、`iugBasis`、`btnADD`、`btnEdit`、`btnWipCancel`、`btnAccRelease`。
+- 可勾選查詢條件：EquipmentClass、CustomerNo、DeviceNo、OPNo、EquipmentType、EquipmentNo；各欄有對應選取／查找按鈕。
+- 歷程頁有 `iugEquipmentReleaseLogDetail` 與 `iugAccessoryReleaseLogDetail`。主 Form 的 `LoadData` 反射簽章為 4 個 String、Int32、DateTime、2 個 String；完整查詢 payload／日期邊界仍須取得原始碼或同版 DataSet schema 才能精確確認。
+- 定義窗 `frmPRDEquipmentRelease_Def` 有 EquipmentClass 選取、CustomerNo／DeviceNo／OPNo／EquipmentType 欄位、設備樹與 selectable／selected 雙 Grid、全選／全取消與 Apply／Confirm。
+
+### 設備配件 Release 定義窗 `frmAccessoryReleaseDef`
+
+- 欄位包含 CustomerNo、DeviceNo、EquipmentClass、OPNo、EquipmentType、EquipmentNo、AccessoryType、Qty、AccessoryNo、AccGroupNo、Creator／CreateDate，以及 `chkAssignAccessoryNo`。
+- 有設備配件樹、未選／已選 Grid、查詢、全選／全取消、Add／Edit／View／Delete context-menu handler、Apply／Confirm。
+- UI 透過 EQP lookup 載入 Equipment Type、Equipment No、Accessory Type、Accessory Basis、Customer、Device、OP、Accessory Group；此頁不直接連線。
+
+### Service 與 Core 方法
+
+`wsIC_FT_PKG.wsPRD` Service 反射到：
+
+- 設備限制：`LoadEquipmentRelease`、`LoadEquipmentReleaseDetail`、`AddEquipmentRelease`、`EditEquipmentRelease`、`DelEquipmentRelease`。
+- 配件限制：`LoadAccessoryReleaseGroupBy`、`LoadAccessoryRelease`、`EditAccessoryRelease`、`ApproveAccessoryRelease`、`DelAccessoryRelease`、`CopyAccessoryRelease`、`DelAccessoryReleaseOneRow`。
+
+`MEStc_IC_FT_PKG.clsPRD` 對應的部分 Core 簽章：
+
+- `AddEquipmentRelease(String, DataTable, String)`；`EditEquipmentRelease(String, String, String, DataTable, String)`；`DelEquipmentRelease(DataTable)`。
+- `LoadAccessoryRelease(...)` 有 10 個參數；`AddAccessoryRelease(...)` 有 13 個參數；`EditAccessoryRelease(...)` 有 17 個參數。
+- `SetAccessoryReleaseIssueState(String, String, Int32)`；`CopyAccessoryRelease(String, String, String, String, String, DateTime)`；`DelAccessoryReleaseOneRow(...)` 有 10 個參數。
+
+## 從 Core IL 確認的資料流與注意事項
+
+- 設備限制表 `tblPRDEquipmentRelease` 的 INSERT 字串含 `EquipmentClass, CustomerNo, DeviceNo, OPNo, EquipmentNo, Creator, EquipmentType, CreateDate`。新增同時寫 `tblPRDEquipmentReleaseLog`，log 有 Reviser、EquipmentType、State、ReviseDate；觀察到新增 log state literal `0`。
+- `EditEquipmentRelease` 先依 CustomerNo／DeviceNo／OPNo 刪除群組資料，再查詢並重建；需確認呼叫端傳入 DataTable 是否是完整群組。Core helper 的 transaction／rollback 未由目前 IL 檢查確認。
+- `DelEquipmentRelease(DataTable)` 逐筆查詢並刪除 `tblPRDEquipmentRelease`，寫 `tblPRDEquipmentReleaseLog`（觀察到 state literal `2`）；同時查同一 CustomerNo／DeviceNo／OPNo／EquipmentType／EquipmentNo 下的 `tblPRDAccessoryRelease`，寫 `tblPRDAccessoryReleaseLog`（state literal `2`）後刪除子配件 Release。交易原子性、部分失敗回滾仍待確認。
+- `LoadAccessoryRelease` Core SQL 的條件欄包含 CustomerNo、DeviceNo、OPNo、EquipmentType、EquipmentNo、AccessoryType、AccessoryNo。
+- `AddAccessoryRelease` 的 INSERT 包含 CustomerNo、DeviceNo、OPNo、EquipmentType、EquipmentNo、AccessoryType、Qty、AccessoryNo、Creator、IssueState 與 CreateDate。IL 可見 IssueState literal `2`，另有 `'*'` 等分支值；正式狀態／萬用值語意需同版來源確認。
+- `EditAccessoryRelease` 會依 DB 類型查 Oracle `USER_TAB_COLUMNS` 或 PostgreSQL `INFORMATION_SCHEMA.Columns` 是否存在 `TBLPRDACCESSORYRELEASE.ACCLEVEL`；`DelAccessoryReleaseOneRow` 的查詢條件也有 ACCLevel 分支。ACCLevel 是否存在／預設值屬 schema 版本差異。
+- `ApproveAccessoryRelease` Service 存在；Core `SetAccessoryReleaseIssueState(CustomerNo, DeviceNo, IssueState)` 的 SQL 只用 DeviceNo、CustomerNo 條件更新 IssueState，沒有看到 OP／EquipmentNo 限定。須確認此為預期的整 Device 核准範圍並接既有簽核 job，不能直接當作安全的單列更新 API。
+- `CopyAccessoryRelease` Core 先刪目標 CustomerNo／DeviceNo 下既有配件 Release，再載入來源列並重建；未由現有 UI method list 確認觸發此操作的按鈕，也未驗 transaction。家用端需確認 legacy 使用者入口及目標覆寫政策。
+- `DelAccessoryReleaseOneRow` 會用 CustomerNo、DeviceNo、OPNo、EquipmentType、EquipmentNo、AccessoryType、AccessoryNo 與可選 ACCLevel 精確定位，寫配件 log 後刪除。
+
+已觀察到的資料表名為 `tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog`。這些僅是 IL 證據，並非可信完整 schema 定義。
+
+## Vue DEV 行為與簡化處
+
+- 以 checkbox 啟用／停用 EquipmentClass、CustomerNo、DeviceNo、OPNo、EquipmentType、EquipmentNo 條件；提供目前設定與歷程兩頁籤、設備限制樹／Grid、設備配件 Release 明細。
+- 完成設備限制多選 Add／Edit、刪除／取消；刪除時本機同步模擬配件限制刪除與兩種歷程 log。
+- DEV Edit 只重建目前選取的 EquipmentType 關聯並保留同 Customer／Device／OP 下其他類型；Core IL 顯示按 CustomerNo／DeviceNo／OPNo 刪除整組，正式端必須先確認 Form 傳入的 DataTable 是否完整涵蓋整組。
+- 設備配件窗提供 Add／Edit／Delete、配件類型、Qty、可選配件編號、全部配件 `*`、GroupNo 與 ACCLevel 示意。只保存合成值。
+- IssueState 顯示原始數字，不自行命名「待簽／已核准」狀態；未增加未由 PDI01 Form 控制項證實的核准按鈕。DEV audit state 值只用於本機歷程示意。
+- CopyAccessoryRelease、正式 Issue workflow、資料權限、DataStamp、資料庫版本 ACCLevel 分支、Edit／Delete 交易語意仍未實作或驗收。
+
+## Oracle DDL 與家用端 API／schema handoff
+
+Repo 只有選單目錄引用主表名稱，沒有上述四表的可信 Oracle CREATE、完整 columns、PK／FK、unique、index、trigger 或 BYTE／CHAR metadata。公司桌機沒有受保護 Oracle profile；本次未連 MESTEST、未查字典、未讀業務資料，未產生猜測的 PostgreSQL CREATE-only SQL。
+
+家用端先取得可信同版 Oracle metadata 並唯讀比對 YMES schema／migrations／writers，然後再決定 CREATE-only schema 變更。正式 API／交易至少要處理：
+
+1. 登入與 PDI01 FunctionKey 權限；設備查詢條件 allowlist、參數化及分頁；lookup 回傳來源和使用者可見範圍。
+2. 設備限制 Add／Edit 對 Customer／Device／OP 群組的完整替換及併發保護；確認主表和 log 同一交易，防止先刪後新增失敗造成資料遺失。
+3. 設備限制 Delete 原子寫入設備 log、配件 log、刪除主列及配件子列；重查受影響筆數並避免重複取消／部分成功。
+4. Accessory Release Add／Edit／DeleteOneRow 的 IssueState、ACCLevel optional column、`*`、Qty／GroupNo 契約與 DataStamp／唯一鍵；每筆異動和 log 在同一交易。
+5. 核對 `ApproveAccessoryRelease` 的 FunctionKey／IssueOption／簽核 job，並確認 Core 以 CustomerNo／DeviceNo 更新的影響範圍；不得僅以可猜的單列 endpoint 取代流程。
+6. 確認 Core CopyAccessoryRelease 的呼叫入口；若保留，需原子覆寫／回滾、明確來源與目標權限、預覽受影響既有資料及稽核。
+
+公司端未連 YMES PostgreSQL、未建 schema／migration、未實作正式 API／部署。完成靜態檢閱與 `git diff --check`；未執行 build、test 或 browser。

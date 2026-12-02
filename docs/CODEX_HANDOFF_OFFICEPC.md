@@ -1,8 +1,10 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PDI03「配件群組維護作業」已完成 DEV 與規格／API handoff。已反射 `D:\iMES` 的 UI／Service／Core 部署 DLL，確認群組主表與替代配件關聯資料流；專用 `.vb/.cs` Form／Designer 原始碼及可信 Oracle DDL 缺席，桌機無受保護 Oracle profile，未猜 schema。詳 [PDI03 規格](modules/PRD/配件群組維護作業_PDI03.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。公司端未連 PostgreSQL、未做正式 API/schema／部署；下一項清冊待完成項目為 PDI01「產品設備限制維護」。
+最新接續點（2026-12-03）：PDI01「產品設備限制維護」已完成 DEV 與規格／API handoff。以 `D:\iMES` 的 UI／Service／Core 部署 DLL 確認設備限制與配件 Release CRUD、刪除歷程／子資料流及 ACCLevel 相容分支；專用 Form 原始碼與可信四表 Oracle DDL 缺席，桌機無受保護 Oracle profile，未猜 schema。詳 [PDI01 規格](modules/PRD/產品設備限制維護_PDI01.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。公司端未連 PostgreSQL、未做正式 API/schema／部署；下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 是否為同一功能入口。
 
-**PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；下一項 PDI01。
+**PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
+
+**PRD PDI01「產品設備限制維護」公司端交付完成**：以部署 UI／IC_FT Service／Core DLL reflection 和 Core IL 確認設備限制主表／log、配件限制主表／log、設備刪除的子配件刪除與雙 log、IssueState／ACCLevel／Copy 路徑。完成 Vue DEV 設備設定、查詢、歷程與配件限制維護。專用 Form 原始碼未找到，UI 方法本文部分受 `COM_Search` 相依組件限制；四張表缺可信 Oracle DDL／metadata，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
 
 **SYS SSB01「測試項目主檔」公司端交付完成**：在本機 `D:\iMES` 核對 Industry Base `frmTestRecipeBasis`／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，追 OE／INV／WIP consumers；完成四種 IssueState、查詢、Add／Edit／Copy、DataStamp、逐筆硬／軟刪、direct／Pending／workflow callback 的 Vue DEV。repo 有 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql` 與 PostgreSQL CREATE-only 參考，但桌機沒有可用受保護 Oracle profile，未 live 查 trigger、完整 index、BYTE／CHAR 語意或部署差異；未連 PostgreSQL／未實作正式 API／未執行 DDL。規格交接 class 1／2 動態 Summary／Log table、class 3 Raw Data DB、SSB02 field-conversion dependency、identifier allowlist、workflow／partial failure 與 delete-consumer 檢查，詳 [SSB01 規格](modules/SYS/測試項目主檔_SSB01.md)。依清冊下一項 SSB04「測試項目主檔_測試原始數據」。
 
@@ -914,7 +916,7 @@
 - WinForms Form、Designer、Service/Core 是主要證據；圖片只用於版面核對。找不到原始碼/DDL時，告知具體缺少的路徑或表名，不要假裝已確認。
 - 不寫入或輸出資料庫秘密。未收到使用者要求時，不執行 build/test/browser；可做靜態檢閱和 `git diff --check`。
 - PD101 至 PD117、PD202、PD204、PD206、PD901、`PRD OVERSTAY` 與 `PRD OP RULE` 已完成本輪 DEV 互動與交接。各模組文件記錄正式簽核、匯入、資料權限和引擎相依。`PD_BATCHMODIFYAREA` 的客製原始碼待補。
-- CP 行業設定 PDP01 至 PDP04、挑片規則 PDB01、封測產品 PDB02、產品文件 PDB04 與 PDB05 已完成本輪 DEV 與交接。PDI03 已依部署 DLL metadata／IL 完成 DEV；其專用 Form／Designer 原始碼仍缺席。PDI01 專用 Form／Designer 亦未找到，列為下一項並先檢查可讀 UI／Service／Core DLL。
+- CP 行業設定 PDP01 至 PDP04、挑片規則 PDB01、封測產品 PDB02、產品文件 PDB04 與 PDB05 已完成本輪 DEV 與交接。PDI03、PDI01 已依部署 DLL metadata／IL 完成 DEV；兩者專用 Form／Designer 原始碼仍缺席。
 
 ## 2026-11-20 WIP WP308 接續檢查點
 

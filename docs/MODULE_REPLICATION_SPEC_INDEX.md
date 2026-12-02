@@ -278,7 +278,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 - OPI01「集成電路測試法則設定」：[功能規格](modules/OP/集成電路測試法則設定.md)。已檢查 OPI01 WinForms／IC_FT Service／Core 部署 DLL 的型別、方法簽章與 IL SQL 字串；專用 .vb/.cs 原始碼缺席。確認共用 TBLOPCONTROLRULE 與 FT extension／condition／default-basis 關係，完成 OPI01 DEV 頁；三張 FT 表缺可信 Oracle DDL／metadata，未猜 CREATE SQL。家用端待取得同版 DDL、核對 YMES schema，再補 migration/API；當時下一項 OPP01 現已完成。
 - OPP01「晶圓測試法則設定」：[功能規格](modules/OP/晶圓測試法則設定_OPP01.md)。直接核對 CP WinForms inline Form／Def、IC_CP_PKG.wsOP 與 MEStc_IC_CP_PKG.clsOpBasis；完成 Vue DEV CRUD、事件／條件編輯與 API/schema handoff。共用 TBLOPCONTROLRULE 沿用 OP101 DDL；CP extension、condition、default-basis 缺可信 Oracle DDL／metadata，未猜 schema。家用端待核 YMES live schema 並實作交易式 API；後續 PDI03 已完成。
 - PDI03「配件群組維護作業」：[功能規格](modules/PRD/配件群組維護作業_PDI03.md)。專用 Form／Designer 原始碼缺席，已用部署 UI、IC_FT Service、Core DLL 的型別、簽章與 IL SQL 字串核對群組／替代配件關聯、Release 刪除警告及核准入口，完成 DEV 群組／關聯／替代類型維護。`tblPRDAccessoryGroup`、`_Sub`、Release 與 EQP lookup 缺可信 Oracle DDL／metadata；未猜 CREATE，家用端待核 live schema 並實作正式 API／簽核。
-- 下一項清冊未完成項目 PDI01「產品設備限制維護」。
+- PDI01「產品設備限制維護」：[功能規格](modules/PRD/產品設備限制維護_PDI01.md)。以部署 UI／IC_FT Service／Core DLL reflection 與 IL 確認 equipment／accessory Release CRUD、log、子列刪除、IssueState、ACCLevel optional column 及 Copy 路徑；完成 DEV 設備／配件限制與歷程。專用 Form 原始碼及四表可信 Oracle DDL／metadata 缺席；家用端待核 live schema、交易、簽核及 Copy 入口。
+- 下一項清冊功能為 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`；先確認兩個選單代碼是否共用 `frmGBOMEx`／`UR_GBOMEx.dll`，再完成對應 DEV handoff。
 
  - WP101「生產批開立」：[功能規格](modules/WIP/生產批開立.md)。已核對 WinForms／wsWIP／clsLot、七張 Oracle WIP 表與下線／刪除交易；Vue DEV 路由 /YMES/WIP/LotBasisCreate 完成。Oracle source DDL 與 PostgreSQL CREATE-only 參考已交付；家用端需比對 live schema/migrations 並實作含物料扣帳、CloseLot、StartLot 和逐批下線的正式 API。
 - WP102「生產批開立_批次」：[功能規格](modules/WIP/生產批開立_批次.md)。已對照 WinForms／THEIL Service／Core，唯讀查得 Lot Property TEMP 與正式表 DDL；Vue DEV 路由 /YMES/WIP/LotBasisBatch 完成。WP102 CREATE-only 僅含新增需求 TBLWIPLOTPROPERTY_TEMP，正式 TBLWIPLOTPROPERTY 沿用 WP101；家用端待核對 live schema 並實作逐批結果、序號保留與交易式下線 API。
