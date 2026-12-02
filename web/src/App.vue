@@ -112,6 +112,8 @@ import WipOperatorOnline from './components/WipOperatorOnline.vue'
 import WipSwrBasis from './components/WipSwrBasis.vue'
 import WipUndoDispatch from './components/WipUndoDispatch.vue'
 import WipOutsourceCreate from './components/WipOutsourceCreate.vue'
+import WipBrOutsourceCheckout from './components/WipBrOutsourceCheckout.vue'
+import EmsAccessoryStateReason from './components/EmsAccessoryStateReason.vue'
 import WipLotReverse from './components/WipLotReverse.vue'
 import WipReleasedLotDelete from './components/WipReleasedLotDelete.vue'
 import WipReleasedLotBatchDelete from './components/WipReleasedLotBatchDelete.vue'
@@ -300,6 +302,7 @@ import ProductQcFrequencyMaster from './components/ProductQcFrequencyMaster.vue'
 import ProductWorkTimeMaster from './components/ProductWorkTimeMaster.vue'
 import ProductOverstayMaster from './components/ProductOverstayMaster.vue'
 import ProductStationRuleMaster from './components/ProductStationRuleMaster.vue'
+import PrdBatchModifyArea from './components/PrdBatchModifyArea.vue'
 import CpWaferShipReportMaster from './components/CpWaferShipReportMaster.vue'
 import CpWaferRuleMaster from './components/CpWaferRuleMaster.vue'
 import CpMergeMapRuleMaster from './components/CpMergeMapRuleMaster.vue'
@@ -479,6 +482,8 @@ import PmFixedQuantitySetUp from './components/PmFixedQuantitySetUp.vue'
 import PmFixedTimesSetUp from './components/PmFixedTimesSetUp.vue'
 import PmWorkOrderBasis from './components/PmWorkOrderBasis.vue'
 import PmWoRelease from './components/PmWoRelease.vue'
+import PmAccWoReleaseDevPreview from './components/PmAccWoReleaseDevPreview.vue'
+import PmAccWoBasisDevPreview from './components/PmAccWoBasisDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -798,6 +803,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:PRD:PRD WORKTIME', label: '產品作業站標工維護', tableName: 'xx_tblprdruntime_theil_bu1', shortLabel: '工', functionNo: 'PRD WORKTIME', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OVERSTAY', label: '產品作業站Overstay維護', tableName: 'xx_tbloversetup_theil_bu1', shortLabel: '候', functionNo: 'PRD OVERSTAY', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OP RULE', label: '產品作業站法則維護', tableName: 'tblprdoprule', shortLabel: '則', functionNo: 'PRD OP RULE', moduleNo: 'PRD' },
+      { id: 'function:PRD:PD_BATCHMODIFYAREA', label: '產品作業區域批次修改', shortLabel: '區改', functionNo: 'PD_BATCHMODIFYAREA', moduleNo: 'PRD' },
     ] }, { id: 'product-ft-settings', label: '封測行業設定', shortLabel: '封測', children: [
       { id: 'function:PRD:I_EQUIPMENT RELEASE', label: '產品設備限制維護作業', tableName: 'tblprdequipmentrelease', shortLabel: '設備', functionNo: 'I_EQUIPMENT RELEASE', moduleNo: 'PRD' },
       { id: 'function:PRD:I_ACCGROUPMAINTAIN', label: '配件群組維護作業', tableName: 'tblprdaccessorygroup', shortLabel: '配', functionNo: 'I_ACCGROUPMAINTAIN', moduleNo: 'PRD' },
@@ -899,6 +905,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:OS CONFIRM', label: '外包單確認', tableName: 'tblwiposbasis', shortLabel: '確認', functionNo: 'OS CONFIRM', moduleNo: 'WIP' },
       { id: 'function:WIP:OS RETURN', label: '外包回貨', tableName: 'tblwiposdetail', shortLabel: '回貨', functionNo: 'OS RETURN', moduleNo: 'WIP' },
       { id: 'function:WIP:OS CONFIRM_ERP_CANCEL', label: '取消外包出貨 ERP', tableName: 'tblwiposbasis', shortLabel: '取消', functionNo: 'OS CONFIRM_ERP_CANCEL', moduleNo: 'WIP' },
+      { id: 'function:WIP:BR_L_COOS_GEN', label: 'BR 外包回貨商務規則（DEV 預覽；原生未掛選單）', shortLabel: 'BR回貨DEV', functionNo: 'BR_L_COOS_GEN', moduleNo: 'WIP' },
     ],
   }, {
     id: 'menu:WIP:PACKAGING', label: '包裝與庫房', shortLabel: '庫', children: [
@@ -991,6 +998,8 @@ const fallbackMenuTree: MenuNode[] = [
       id: 'menu:PM:PM WO', label: '保養工單', shortLabel: '保養工單', children: [
         { id: 'function:PM:PMWO BASIS', label: '開立保養工單', shortLabel: '開立工單', functionNo: 'PMWO BASIS', moduleNo: 'PM' },
         { id: 'function:PM:PMWO RELEASE', label: '保養工單下線', shortLabel: '工單下線', functionNo: 'PMWO RELEASE', moduleNo: 'PM' },
+        { id: 'function:PM:XX_PMACC_WOBASISRELEASE', label: 'PM_ACC 配件保養工單下線（DEV 預覽）', shortLabel: '配件工單DEV', functionNo: 'XX_PMACC_WOBASISRELEASE', moduleNo: 'PM' },
+        { id: 'function:PM:XX_PMACC_WOBASIS', label: 'PM_ACC 配件保養工單開立（DEV 預覽）', shortLabel: '配件工單開立DEV', functionNo: 'XX_PMACC_WOBASIS', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1155,6 +1164,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:EMS:EQP STATE CONTROL SETTING', label: '設備狀態控制設定', shortLabel: '控', functionNo: 'EQP STATE CONTROL SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:ACC STATE CONTROL SETTING', label: '配件狀態控制設定', shortLabel: '配控', functionNo: 'ACC STATE CONTROL SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:ACC VIOLATIVE STATE SETTING', label: '配件狀態互斥設定', shortLabel: '配件互斥', functionNo: 'ACC VIOLATIVE STATE SETTING', moduleNo: 'EMS' },
+        { id: 'function:EMS:ACC STATE CHANGE DESCRIPTION', label: '配件狀態原因輸入（DEV 預覽；原生為監控子窗）', shortLabel: '配件原因DEV', functionNo: 'ACC STATE CHANGE DESCRIPTION', moduleNo: 'EMS' },
         { id: 'function:EMS:VIOLATIVE STATE SETTING', label: '設備狀態互斥設定', shortLabel: '互斥', functionNo: 'VIOLATIVE STATE SETTING', moduleNo: 'EMS' },
         { id: 'function:EMS:EQUIPMENT REASON BASIS', label: '設備狀態變更原因資料', shortLabel: '原因', functionNo: 'EQUIPMENT REASON BASIS', moduleNo: 'EMS' },
         { id: 'function:EMS:EQP CAP BASIS', label: '設備能力項目設定', shortLabel: '能力項目', functionNo: 'EQP CAP BASIS', moduleNo: 'EMS' },
@@ -1231,6 +1241,7 @@ const menuRoutes: Record<string, string> = {
   'function:EMS:EQP STATE CONTROL SETTING': appBasePath + '/EMS/EqpStateControlSet',
   'function:EMS:EQP STATE STATISTICS_EMS': appBasePath + '/EMS/EquipmentStateStatistics',
   'function:EMS:EQUIPMENT REASON BASIS': appBasePath + '/EMS/EquipmentReasonBasis',
+  'function:EMS:ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
   'function:SYS:SYS MODULE': appBasePath + '/SYS/SystemModule',
   'function:SYS:SYS FUNCTION': appBasePath + '/SYS/SystemFunction',
   'function:SYS:SYSTEM TABLE': appBasePath + '/SYS/SystemTable',
@@ -1326,6 +1337,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:OS CONFIRM': appBasePath + '/WIP/OutsourceConfirm',
   'function:WIP:OS RETURN': appBasePath + '/WIP/OutsourceReturn',
   'function:WIP:OS CONFIRM_ERP_CANCEL': appBasePath + '/WIP/OutsourceErpCancel',
+  'function:WIP:BR_L_COOS_GEN': appBasePath + '/WIP/BrOutsourceCheckout',
   'function:WIP:REVERSE LOT': appBasePath + '/WIP/LotReverse',
   'function:WIP:DELETE RELEASED LOT': appBasePath + '/WIP/ReleasedLotDelete',
   'function:WIP:DELETE BATCH LOT': appBasePath + '/WIP/ReleasedLotBatchDelete',
@@ -1577,6 +1589,8 @@ const menuRoutes: Record<string, string> = {
   'function:PM:EQP FIXED TIME SETUP': appBasePath + '/PM/FixedTimesSetup',
   'function:PM:PMWO BASIS': appBasePath + '/PM/WorkOrderBasis',
   'function:PM:PMWO RELEASE': appBasePath + '/PM/WorkOrderRelease',
+  'function:PM:XX_PMACC_WOBASISRELEASE': appBasePath + '/PM/AccWorkOrderRelease',
+  'function:PM:XX_PMACC_WOBASIS': appBasePath + '/PM/AccWorkOrderBasis',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
@@ -1662,6 +1676,7 @@ const menuRoutes: Record<string, string> = {
   'function:PRD:PRD WORKTIME': `${appBasePath}/PRD/WorkTime`,
   'function:PRD:PRD OVERSTAY': `${appBasePath}/PRD/Overstay`,
   'function:PRD:PRD OP RULE': `${appBasePath}/PRD/StationRules`,
+  'function:PRD:PD_BATCHMODIFYAREA': `${appBasePath}/PRD/BatchModifyArea`,
   'function:PRD:I_ACCGROUPMAINTAIN': `${appBasePath}/PRD/AccessoryGroups`,
   'function:PRD:I_EQUIPMENT RELEASE': `${appBasePath}/PRD/EquipmentRelease`,
   'function:PRD:P_CP WAFER YIELD SHIP REPORT': `${appBasePath}/PRD/CPWaferShipReports`,
@@ -1675,8 +1690,10 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
+  'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
   'PRDGBOMEXPORT_OLD': appBasePath + '/PRD/GbomExport',
   'SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
   'HISTORY': appBasePath + '/AUT/History',
@@ -1731,6 +1748,7 @@ const functionRoutes: Record<string, string> = {
   'OS CREATE': appBasePath + '/WIP/OutsourceCreate',
   'OS CONFIRM': appBasePath + '/WIP/OutsourceConfirm',
   'OS RETURN': appBasePath + '/WIP/OutsourceReturn',
+  'BR_L_COOS_GEN': appBasePath + '/WIP/BrOutsourceCheckout',
   'OS CONFIRM_ERP_CANCEL': appBasePath + '/WIP/OutsourceErpCancel',
   'REVERSE LOT': appBasePath + '/WIP/LotReverse',
   'DELETE RELEASED LOT': appBasePath + '/WIP/ReleasedLotDelete',
@@ -1997,6 +2015,7 @@ const isEmsEquipmentStateLogByStatePage = computed(() => activeMasterKey.value =
 const isEmsEquipmentStateControlSettingPage = computed(() => activeMasterKey.value === 'function:EMS:EQP STATE CONTROL SETTING')
 const isEmsEquipmentStateStatisticsPage = computed(() => activeMasterKey.value === 'function:EMS:EQP STATE STATISTICS_EMS')
 const isEmsEquipmentReasonBasisPage = computed(() => activeMasterKey.value === 'function:EMS:EQUIPMENT REASON BASIS')
+const isEmsAccessoryStateReasonPage = computed(() => activeMasterKey.value === 'function:EMS:ACC STATE CHANGE DESCRIPTION')
 const isWipLotBasisCreatePage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT')
 const isWpi05EqpAccessoryBasisPage = computed(() => activeMasterKey.value === 'function:WIP:I_EQP ACCESSORY BASIS')
 const isWipLotBasisBatchPage = computed(() => activeMasterKey.value === 'function:WIP:CREATE LOT_BATCH')
@@ -2219,6 +2238,8 @@ const isPmFixedQuantitySetUpPage = computed(() => activeMasterKey.value === 'fun
 const isPmFixedTimesSetUpPage = computed(() => activeMasterKey.value === 'function:PM:EQP FIXED TIME SETUP')
 const isPmWorkOrderBasisPage = computed(() => activeMasterKey.value === 'function:PM:PMWO BASIS')
 const isPmWoReleasePage = computed(() => activeMasterKey.value === 'function:PM:PMWO RELEASE')
+const isPmAccWoReleaseDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOBASISRELEASE')
+const isPmAccWoBasisDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOBASIS')
 const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
 const isInvSemiProductInPage = computed(() => activeMasterKey.value === 'function:INV:SEMI PRODUCT IN')
@@ -2287,6 +2308,7 @@ const isWipOutsourceCreatePage = computed(() => activeMasterKey.value === 'funct
 const isWipOutsourceConfirmPage = computed(() => activeMasterKey.value === 'function:WIP:OS CONFIRM')
 const isWipOutsourceReturnPage = computed(() => activeMasterKey.value === 'function:WIP:OS RETURN')
 const isWipOutsourceCancelPage = computed(() => activeMasterKey.value === 'function:WIP:OS CONFIRM_ERP_CANCEL')
+const isWipBrOutsourceCheckoutPage = computed(() => activeMasterKey.value === 'function:WIP:BR_L_COOS_GEN')
 const isWipLotReversePage = computed(() => activeMasterKey.value === 'function:WIP:REVERSE LOT')
 const isWipReleasedLotDeletePage = computed(() => activeMasterKey.value === 'function:WIP:DELETE RELEASED LOT')
 const isWipReleasedLotBatchDeletePage = computed(() => activeMasterKey.value === 'function:WIP:DELETE BATCH LOT')
@@ -2337,6 +2359,7 @@ const isProductQcFrequencyPage = computed(() => activeMasterKey.value === 'funct
 const isProductWorkTimePage = computed(() => activeMasterKey.value === 'function:PRD:PRD WORKTIME')
 const isProductOverstayPage = computed(() => activeMasterKey.value === 'function:PRD:PRD OVERSTAY')
 const isProductStationRulePage = computed(() => activeMasterKey.value === 'function:PRD:PRD OP RULE')
+const isProductBatchModifyAreaPage = computed(() => activeMasterKey.value === 'function:PRD:PD_BATCHMODIFYAREA')
 const isAccessoryGroupMaintainPage = computed(() => activeMasterKey.value === 'function:PRD:I_ACCGROUPMAINTAIN')
 const isProductEquipmentReleasePage = computed(() => activeMasterKey.value === 'function:PRD:I_EQUIPMENT RELEASE')
 const isCpWaferShipReportPage = computed(() => activeMasterKey.value === 'function:PRD:P_CP WAFER YIELD SHIP REPORT')
@@ -4707,6 +4730,18 @@ async function signOut(): Promise<void> {
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />
+        <PmAccWoReleaseDevPreview
+          v-else-if="isPmAccWoReleaseDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PmAccWoBasisDevPreview
+          v-else-if="isPmAccWoBasisDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
         <PmWoRelease
           v-else-if="isPmWoReleasePage"
           class="framework-content"
@@ -5053,6 +5088,7 @@ async function signOut(): Promise<void> {
         <WipSwrBasis v-else-if="isWipSwrBasisPage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipUndoDispatch v-else-if="isWipUndoDispatchPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipOutsourceCreate v-else-if="isWipOutsourceCreatePage || isWipOutsourceConfirmPage || isWipOutsourceReturnPage || isWipOutsourceCancelPage" :key="activeMasterKey" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :page-mode="isWipOutsourceConfirmPage ? 'confirm' : isWipOutsourceReturnPage ? 'return' : isWipOutsourceCancelPage ? 'cancel' : undefined" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <WipBrOutsourceCheckout v-else-if="isWipBrOutsourceCheckoutPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipLotReverse v-else-if="isWipLotReversePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipReleasedLotDelete v-else-if="isWipReleasedLotDeletePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipReleasedLotBatchDelete v-else-if="isWipReleasedLotBatchDeletePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
@@ -5190,6 +5226,7 @@ async function signOut(): Promise<void> {
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotResourceShare v-else-if="isRt608LotResourceSharePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <EmsEquipmentReasonBasis v-else-if="isEmsEquipmentReasonBasisPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <EmsAccessoryStateReason v-else-if="isEmsAccessoryStateReasonPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipLotOperatorClockIn v-else-if="isWipLotOperatorClockInPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipLotOperatorClockOut v-else-if="isWipLotOperatorClockOutPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipEquipmentFavorite v-else-if="isWipEquipmentFavoritePage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" @close="navigateHome" />
@@ -5293,6 +5330,12 @@ async function signOut(): Promise<void> {
           v-else-if="isProductStationRulePage"
           class="framework-content"
           :current-user-no="currentUser?.userNo || ''"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PrdBatchModifyArea
+          v-else-if="isProductBatchModifyAreaPage"
+          class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />

@@ -1,12 +1,51 @@
 # 公司端待辦
 
+## 2026-12-03 PM099 PM_ACC 配件保養工單開立 DEV 交付
+- [x] 直接核對 THEIL 主 Form／inline Designer、建立與明細子窗、THEIL `wsPM` Service／`clsPMBasis` Core；另核對通用 `wsPM`／`clsPMBasis` 的核准、刪除、明細編輯 SQL，確認其仍寫標準 `tblPM...` 而 THEIL 查詢／新增寫 `XX_tblPMACC...`。此來源落差已明列，DEV 不呼叫正式服務。
+- [x] 完成 `/YMES/PM/AccWorkOrderBasis` Vue DEV 假資料：PM 計畫轉工單、REQ 特殊需求、狀態分頁、主從清單、核准／刪除保護、Unfrozen 明細編輯／刪除、SOP 檢視；PM Order 與 REQ Order 依來源分流狀態與欄位。
+- [ ] PM_ACC 主檔、明細、maintenance plan／log 及配件 SOP 來源的可信 Oracle DDL／metadata 未取得；本機指定受保護 attachment 不存在，未連 MESTEST，未猜 CREATE。家用端應先確認 View／Trigger／版本部署是否解決通用 mutation 與 PM_ACC 表名落差，再規劃正式 API。
+- [x] 新增 [PM099 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)，更新清冊、索引、handoff 與兩端 TODO；完成靜態檢閱及 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
+
+## 2026-12-03 PM099 PM_ACC 配件保養工單下線 DEV 交付
+- [x] 找回 THEIL 專屬來源並核對 Form／inline Designer、`THEIL.wsPM` Service 與 `clsPMBasis` Core；確認查詢僅列 IssueState=2 且有 WOStatus=1 明細，PM Order 下線更新 Plan Log，設備狀態及設備 PM 累計更新已停用。
+- [x] 完成 `/YMES/PM/AccWorkOrderRelease` Vue DEV：多條件查詢、主從 Grid、五種狀態篩選、SOP 唯讀檢視、Release／Release All、PM Plan Log 假更新；與通用 PM302 分開，不連正式 API。
+- [ ] PM_ACC 三張直接表及 SOP 來源的可信 Oracle DDL／metadata 未取得；筆電指定 attachment 在此桌機不存在，repo 也沒有 source DDL。未連 MESTEST、未猜欄位型別／CREATE SQL。詳 [PM099 配件工單下線規格](docs/modules/PM/配件保養工單下線_PM099.md)。
+- [x] 更新清冊、索引、handoff 與兩端待辦；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。`XX_PMACC_WOBASIS` 後續已完成；目前接續 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
+
+## 2026-12-03 INV CUSRECEIVE 原始碼缺件盤點
+- [x] 依清冊確認 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`。PowerShell 遞迴搜尋 `D:\TP-iMes`、`D:\iMES` 檔名皆無結果；標準 `MESWin`／`MESws_STD`／`MESkc` 內容搜尋也沒有 Form／Service／Core 命中。
+- [x] 缺少直接來源，未以類似收料或進料功能推測畫面、表名、DDL 或 API，未做 Vue 假頁。詳 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。若取得 `IV_CUSReceive_THEIL.dll` 或同版原始碼再補做。
+- [x] 依「缺來源記錄後繼續」略過本項，接續 PM `XX_PMACC_WOBASISRELEASE`；`frmPMWORelease` 原始碼已在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\PM\PM_WORelease` 找到。
+
+## 2026-12-03 EMS ACC STATE CHANGE DESCRIPTION 配件狀態原因輸入 DEV 交付
+- [x] 核對 `ES_AccessoryStateMonitor` 與 `ES_AccessoryStateMonitorByEQP` 呼叫點、`frmACCStateChangeDescription` inline Designer、`wsEQP`／`wsEMS`／`wsQC`、`clsAccBasis`／`clsAccState`／`clsQCBasis`；確認 ReasonType=8、跨分類勾選、描述產生、OK 必填、狀態權限與 current-state compare。
+- [x] 完成 `/YMES/EMS/AccessoryStateReason` DEV 預覽：配件／目標狀態上下文、原因分類、多原因勾選、Get Description、可編輯描述、OK 驗證及記憶體假歷程。清冊沒有原生 MenuItem，Fallback 項明示 DEV 子窗預覽；未呼叫服務或資料庫。
+- [ ] `TBLEMSACCESSORYREASONS` 未找到可信 Oracle source DDL／CREATE-only reference；桌機無受保護 Oracle profile，本次未 live 查 MESTEST。其他主要表與 QC 原因 lookup 沿用既有 source DDL。家用端須核 live schema、Core 使用者／分類／狀態權限、AccessoryCurState 競態條件與狀態＋Log＋原因原子交易；共用 helper rollback 仍待確認。
+- [x] 更新 [ACC 原因輸入規格](docs/modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)、選單清冊、索引、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，未執行 build／test/browser。
+- [x] 清冊下一項 INV `CUSRECEIVE` 來源缺件已獨立記錄於 [來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)，已略過未造 UI，接續 PM `XX_PMACC_WOBASISRELEASE`。
+
+## 2026-12-03 WIP BR_L_COOS_GEN 外包回貨商務規則 DEV 交付
+- [x] 直接核對 `frmBR_L_COOS_GEN` inline Designer、`WP_OSReturnComponent` 子窗、`wsWIP` 的載入／回貨／逐批轉站方法及 `clsLot` Core；區分 BR `DefMode=-999` 與手動 `DefMode=1`，沒有以 WP211 併批或 WP403 一般清單代替。
+- [x] 完成 `/YMES/WIP/BrOutsourceCheckout` Vue DEV 頁：目前批號預選、待回貨與已回貨列、數量守恆、零件 Good／Scrap／狀態編輯、零單價確認、ERP 單別及失敗分支、MES 回貨後逐批轉站成功／略過／錯誤模擬。ERP/MES 均未呼叫；原生未掛選單，僅加明示 DEV 預覽入口。
+- [ ] 家用端須核對 WP401–WP403 live schema／既有 API，補查其他 BR helper 表 DDL／metadata；確認 ERP 冪等與對帳、回貨及成本／報廢／元件／Log 的原子交易範圍，以及 `TransferLot_Multi` 逐批結果介面。公司桌機無受保護 Oracle profile，本次未連 MESTEST、未猜 CREATE；未連 PostgreSQL、未做正式 API/schema。
+- [x] 更新 [BR_L_COOS_GEN 規格](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)、清冊、索引、handoff 與兩端 TODO；靜態檢閱及 `git diff --check` 完成，未執行 build／test/browser。
+- [x] EMS `ACC STATE CHANGE DESCRIPTION` 與 INV `CUSRECEIVE` 來源盤點均已完成；目前接續有來源的 PM `XX_PMACC_WOBASISRELEASE`。
+
+## 2026-12-03 PRD PD_BATCHMODIFYAREA 產品作業區域批次修改 DEV 交付
+- [x] 直接核對 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 的 Form／Designer、API client、Grid helper、README 與專案設定。Form 是 API consumer；只找到三個 API_NO 及 DTO，該來源樹沒有 handler、SQL、Service/Core 實作，不能由 UI payload 推定實際資料更新範圍。
+- [x] 完成 `/YMES/PRD/BatchModifyArea` Vue DEV 假資料頁：OPNO 大寫查詢、Enter/Search、結果清空、AREANO 建議與自由輸入、唯讀產品／版本 Grid、多列選取及 OPNO 範圍假修改。
+- [ ] 家用端需定位三個 API_NO 的實際設定／handler，確認修改涵蓋列、版本條件、授權、參數化、交易／rollback 及 affected-row 回報；來源未提供 table／SQL，桌機無受保護 Oracle profile，本次沒有猜資料表、DDL 或 schema。
+- [x] 完成 [PD_BATCHMODIFYAREA 規格](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)、清冊、索引、handoff 與兩端 TODO；公司端未連 API／Oracle／PostgreSQL，未實作正式 API/schema／migration／部署，未執行 build／test／browser；完成靜態檢閱與 `git diff --check`。
+- [x] `PDCUSTOMERDEVICE` 來源盤點完成：在兩份 `D:\TP-iMes` clone、`D:\iMES`、部署 MESClient 檔名／原始碼及 iMES_THEIL_TP Git 歷史均未找到清冊所列 Form／DLL；`L:` 公司 DFS share 在目前工作環境拒絕存取。詳 [來源盤點](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。不依相似 ENT 客戶 Form 臆造 DEV 頁；若取得確切原始碼位置再補做。
+- [x] WIP `BR_L_COOS_GEN` 與 EMS `ACC STATE CHANGE DESCRIPTION` 均已另行完成來源核對與 DEV handoff；INV `CUSRECEIVE` 缺件已獨立記錄；現接續 PM `XX_PMACC_WOBASISRELEASE`。
+
 ## 2026-12-03 PRD GBOM 資料匯出 DEV 交付
 - [x] 核對清冊 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`：同指 `frmGBOMEx`／`UR_GBOMEx.dll`，舊入口可見、新入口未掛 MenuItem。啟動器與 `WIPGBOMExport.exe` 的 `.vb/.cs` 原始碼在 `D:\iMES`／`D:\TP-iMes` 未找到；以 PowerShell 5.1 reflection、ILDasm 只讀 DLL／EXE／PDB metadata／IL。
 - [x] 確認啟動器會下載並解壓子程式、再 Process 啟動；獨立程式有多行輸入、兩個 Grid、逐行查詢、目前／批次 ClosedXML 匯出，直接使用 Oracle ODP.NET，沒有可核實 Service／Core。完成 `/YMES/PRD/GbomExport` DEV 頁，提供查詢、選列明細及目前／批次 CSV 假資料匯出。
 - [ ] 完整 SQL／資料表名稱、所有欄位、查詢關聯與可信 Oracle DDL／metadata 未確認；桌機沒有受保護 Oracle profile，未連 MESTEST／讀業務列／猜 CREATE。需要原始碼或受控同版查詢後，家用端再設計唯讀參數化 API；此功能不新增 schema。
 - [ ] 靜態檢閱發現部署 binary 含硬編碼 FTP／Oracle 連線憑證；其中一個 FTP literal 意外顯示於本地工具輸出，未提交 repo，應視為已曝光並儘速輪替。Oracle 連線字串未輸出或使用；正式版需移除明文 FTP／桌面直連。Web DEV 未使用任何憑證。
 - [x] 更新 [GBOM 匯出規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)、清冊、索引、handoff 與兩端 TODO；未連 PostgreSQL、未做正式 API/schema／migration／部署、未執行 build／test／browser；完成靜態檢閱與 `git diff --check`。
-- [ ] 下一項 `PD_BATCHMODIFYAREA`：已在 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 找到 Form／Designer／專案原始碼；接續直接追 Service／Core 與資料表。
+- [x] 原定下一項 `PD_BATCHMODIFYAREA` 已於本日完成公司端 DEV handoff；詳本檔上方規格與交接。
 
 ## 2026-12-03 PDI01 產品設備限制維護 DEV 交付
 - [x] 在 `D:\iMES`／`D:\TP-iMes` 找到部署 `PD_I_PRD_EquipmentRelease.dll` 及 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll`；以 x86 PowerShell 5.1 反射 Form／Designer 控制項、Service／Core 簽章及 Core IL。專用 `.vb/.cs` 原始碼未找到，UI 部分方法本文因缺 `COM_Search` assembly 未能完整解析。
@@ -20,20 +59,20 @@
 - [x] 完成產品資料／封測行業設定 PDI03 與 `/YMES/PRD/AccessoryGroups` DEV 畫面：群組樹、關聯 Grid、四條件查詢、Add／Edit／Copy／Delete、核准狀態模擬、替代配件多選；localStorage 僅存合成資料。
 - [ ] `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease`、EQP lookup 表缺可信 Oracle DDL／完整 metadata。桌機無受保護 Oracle profile，未連 MESTEST、未讀業務列、未猜 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀 dictionary。
 - [x] 完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)、選單清冊、索引、handoff 與兩端 TODO；未連 PostgreSQL、未做正式 API/schema／migration／部署，未執行 build／test／browser；靜態檢閱與 `git diff --check`。
-- [x] PDI01 已接續完成；其後 GBOM 匯出 handoff 亦已完成，下一項 `PD_BATCHMODIFYAREA`。
+- [x] PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 均已接續完成公司端 handoff；PDCUSTOMERDEVICE 缺來源與 WIP `BR_L_COOS_GEN` 完成情況分別記錄於各模組。
 
 ## 2026-12-03 OPP01 晶圓測試法則設定 DEV 交付
 - [x] 直接核對 D:\iMES 的 frmOPControlRule_CP／Def inline Designer、IC_CP_PKG.wsOP、MEStc_IC_CP_PKG.clsOpBasis；確認 RuleClass=1 清單、DefineType、General Rule／Rule Script、條件樹、CRUD payload 與三表關係。
 - [x] 新增 OP → 行業包 OPP01 選單及 /YMES/OP/CPControlRules Vue DEV 頁；完成 RuleNo 篩選、Add／Edit／Copy／多選 Delete、事件根節點與條件編輯、四種 Script profile、SendMail／HoldDispGroup；假資料只存 localStorage，腳本不執行。
 - [ ] repo `database` 未發現 `TBL_CPOPCONTROLRULE`、`TBL_CPOPCONTROLRULECONDITION`、`TBL_CPDEFAULTRULEBASIS` 可信同版 Oracle 原生 DDL／完整 metadata；不要用名稱相近的 `TBL_CPOPRULE`／`TBL_CPOPRULECONDITION` 或應用程式 SQL 反推。取得可用同版 Oracle 設定後，請以 PowerShell 5.1 + ODP.NET 唯讀取得三表原生 DDL、完整欄位型別／長度／nullable／default、VARCHAR2 BYTE／CHAR 與來源字元集、PK／unique／FK、完整 index 鍵序及 trigger 定義／狀態，記錄各表查詢範圍與無項目結果；只讀結構、不讀業務列、不執行 DDL／DML。共用 `TBLOPCONTROLRULE` 的 OP101 來源 DDL 已有，不需重交。
 - [x] 更新 OPP01 規格、索引、清冊、handoff 及兩端 TODO；共用 TBLOPCONTROLRULE 沿用 OP101 DDL。未連 PostgreSQL、未做正式 API/schema、未 build／test／browser；已完成靜態檢閱與 git diff --check。
-- [x] 依清冊略過已有規格的 PS／PRD 功能；PDI03、PDI01、GBOM 匯出已完成，下一項 `PD_BATCHMODIFYAREA`。
+- [x] 依清冊略過已有規格的 PS／PRD 功能；PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成，後續依序處理 `PDCUSTOMERDEVICE`。
 
 ## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
 - [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
 - [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
 - [ ] repo `database` 未發現 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 可信來源 DDL／metadata。取得可用的同版 Oracle 設定後，請以 PowerShell 5.1 + ODP.NET 唯讀取得這三表原生 DDL、所有欄位型別／長度／nullable／default、VARCHAR2 BYTE／CHAR 及資料庫字元集、PK／unique／FK、完整 index 鍵序與 trigger 定義／狀態；記錄各表 metadata 查詢範圍及無項目結果。只讀結構，不讀業務列、不執行 DDL／DML；共用 `TBLOPCONTROLRULE` 已有 OP101 來源 DDL，不需重交。
-- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01、PDI03、PDI01、GBOM 匯出已完成，下一項 `PD_BATCHMODIFYAREA`。
+- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。後續 OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 均已完成。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
 - [ ] 請對照同版 `frmOPBasis`／`clsOpBasis.DelOPBasis` 釐清 `TBLOPGROUPDETAIL` 已引用時，已核准 OP 改為不使用（IssueState 2 → -1）是否必須阻擋；OP104 規格「刪除前先檢查」與既有 OP105 測試「可停用並保留群組引用」的記述不同。另請確認來源 `DataStamp` 為 NULL 與 0 的更新／衝突語意，以及哪些作業站與群組寫入端會共用父列鎖；不需重交已有 DDL、不讀業務列。家用本次先保留原有停用與 NULL/0 行為，不能視為已證實來源契約。
@@ -1194,11 +1233,11 @@ WPP06／WPP07 的八張 MAP 共用表 Oracle DDL／CREATE-only 已交付；家�
 
 家用端查核與各流程依賴詳見 [PM301](docs/modules/PM/開立保養工單_PM301.md)、[PM302](docs/modules/PM/保養工單下線_PM302.md)、[PM303](docs/modules/PM/保養工單完成與回報_PM303.md)。
 
-## 公司端 PM099 PM_ACC 保養工單原始碼缺口（2026-11-30）
+## 歷史追蹤：PM099 PM_ACC 保養工單來源缺口（2026-11-30，2026-12-03 已找到）
 
-- [ ] 清冊有兩項共用 FunctionKey `PM099` 的 THEIL 功能：`XX_PMACC_WOBASISRELEASE`（Form `frmPMWORelease`，ExecutionFile `PM_WORelease_THEIL.dll`）與 `XX_PMACC_WOBASIS`（Form `frmPMACCWoBasis_THEIL`，ExecutionFile `PM_ACCWOBasis_THEIL.dll`）。
-- [x] 已搜尋 `D:\iMES\CSiMES\STD\MESWin\PM`、`Customer\Production\MESWin\PM`、`STD\MESws_STD` 與 `STD\MESkc`。只找到標準 `PM_WORelease\frmPMWoRelease.vb`；THEIL 專案／客製來源未找到，不能假定標準畫面等同客製下線功能。`frmPMACCWoBasis_THEIL` 及其可對應的 Form／Service／Core 來源亦未找到。
-- [ ] 來源到位後先依 Form／Designer、Service、Core 完成客製開立及下線邏輯；缺來源期間依選單清冊繼續其他可核對功能。
+- [x] 清冊有兩項共用 FunctionKey `PM099` 的 THEIL 功能：`XX_PMACC_WOBASISRELEASE`（`frmPMWORelease`／`PM_WORelease_THEIL.dll`）與 `XX_PMACC_WOBASIS`（`frmPMACCWoBasis_THEIL`／`PM_ACCWOBasis_THEIL.dll`）。
+- [x] 2026-12-03 在 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production` 找到兩個 THEIL Form；下線功能的 `THEIL.wsPM` Service 與 `clsPMBasis` Core 已核對並完成 DEV handoff。標準 PM302 不等同 PM099 客製版。
+- [ ] 接續核對 `PM_ACCWOBasis_THEIL` 的 Form／Designer、Service、Core，完成 `XX_PMACC_WOBASIS` 開立流程；缺失 DDL／metadata 另依受保護 Oracle profile 只讀查核。
 
 ## WIP 在製品管理優先接續：WP803 正式 API UI 對接（2026-11-27）
 
@@ -2943,7 +2982,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### 已完成與驗證
 
-- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出已完成公司端 DEV handoff；專用 Form 原始碼／GBOM DDL 缺件已各自記錄。下一項 `PD_BATCHMODIFYAREA`；`PDCUSTOMERDEVICE` 的缺件見本檔後段。
+- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成公司端 DEV handoff；PDCUSTOMERDEVICE、INV `CUSRECEIVE` 缺來源及 WIP／EMS handoff 均已另行記錄。現接續 PM `XX_PMACC_WOBASISRELEASE`。
 - [x] PD206 已交付父主檔刪除／停用和八種萬用鍵優先順序。QC103 已核對 FUNSA、Type 4／6 ShowFlag、QC301 一般／Wafer 分流，並更新 DEV 定義窗。QC107 已核對 provider，實際選項與 UserDefineAQL 部署值待補。QC108 四個標準 FUNQR 回傳 null，正式可執行版本仍需客製來源。
 - [x] OE 完成 13 項公司端 DEV 功能，OE101／OE102、OE201–OE209、OEB01、OEP01。Vue 入口集中在 `web/src/App.vue`，各項規格在 `docs/modules/OE/`，Oracle DDL 與 PostgreSQL CREATE-only 參考在 `database/reference/mestest_oe_*.sql`。製程、發料、挑片、ERP 與正式簽核的簡化已分項記錄。
 - [x] 截至 `c9de376`，Vue `vue-tsc --noEmit` 通過。各批提交均通過 `git diff --check`，13 份 OE 模組文件的本機連結已檢查。公司端本輪採靜態驗證，瀏覽器操作與正式 API 驗收由各自後續流程處理。
@@ -4398,10 +4437,10 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ## PRD 產品設定後續項目
 
-- [x] `PD_BATCHMODIFYAREA` 的 Form／Designer／專案原始碼已在 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 找到（`frmBatchModifyArea.vb`、`frmBatchModifyArea.Designer.vb`）；接續需核對 Service／Core、SQL 和資料表，不能沿用舊記錄稱來源缺席。
+- [x] `PD_BATCHMODIFYAREA` 已完成 Form／Designer／API client 來源核對、Vue DEV 與 [規格 handoff](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)；來源樹沒有 API handler／SQL／Service-Core 業務實作，已列家用端待核。
 - [x] `PRD OP RULE` 已完成原始碼與字典核對、DEV 法則新增、一般法則批量替換、刪除、XLSX 預檢及 [規格與交接](docs/modules/PRD/產品作業站法則維護.md)。
 - [ ] `PRD OP RULE` 的正式 CP／FT 條件、腳本編輯器與匯入轉換待接續。
-- [x] 已搜尋 `PDCUSTOMERDEVICE`、`PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 的獨立 Form 原始碼；GBOM 目前僅有 `UR_GBOMEx.dll`、`WIPGBOMExport.exe` 與 PDB，Source／完整 SQL 缺席，詳 GBOM 匯出規格。PD102 產品主檔 GBOM 原始 Excel 備份下載是另一項既有功能。
+- [x] GBOM 匯出來源結果記錄於 [GBOM 規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)；`PDCUSTOMERDEVICE` 來源盤點已記於 [專項紀錄](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。PD102 產品主檔 GBOM 原始 Excel 備份下載是另一項既有功能。
 - [x] PDP01 晶圓良率與出貨報告維護已完成原始碼、四表 metadata、DEV 出貨規則及 [規格與交接](docs/modules/PRD/晶圓良率與出貨報告維護.md)。
 - [ ] 正式報告產出、候選及檢查待接續。
 - [x] PDP02 已完成 DEV 程式版次、核准、CP Bin 設定／XLSX 匯入及 [規格與交接](docs/modules/PRD/晶圓測試程式定義.md)。
