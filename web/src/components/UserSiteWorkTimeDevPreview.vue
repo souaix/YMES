@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type WorkTimeTemplate = {
   templateNo: string
@@ -14,7 +14,9 @@ type WorkTimeEntry = WorkTimeTemplate & {
 }
 type CalendarCell = number | null
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const siteNo = 'SITE-DEMO'
 const templates: WorkTimeTemplate[] = [
@@ -184,10 +186,18 @@ function confirmDiscard() {
     loadMonth(target.year, target.month)
   }
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  savedMonths.value = { [monthKey(2026, 12)]: copyEntries(demoMonth) }
+  yearInput.value = '2026'; monthInput.value = '12'; year.value = 2026; month.value = 12
+  selectedDay.value = 1; selectedTemplateNo.value = ''; entries.value = copyEntries(demoMonth); baseline.value = copyEntries(demoMonth)
+  message.value = '這是 DEV 合成月曆；選啟用樣板後，點選日期即可套用。'; messageTone.value = 'info'; formError.value = ''
+  discardDialog.value = false; pendingMonth.value = null; pendingClose.value = false
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="site-worktime-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div>
         <div class="eyebrow">USR / SITE WORK TIME / UR204</div>
@@ -311,6 +321,8 @@ function confirmDiscard() {
         </div>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 

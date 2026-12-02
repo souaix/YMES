@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type TemplateRow = {
@@ -19,8 +19,9 @@ type TemplateRow = {
 }
 type EditMode = 'add' | 'edit' | 'copy'
 
-const props = defineProps<{ currentUserNo?: string }>()
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const currentUser = computed(() => props.currentUserNo?.trim() || 'DEMO')
 
 function colorArgb(hex: string) {
@@ -59,6 +60,7 @@ const rows = ref<TemplateRow[]>([
   { templateNo: 'FLEX-01', startTime: '09:00', endTime: '18:00', exceptTime: 45, actualTime: 495, templateColor: colorArgb('#239A83'), description: '彈性工時', creator: 'U01003', createDate: '2026/11/17 08:30:00', issueState: 1, dataStamp: 2, reviser: 'U01004', reviseDate: '2026/11/27 13:12:00' },
   { templateNo: 'HALF-DAY', startTime: '08:00', endTime: '12:00', exceptTime: 15, actualTime: 225, templateColor: colorArgb('#D28C39'), description: '半日樣板', creator: 'U01004', createDate: '2026/10/03 14:00:00', issueState: -1, dataStamp: 5, reviser: 'U01004', reviseDate: '2026/11/21 17:30:00' },
 ])
+const seedRows = rows.value.map((row) => ({ ...row }))
 const stateTabs: { value: IssueState; label: string }[] = [
   { value: 0, label: '未凍結' }, { value: 1, label: '簽核中' }, { value: 2, label: '啟用' }, { value: -1, label: '停用' },
 ]
@@ -240,10 +242,16 @@ function submitApproval(route: 'direct' | 'workflow') {
   selectedKeys.value = []
   setMessage(route === 'direct' ? names + ' 已模擬直接啟用。' : names + ' 已模擬送簽；後續由外部 Issue Management 完成。', 'success')
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  formOpen.value = false; approvalOpen.value = false; deleteOpen.value = false; approvalRows.value = []
+  selectedKeys.value = []; selectedState.value = 0; searchTemplate.value = ''; rows.value = seedRows.map((row) => ({ ...row }))
+  editMode.value = 'add'; resetForm(); message.value = '本頁只使用記憶體內的合成資料；不呼叫 API 或資料庫。'; messageTone.value = 'info'
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="worktime-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><p class="eyebrow">USER / WORK TIME TEMPLATE</p><h1>工作日曆樣板 <span>UR203</span></h1><p class="subtitle">設定每日起訖時間、休息分鐘與日曆顯示色彩</p></div>
       <button class="button quiet" type="button" @click="emit('close')">關閉</button>
@@ -298,6 +306,8 @@ function submitApproval(route: 'direct' | 'workflow') {
       <p class="dialog-copy">舊 Service 依 Issue Job Map「WORKTIME TEMPLATE」決定直接啟用或送外部簽核；以下只模擬兩種狀態變化。</p>
       <footer class="dialog-actions"><button class="button quiet" type="button" @click="approvalOpen = false">取消</button><button class="button" type="button" @click="submitApproval('workflow')">模擬送簽</button><button class="button primary" type="button" @click="submitApproval('direct')">模擬直接啟用</button></footer>
     </section></div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 
