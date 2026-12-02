@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME RT708 報表索引 handoff（2026-12-02）
+
+- [ ] 唯讀核對 PostgreSQL 全 schema 的 `tblrptreportmap`、`tblrptreportmap_target`、`tblrptreportmap_method`、`tblsysfunction` 及既有導航／權限結構、migration、owner 與 `ymes_app` 權限；不要讀不必要的業務列。公司 repo 無可信同版 Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜表結構或 CREATE。
+- [ ] 按 [RT708 規格與 handoff](docs/modules/RPT/報表索引_RT708.md) 確認正式 Target／Method／Map 欄位、排序、孤兒 FunctionNo 及登入者授權契約；可信 DDL 未到前不建表。
+- [ ] 正式 API 由登入 identity 套用 Function ACL，只回傳已授權的 Target／Method／FunctionNo。瀏覽器不可指定 UserNo、ExecutionFile、FormName、webURL 或 SQL；點擊後 server 再驗 FunctionNo entitlement，僅映射到固定 YMES Web route，絕不執行 DB 中的 DLL／外部檔案／任意 URL。
+- [ ] 若要支援 Map 編輯，先另行取得 Form／Service／Core 寫入證據與正式 DDL，再定義受權限保護的交易式維護 API；RT708 現有 Form 只有查詢／Close。公司端未連 PostgreSQL、未實作正式 API/schema。
+
 ## HOME WP112 0148 正式建表（2026-12-02）
 
 - [x] 依 MESTEST 原生 DDL／metadata 正式套用 0148，建立空表 `"YMES".xx_tbloemo_os_bu1`，套用後 catalog／ACL 檢查通過；未授權 `ymes_app`，四容器狀態不變。不要重跑；詳 [WP112 模組](docs/modules/WIP/工單撤派工.md)。

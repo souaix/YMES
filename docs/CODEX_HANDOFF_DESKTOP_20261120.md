@@ -2,7 +2,7 @@
 
 ## 後續最新進度（2026-12-02）
 
-公司端已完成 RT706「描述語言報表查詢」與 RT707「訂閱管理」的 WinForms／Service／Core 核對、Vue DEV 假資料互動、規格與家用端 API／schema handoff，見各自模組規格及兩端 TODO。RT706 RPT 設定／稽核表及 RT707 三張訂閱表的同版 DDL／metadata 未找到，且本機受保護 Oracle attachment 不存在；未連 MESTEST，也未猜 DDL。下一項依選單清冊為 RT708「報表索引」。以下 2026-11-24 以下的進度為當時交接史，當前狀態以本段及最新待辦為準。
+公司端已完成 RT706「描述語言報表查詢」、RT707「訂閱管理」與 RT708「報表索引」的 WinForms／Service／Core 核對、Vue DEV 假資料互動、規格與家用端 API／schema handoff，見各自模組規格及兩端 TODO。RT706 RPT 設定／稽核表、RT707 三張訂閱表及 RT708 三張索引表的同版 DDL／metadata 未找到，且本機受保護 Oracle attachment 不存在；未連 MESTEST，也未猜 DDL。下一項依 FunctionKey 清冊為 RT902「工單作業站資源檢視」。以下 2026-11-24 以下的進度為當時交接史，當前狀態以本段及最新待辦為準。
 
 ## 後續歷史進度（2026-11-24）
 
