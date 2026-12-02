@@ -4319,8 +4319,12 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### MTL ML101 物料供應商基本資料（公司端 2026-11-17 交接）
 
+- [x] 2026-12-03 遠端 `"YMES".tblmtlmaterialvendorcontactor` 已以 0170 依來源 DDL 建立空表，postcheck 通過、四服務一致；13 欄、VendorNo／ContactorName 複合 PK、2 NOT NULL、nullable DataStamp DEFAULT 0，不授 app 權限、不匯入業務列。隔離 PG／mock runner 範圍見 [ML101 模組](docs/modules/MTL/物料供應商基本資料.md)。
+- [x] schema 備份 `/opt/ymes/backups/ymes-before-ml101-vendor-contactor-0170-Y5ggrWGF.dump` SHA256 `062221beea52883a6f910057e0f14edf7c4f2b9956f221e640fc846c998b1c0e` 已完整解碼並核 hash；尚未還原演練。
+- [ ] 既有 `tblmtlmaterialvendor`、vendormap 不重建；原生 BYTE／CHAR、trigger／同版、API、正式 ACL、資料同步與刪除交易仍待核。
+
 - [ ] 閱讀 `docs/modules/MTL/物料供應商基本資料.md`、`docs/DATABASE_CONNECTION.md` 新增段落及本檔公司端進度；WinForms Form/Service、API 契約、Issue 狀態與刪除交易均已記錄。
-- [ ] 依 `database/reference/mestest_mtl_material_vendor_source_ddl.sql` 與 `mestest_mtl_material_vendor_create.sql`，透過家用端 PPK/SSH 先比對 YMES schema/migrations，再建立 forward migration；不得在 Oracle 執行 CREATE SQL，也不得移除 YMES 擴充欄位。
+- [x] 已依 `database/reference/mestest_mtl_material_vendor_source_ddl.sql` 與 `mestest_mtl_material_vendor_create.sql` 唯讀比對；供應商主檔已存在，缺少的連絡人表已由 0170 建立。未對 Oracle 執行 DDL，亦未重建或移除既有 YMES 擴充欄位。
 - [ ] 實作 `/api/material-vendors` 及巢狀 `/contactors` API：搜尋/四狀態、CRUD、DataStamp CAS（NULL 版本用 `dataStampIsNull=true`）、批次逐筆刪除、已核准軟刪除、核准 Issue/Job 流程及 contactor 交易；登入及 MTL ML101 權限必須在 API 驗證。
 - [ ] 主檔實體刪除須同交易刪除 `TBLMTLMATERIALVENDORCONTACTOR`、`TBLMTLMATERIALVENDORMAP` 對應資料，再刪主檔；正式部署及相關功能仍待完成。
 - [x] 2026-12-03 既有物料對應名稱查詢候選已將設備供應商誤用改為物料供應商表；真 controller/repository、隔離 PG 與假認證通過 10 項合成檢查，app-browser 驗同編號、無對應與空清單。此修改尚未正式發行。原 `lower(vendorno)` 若大小寫不同的主檔並存會產生重複列，已請公司端核原生規則，未臆改。
@@ -4346,6 +4350,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 1. **系統目錄 migration 0012 已完成**：以 SSH 比對來源 schema，部署可回滾/可重跑 migration，載入 20 Module、601 MES MenuItem、553 Function 並保留 5 筆 YMES 自訂列。模組繁中名稱已核實、API/Web 已部署，瀏覽器已確認三層選單；逐筆自動比較來源與 API 回傳仍待補。
 2. **物料 API/schema 主體已完成**：已逐欄核對 8 張表並套用 0013 migration，保留 `tblmtlmaterialbasis` 的 7 個 YMES 欄位、補回 7 個 DEFAULT，建立缺少的 6 張表。Property、QC Item、Vendor Map、GumHour、JSON Import 及主檔交易 API/Vue Production 已部署；app-browser 找到並修正控制器 DI、`tblsysunitbasis`/`tblsyselementbasis` 唯讀授權及投料點 JSON 型別問題，瀏覽器已驗證主檔新增、屬性、QC、GumHour 讀寫。0014 授予必要唯讀權限。公司 Oracle 端仍需核實正式 ValueList、供應商名稱 Join、GumHour 參數來源；CSV/JSON 提交端到端、正式 Excel 範本、`.xls` 預覽及 WinForms 群組寫入規則仍待完成。
+   - [x] 2026-12-03 物料子資料九項寫入的 NameIdentifier 驗證候選完成；真 MVC／真 repository／隔離 PG 假登入 41 項與 app-browser 空匯入 401／200 驗證通過，GET 保持原行為；未部署、不代表其他物料控制器已修。詳 `docs/modules/MTL/物料主檔.md`。
 3. **完成作業站延伸 API/schema**：比對 `database/reference/mestest_operation_and_system_create.sql` 內 18 張 OP 表；此批 18 張 OP 表及 3 張系統表的原始 Oracle DDL 在 `mestest_operation_and_system_source_ddl.sql`。YMES 目前作業站僅主檔 CRUD/核准/停用已部署；按 `docs/modules/OP/作業站主檔.md` 實作子表引用、資源、商業規則、參數、QC、Error、SubOP、Import 及交易。
 4. **繼續設備功能 API**：設備供應商已完成；設備狀態 GET/options/POST/PUT/DELETE API 與 0016 migration 已部署。公司端已交付兩張來源引用表 DDL、空表 CREATE SQL 與完整繁中 ValueList；家用端需新增 migration、啟用引用檢查並更新 options 標籤。工程群組成員表 TBLUSRUSERGROUP 及設備群組用的兩張 SMD 映射表 Oracle DDL/PG CREATE SQL 已於 2026-11-16 交付；先比對 YMES schema，再完成工程群組與設備群組 API。其他類別、點檢表功能依規格續做。
 5. **完成全部第一層模組**：按 `docs/MES_MENU_FUNCTION_INVENTORY.md` 的 ModuleOrder 逐個 FunctionNo/FormName/ExecutionFile，補齊 PostgreSQL 結構、API DTO/驗證/交易及部署。任何來源表缺少 DDL 時，讓公司端透過 PowerShell 直接查 MESTEST 並列出確切表名；不可猜 schema。

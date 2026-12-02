@@ -1,6 +1,8 @@
 using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using System.Security.Claims;
 
 namespace MES.Api.Controllers;
 
@@ -8,7 +10,7 @@ namespace MES.Api.Controllers;
 [Route("api/materials")]
 public sealed class MaterialFeaturesController(PostgresMasterDataRepository repository) : ControllerBase
 {
-    private string ActorUserNo => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? User.Identity?.Name ?? "ymes";
+    private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet("lookups/options")]
     public ActionResult<MaterialOptionsDto> Options() => Ok(new MaterialOptionsDto(
@@ -19,12 +21,15 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
     public IActionResult Properties(string no) => Execute(() => Ok(repository.GetMaterialProperties(no)));
 
     [HttpPost("{no}/properties")]
+    [MaterialFeatureActorRequired]
     public IActionResult SaveProperty(string no, [FromBody] MaterialPropertyWriteRequest request) => Execute(() => Ok(repository.SaveMaterialProperty(no, request, ActorUserNo)));
 
     [HttpDelete("{no}/properties/{propertyNo}")]
+    [MaterialFeatureActorRequired]
     public IActionResult DeleteProperty(string no, string propertyNo, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterialProperty(no, propertyNo, dataStamp, ActorUserNo));
 
     [HttpPost("{no}/properties/{propertyNo}/approve")]
+    [MaterialFeatureActorRequired]
     public IActionResult ApproveProperty(string no, string propertyNo, [FromBody] MasterDataCommandRequest request) => Execute(() => Ok(repository.ApproveMaterialProperty(no, propertyNo, request.DataStamp, ActorUserNo)));
 
     [HttpGet("{no}/qc-items")]
@@ -34,28 +39,34 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
     public IActionResult QCItemLibrary(string no) => Execute(() => Ok(repository.GetMaterialQCItemLibrary(no)));
 
     [HttpPut("{no}/qc-items")]
+    [MaterialFeatureActorRequired]
     public IActionResult SaveQCItems(string no, [FromBody] MaterialQCItemsWriteRequest request) => ExecuteAction(() => repository.SaveMaterialQCItems(no, request, ActorUserNo));
 
     [HttpGet("{no}/vendors")]
     public IActionResult Vendors(string no) => Execute(() => Ok(repository.GetMaterialVendors(no)));
 
     [HttpPost("{no}/vendors")]
+    [MaterialFeatureActorRequired]
     public IActionResult AddVendor(string no, [FromBody] MaterialVendorWriteRequest request) => Execute(() => Ok(repository.SaveMaterialVendor(no, request, ActorUserNo, false)));
 
     [HttpPut("{no}/vendors/{vendorNo}")]
+    [MaterialFeatureActorRequired]
     public IActionResult UpdateVendor(string no, string vendorNo, [FromBody] MaterialVendorWriteRequest request) => Execute(() =>
         Ok(repository.SaveMaterialVendor(no, request with { VendorNo = vendorNo }, ActorUserNo, true)));
 
     [HttpDelete("{no}/vendors/{vendorNo}")]
+    [MaterialFeatureActorRequired]
     public IActionResult DeleteVendor(string no, string vendorNo, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterialVendor(no, vendorNo, dataStamp, ActorUserNo));
 
     [HttpGet("{no}/gum-hour")]
     public IActionResult GumHour(string no) => Execute(() => Ok(repository.GetMaterialGumHour(no)));
 
     [HttpPut("{no}/gum-hour")]
+    [MaterialFeatureActorRequired]
     public IActionResult SaveGumHour(string no, [FromBody] MaterialGumHourWriteRequest request) => Execute(() => Ok(repository.SaveMaterialGumHour(no, request, ActorUserNo)));
 
     [HttpPost("import")]
+    [MaterialFeatureActorRequired]
     public IActionResult Import([FromBody] IReadOnlyList<MaterialImportRowRequest> rows)
     {
         if (rows.Count > 1000) return BadRequest(new ProblemDetails { Status = 400, Title = "匯入失敗", Detail = "單次最多匯入 1000 筆。" });
@@ -89,5 +100,15 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
     {
         try { action(); return NoContent(); }
         catch (MasterDataRuleException ex) { return Problem(statusCode: ex.StatusCode, title: "物料子資料操作失敗", detail: ex.Message); }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class MaterialFeatureActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }
