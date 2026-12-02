@@ -570,7 +570,7 @@
 - [x] 正常合併公司端 `32ccd04`，保留 WP913 原生規則及本機驗收紀錄。合併後前端 `vue-tsc`／Vite build 通過，1,332 modules。
 - [x] WP913 definitions 依來源只取 IssueState=2、TableType=0，搜尋採不分大小寫的字面子字串；.NET Release build 0 warning／error，隔離 HTTP 與 app-browser 驗批／元件、狀態、分頁、%／_，QA DB／角色／服務已清除。尚未部署。
 - [ ] WP303／WP305 已修正查找條件與分頁、WP305 手動切換設備時清除舊類別；隔離 app-browser 驗 65 筆查找、翻頁、不同設備類別及 Wait QC，專用 QA DB／角色／服務已清理並核回。正式 Web 發行及部署後回歸待完成。
-- [ ] WP109 瀏覽器附件下載工具未返回，內容核對留待處理；四張隔離測試單及客戶／作業站 fixture 均已清除。
+- [ ] WP109 2026-12-02 重試隔離 app-browser Query／選列／下載，頁面提示交由瀏覽器且曾出現附件分頁；假服務 592-byte PDF 的回應 hash 已核，但下載事件未取得落地檔案，實際下載內容仍待核對。服務已停，未連正式 DB。先前四張隔離測試單及客戶／作業站 fixture 均已清除。
 
 ## HOME 2026-11-30 公司端 UI 整合驗收中
 
