@@ -4428,7 +4428,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 先查 YMES ymes schema 是否已存在下列五表；逐欄比對既有結構，未存在才執行 database/reference/mestest_equipment_type_create.sql：tbleqpequipmenttype、tbleqpequipmenttypeacctype、tbleqpequipmenttype_picture、tbleqpequipmentproperty、tbleqpconsumebasis。
 - [ ] 本檔是公司電腦從 MES Oracle MESTEST 原始 DDL 轉換的 PostgreSQL 空表 CREATE SQL，沒有匯入業務資料。IF NOT EXISTS 不會修正已存在表的錯誤欄位。
 - [x] 公司端已從 WinForms/Service 確認配件選項來源為 MESTEST.TBLEQPACCESSORYTYPE，並以 PowerShell 5.1 + ODP.NET 取得原始 DDL、9 欄 nullable/default、PK/索引/FK；來源與空表 PostgreSQL CREATE SQL 已交付。
-- [ ] 家用電腦先比對 ymes.tbleqpaccessorytype；缺表才建 migration。ACC Type options 依舊 Service 篩 IssueState=2、AccessoryType 非空提供。
+- [x] 家用端核對缺表後以 0158 在遠端建立空的 `YMES.tbleqpaccessorytype`，postverify 通過，四個既有服務身分一致且 API／Web 健康；`ymes_app` 未授本表權限。備份與限制見 [配件類別模組](docs/modules/EQP/配件/配件類別資料.md)，不得重跑 0158。
+- [ ] ACC Type options 仍須依舊 Service 篩 IssueState=2、AccessoryType 非空，並確認正式 API 與必要權限；source trigger 清單及 BYTE／CHAR／charset 待公司端補證。
 - [ ] 家用端唯讀比對 `tblsyselementbasis` YMES live 結構與公司端 source-confirmed Oracle DDL／first-phase CREATE-only reference（詳 [SS302](docs/modules/SYS/特性設定_SS302.md)）；此處 bootstrap 草稿已改為來源欄位/default，但 Oracle `VARCHAR2` BYTE／CHAR 語意仍待確認。ValueList 實際選項與正式 label 未交付前，不可把 DEV label 用於 `/api/system/elements?elementType=1`。
 - [ ] EP103 Vue 工程群組選擇器依賴共用 `GET /api/equipment/engineer-groups`，回傳 `engineerGroupNo`、`engineerGroupName`；與 EP102 群組清單 API 共用，不另建表。
 - [ ] 實作設備類別清單/查詢、新增、修改、複製、刪除及核准 API。修改/核准/刪除使用 DataStamp；EDIT 僅 IssueState=0，核准僅 0，刪除只接受 0/-1/2，並沿用舊 Service 的引用檢查。

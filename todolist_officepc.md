@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-03 EP202 配件類別來源補查
+
+- [ ] 請以同版 Oracle MESTEST 唯讀字典確認 `TBLEQPACCESSORYTYPE` 完整 trigger 清單（包含明確零筆結果；若有則含定義與啟用狀態），現有來源 GET_DDL 與索引資料未建立完整 trigger 證據。另補該表各 VARCHAR2 欄位的 BYTE／CHAR、char length／data length 和來源資料庫字元集；只查 metadata，不讀業務列或執行 Oracle DDL／DML。
+- [x] 家用端已以 0158 在 YMES 建立該空表並完成 postverify，未授 app 權限；EP202 正式 API／options 未因建表完成，不得重跑 0158。
+
 ## 2026-12-02 SYS SSP03 晶圓疊圖參數設定公司端交付
 - [x] 在本機 `D:\iMES` 核對 inline `frmMergeMAPParameter`／`frmMAPTemplateDef`、IC_CP_PKG Service `wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD`；完成參數頁及 MAP Template 查詢、Text／Binary／AOI Add／Edit／Copy／Delete DEV，並接入 App route。
 - [x] `tblSYSParameter` 沿用 WP208 DDL/index refs；MAP Basis／Text／Binary tables 沿用 WPP07 refs；`tbl_BSYSMAPTPLDetail_AOI` 缺同版原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
