@@ -4,7 +4,7 @@
 
 ## 目前接續點（2026-12-02）
 
-**SYS SS303「訂單屬性設定」公司端交付完成**：核對標準 inline Form／Def、Standard／Customer Production Service 方法段、`clsSYSEng`／`clsBasis_UPD` 與訂單建立 runtime；完成 `function:SYS:RO PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選 Delete／Approve、System／Other Table 表單。repo 只有 `tblsysropropertybasis` 推測 DDL 草稿；桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST／未猜 CREATE。ValueList key 錯指 MO 表、Load TableType 條件錯用 DataType、runtime only `tblOEROBasis` Other Table branch 等差異與家用端 metadata／allowlist／交易 handoff 已寫入 [SS303 規格](modules/SYS/訂單屬性設定_SS303.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS304「工單屬性設定」。
+**SYS SS304「工單屬性設定」公司端交付完成**：核對 inline Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD` 及 `SetMOBasisState`／工單下線 runtime；完成 `function:SYS:MO PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選 Delete／Approve、System／Other Table。值表 `TBLOEMOPROPERTY[_RECIVE]` 可沿用 repo 原生 DDL，但定義表 `TBLSYSMOPROPERTYBASIS` 僅有推測草稿；桌機受保護 Oracle attachment 不存在，未 live 查 MESTEST／未猜 CREATE。Core Load TableType 條件誤用 DataType、DateTime／空值與動態欄位交易風險等詳 [SS304 規格](modules/SYS/工單屬性設定_SS304.md)。未連 PostgreSQL／未做正式 API/schema；下一項 SYS SS305「生產批屬性設定」。
 
 以下為先前 checkpoint 歷史記錄；上方為目前接續點。
 
@@ -34,7 +34,7 @@
 
 2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
-最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS303 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件；公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS304「工單屬性設定」。
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS304 已完成公司端 Vue DEV／來源規格／家用端 handoff。多個資料表的 DDL／metadata 缺件詳各模組文件；公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS305「生產批屬性設定」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

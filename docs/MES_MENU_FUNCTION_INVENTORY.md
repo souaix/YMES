@@ -1,10 +1,10 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS303 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS304「工單屬性設定」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS304 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS305「生產批屬性設定」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
-2026-12-02 復刻進度：SYS SS203–SS206、SS301–SS303 已完成公司端 DEV／規格／家用端 handoff。SS303 完成 `function:SYS:RO PROPERTY BASIS` 四狀態、CRUD／Copy／多選 Delete／Approve DEV；核對 inline Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD` 及訂單建立 runtime。`TBLSYSROPROPERTYBASIS` 僅有推測 first-phase 草稿；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema；詳 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)。下一項 SYS SS304「工單屬性設定」。
+2026-12-02 復刻進度：SYS SS203–SS206、SS301–SS304 已完成公司端 DEV／規格／家用端 handoff。SS304 完成 `function:SYS:MO PROPERTY BASIS` 四狀態、CRUD／Copy／多選 Delete／Approve DEV；核對 inline Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`、OE 值編輯與下線 runtime。`TBLOEMOPROPERTY[_RECIVE]` DDL 可沿用 repo source；`TBLSYSMOPROPERTYBASIS` 只有推測草稿。桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API/schema。詳 [SS304 規格](docs/modules/SYS/工單屬性設定_SS304.md)。下一項 SYS SS305「生產批屬性設定」。
 
 WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層翻譯鍵；TBLSYSMODULE 本身沒有 ModuleName 欄位。此目錄以正式繁中資源檔對應 ModuleNoModule，並依 TBLSYSMODULE.ModuleOrder 排序。
 
