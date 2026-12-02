@@ -1,9 +1,14 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS103 系統資料表公司端交付
+- [x] 核對標準 `frmSystemTable`／Def／Map／MapSelect／export Form、Standard／Customer `wsSYS` wrappers、Standard `clsSYSFunction`；完成 `function:SYS:SYSTEM TABLE` Vue DEV 三頁籤、搜尋／篩選、CRUD／Copy／多選刪除、靜態 Diff Compare、附件文字預覽及 Word 匯出範圍預覽。詳 [SS103 規格](docs/modules/SYS/系統資料表_SS103.md)。
+- [x] `TBLSYSTABLEMAP`、`TBLSYSTABLEDESC`、`TBLSYSFORMDESC` 在 repo 無可信原生 DDL／CREATE-only reference；桌機無受保護 Oracle profile，本輪未 live 查 MESTEST。未猜 CREATE；家用端先核 PostgreSQL catalog，同版 Oracle DDL／metadata 到位後才產 CREATE-only／migration。未連 PostgreSQL／未做正式 API/schema/deploy。
+- [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS104「系統建模」。
+
 ## 2026-12-02 SYS SS102 系統功能公司端交付
 - [x] 核對標準 Form／Def、Standard／Customer Service wrapper、標準 Core；完成 `function:SYS:SYS FUNCTION` Vue DEV 查詢、CRUD／複製、多選刪除、ExecutionMode、FunctionOrder 與 MenuState 隱藏／啟用互動。規格與家用端 handoff 見 [SS102](docs/modules/SYS/系統功能_SS102.md)。
 - [x] 沿用 repo 既有 Oracle source DDL／YMES CREATE-only reference；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST；未連 PostgreSQL／未實作 API/schema/migration/deploy。選單搬移 transaction、跨模組排序、刪除關聯及 FunctionKey／URL server allowlist 待家用端確認。
-- [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS103「系統資料表」。
+- [x] 更新規格索引、清冊、交接及兩端待辦；靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。SS103 已完成，下一項 SYS SS104「系統建模」。
 
 ## 2026-12-02 SYS SS101 系統模組公司端交付
 - [x] 核對標準 `frmSYSModuleBasis`／Def inline Designer、標準 wsSYS `Add/Edit/Del/LoadModule` Service，以及 `clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS MODULE` Vue DEV ModuleNo／ModuleOrder CRUD、複製、多選刪除、順序重排及稽核欄位示意。規格見 [SS101](docs/modules/SYS/系統模組_SS101.md)。
