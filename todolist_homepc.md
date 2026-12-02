@@ -1,9 +1,16 @@
 # 家裡電腦接手清單
 
+## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
+- [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
+- [ ] 先取得並核對同版 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` Oracle 原生 DDL／columns／nullable/default／PK／UK／FK／index／trigger；資料字典缺件前不要由 Service 欄位或 `TBL_FTOPRULE` 反推 CREATE。現有 `TBLOPCONTROLRULE` DDL／CREATE 沿用 OP101，不重交。
+- [ ] 唯讀盤點 YMES 全 schema、migrations、writers 與 grants；確認 FT extension 與 shared rule 的 keys、condition item 排序、DefaultRuleBasis response 欄位，再建立必要 CREATE-only migration。
+- [ ] 實作登入及 OPI01 FunctionKey 權限保護的 RuleNo 清單、Default Rule Basis lookup、conditions 明細、Add／Update／Delete API；共用主表、FT extension 與 conditions 需符合可恢復交易語意。確認 DefineType／RuleSource 與 General Rule／Rule Script 的 legacy payload／腳本轉換後再定 DTO；腳本只保存不執行。
+- [ ] 更新家用端驗收紀錄；Production schema/API 實作由家用端負責，公司端只在 DEV 假資料模式驗收。
+
 ## HOME OP104 作業站主檔公司端更新（2026-12-03）
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
-- [ ] 公司端接續 OPI01「集成電路測試法則設定」；家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署。
+- [x] 公司端 OPI01 已完成規格與 DEV 假資料 handoff；下一項公司端接續 OPP01。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署。
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 
@@ -14,7 +21,7 @@
 - [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
 - [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。
 - [ ] 設計 JobLogDetail 明細 API，先驗證主記錄位於呼叫者授權範圍，再回傳 JobSerialNo／UserNo／Description／CheckInDate／IssueGroupNo／IssueState 並排序；防止 IssueMasterNo IDOR。確認 NULL FinishDate 及狀態 -1／0／1 顯示語意。
-- [ ] 未取得可信同版 DDL／確認 live catalog 前不建 migration；公司端 OP104「作業站基本資料」主清單 DEV 已補完，下一項為 OPI01「集成電路測試法則設定」。
+- [ ] 未取得可信同版 OPI01 FT 表 DDL／確認 live catalog 前不建 migration；公司端 OP104、OPI01 已交付 DEV handoff，下一項為 OPP01「晶圓測試法則設定」。
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
 - [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
