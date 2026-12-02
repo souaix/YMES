@@ -7,7 +7,7 @@ type Defect = { errorNo: string; qty: number }
 type Inspection = { id: string; opNo: string; opName: string; opOrder: number; lotNo: string; logGroupSerial: string; inputQty: number | null; goodQty: number; failQty: number; sampleQty: number | null; checkout: Date; operator: string; erfNo: string; erfSource: number; defects: Defect[] }
 type ResultLine = { id: string; opNo: string; opName: string; lotNo: string; inputQty: number; sampleQty: number; errorQty: number; errorNos: string; qcResult: string; operator: string; checkout: Date | null; erfNo: string; total: boolean; reasons: Defect[]; batchCount: number }
 
-function localDateTime(date: Date) { const pad = (n: number) => String(n).padStart(2, '0'); return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}` }
+function localDateTime(date: Date) { const pad = (n: number) => String(n).padStart(2, '0'); return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}` }
 function dateAt(dayOffset: number, hour: number, minute: number) { const date = new Date(); date.setDate(date.getDate() + dayOffset); date.setHours(hour, minute, 0, 0); return date }
 const startOfMonth = new Date(); startOfMonth.setDate(1); startOfMonth.setHours(0, 0, 1, 0)
 const startText = ref(localDateTime(startOfMonth))

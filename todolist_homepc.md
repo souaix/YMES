@@ -83,6 +83,7 @@
 
 ## HOME RT408 品管產量日報查詢唯讀 API handoff（2026-12-02）
 
+- [x] DEV 隔離 app-browser 驗全部批號、異常批、作業站篩選、明細、Pareto 與總計；修正預設起始時間秒數遺失並複驗 `00:00:01`。合成資料測試，未部署或驗正式 API，詳 RT408 模組。
 - [x] 唯讀盤點 RT408 七張表：六張存在，`TBLOPBUSINESSRULEBASIS` 缺表但已有 OP102 來源 DDL／CREATE-only；兩張存在表 `ymes_app` 無 SELECT。索引、欄位及限制詳 [RT408 模組](docs/modules/RPT/品管產量日報查詢_RT408.md)，ReportMode 同步與缺表 BYTE／CHAR、trigger metadata 待公司確認；沒有讀取業務列或變更正式庫。
 - [ ] 核實 `QC DAILY OUTPUT` Function ACL 與 ReportMode 資料範圍；實作登入保護、參數化、有界唯讀查詢，ShowType 只允許 all／hold／total，必填 CheckOut 起訖且 `startAt < endAt`，沿用嚴格 `EndTime > startAt AND EndTime < endAt`。OP filter 僅接受有效 `OPClass=1` 清單。
 - [ ] 回傳 per-OP 明細與 Total，保持 InputQty NULL 時用 GoodQty+FailQty、SampleQty、ERF 判定及 ErrorQty group；ErrorNo 使用結構化陣列，修正 Core 對同一 LogGroupSerial 多 ErrorNo 的字串轉 Decimal 疑點。ShowType hold 的 ERFSource=0 一對多須定義去重／ERF 數量語意；Total 的 Operator 與 ERF 數不是 distinct，裁定是否相容或改善。
@@ -729,7 +730,8 @@
 ## 家用端 WIP WP803 8D 結案 schema／API（2026-11-27）
 
 - [x] WP803 Production UI 候選在隔離 app-browser 重現雙擊 QA-A／QA-B 後 B 明細顯示 A 團隊；已防讀取／保存重入與改選，核對兩階段 QRS 及上下文，加入 lookup／query／save 過期回應守衛與保存中鎖定。假 API 驗雙擊、保存、409＋重查失敗及團隊讀取中切身份，單元件 vue-tsc／獨立靜態複審通過；未部署或寫正式資料。詳 [WP803 模組](docs/modules/WIP/8D矯正單結案作業.md)。
-- [ ] WP803 保存已送出後切身份、lookup 關閉後延遲回應等其他非同步情境仍可用隔離 fake API 補動態驗證；目前不宣稱全部操作已驗收。簽核 API 按下方來源待辦處理。
+- [x] 隔離 fake API 補驗 WP803 保存已送出後切身份及 lookup 關閉後延遲回應：舊回應未污染新畫面；不代表已送出的正式寫入會被撤銷。未部署或操作正式資料。
+- [ ] WP803 其餘正式功能與簽核 API 按下方來源待辦處理，尚未宣稱全部操作已驗收。
 
 - [x] 依可信 Oracle source DDL 比對正式 PostgreSQL catalog；`tblusrdepartmentbasis` 欄位／型別／NULL／PK 一致，套用 0087 補上來源 `DEFAULT 0`，執行前完整備份，未讀寫既有部門資料列。
 - [x] 套用 0088 建立四張來源空表 `tblwip8dbasis_factory`、`tblwip8d_release`、`tblwip8d_releaselog`、`tblwip8d_teammember`，授予最小 SELECT 及 Release 六欄 UPDATE；執行前完整備份、checksum 與回讀詳見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。四表都是 0 筆，未灌正式測試資料。
