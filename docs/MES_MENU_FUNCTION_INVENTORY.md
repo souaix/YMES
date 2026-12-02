@@ -1,11 +1,12 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS401「事件記錄」。
+最新接續點（2026-12-02）：USR UR301–UR304 與 SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401 已完成公司端 DEV／規格／handoff；下一項未完成 FunctionKey 為 SYS SS402「錯誤記錄」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
 2026-12-02 復刻進度：SYS SS309「序號規則設定」已完成 THEIL Form／Def、Standard／Customer Production `wsSYS`、Core、THEIL QCSerial BU 路徑核對與 Vue DEV；沿用 WP801 SerialRule Basis／Detail DDL／CREATE-only。`TBLSYSSERIALCONFIG` 及 `XX_TBLSPCBULIST_THEIL` 缺可信原生 DDL／metadata，桌機 Oracle profile 不存在，未 live 查、未猜 DDL；未連 PostgreSQL／未做正式 API/schema。詳 [SS309 規格](modules/SYS/序號規則設定_SS309.md)。SS310 已接續完成，下一項 SYS SS311「序號調整」。
 2026-12-02 復刻進度：SYS SS311「序號調整」已核對 Standard Form／Def、Standard／Customer Production Service、Core，完成四類 SerialType 篩選、部分字串查詢、單筆 MaxSerialNo 編輯、多選逐筆刪除 DEV。沿用 WP112 的 `TBLSYSSERIALCREATEMAX` DDL／metadata，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未做正式 API/schema。詳 [SS311 規格](modules/SYS/序號調整_SS311.md)，下一項 SYS SS401「事件記錄」。
+2026-12-02 復刻進度：SYS SS401「事件記錄」已核對 inline Form／Designer、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog` 與 Core `clsSYSUserLog`；完成條件查詢、全選、刪除選取與 Delete All DEV。沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only，migration 0064 已有共享 provider，沒有新增表；本輪未連 MESTEST／PostgreSQL／未做正式 API。規格記錄無 PK 證據、秒級複合刪除可多刪、KeyValue 前綴查詢與 Delete All 等號不一致、Core 字串 SQL／無分頁。詳 [SS401 規格](modules/SYS/事件記錄_SS401.md)，下一項 SYS SS402「錯誤記錄」。
 2026-12-02 復刻進度：SYS SS310「分批序號規則」已核對 Standard Form／Designer、Standard／Customer Production `wsSYS` Serial Rule Service 與 `clsSYSEng.InitSplitLotNo`／`InitNewSerialRuleSplitLot` runtime；完成 `function:SYS:SERIAL SPLITLOT` DEV 三種模式、SPLITLOTNO 明細、排序／刪除／Apply。沿用 SS309／WP801 Basis／Detail DDL，沒有 SS310 專屬表；桌機無受保護 Oracle profile 未 live 查，未連 PostgreSQL／未做正式 API/schema。詳 [SS310 規格](modules/SYS/分批序號規則_SS310.md)，下一項 SYS SS311「序號調整」。
 
 2026-12-02 復刻進度：SYS SS203–SS206、SS301–SS306 已完成公司端 DEV／規格／家用端 handoff。最新 SS306 完成 `function:SYS:COMPONENT PROPERTY BASIS` 四狀態、CRUD／Copy／多選 Delete／Approve DEV；核對 Standard／Customer Production Form／Def／`wsSYS`／`clsSYSEng`／`clsBasis_UPD` 及 `clsLot.UpdComponentProperty` runtime。`TBLSYSCOMPONENTPROPERTY`、`TBLWIPCOMPONENTPROPERTY` 沿用 WP201 原生 DDL／CREATE-only；`TBLWIPCOMPONENTSTATE` 沿用 WP101。桌機受保護 Oracle profile 不存在，本輪未 live 查；未連 PostgreSQL／未做正式 API/schema。記錄 Grid ValueList key 誤指 MO、`ShowComponentProperty` TableType filter typo、Other Table 僅支援 ComponentState、`COMPONENT PROPERTY` 簽核及 dynamic identifier handoff。詳 [SS306 規格](modules/SYS/元件屬性設定_SS306.md)。下一項 SYS SS307「工單類別設定」。

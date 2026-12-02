@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS401 事件記錄 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS401 規格](docs/modules/SYS/事件記錄_SS401.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀核 YMES live catalog、migration 0064、`ymes_app` grants、欄位／索引／constraint／trigger 與其他 `tblsyseventlog` 寫入者；WP109 metadata／CREATE-only 已在 repo，表已納共享 EventLog provider，不要重複建表。
+- [ ] 查詢 API 參數化並保留 KeyValue 前綴 LIKE 語意、escape wildcard，設定明確時間範圍與分頁；修正舊 Form 查詢加 `%`、Core Delete 卻用等號的 Delete All 差異。
+- [ ] 現有表無 PK 證據，單筆 Delete 以 UserID／ServiceName／秒級 RecordDate 可能刪多筆；預設採唯讀。若保留刪除，限制管理權限、先設保留政策及穩定唯一鍵方案，批次需日期範圍、交易、affected-row 與獨立 audit。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS402「錯誤記錄」。
+
 ## HOME SYS SS311 序號調整 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog／migration／grants 及 `tblsysserialcreatemax` 的型別、NULL、PK／index／trigger／DataStamp；WP112 已有 Oracle source DDL／metadata／CREATE-only reference，先確認部署現況，不重複建表。

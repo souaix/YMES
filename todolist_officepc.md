@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS401 事件記錄公司端交付
+- [x] 核對 inline Designer `frmUserEventLog`、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog`、Core `clsSYSUserLog`；完成 `function:SYS:EVENT LOG` 查詢、全選、刪除選取及 Delete All DEV。
+- [x] 沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only 與 migration 0064 shared provider，無需新表；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 規格記錄資料表無 PK 證據、秒級刪除可連帶多筆、KeyValue 前綴 LIKE 與 Delete All 等號條件不一致、Core 字串 SQL／無分頁風險；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS402「錯誤記錄」。
+
 ## 2026-12-02 SYS SS311 序號調整公司端交付
 - [x] 核對 Standard Form／Designer／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串查詢、單筆調整與多選刪除 DEV。
 - [x] 沿用 WP112 `TBLSYSSERIALCREATEMAX` source DDL／metadata／CREATE-only，不新增表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
