@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME IW105 查詢警示通知記錄 handoff（2026-12-02）
+- [x] IW105 DEV 修正獨立日期勾選、無效查詢及條件變更後匯出舊結果、DEV 關閉重設；隔離 app-browser 驗 6 筆查詢、事件篩選 2 筆、條件變更停用匯出、已勾日期缺值、單勾結束時間及雙邊反序、DEV 重設。單元件 vue-tsc 與獨立靜態複審通過。僅合成資料，正式 API／資料庫與部署未驗收。
+- [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema：`TBLIEWAUTORUNDETAIL`、`TBLIEWAUTORUNLOG`、`TBLIEWALERTRECIPIENTS` 及事件主檔均未找到；repo migration／reference 無 AutoRun Detail／Log DDL。未讀業務列或變更遠端；缺件、join／日期／權限及 Worker 參數疑點已列公司待辦。
 - [ ] 唯讀盤點 PostgreSQL catalog／migration／API；取得 `TBLIEWAutoRunDetail`、`TBLIEWAutoRunLog` 同版 Oracle DDL／metadata 前不猜 schema，依 [IW105 規格](docs/modules/IEW/查詢警示通知記錄_IW105.md)核對欄位、鍵、索引與保留政策。
 - [ ] 修正／驗證 Core AlertNoticeLog JOIN：舊 SQL 寫 `b.AlertEventID=b.AlertEventID`，確認正確 AlertEventID／InformationID key，避免跨事件錯連／重複。查詢改參數化 allowlist，加入服務端 Function／Creator 範圍、穩定排序／分頁／timeout，不接受任意 AdditionalXml。
 - [ ] 在來源部署／provider 確認 Worker SQL placeholder `:p58` 與綁定 `p8` 是否造成插入失敗；以去識別結果確認通知明細的實際生成時點和交易。不得用通知明細推論通道送達成功。

@@ -1,6 +1,9 @@
 # 公司端待辦
 
 ## 2026-12-02 IW105 查詢警示通知記錄公司端交付
+- [ ] 家用端 2026-12-02 PPK／SSH 唯讀核 PostgreSQL 全 schema，`TBLIEWAUTORUNDETAIL`、`TBLIEWAUTORUNLOG`、`TBLIEWALERTRECIPIENTS`、`TBLIEWALERTEVENTBASIS` 小寫去底線均無相符 relation；owner／app SELECT／欄位／索引不適用，repo migrations／reference 無 AutoRun Detail／Log 名稱。未讀業務列、未修改遠端。Log 表 DDL 沿 IW104、收件者及事件表 DDL 沿 IW101 待辦，不重索。
+- [ ] 請提供同源同版 Oracle `TBLIEWAUTORUNDETAIL` 原生 `DBMS_METADATA` DDL、owner／實際名稱／版本、逐欄型別／長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／精度／時區及 LOB，並附 PK／unique／FK、完整 indexes／欄位與 trigger dictionary；沒有項目請附零筆結果。不需業務列、憑證或真實通知內容。
+- [ ] 請以去識別合成案例確認 Detail／Log 正確 JOIN 與唯一鍵、IW105 Function／Creator／資料範圍及匯出授權、NoticeLevel／RecipientType ValueList、日期單邊條件／含界規則、Recipient／訊息遮罩與保留；釐清 Worker `:p58` 與 `p8` 參數 mismatch 的來源版本及實際執行語意，以及派送紀錄和送達回執的界線。
 - [x] 核對 `frmAlertNoticeLog`／Designer、`wsIEW.LoadAlertNoticeLog`、`clsIEW.LoadAlertNoticeLog` 與 `IEWService` 通知明細寫入；完成 Vue DEV 篩選、收件者／訊息清單及 CSV 匯出。
 - [x] repo 未找到 `TBLIEWAutoRunDetail`／`TBLIEWAutoRunLog` 同版 DDL／metadata；桌機受保護 Oracle profile 不存在，未查 Oracle／猜 CREATE-only。記錄舊 Service 忽略 Form Creator、Core JOIN 自我比較、Worker `:p58`／`p8` 參數 mismatch 待核，以及明細不代表送達回執。
 - [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW105 規格與家用端 handoff](docs/modules/IEW/查詢警示通知記錄_IW105.md)。IEW FunctionKey 已完成；下一項依清冊為 UR101「使用者基本資料」。

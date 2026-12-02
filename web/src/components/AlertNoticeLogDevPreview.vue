@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type NoticeLog = {
   informationId: string
@@ -83,25 +83,45 @@ const resultRows = computed(() => {
 const recipientTypeLabel = (value: string) => recipientTypeOptions.find((item) => item.value === value)?.label ?? `DEV 類型 ${value}`
 const rowKey = (row: NoticeLog) => `${row.informationId}|${row.itemNo}|${row.noticeLevel}|${row.recipient}|${row.noticeTime}`
 
-function queryLogs() {
-  validationError.value = ''
-  feedback.value = ''
-  if (!usesDevelopmentPreview.value) return
-  // 舊按鈕檢查誤將 chkEndDateTime 判斷兩次；DEV 保留這個可觀察的邊界行為。
-  if (useEndTime.value && useEndTime.value && new Date(startTime.value).getTime() > new Date(endTime.value).getTime()) {
-    validationError.value = '起始時間不可晚於結束時間。'
-    return
-  }
-  querySnapshot.value = {
+function currentQuery(): QuerySnapshot {
+  return {
     alertEventName: alertEventName.value,
     alertEventId: alertEventId.value.trim(),
     noticeLevel: noticeLevel.value,
     recipientType: recipientType.value,
     useStartTime: useStartTime.value,
-    startTime: startTime.value,
+    startTime: useStartTime.value ? startTime.value : '',
     useEndTime: useEndTime.value,
-    endTime: endTime.value,
+    endTime: useEndTime.value ? endTime.value : '',
   }
+}
+const queryChanged = computed(() => querySnapshot.value !== null && JSON.stringify(currentQuery()) !== JSON.stringify(querySnapshot.value))
+
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    resetQuery()
+    feedback.value = ''
+  }
+}, { flush: 'sync' })
+
+function queryLogs() {
+  validationError.value = ''
+  feedback.value = ''
+  if (!usesDevelopmentPreview.value) return
+  const start = new Date(startTime.value).getTime()
+  const end = new Date(endTime.value).getTime()
+  if ((useStartTime.value && (!startTime.value || !Number.isFinite(start))) ||
+      (useEndTime.value && (!endTime.value || !Number.isFinite(end)))) {
+    querySnapshot.value = null
+    validationError.value = '請輸入已勾選的有效時間。'
+    return
+  }
+  if (useStartTime.value && useEndTime.value && start > end) {
+    querySnapshot.value = null
+    validationError.value = '起始時間不可晚於結束時間。'
+    return
+  }
+  querySnapshot.value = currentQuery()
   feedback.value = `已查詢 ${resultRows.value.length} 筆 DEV 合成通知明細。舊查詢未套用 Form 附加的建立者範圍條件。`
 }
 function resetQuery() {
@@ -118,7 +138,7 @@ function resetQuery() {
   validationError.value = ''
 }
 function exportCsv() {
-  if (!usesDevelopmentPreview.value || resultRows.value.length === 0) return
+  if (!usesDevelopmentPreview.value || queryChanged.value || resultRows.value.length === 0) return
   const columns: { key: keyof NoticeLog; label: string }[] = [
     { key: 'alertEventName', label: 'AlertEventName' }, { key: 'itemNo', label: 'ItemNo' },
     { key: 'noticeLevel', label: 'NoticeLevel' }, { key: 'recipient', label: 'Recipient' },
@@ -167,7 +187,7 @@ function exportCsv() {
     <section v-else class="empty-state">此畫面只提供開發預覽環境使用。</section>
 
     <section v-if="usesDevelopmentPreview" class="results-card">
-      <div class="results-head"><div><h2>通知記錄明細</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p></div><div class="toolbar-actions"><span class="readonly-tag">唯讀明細</span><button class="button quiet" :disabled="resultRows.length === 0" type="button" @click="exportCsv">匯出 CSV</button></div></div>
+      <div class="results-head"><div><h2>通知記錄明細</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p><p v-if="queryChanged" class="validation">查詢條件已變更，以下為上次查詢結果；請重新查詢。</p></div><div class="toolbar-actions"><span class="readonly-tag">唯讀明細</span><button class="button quiet" :disabled="queryChanged || resultRows.length === 0" type="button" @click="exportCsv">匯出 CSV</button></div></div>
       <div class="table-scroll">
         <table>
           <thead><tr><th>警示事件名稱</th><th>ItemNo</th><th>通知等級</th><th>收件者</th><th>收件者類型</th><th>通知內容</th><th>通知時間</th><th>EventID</th><th>ShortLogID</th><th>InformationID</th></tr></thead>
