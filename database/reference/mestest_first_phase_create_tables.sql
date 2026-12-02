@@ -455,24 +455,28 @@ COMMENT ON COLUMN tblenttakerbasis.reviser IS 'Reviser';
 COMMENT ON COLUMN tblenttakerbasis.revisedate IS 'Revision time';
 
 -- 系統共用主檔
+-- Source-confirmed structure: MESTEST TBLSYSELEMENTBASIS DDL snapshot in
+-- mestest_opb01_operation_group_attribute_source_ddl.sql. Oracle VARCHAR2
+-- BYTE/CHAR length semantics were not explicit in that DDL; PostgreSQL varchar
+-- limits count characters. Oracle DATE is mapped to timestamp without time zone.
 CREATE TABLE IF NOT EXISTS tblsyselementbasis (
     elementno varchar(20) NOT NULL,
     elementname varchar(50),
-    elementtype numeric(2,0),
+    elementtype numeric(2,0) DEFAULT 0,
     datatype numeric(1,0),
-    transfertype numeric(1,0),
-    valuetype numeric(1,0),
+    transfertype numeric(1,0) DEFAULT 0,
+    valuetype numeric(1,0) DEFAULT 0,
     validlist varchar(2000),
     defaultvalue varchar(255),
     formatstring varchar(4000),
-    elementsequence numeric(2,0),
+    elementsequence numeric(2,0) DEFAULT 0,
     unit numeric(1,0),
     description varchar(255),
-    issuestate numeric(1,0),
-    controlled numeric(1,0),
-    inputtype numeric(1,0),
-    allownull numeric(1,0),
-    datastamp numeric(11,0),
+    issuestate numeric(1,0) DEFAULT 0,
+    controlled numeric(1,0) DEFAULT 0,
+    inputtype numeric(1,0) DEFAULT 0,
+    allownull numeric(1,0) DEFAULT 0,
+    datastamp numeric(11,0) DEFAULT 0,
     creator varchar(10),
     createdate timestamp without time zone,
     reviser varchar(10),
@@ -480,27 +484,27 @@ CREATE TABLE IF NOT EXISTS tblsyselementbasis (
     CONSTRAINT pk_tblsyselementbasis PRIMARY KEY (elementno)
 );
 COMMENT ON TABLE tblsyselementbasis IS 'MES master data; Oracle source: MESTEST.TBLSYSELEMENTBASIS';
-COMMENT ON COLUMN tblsyselementbasis.elementno IS '識別碼／代碼（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.elementname IS '名稱（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.elementtype IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.datatype IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.transfertype IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.valuetype IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.validlist IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.defaultvalue IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.formatstring IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.elementsequence IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.unit IS '單位（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.description IS '描述（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.issuestate IS '狀態（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.controlled IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.inputtype IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.allownull IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.datastamp IS '來源欄位；尚未有來源註解（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.creator IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.createdate IS '建立時間（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.reviser IS '使用者／人員（推測，請依業務確認）';
-COMMENT ON COLUMN tblsyselementbasis.revisedate IS '修改時間（推測，請依業務確認）';
+COMMENT ON COLUMN tblsyselementbasis.elementno IS 'Oracle source VARCHAR2(20) NOT NULL; primary key';
+COMMENT ON COLUMN tblsyselementbasis.elementname IS 'Oracle source VARCHAR2(50), nullable';
+COMMENT ON COLUMN tblsyselementbasis.elementtype IS 'Oracle source NUMBER(2,0) DEFAULT 0; label/value mapping is database ValueList data';
+COMMENT ON COLUMN tblsyselementbasis.datatype IS 'Oracle source NUMBER(1,0), nullable; value mapping follows source service and database ValueList';
+COMMENT ON COLUMN tblsyselementbasis.transfertype IS 'Oracle source NUMBER(1,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.valuetype IS 'Oracle source NUMBER(1,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.validlist IS 'Oracle source VARCHAR2(2000), nullable; serialized validation rule';
+COMMENT ON COLUMN tblsyselementbasis.defaultvalue IS 'Oracle source VARCHAR2(255), nullable';
+COMMENT ON COLUMN tblsyselementbasis.formatstring IS 'Oracle source VARCHAR2(4000), nullable';
+COMMENT ON COLUMN tblsyselementbasis.elementsequence IS 'Oracle source NUMBER(2,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.unit IS 'Oracle source NUMBER(1,0), nullable; no editor control in frmElementDef';
+COMMENT ON COLUMN tblsyselementbasis.description IS 'Oracle source VARCHAR2(255), nullable';
+COMMENT ON COLUMN tblsyselementbasis.issuestate IS 'Oracle source NUMBER(1,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.controlled IS 'Oracle source NUMBER(1,0) DEFAULT 0; display mapping follows database ValueList data';
+COMMENT ON COLUMN tblsyselementbasis.inputtype IS 'Oracle source NUMBER(1,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.allownull IS 'Oracle source NUMBER(1,0) DEFAULT 0';
+COMMENT ON COLUMN tblsyselementbasis.datastamp IS 'Oracle source NUMBER(11,0) DEFAULT 0; nullable optimistic concurrency stamp';
+COMMENT ON COLUMN tblsyselementbasis.creator IS 'Oracle source VARCHAR2(10), nullable';
+COMMENT ON COLUMN tblsyselementbasis.createdate IS 'Oracle source DATE, nullable; PostgreSQL timestamp without time zone';
+COMMENT ON COLUMN tblsyselementbasis.reviser IS 'Oracle source VARCHAR2(10), nullable';
+COMMENT ON COLUMN tblsyselementbasis.revisedate IS 'Oracle source DATE, nullable; PostgreSQL timestamp without time zone';
 
 CREATE TABLE IF NOT EXISTS tblsysflowbasis (
     flowno varchar(30) NOT NULL,
