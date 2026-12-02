@@ -1,12 +1,12 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：OPP01「晶圓測試法則設定」已完成 DEV／規格 handoff；來源表缺可信 DDL／metadata 已記錄，未猜 schema。詳 [OPP01 規格](modules/OP/晶圓測試法則設定_OPP01.md)。下一項未完成規格為 PDI03「配件群組維護作業」。
+最新接續點（2026-12-03）：PDI01「產品設備限制維護」已完成 DEV／規格 handoff；已反射部署 UI／Service／Core DLL，專用 Form 原始碼與可信 Oracle DDL／metadata 缺項已記錄，未猜 schema。詳 [PDI01 規格](modules/PRD/產品設備限制維護_PDI01.md)。下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT` 的共用 Form／DLL 入口。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01 與 OPP01 公司端 handoff 已完成；依清冊下一項未完成規格為 PDI03「配件群組維護作業」。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03 與 PDI01 公司端 handoff 已完成；下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
 
 2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 
-2026-12-03 復刻進度：ISU IU202「簽核記錄查詢」已核對 inline frmIssueLog、wsISSUE.LoadIssueJobLog／LoadIssueJobLogDetail、clsIssue；完成手動查詢、IssueMasterNo／IssueNo／JobNo／Creator 精確條件、獨立 CreateDate／FinishDate 區間、主清單／節點排序及唯讀明細 DEV。repo 缺 TBLISUISSUEJOBLOG／TBLISUISSUEJOBLOGDETAIL 可信 Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。Creator 可自行輸入，正式端需另定資料 ACL、參數化與分頁。詳 [IU202 規格](modules/ISU/簽核記錄查詢_IU202.md)。後續 OP104、OPI01、OPP01 已完成；目前接續 PDI03「配件群組維護作業」。
+2026-12-03 復刻進度：ISU IU202「簽核記錄查詢」已核對 inline frmIssueLog、wsISSUE.LoadIssueJobLog／LoadIssueJobLogDetail、clsIssue；完成手動查詢、IssueMasterNo／IssueNo／JobNo／Creator 精確條件、獨立 CreateDate／FinishDate 區間、主清單／節點排序及唯讀明細 DEV。repo 缺 TBLISUISSUEJOBLOG／TBLISUISSUEJOBLOGDETAIL 可信 Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。Creator 可自行輸入，正式端需另定資料 ACL、參數化與分頁。詳 [IU202 規格](modules/ISU/簽核記錄查詢_IU202.md)。後續 OP104、OPI01、OPP01、PDI03、PDI01 已完成；目前檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
 
 2026-12-03 復刻進度：ISU IU201「簽核狀態查詢」已核對 `frmIssueState`（inline Designer）、`wsISSUE.LoadIssueJobState`／Detail、`clsIssue` 與 EndIssueProcess；完成 IssueMasterNo／IssueNo／JobNo／Creator 完全相等篩選、單／雙邊 CreateDate、Priority 排序、選取主檔載入全部節點唯讀 DEV。repo 缺 `TBLISUISSUEJOBSTATE`／`TBLISUISSUEJOBSTATEDETAIL` Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端須參數化、ACL、日期邊界、分頁，並區分現況與歷史查詢。詳 [IU201 規格](modules/ISU/簽核狀態查詢_IU201.md)，下一項 ISU IU203「送簽者資料查詢」。
 

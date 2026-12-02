@@ -40,6 +40,8 @@ import PositionBasisMaster from './components/PositionBasisMaster.vue'
 import AreaShowMaster from './components/AreaShowMaster.vue'
 import ProductBasisMaster from './components/ProductBasisMaster.vue'
 import ProductTypeMaster from './components/ProductTypeMaster.vue'
+import PrdAccessoryGroupMaintain from './components/PrdAccessoryGroupMaintain.vue'
+import PrdEquipmentReleaseMaster from './components/PrdEquipmentReleaseMaster.vue'
 import ProductModuleMaster from './components/ProductModuleMaster.vue'
 import ProductContentsSearch from './components/ProductContentsSearch.vue'
 import RecipeGroupMaster from './components/RecipeGroupMaster.vue'
@@ -794,6 +796,9 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:PRD:PRD WORKTIME', label: '產品作業站標工維護', tableName: 'xx_tblprdruntime_theil_bu1', shortLabel: '工', functionNo: 'PRD WORKTIME', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OVERSTAY', label: '產品作業站Overstay維護', tableName: 'xx_tbloversetup_theil_bu1', shortLabel: '候', functionNo: 'PRD OVERSTAY', moduleNo: 'PRD' },
       { id: 'function:PRD:PRD OP RULE', label: '產品作業站法則維護', tableName: 'tblprdoprule', shortLabel: '則', functionNo: 'PRD OP RULE', moduleNo: 'PRD' },
+    ] }, { id: 'product-ft-settings', label: '封測行業設定', shortLabel: '封測', children: [
+      { id: 'function:PRD:I_EQUIPMENT RELEASE', label: '產品設備限制維護作業', tableName: 'tblprdequipmentrelease', shortLabel: '設備', functionNo: 'I_EQUIPMENT RELEASE', moduleNo: 'PRD' },
+      { id: 'function:PRD:I_ACCGROUPMAINTAIN', label: '配件群組維護作業', tableName: 'tblprdaccessorygroup', shortLabel: '配', functionNo: 'I_ACCGROUPMAINTAIN', moduleNo: 'PRD' },
     ] }, { id: 'product-bin-settings', label: '等級設定', shortLabel: '級', children: [
       { id: 'function:PRD:FT PROGRAM BASIS', label: 'FT測試程式', tableName: 'tblprdftprogrambasis', shortLabel: '測', functionNo: 'FT PROGRAM BASIS', moduleNo: 'PRD' },
       { id: 'function:PRD:EQC SAMPLE RULE', label: '電性(EQC)抽樣規則', tableName: 'tblprdeqcsamplerule', shortLabel: '抽', functionNo: 'EQC SAMPLE RULE', moduleNo: 'PRD' },
@@ -1654,6 +1659,8 @@ const menuRoutes: Record<string, string> = {
   'function:PRD:PRD WORKTIME': `${appBasePath}/PRD/WorkTime`,
   'function:PRD:PRD OVERSTAY': `${appBasePath}/PRD/Overstay`,
   'function:PRD:PRD OP RULE': `${appBasePath}/PRD/StationRules`,
+  'function:PRD:I_ACCGROUPMAINTAIN': `${appBasePath}/PRD/AccessoryGroups`,
+  'function:PRD:I_EQUIPMENT RELEASE': `${appBasePath}/PRD/EquipmentRelease`,
   'function:PRD:P_CP WAFER YIELD SHIP REPORT': `${appBasePath}/PRD/CPWaferShipReports`,
   'function:PRD:P_CP PROGRAM DEFINE': `${appBasePath}/PRD/CPPrograms`,
   'function:PRD:P_WAFER RULE MANAGER': `${appBasePath}/PRD/CPWaferRules`,
@@ -1665,6 +1672,8 @@ const menuRoutes: Record<string, string> = {
 }
 
 const functionRoutes: Record<string, string> = {
+  'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
+  'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
   'HISTORY': appBasePath + '/AUT/History',
   'B_B2B SCHEDULE': appBasePath + '/AUT/B2BScheduleSet',
@@ -2323,6 +2332,8 @@ const isProductQcFrequencyPage = computed(() => activeMasterKey.value === 'funct
 const isProductWorkTimePage = computed(() => activeMasterKey.value === 'function:PRD:PRD WORKTIME')
 const isProductOverstayPage = computed(() => activeMasterKey.value === 'function:PRD:PRD OVERSTAY')
 const isProductStationRulePage = computed(() => activeMasterKey.value === 'function:PRD:PRD OP RULE')
+const isAccessoryGroupMaintainPage = computed(() => activeMasterKey.value === 'function:PRD:I_ACCGROUPMAINTAIN')
+const isProductEquipmentReleasePage = computed(() => activeMasterKey.value === 'function:PRD:I_EQUIPMENT RELEASE')
 const isCpWaferShipReportPage = computed(() => activeMasterKey.value === 'function:PRD:P_CP WAFER YIELD SHIP REPORT')
 const isCpProgramPage = computed(() => activeMasterKey.value === 'function:PRD:P_CP PROGRAM DEFINE')
 const isCpWaferRulePage = computed(() => activeMasterKey.value === 'function:PRD:P_WAFER RULE MANAGER')
@@ -5270,6 +5281,18 @@ async function signOut(): Promise<void> {
           v-else-if="isProductStationRulePage"
           class="framework-content"
           :current-user-no="currentUser?.userNo || ''"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PrdAccessoryGroupMaintain
+          v-else-if="isAccessoryGroupMaintainPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <PrdEquipmentReleaseMaster
+          v-else-if="isProductEquipmentReleasePage"
+          class="framework-content"
           :development-preview="isDevelopmentPreview"
           @close="navigateHome"
         />

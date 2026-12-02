@@ -1,5 +1,20 @@
 # 家裡電腦接手清單
 
+## HOME PDI01 產品設備限制維護 handoff（2026-12-03）
+- [x] 公司端完成 [PDI01 規格](docs/modules/PRD/產品設備限制維護_PDI01.md)及 Vue DEV 假資料頁；反射部署 UI／Service／Core DLL 與 Core IL。Form `.vb/.cs` 原始碼未找到，UI 部分方法本文受 `COM_Search` 相依組件限制，缺漏已列明。
+- [ ] 先取得同版 Oracle 原生 DDL／完整 metadata：`tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog`。桌機無受保護 Oracle profile，未猜 CREATE。
+- [ ] 唯讀核對 YMES live schema／migrations／writers／constraints／indexes／triggers；確認設備限制鍵、ACCLevel optional column、IssueState 值、`*`、Qty／AccGroupNo 及 log State 對照。
+- [ ] 實作登入與 PDI01 FunctionKey 授權的查詢／lookup、群組 Add／Edit／Delete 與兩種 log 原子交易；Edit 的 customer/device/OP 範圍刪除後須完整重建 DataTable，Delete 需同步記錄及刪配件子列。
+- [ ] 核實配件 Release 單列刪除鍵、ACCLevel 版本分支、IssueState、Approve workflow；`SetAccessoryReleaseIssueState` 僅按 CustomerNo／DeviceNo 更新的影響範圍須確認。另查 `CopyAccessoryRelease` 的呼叫入口、目標覆寫、交易回復政策。
+- [ ] 公司端未連 PostgreSQL、未做正式 API/schema；正式 schema／API／migration／部署／驗收由家用端負責。公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
+
+## HOME PDI03 配件群組維護作業 handoff（2026-12-03）
+- [x] 公司端完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)及 Vue DEV 假資料頁；以 32 位元 PowerShell 5.1 反射部署 UI／Service／Core DLL 與 IL SQL 字串。原始 Form／Designer `.vb/.cs` 未找到，規格已區分 binary evidence 與缺失來源。
+- [ ] 先取得可信同版 Oracle DDL／metadata：`tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 與 EQP 分類／類型／配件 lookup。公司桌機沒有受保護 Oracle profile；不得由 INSERT／SELECT 欄位推測 PostgreSQL CREATE。
+- [ ] 唯讀核對 YMES live schema、migrations、writers、PK／unique／FK／indexes／triggers；確認群組識別鍵、`AccessoryNo='*'`、Qty／Category 欄位、替代配件去重及既有 Release 參照。
+- [ ] 設計 FunctionKey 授權 API：群組查詢與 lookup、交易式 Add／Edit、Copy、server-side Release 引用守門 Delete、多筆替代類型增刪；確認 Edit 先刪後加的 rollback／併發語意、Delete 對替代列的孤兒處理，以及 `ApproveAccessoryGroup` 共用簽核交易與狀態碼。
+- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01 已接續完成，詳本檔上方；公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
+
 ## HOME 完整前端建置待驗（2026-12-03）
 - [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
 - [ ] 目前 `web/` 沒有提交 npm lockfile，完整相依版本尚未鎖定；後續需固定來源版本、Node／完整相依環境，在具足夠記憶體的環境重新執行原有全量 `vue-tsc --noEmit && vite build`，記錄退出碼與來源／產物版本。不得以局部型檢或單獨 Vite 成功取代全量型別驗證。
@@ -29,7 +44,7 @@
 - [x] App 傳 userNo 與記憶體登入世代；OP104 使用者／登入世代或環境切換清場，舊表單 history 不得跨 context 恢復。正式新增／修改回應不確定時禁止直接重送，重查失敗持續鎖定、成功後仍提醒核對原站與條件。真元件／假 API 的指定 app-browser 情境、局部型檢及獨立複審通過，版別及範圍見 OP104 模組；未驗真 cookie／ACL、其他分頁直接改 cookie 或伺服器冪等，未部署。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
-- [x] 公司端 OPI01 已完成規格與 DEV 假資料 handoff；OPP01 公司端 handoff 已完成，下一項為 PDI03「配件群組維護作業」。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署。
+- [x] 公司端 OPI01、OPP01、PDI03 與 PDI01 規格／DEV handoff 已完成。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端下一項檢查 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`。
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 
@@ -40,7 +55,7 @@
 - [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
 - [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。
 - [ ] 設計 JobLogDetail 明細 API，先驗證主記錄位於呼叫者授權範圍，再回傳 JobSerialNo／UserNo／Description／CheckInDate／IssueGroupNo／IssueState 並排序；防止 IssueMasterNo IDOR。確認 NULL FinishDate 及狀態 -1／0／1 顯示語意。
-- [ ] 未取得可信同版 `TBLISUISSUEJOBLOG`／`TBLISUISSUEJOBLOGDETAIL` DDL／metadata 並比對 live catalog 前，不建立 IU202 migration；公司端補件列於公司待辦。
+- [ ] 未取得可信同版 `TBLISUISSUEJOBLOG`／`TBLISUISSUEJOBLOGDETAIL` DDL／metadata 並比對 live catalog 前，不建立 IU202 migration；公司端補件列於公司待辦。公司端 PDI01 已 handoff，接續 PRD GBOM Export 檢查。
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
 - [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
