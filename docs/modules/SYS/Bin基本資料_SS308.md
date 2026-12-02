@@ -1,0 +1,63 @@
+# SYS SS308 Bin 基本資料（BIN BASIS）
+
+## 狀態與範圍
+
+- FunctionKey：SS308；FunctionNo：BIN BASIS；畫面鍵：function:SYS:BIN BASIS。
+- 已核對原生 Form／Def、Standard 與 Customer Production Service、Core，並完成 Vue DEV 假資料互動。
+- 公司端只做來源檢閱與 DEV；未連 YMES PostgreSQL、未做 migration/schema、正式 API 或部署。
+- 桌機沒有受保護 Oracle profile，這次未 live 查 MESTEST。沿用 repo 已存的 Bin source DDL／CREATE-only reference；該 source DDL 是依 MESTEST dictionary 重建，因 GET_DDL 曾遇 ORA-03135／ORA-12571，不能視為本輪完整即時 metadata。
+
+## 原生 Form／Designer
+
+來源：
+
+- D:\iMES\CSiMES\STD\MESWin\SYS\SS_BinBasis\frmBinBasis.vb
+- D:\iMES\CSiMES\STD\MESWin\SYS\SS_BinBasis\frmBinBasisDef.vb
+- Form 與 Designer 都內嵌於 .vb，沒有獨立 .Designer.vb。
+- Service：STD\MESws_STD\wsSTD\wsSYS\wsSYS.cs；Customer\Production 同區段的 Bin 方法逐段比對一致。
+- Core：STD\MESkc\kcSYS\clsSYSEng.cs、STD\MESkc\kcBasis_UPD\clsBasis_UPD.cs。
+
+### 清單與編輯視窗
+
+- Form 設定查詢欄位 BINNO，呼叫 LoadBin；資料在 Form 端依 BinOrder 排序。Grid 顯示 BinNo、BinOrder 與建立／修改者及日期，DataStamp 隱藏；GroupByBox 隱藏。
+- 主畫面按鈕為 Add、Del、Copy、Close，另沿用基底查詢操作。雖 DefMode 有 Edit 分支，主畫面沒有 Edit 按鈕，也沒有呼叫 Edit Service。
+- Copy 將來源 BinNo、BinOrder 預填入 Def；BinNo 可改，新增時使用目前登入者與現在時間。
+- Def 欄位為 BinNo、BinOrder。BinOrder NumericUpDown 範圍 0–999、預設 1；資料庫預設值為 99，但 Form 會明確送出控制項值。
+- BinNo 離開欄位轉大寫。Form 要求必填、首字元為字母、不可為 N/A 或含空白，長度最多 10；其他字元檢查限字母、數字與底線。程式中「長度小於 10」訊息與實際 `> 10` 守門不一致，所以 10 碼可通過。
+- Apply 執行新增後保留 Def 視窗；Confirm 儲存後關閉。兩者均可在 Add／Copy 使用。沒有主檔 Edit。
+- Delete 先確認，再依選取列逐筆呼叫；遇第一筆失敗即停止，不會回復前面已刪除的列。若沒有多選，會選取目前 ActiveRow。
+
+## Service／Core 行為
+
+- Service：LoadBin 讀取 BinNo 與 Additional 條件後呼叫 clsSYSEng.LoadBin。AddBin_ReturnBinErrorLog 解析必填 BinNo／BinOrder，呼叫 clsBasis_UPD.AddBin，傳入登入者、時間及 BinErrorLog；DelBin_ReturnBinErrorLog 呼叫 clsSYSEng.DelBin。
+- Standard 與 Customer Production 的 LoadBin、AddBin、AddBin_ReturnBinErrorLog、DelBin、DelBin_ReturnBinErrorLog 區段一致。
+- Core LoadBin 從 TBLSYSBIN 取資料；Form 對結果依 BinOrder 排序。API 不應接受任意 AdditionalXml 作為 SQL 條件。
+- Core 新增先插入 TBLSYSBIN，再嘗試在標準 19 張既有資料表新增 Bin 數量欄及 TBLSYSTABLEDESC 欄位字典；啟用 IC_FT_PKG 時再包含 tblWIPINVInventory_CORR。特殊欄位包含 RT+BinNo、OBinNo、FromBinNo／ToBinNo。各表 schema 變更分開 try/catch，可能部分成功、部分失敗而主 Bin 已新增；IC_FT 分支另有空 catch。
+- Core 刪除先檢查 19 個 Bin 數量欄位（IC_FT 分支可含 tblWIPINVInventory_CORR）是否有大於 0，再檢查固定引用：tblPRDAutoSplitBin、tblPRDEQCSampleRule、tblPRDEQCSampleRuleBin、tblPRDFTProgramBin、tblPRDFTProgramSWBin、tblPRDPKGBinProfileBin、tblWIPCont_SorterMergeLot、tblWIPCorRelationDetail、tblWIPEQPSorterBin。任何正數或引用都拒絕刪除。
+- 通過使用量／引用檢查後，Core 先刪除 TBLSYSBIN，再逐表移除 Bin 動態欄及 TBLSYSTABLEDESC 欄位紀錄。單表 schema 失敗會寫入 BinErrorLog 後繼續，主檔列已刪除且其餘表可能仍留動態欄；Service/Core 仍回 success，Form 有 error log 與沒有 error log 時都顯示相同成功訊息。
+- Service 只解析 BinNo／BinOrder，沒有為動態 SQL identifier 做同等的 BinNo 字元白名單或長度驗證。正式 API 必須在 server 端驗證，不能把舊 Form 驗證當成安全邊界。
+
+### Core 動態欄位目標
+
+標準 19 張：BKtblINVFGDINBin、BKtblINVSCRINFailBin、BKtblWIPGoodBinState、BKtblWIPTemp_SampleBin、tblINVFGDINBin、tblINVSCRINFailBin、tblINVSCRInventoryFailBin、tblINVWip_FailBin、tblWIPCont_Bin、tblWIPCont_RTBin、tblWIPCont_SampleBin、tblWIPERFBinData、tblWIPFailBinState、tblWIPGoodBinState、tblWIPMergeContent_Bin、tblWIPPackingList_Bin、tblWIPReleaseLogBin、tblWIPSplitContent_Bin、tblWIPTemp_SampleBin。啟用 IC_FT_PKG 時額外目標 tblWIPINVInventory_CORR。
+
+## DDL／metadata
+
+- Repo reference：database/reference/mestest_prd_bin_source_ddl.sql 與 database/reference/mestest_prd_bin_create.sql。source reference 含 MESTEST.TBLSYSBIN 欄位、PK 與 TBLPRDFTPROGRAMBIN 的 reference DDL；PG CREATE-only 也包含兩張表，並註明 Oracle BYTE 與 PostgreSQL 字元長度差異。
+- 可由既有 source reference 確認 TBLSYSBIN：BinNo VARCHAR2(10 BYTE) NOT NULL PK、BinOrder NUMBER(3,0) DEFAULT 99、DataStamp NUMBER(11,0) DEFAULT 0、Creator／Reviser VARCHAR2(10 BYTE)、CreateDate／ReviseDate DATE。Dictionary reference 記錄只有 PK index，沒有 FK／trigger；但 GET_DDL 失敗，且本輪無法重新查完整 dictionary，家用端仍須以部署版 catalog 驗證。
+- source DDL 不包含 Core 逐筆動態增刪的 19／20 張資料表欄位定義；不要從這份 Bin DDL 推造那些既有表的 CREATE 或 migration。
+
+## Vue DEV
+
+- 元件：web/src/components/SystemBinBasisDevPreview.vue；App 入口 function:SYS:BIN BASIS。
+- 假資料只存在瀏覽器記憶體。提供 BinNo 搜尋、BinOrder 排序、新增／複製、Apply／Confirm、勾選多筆刪除與逐筆停止、操作記錄。使用量及引用用合成資料呈現刪除守門。
+- 新增／刪除只在本地模擬 19／20 表連動提示；不呼叫 Service、Oracle、PostgreSQL，也不執行 DDL。DEV 驗證採明確 ASCII 字母／數字／底線和 10 字上限，供動態 identifier 安全參考；與來源 `Char.IsLetter` 對部分非 ASCII 字母的細節可能不同。
+
+## 家用端 API／schema handoff
+
+1. Pull 最新 main 後唯讀檢查 YMES catalog、migrations、grants 與部署版 TBLSYSBIN；比對欄位型別、字元／byte 長度、NULL／default、PK／index／FK／trigger。若 relation 已存在，不重建；source DDL reference 僅供比對。
+2. 固定 API：GET Bin 清單／BinNo 搜尋（伺服器排序 BinOrder）；POST 僅收 BinNo、BinOrder，actor 與時間從登入 session／server clock 取得；DELETE 接收 BinNo key 或有上限的 key 清單，回傳逐筆結果。沒有來源 Edit 動作，不新增未有的編輯契約。拒絕任意 SQL、AdditionalXml、table／column name。
+3. Server 驗證 BinNo 必填、最多 10 個可接受的 ASCII identifier 字元且首字元為字母、拒絕 N/A／空白；BinOrder 為 0–999 整數；主鍵重複回 409。若 YMES 字元長度與 Oracle BYTE 長度不同，以部署版契約為準並明確測量。
+4. Delete 前核對所有既有 Bin 數量及來源列列出的九類固定引用；不得只查 UI 選中的表。家用端須用實際 deployed schema 驗證表／欄位是否存在及引用語意。若有使用量或引用，回 409 並列出阻擋來源。
+5. 不直接照搬 Oracle Core 對 19／20 張表逐欄 ALTER／DROP 的非原子流程。先盤點 YMES 目前如何保存 Good／Fail／Sample／Split／Merge／Inventory Bin 數量與歷史；維持 BinNo 業務契約，選擇能原子維護既有 YMES 模型的實作。若須 schema 變更，migration／rollback 由家用端依 live catalog 與完整資料表 DDL 編寫，逐表檢查既有資料，不依本文件猜建表。
+6. Add/Delete 應使用 transaction／一致性檢查，避免舊 Service 對部分 DDL 失敗仍回 success 的結果。提供清楚的 per-item error／引用原因；actor／時間由 server 寫入。公司端未連 PostgreSQL、未實作或驗收正式 API/schema。
