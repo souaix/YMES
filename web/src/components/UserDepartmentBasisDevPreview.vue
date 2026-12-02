@@ -48,7 +48,7 @@ const visibleRows = computed(() => rows.value
   .filter(row => !searchNo.value.trim() || row.departmentNo.toLowerCase().includes(searchNo.value.trim().toLowerCase()))
   .sort((a, b) => a.departmentNo.localeCompare(b.departmentNo)))
 const allVisibleSelected = computed(() => visibleRows.value.length > 0 && visibleRows.value.every(row => selectedNos.value.includes(row.departmentNo)))
-const selectedRows = computed(() => selectedNos.value.map(no => rows.value.find(row => row.departmentNo === no)).filter((row): row is DepartmentRow => Boolean(row)))
+const selectedRows = computed(() => selectedNos.value.map(no => visibleRows.value.find(row => row.departmentNo === no)).filter((row): row is DepartmentRow => Boolean(row)))
 const selectedSingle = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : undefined)
 const stateCounts = computed(() => Object.fromEntries(stateTabs.map(tab => [tab.value, rows.value.filter(row => row.issueState === tab.value).length])) as Record<IssueState, number>)
 
@@ -64,54 +64,76 @@ const approvalRows = ref<DepartmentRow[]>([])
 const workTimeOpen = ref(false)
 const workTimeRow = ref<DepartmentRow>()
 const deleteOpen = ref(false)
+const editTargetNo = ref('')
+const sourceNo = ref('')
+const sourceSnapshot = ref('')
+const deleteTargets = ref<DepartmentRow[]>([])
+const modalOpen = computed(() => dialogOpen.value || approvalOpen.value || workTimeOpen.value || deleteOpen.value)
+
+watch(visibleRows, (visible) => {
+  const ids = new Set(visible.map(row => row.departmentNo))
+  selectedNos.value = selectedNos.value.filter(no => ids.has(no))
+}, { flush: 'sync' })
 
 function setMessage(text: string, tone: 'info' | 'success' | 'error' = 'info') {
   message.value = text
   messageTone.value = tone
 }
 function toggleAll() {
+  if (modalOpen.value) return
   const ids = visibleRows.value.map(row => row.departmentNo)
   selectedNos.value = allVisibleSelected.value ? selectedNos.value.filter(no => !ids.includes(no)) : [...new Set([...selectedNos.value, ...ids])]
 }
-function setState(value: IssueState) { selectedState.value = value; selectedNos.value = [] }
-function toggleOne(no: string) { selectedNos.value = selectedNos.value.includes(no) ? selectedNos.value.filter(item => item !== no) : [...selectedNos.value, no] }
+function setState(value: IssueState) { if (modalOpen.value) return; selectedState.value = value; selectedNos.value = [] }
+function toggleOne(no: string) { if (modalOpen.value) return; selectedNos.value = selectedNos.value.includes(no) ? selectedNos.value.filter(item => item !== no) : [...selectedNos.value, no] }
 function resetForm() {
   Object.assign(form, { departmentNo: '', departmentName: '', departmentSName: '', description: '', costCenter: '', controlDTConect: 0, dtConectQty: '0' })
   formError.value = ''
 }
-function openAdd() { resetForm(); editMode.value = 'add'; dialogOpen.value = true }
+function openAdd() { if (!usesDevelopmentPreview.value || modalOpen.value) return; resetForm(); editTargetNo.value = ''; sourceNo.value = ''; sourceSnapshot.value = ''; editMode.value = 'add'; dialogOpen.value = true }
 function openEdit() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedSingle.value || selectedSingle.value.issueState !== 0) return
   const row = selectedSingle.value
   resetForm()
   Object.assign(form, { departmentNo: row.departmentNo, departmentName: row.departmentName, departmentSName: row.departmentSName, description: row.description, costCenter: row.costCenter, controlDTConect: row.controlDTConect, dtConectQty: String(row.dtConectQty) })
-  editMode.value = 'edit'; dialogOpen.value = true
+  editTargetNo.value = row.departmentNo; sourceNo.value = row.departmentNo; sourceSnapshot.value = JSON.stringify(row); editMode.value = 'edit'; dialogOpen.value = true
 }
 function openCopy() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedSingle.value) return
   const row = selectedSingle.value
   resetForm()
   Object.assign(form, { departmentNo: row.departmentNo, departmentName: row.departmentName, departmentSName: row.departmentSName, description: row.description, costCenter: row.costCenter, controlDTConect: row.controlDTConect, dtConectQty: String(row.dtConectQty) })
-  editMode.value = 'copy'; dialogOpen.value = true
+  editTargetNo.value = ''; sourceNo.value = row.departmentNo; sourceSnapshot.value = JSON.stringify(row); editMode.value = 'copy'; dialogOpen.value = true
 }
 function validateForm() {
-  form.departmentNo = form.departmentNo.trim().toUpperCase()
+  form.departmentNo = editMode.value === 'edit' ? form.departmentNo.trim() : form.departmentNo.trim().toUpperCase()
   form.departmentName = form.departmentName.trim()
   form.departmentSName = form.departmentSName.trim()
   form.costCenter = form.costCenter.trim()
   if (!form.departmentNo || !form.departmentName || !form.departmentSName) return '部門代號、部門名稱及部門簡稱為必填。'
   if (form.departmentNo.length > 20 || form.departmentName.length > 50 || form.departmentSName.length > 20 || form.costCenter.length > 20) return '欄位長度超出畫面限制。'
-  if (rows.value.some(row => row.departmentNo === form.departmentNo && (editMode.value !== 'edit' || row.departmentNo !== selectedSingle.value?.departmentNo))) return '部門代號已存在；複製時請輸入新的代號。'
+  if (rows.value.some(row => row.departmentNo === form.departmentNo && (editMode.value !== 'edit' || row.departmentNo !== editTargetNo.value))) return '部門代號已存在；複製時請輸入新的代號。'
   if (form.controlDTConect === 1 && !/^\d{1,3}$/.test(form.dtConectQty)) return '啟用 DT Conect 時，連線數量必須填寫 1 至 3 位數字。'
   return ''
 }
 function saveForm(confirm: boolean) {
+  if (!usesDevelopmentPreview.value || !dialogOpen.value || approvalOpen.value || workTimeOpen.value || deleteOpen.value) return
+  if (editMode.value !== 'add') {
+    const source = selectedSingle.value
+    if (!source || source.departmentNo !== sourceNo.value || JSON.stringify(source) !== sourceSnapshot.value) {
+      dialogOpen.value = false; setMessage('來源部門或選取已變更，請重新選取。', 'error'); return
+    }
+  }
+  if (editMode.value === 'edit' && form.departmentNo.trim() !== editTargetNo.value) { formError.value = '修改時不可變更部門代號。'; return }
   const error = validateForm()
   if (error) { formError.value = error; return }
   const creationMode = editMode.value
   const now = new Date().toLocaleString('sv-SE').replace('T', ' ')
   const stamp = now.slice(0, 16) + ':00'
-  const existing = editMode.value === 'edit' ? rows.value.find(row => row.departmentNo === selectedSingle.value?.departmentNo) : undefined
+  const existing = editMode.value === 'edit' ? rows.value.find(row => row.departmentNo === editTargetNo.value) : undefined
+  if (editMode.value === 'edit' && (!existing || existing.issueState !== 0)) { formError.value = '原部門資料已不存在或狀態已變更，請關閉後重新選擇。'; return }
   if (existing) {
     existing.departmentName = form.departmentName
     existing.departmentSName = form.departmentSName
@@ -122,25 +144,36 @@ function saveForm(confirm: boolean) {
     existing.dataStamp += 1
     // Native Apply omits ControlDTConect/DTConectQty; Confirm includes them.
     if (confirm) { existing.controlDTConect = form.controlDTConect; if (form.dtConectQty !== '') existing.dtConectQty = Number(form.dtConectQty) }
+    sourceSnapshot.value = JSON.stringify(existing)
     setMessage(confirm ? '部門資料已在本頁合成資料中更新。' : '已模擬 Apply；維持視窗開啟，且沿用原畫面未送出的 DT Conect 欄位。', 'success')
   } else {
     rows.value.push({ departmentNo: form.departmentNo, departmentName: form.departmentName, departmentSName: form.departmentSName, description: form.description, costCenter: form.costCenter, creator: currentUser.value, createDate: stamp, issueState: 0, erpNo: '', controlDTConect: confirm ? form.controlDTConect : 0, dtConectQty: confirm ? Number(form.dtConectQty) : 0, dataStamp: 0, reviser: '', reviseDate: '', hasShift: false })
     selectedState.value = 0
-    selectedNos.value = [form.departmentNo]
+    const added = visibleRows.value.find(row => row.departmentNo === form.departmentNo)
+    if (!added) { selectedNos.value = []; dialogOpen.value = false; formError.value = ''; setMessage('已保存合成部門；該部門不符合目前篩選。', 'success'); return }
+    selectedNos.value = [added.departmentNo]
+    if (!confirm) { editTargetNo.value = added.departmentNo; sourceNo.value = added.departmentNo; sourceSnapshot.value = JSON.stringify(added); editMode.value = 'edit' }
     setMessage(creationMode === 'copy' ? '已建立新的合成部門資料；ERP No 不會由原表單複製。' : '已新增合成部門資料。', 'success')
   }
   formError.value = ''
   if (confirm) dialogOpen.value = false
 }
 function requestDelete() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedRows.value.length) return
+  deleteTargets.value = selectedRows.value.map(row => ({ ...row }))
   deleteOpen.value = true
 }
 function deleteSelected() {
+  if (!usesDevelopmentPreview.value || !deleteOpen.value || dialogOpen.value || approvalOpen.value || workTimeOpen.value) return
+  const same = deleteTargets.value.length === selectedRows.value.length && deleteTargets.value.every((snapshot, index) => JSON.stringify(snapshot) === JSON.stringify(selectedRows.value[index]))
+  if (!same) { deleteOpen.value = false; deleteTargets.value = []; setMessage('選取或部門資料已變更，請重新確認。', 'error'); return }
   let deleted = 0
   let deactivated = 0
   const blocked: string[] = []
-  for (const row of [...selectedRows.value]) {
+  for (const snapshot of deleteTargets.value) {
+    const row = rows.value.find(item => item.departmentNo === snapshot.departmentNo)
+    if (!row) { blocked.push(`${snapshot.departmentNo}：部門已不存在`); break }
     if (row.issueState === 1) { blocked.push(`${row.departmentNo}：簽核中不可刪除`); continue }
     if (row.issueState === 2) { row.issueState = -1; row.reviser = currentUser.value; row.reviseDate = new Date().toLocaleString('sv-SE').replace('T', ' '); row.dataStamp += 1; deactivated += 1; continue }
     if (row.hasShift) { blocked.push(`${row.departmentNo}：示意班別資料已先隨部門刪除`); row.hasShift = false }
@@ -149,18 +182,25 @@ function deleteSelected() {
   }
   selectedNos.value = []
   deleteOpen.value = false
+  deleteTargets.value = []
   setMessage([`${deleted} 筆已從合成資料刪除`, `${deactivated} 筆啟用部門已停用`, ...blocked].filter(Boolean).join('；') || '沒有資料異動。', blocked.length ? 'error' : 'success')
 }
 function openApproval() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   const rowsToApprove = selectedRows.value
   if (!rowsToApprove.length || rowsToApprove.some(row => row.issueState !== 0)) return
-  approvalRows.value = rowsToApprove
+  approvalRows.value = rowsToApprove.map(row => ({ ...row }))
   approvalOpen.value = true
 }
 function submitApproval(route: 'direct' | 'workflow') {
+  if (!usesDevelopmentPreview.value || !approvalOpen.value || dialogOpen.value || workTimeOpen.value || deleteOpen.value) return
   if (!approvalRows.value.length) return
+  const same = approvalRows.value.length === selectedRows.value.length && approvalRows.value.every((snapshot, index) => JSON.stringify(snapshot) === JSON.stringify(selectedRows.value[index]))
+  if (!same) { approvalOpen.value = false; approvalRows.value = []; setMessage('選取或部門資料已變更，請重新確認。', 'error'); return }
   const when = new Date().toLocaleString('sv-SE').replace('T', ' ')
-  for (const row of approvalRows.value) {
+  for (const snapshot of approvalRows.value) {
+    const row = rows.value.find(item => item.departmentNo === snapshot.departmentNo)
+    if (!row || row.issueState !== 0) { setMessage('部門狀態已變更，請重新查詢。', 'error'); approvalOpen.value = false; approvalRows.value = []; selectedNos.value = []; return }
     row.issueState = route === 'direct' ? 2 : 1
     row.reviser = currentUser.value
     row.reviseDate = when
@@ -172,10 +212,10 @@ function submitApproval(route: 'direct' | 'workflow') {
   setMessage(route === 'direct' ? `${departmentNos} 已模擬直接核准並啟用。` : `${departmentNos} 已模擬送簽；待簽狀態需由外部 Issue Management 完成。`, 'success')
   selectedNos.value = []
 }
-function openWorkTime() { if (selectedSingle.value?.issueState !== 2) return; workTimeRow.value = selectedSingle.value; workTimeOpen.value = true }
+function openWorkTime() { if (!usesDevelopmentPreview.value || modalOpen.value || selectedSingle.value?.issueState !== 2) return; workTimeRow.value = { ...selectedSingle.value }; workTimeOpen.value = true }
 watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
   dialogOpen.value = false; approvalOpen.value = false; workTimeOpen.value = false; deleteOpen.value = false
-  approvalRows.value = []; workTimeRow.value = undefined; selectedNos.value = []; selectedState.value = 0; searchNo.value = ''
+  approvalRows.value = []; workTimeRow.value = undefined; selectedNos.value = []; selectedState.value = 0; searchNo.value = ''; editTargetNo.value = ''; sourceNo.value = ''; sourceSnapshot.value = ''; deleteTargets.value = []
   rows.value = seedRows.map((row) => ({ ...row })); editMode.value = 'add'; resetForm()
   message.value = '此頁使用本機合成資料；新增、修改與簽核只在目前頁面記憶體中模擬。'; messageTone.value = 'info'
 }, { flush: 'sync' })
@@ -184,6 +224,7 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
 <template>
   <main class="department-page">
     <template v-if="usesDevelopmentPreview">
+    <div :inert="modalOpen">
     <header class="page-header">
       <div><p class="eyebrow">USER / DEPARTMENT MASTER</p><h1>部門基本資料 <span>UR201</span></h1><p class="subtitle">部門代號、名稱、成本中心及簽核狀態維護</p></div>
       <button class="button quiet" type="button" @click="emit('close')">關閉</button>
@@ -235,6 +276,7 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
       <p class="grid-note">依原 Form 顯示建立／修改資訊、ERP No 與 DT Conect 欄位；部門查詢條件僅使用 DepartmentNo。本 DEV 預設一般模式，因此顯示 Work Time。</p>
     </section>
     <p class="page-message" :class="messageTone" role="status">{{ message }}</p>
+    </div>
 
     <div v-if="dialogOpen" class="modal-backdrop" @click.self="dialogOpen = false">
       <section class="dialog large-dialog" role="dialog" aria-modal="true" :aria-label="dialogTitle">
@@ -246,7 +288,7 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
           <label>成本中心<input v-model="form.costCenter" maxlength="20" autocomplete="off"></label>
           <label class="wide-field">說明<textarea v-model="form.description" rows="3"></textarea></label>
           <fieldset class="wide-field"><legend>DT Conect 設定</legend><label class="radio-label"><input v-model.number="form.controlDTConect" type="radio" :value="0">否</label><label class="radio-label"><input v-model.number="form.controlDTConect" type="radio" :value="1">是</label><label class="quantity-label">連線數量 <input v-model="form.dtConectQty" :disabled="form.controlDTConect === 0" inputmode="numeric" maxlength="3" @input="form.dtConectQty = form.dtConectQty.replace(/\D/g, '').slice(0, 3)"></label></fieldset>
-          <p v-if="editMode === 'edit'" class="stamp-note">資料版本 DataStamp：{{ selectedSingle?.dataStamp ?? '—' }}（DEV 示意）</p>
+          <p v-if="editMode === 'edit'" class="stamp-note">資料版本 DataStamp：{{ rows.find(row => row.departmentNo === editTargetNo)?.dataStamp ?? '—' }}（DEV 示意）</p>
           <p v-if="formError" class="form-error wide-field" role="alert">{{ formError }}</p>
           <p class="form-hint wide-field">ERP No 由原系統資料維護路徑管理，不在此表單編輯。部門簡稱／成本中心的畫面長度短於資料表欄寬。</p>
           <p class="apply-warning wide-field">原 Form 的 Apply 不會送出 DT Conect 與連線數量；Confirm 才會送出這兩欄。</p>
@@ -262,7 +304,7 @@ watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
       </section>
     </div>
 
-    <div v-if="deleteOpen" class="modal-backdrop" @click.self="deleteOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="確認刪除"><header class="dialog-header"><div><p class="eyebrow">DELETE / DEACTIVATE</p><h2>處理所選部門？</h2></div><button class="icon-button" type="button" @click="deleteOpen = false">×</button></header><p class="dialog-copy">啟用資料會轉為停用；未凍結或停用資料會模擬刪除。簽核中的資料會拒絕處理。</p><footer class="dialog-actions"><button class="button quiet" type="button" @click="deleteOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認處理</button></footer></section></div>
+    <div v-if="deleteOpen" class="modal-backdrop" @click.self="deleteOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="確認刪除"><header class="dialog-header"><div><p class="eyebrow">DELETE / DEACTIVATE</p><h2>處理所選部門？</h2></div><button class="icon-button" type="button" @click="deleteOpen = false">×</button></header><p class="dialog-copy">對象：{{ deleteTargets.map(row => row.departmentNo).join('、') }}。啟用資料會轉為停用；未凍結或停用資料會模擬刪除。簽核中的資料會拒絕處理。</p><footer class="dialog-actions"><button class="button quiet" type="button" @click="deleteOpen = false">取消</button><button class="button danger" type="button" @click="deleteSelected">確認處理</button></footer></section></div>
 
     <div v-if="workTimeOpen && workTimeRow" class="modal-backdrop" @click.self="workTimeOpen = false"><section class="dialog" role="dialog" aria-modal="true" aria-label="工作時間"><header class="dialog-header"><div><p class="eyebrow">WORK TIME ENTRY</p><h2>{{ workTimeRow.departmentNo }} 工作時間</h2></div><button class="icon-button" type="button" @click="workTimeOpen = false">×</button></header><p class="dialog-copy">原 Form 僅透過 ObjectFileHandler 開啟 UR_WorkTime（objType=1、objNo=DepartmentNo）。工作時間明細不屬 UR201，本頁不載入或修改班別時段。</p><footer class="dialog-actions"><button class="button primary" type="button" @click="workTimeOpen = false">返回部門資料</button></footer></section></div>
     </template>
