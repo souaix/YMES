@@ -1,5 +1,7 @@
 # Codex handoff：公司端接續資料
 
+**SYS SS502「簽核狀態變更」公司端交付完成**：核對 inline Form／Designer、Standard 與 Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成功能選取、條件預覽、列勾選、四種目標狀態與本機合成資料變更 DEV。repo 有兩個服務特別處理表的來源 DDL／Create-only；部署端 IssueOption=1 完整 IssueTable 清單未核，桌機無受保護 Oracle profile，未 live 查／未猜其他表；未連 PostgreSQL／未做正式 API。詳 [SS502 規格](modules/SYS/簽核狀態變更_SS502.md)。下一項 SYS SS503「簽核控制表單」。
+
 **SYS SS404「日誌總覽」公司端交付完成**：核對 overview/detail Form、Standard／Customer Production Service 與 Core；完成月份查詢、四張摘要圖、分類明細四分頁 DEV。EventLog 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG／TBLMESAUTORUNLOG／TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查或猜 schema；未連 PostgreSQL／未做正式 API。記錄日期上限只在 UI、明細 5,000 筆無排序、結束日補零缺漏，詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)。下一項 SYS SS502「簽核狀態變更」。
 
 **SYS SS403「外部系統整合交易紀錄」公司端交付完成**：核對 inline Form／Designer、Standard／Customer Production Service 與 Core；完成 DEV 查詢、TakeXML 四頁籤、SaveXML。repo 沒有 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查 MESTEST、未猜 schema；未連 PostgreSQL／未做正式 API。記錄 XML 搜尋會全載 XML 後記憶體比對、無分頁及 SQL 字串拼接風險，詳 [SS403 規格](modules/SYS/外部系統整合交易紀錄_SS403.md)。下一項 SYS SS404「日誌總覽」。
