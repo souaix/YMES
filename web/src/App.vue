@@ -227,6 +227,7 @@ import SystemMOTypeBasisDevPreview from './components/SystemMOTypeBasisDevPrevie
 import SystemBinBasisDevPreview from './components/SystemBinBasisDevPreview.vue'
 import SystemSerialRuleConfigDevPreview from './components/SystemSerialRuleConfigDevPreview.vue'
 import SystemSerialSplitLotDevPreview from './components/SystemSerialSplitLotDevPreview.vue'
+import SystemSerialMaxAdjustDevPreview from './components/SystemSerialMaxAdjustDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2078,6 +2079,7 @@ const isSs307MOTypeBasisPage = computed(() => activeMasterKey.value === 'functio
 const isSs308BinBasisPage = computed(() => activeMasterKey.value === 'function:SYS:BIN BASIS')
 const isSs309SerialRuleConfigPage = computed(() => activeMasterKey.value === 'function:SYS:SERIAL RULE CONFIG')
 const isSs310SerialSplitLotPage = computed(() => activeMasterKey.value === 'function:SYS:SERIAL SPLITLOT')
+const isSs311SerialMaxAdjustPage = computed(() => activeMasterKey.value === 'function:SYS:SERIAL MAX ADJUST')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5030,6 +5032,7 @@ async function signOut(): Promise<void> {
         <SystemBinBasisDevPreview v-else-if="isSs308BinBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemSerialRuleConfigDevPreview v-else-if="isSs309SerialRuleConfigPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemSerialSplitLotDevPreview v-else-if="isSs310SerialSplitLotPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemSerialMaxAdjustDevPreview v-else-if="isSs311SerialMaxAdjustPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

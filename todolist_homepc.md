@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS311 序號調整 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀核 YMES live catalog／migration／grants 及 `tblsysserialcreatemax` 的型別、NULL、PK／index／trigger／DataStamp；WP112 已有 Oracle source DDL／metadata／CREATE-only reference，先確認部署現況，不重複建表。
+- [ ] 保留 19 位整數，不沿用舊 Int32 Service；定義 nullable MaxSerialNo 初始化語意。四欄複合鍵 PATCH 需以 expected value／DataStamp 做 CAS、拒絕倒退並檢查 affected-row；與流水號產生器核對併發鎖定，避免重號。查詢／更新／刪除參數化並 escape LIKE wildcard，SerialType 僅允許 MONO／LOTNO／ERFNO／COMPONENTNO。
+- [ ] 多選刪除決定整批交易與 audit 行為，勿照搬舊 UI 逐筆呼叫造成部分成功。正式 API 實作及驗收僅家用端處理。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS401「事件記錄」。
+
 ## HOME SYS SS310 分批序號規則 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS310 規格](docs/modules/SYS/分批序號規則_SS310.md) 及 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 Standard Form／Designer、`wsSYS` 與 Core runtime，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] SS310 沿用 `tblsysserialrulebasis`／`tblsysserialruledetail`，不要新增表或重跑 WP801 schema；唯讀核 live catalog、WP801 migration、constraints／indexes／DataStamp／app grants。
