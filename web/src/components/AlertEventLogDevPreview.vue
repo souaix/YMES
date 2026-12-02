@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type AlertType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 type EventField = 'field01' | 'field02' | 'field03' | 'field04' | 'field05'
@@ -113,30 +113,58 @@ const resultRows = computed(() => {
 const typeLabel = (value: number) => alertTypeOptions.find((item) => item.value === value)?.label ?? `未知類型 (${value})`
 const rowKey = (row: EventLog) => `${row.logId}|${row.alertEventId}|${row.alertTime}`
 
-function queryLogs() {
-  validationError.value = ''
-  feedback.value = ''
-  if (!usesDevelopmentPreview.value) return
-  if (Boolean(fieldName.value) !== Boolean(fieldValue.value.trim())) {
-    validationError.value = fieldName.value ? '選擇 Field 欄位後，請輸入欄位值。' : '輸入欄位值前，請先選擇 Field01–Field05。'
-    return
-  }
-  if (fromTime.value && toTime.value && new Date(fromTime.value).getTime() > new Date(toTime.value).getTime()) {
-    validationError.value = '起始時間不可晚於結束時間。'
-    return
-  }
-  querySnapshot.value = {
+function currentQuery(): QuerySnapshot {
+  return {
     alertType: alertType.value,
     alertEventName: alertEventName.value,
     alertEventId: alertEventId.value.trim(),
     logId: logId.value.trim(),
-    creator: creator.value.trim(),
+    creator: demoAdmin.value ? creator.value.trim() : '',
     fieldName: fieldName.value as EventField | '',
     fieldValue: fieldValue.value.trim(),
     fromTime: fromTime.value,
     toTime: toTime.value,
     creatorScope: demoAdmin.value ? '' : currentUserNo,
   }
+}
+
+const queryChanged = computed(() => querySnapshot.value !== null && JSON.stringify(currentQuery()) !== JSON.stringify(querySnapshot.value))
+
+function clearResults() {
+  querySnapshot.value = null
+  selectedKey.value = ''
+}
+
+watch(demoAdmin, (isAdmin) => {
+  if (!isAdmin) creator.value = ''
+  clearResults()
+  feedback.value = ''
+  validationError.value = ''
+}, { flush: 'sync' })
+
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    demoAdmin.value = false
+    resetQuery()
+    feedback.value = ''
+  }
+}, { flush: 'sync' })
+
+function queryLogs() {
+  validationError.value = ''
+  feedback.value = ''
+  if (!usesDevelopmentPreview.value) return
+  if (Boolean(fieldName.value) !== Boolean(fieldValue.value.trim())) {
+    clearResults()
+    validationError.value = fieldName.value ? '選擇 Field 欄位後，請輸入欄位值。' : '輸入欄位值前，請先選擇 Field01–Field05。'
+    return
+  }
+  if (fromTime.value && toTime.value && new Date(fromTime.value).getTime() > new Date(toTime.value).getTime()) {
+    clearResults()
+    validationError.value = '起始時間不可晚於結束時間。'
+    return
+  }
+  querySnapshot.value = currentQuery()
   selectedKey.value = ''
   feedback.value = alertType.value === '8'
     ? '已套用 DEV 假資料篩選；來源 Form 未將 MATERIAL（8）轉成 Service 篩選參數，因此此條件依舊版行為忽略。'
@@ -153,8 +181,7 @@ function resetQuery() {
   fieldValue.value = ''
   fromTime.value = `${todayText}T00:00`
   toTime.value = `${todayText}T23:59:59`
-  querySnapshot.value = null
-  selectedKey.value = ''
+  clearResults()
   feedback.value = '查詢條件已清除。'
   validationError.value = ''
 }
@@ -189,7 +216,7 @@ function resetQuery() {
     <section v-else class="empty-state">此畫面只提供開發預覽環境使用。</section>
 
     <section v-if="usesDevelopmentPreview" class="results-card">
-      <div class="results-head"><div><h2>警示記錄</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p></div><span class="readonly-tag">唯讀清單</span></div>
+      <div class="results-head"><div><h2>警示記錄</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p><p v-if="queryChanged" class="validation">查詢條件已變更，以下為上次查詢結果；請重新查詢。</p></div><span class="readonly-tag">唯讀清單</span></div>
       <div class="table-scroll">
         <table>
           <thead><tr><th>警示類型</th><th>警示事件名稱</th><th>警示時間</th><th>警示內容</th><th>建立者</th><th>Field01</th><th>Field02</th><th>Field03</th><th>Field04</th><th>Field05</th><th>EventID</th><th>ShortLogID</th></tr></thead>

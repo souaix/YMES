@@ -1,6 +1,9 @@
 # 家裡電腦接手清單
 
 ## HOME IW103 查詢警示觸發記錄 handoff（2026-12-02）
+- [x] IW103 DEV 修正管理者視角切換後殘留的查詢與建立者、無效條件殘留結果、條件變更提示與開發預覽切換重設。隔離 app-browser 驗一般使用者 5 筆、管理者 DEV-2044 3 筆、切回清空、條件提示、欄位未配對、日期反序與預覽關閉再開啟；單元件 vue-tsc 與獨立靜態複審通過。僅合成資料，未連正式 API／資料庫或部署。
+- [ ] 日期清空時 DEV 目前視為無界；原生 WinForms 日期欄預設有值，正式是否必填與最大期間待來源確認，不能將此行為視為正式契約。
+- [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema：`TBLIEWALERTEVENTLOG` 及相關 `TBLIEWALERTEVENTBASIS`／`TBLIEWALERTBASIS` 均未找到，repo migration／reference 亦無 EventLog DDL；未讀業務列或修改遠端。原生 DDL、查詢與權限規則已列入公司待辦。
 - [ ] 家用端先只讀檢視 PostgreSQL catalog／migrations 與 API，不複製公司端猜測 DDL；`TBLIEWALERTEVENTLOG` 同版 Oracle DDL／metadata 尚缺，依 [IW103 規格](docs/modules/IEW/查詢警示觸發記錄_IW103.md)取得可信來源後再決定 schema／migration。
 - [ ] 建唯讀查詢 API：明確 allowlist 篩選、參數化 LIKE、AlertEventID／LogID／Field filters、exact event name／creator、含邊界時間；登入者非管理者資料範圍由服務端強制，不能信任 client Creator。
 - [ ] 加分頁／最大查詢期間／statement timeout／穩定排序；取得 DDL 後再評估索引。完整支援 AlertType 1–8，確認日期時區、欄位遮罩、稽核與保留政策；不接受任意 SQL 或 AdditionalXml。

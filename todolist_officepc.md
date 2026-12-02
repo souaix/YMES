@@ -1,6 +1,9 @@
 # 公司端待辦
 
 ## 2026-12-02 IW103 查詢警示觸發記錄公司端交付
+- [ ] 家用端 2026-12-02 以 PPK／SSH 唯讀盤點 PostgreSQL 全 schema：`TBLIEWALERTEVENTLOG` 及 lookup 所需 `TBLIEWALERTEVENTBASIS`、`TBLIEWALERTBASIS` 小寫去底線後均無相符 relation，owner／app SELECT／欄位／索引不適用；repo migrations/reference 未找到 log 表名稱。未讀業務列、未修改遠端；lookup 表 DDL 沿 IW101 缺件，不重複索取。
+- [ ] 請提供同源同版 Oracle `TBLIEWALERTEVENTLOG` 原生 `DBMS_METADATA` DDL、owner／實際名稱／版本，逐欄型別、長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／精度、LOB，及 PK／unique／FK、完整 indexes／欄位與 trigger dictionary；沒有項目請附零筆結果。不需業務列、憑證或真實警示內容。
+- [ ] 請以合成案例釐清 IW103 Function／資料範圍及 Creator／管理者政策、AlertTime 時區與含界、穩定唯一鍵／同時間排序、資料保留和欄位遮罩、Field01–05 語意及含 `%`／`_` 條件；AlertType ValueList 沿 IW102 已有補件，另確認 Material 8 的正式篩選規則。
 - [x] 核對 `frmAlertEventLog`／Designer、`wsIEW.LoadAlertEventLog`、`clsIEW.ShowAlertEventLog`、`IEWService.EventLog_DoWork`；完成 Vue DEV 唯讀篩選、Field01–05 條件、結果清單及使用者範圍模擬。
 - [x] repo 未找到 `TBLIEWALERTEVENTLOG` 同版 DDL／metadata；此桌機的受保護 Oracle profile 不存在，未連 Oracle／猜 CREATE-only。規格記錄舊 Service 漏傳 `AdditionalXml`、AlertType 8 未映射、SQL 字串串接及無分頁。
 - [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW103 規格與家用端 handoff](docs/modules/IEW/查詢警示觸發記錄_IW103.md)。下一項依 IEW FunctionKey 為 IW104「查詢警示執行記錄」。
