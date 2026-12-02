@@ -1,6 +1,8 @@
 # Codex handoff：公司端接續資料
 
-**SYS SSP02「晶圓針測等級基本資料」公司端交付完成**：核對 IC_CP_PKG inline Form／Def、package wsSYS Service、Load／Delete `clsSYSEng` 與 Add／Edit `clsP_Basis_UPD`，並追到 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選 Delete DEV。`TBL_CPSYSBIN` 缺可信同版 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 DataStamp、IssueState guard 註解、刪除無引用檢查及歷史 summary 影響，詳 [SSP02 規格](modules/SYS/晶圓針測等級基本資料_SSP02.md)。依清冊下一項 SYS SSP01「晶圓針測資料匯出設定」。
+**SYS SSP01「晶圓針測資料匯出設定」公司端交付完成**：核對 inline `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 runtime consumer；完成 automatic Basis／Detail／Header／自訂 Bin mapping DEV。四張來源表 DDL／metadata 缺件，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 FunctionFlag=1、DataStamp、子表先刪後插、ItemNo 重排與 server path／FTP handoff，詳 [SSP01 規格](modules/SYS/晶圓針測資料匯出設定_SSP01.md)。依清冊下一項 SYS SSP03「晶圓疊圖參數設定」。
+
+**SYS SSP02「晶圓針測等級基本資料」公司端交付完成**：核對 IC_CP_PKG inline Form／Def、package wsSYS Service、Load／Delete `clsSYSEng` 與 Add／Edit `clsP_Basis_UPD`，並追到 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選 Delete DEV。`TBL_CPSYSBIN` 缺可信同版 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 DataStamp、IssueState guard 註解、刪除無引用檢查及歷史 summary 影響，詳 [SSP02 規格](modules/SYS/晶圓針測等級基本資料_SSP02.md)。已接續完成 SSP01；下一項 SYS SSP03「晶圓疊圖參數設定」。
 
 **SYS SS503「簽核控制表單」公司端交付完成**：核對 inline Form／Def、Standard／Customer Production wsSYS 三方法、Core `clsSYSIssueTool` 與 runtime `clsKit.ExeIssueControl`；完成規則清單、Form 控制項 EditFlag 編輯及整份替換／刪除 DEV。repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄整份替換交易語意待核及 Load 篩選 `Control`／writer `ControlName` 疑點，詳 [SS503 規格](modules/SYS/簽核控制表單_SS503.md)。依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
 

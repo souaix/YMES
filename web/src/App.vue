@@ -235,6 +235,7 @@ import SystemLogOverviewDevPreview from './components/SystemLogOverviewDevPrevie
 import IssueStateChangeDevPreview from './components/IssueStateChangeDevPreview.vue'
 import IssueFormControlDevPreview from './components/IssueFormControlDevPreview.vue'
 import CpSysBinBasisDevPreview from './components/CpSysBinBasisDevPreview.vue'
+import WaferExportConfigDevPreview from './components/WaferExportConfigDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1238,6 +1239,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:ISSUE CHANGE': appBasePath + '/SYS/IssueStateChange',
   'function:SYS:ISSUE FORM': appBasePath + '/SYS/IssueFormControl',
   'function:SYS:P_CP BIN BASIS': appBasePath + '/SYS/CpBinBasis',
+  'function:SYS:P_WAFER EXPORT CONFIG': appBasePath + '/SYS/WaferExportConfig',
   'function:WIP:RUN CARD': appBasePath + '/WIP/RunCard',
   'function:WIP:LOT SHEET PRINT': appBasePath + '/WIP/LotSheetPrint',
   'function:WIP:WORKORDER PRINT': appBasePath + '/WIP/WorkorderPrint',
@@ -2123,6 +2125,7 @@ const isSs404SystemLogOverviewPage = computed(() => activeMasterKey.value === 'f
 const isSs502IssueStateChangePage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE CHANGE')
 const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE FORM')
 const isSsp02CpBinBasisPage = computed(() => activeMasterKey.value === 'function:SYS:P_CP BIN BASIS')
+const isSsp01WaferExportConfigPage = computed(() => activeMasterKey.value === 'function:SYS:P_WAFER EXPORT CONFIG')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5083,6 +5086,7 @@ async function signOut(): Promise<void> {
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <CpSysBinBasisDevPreview v-else-if="isSsp02CpBinBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <WaferExportConfigDevPreview v-else-if="isSsp01WaferExportConfigPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

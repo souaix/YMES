@@ -1,6 +1,6 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503 及 SSP02 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依清冊下一個尚未完成 FunctionKey 為 SYS SSP01「晶圓針測資料匯出設定」。
+最新接續點（2026-12-02）：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01／SSP02 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依清冊下一個尚未完成 FunctionKey 為 SYS SSP03「晶圓疊圖參數設定」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
@@ -8,7 +8,9 @@
 
 2026-12-02 復刻進度：SYS SS503「簽核控制表單」已核對 inline `frmIssueForm`／Def、Standard／Customer Production `wsSYS` 三個方法及 Core `clsSYSIssueTool`，並追 `clsKit.ExeIssueControl` 執行期規則；完成 Module 篩選、規則清單、Form 控制項 EditFlag 編輯、Apply／Confirm 與整份 Form 刪除 DEV。repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 Core 儲存是按 ModuleNo + FormName 整份替換／刪除、交易原子性未核，以及 Load 可選篩選使用 `Control` 而 writer 使用 `ControlName` 的待核疑點。詳 [SS503 規格](modules/SYS/簽核控制表單_SS503.md)；依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
 
-2026-12-02 復刻進度：SYS SSP02「晶圓針測等級基本資料」已核對 package inline Form／Def、`IC_CP_PKG.wsSYS` Service、`MEStc_IC_CP_PKG.clsSYSEng` 與 `MEStc_P_Basis_UPD.clsP_Basis_UPD`；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。`TBL_CPSYSBIN` 原生 DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 Edit 的 DataStamp optimistic condition、Form IssueState check 已註解、Delete 無引用守門與逐筆非原子；`clsLot` 依該表 BinNo 篩 wafer summary 欄位，家用端需核歷史保留／刪除影響。詳 [SSP02 規格](modules/SYS/晶圓針測等級基本資料_SSP02.md)；依清冊下一項 SYS SSP01「晶圓針測資料匯出設定」。
+2026-12-02 復刻進度：SYS SSP02「晶圓針測等級基本資料」已核對 package inline Form／Def、`IC_CP_PKG.wsSYS` Service、`MEStc_IC_CP_PKG.clsSYSEng` 與 `MEStc_P_Basis_UPD.clsP_Basis_UPD`；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。`TBL_CPSYSBIN` 原生 DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 Edit 的 DataStamp optimistic condition、Form IssueState check 已註解、Delete 無引用守門與逐筆非原子；`clsLot` 依該表 BinNo 篩 wafer summary 欄位，家用端需核歷史保留／刪除影響。詳 [SSP02 規格](modules/SYS/晶圓針測等級基本資料_SSP02.md)；已接續完成 SSP01，下一項 SSP03「晶圓疊圖參數設定」。
+
+2026-12-02 復刻進度：SYS SSP01「晶圓針測資料匯出設定」已核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、`clsSYSEng`／`clsP_Basis_UPD`，並交叉檢視 WPP02 消費流程；完成 FunctionFlag=1 Basis、格式 Detail、Header 欄位排序、自訂 Bin mapping、copy／delete cascade DEV。四張來源表原生 DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 Basis DataStamp、Detail／Header／mapping replace、刪除重排 ItemNo、wildcard precedence 及 server-side path／FTP 要求。詳 [SSP01 規格](modules/SYS/晶圓針測資料匯出設定_SSP01.md)；下一項 SYS SSP03「晶圓疊圖參數設定」。
 
 2026-12-02 復刻進度：SYS SS404「日誌總覽」已核對 overview/detail inline Form／Designer、Standard／Customer Production ShowLogSummary／各來源 Service 與 Core clsSYSUserLog；完成一個月範圍 Query、事件／警告／錯誤與每日登入／Top10 圖表、圓餅開明細、來源四分頁 DEV。TBLSYSEVENTLOG 沿用 WP109 DDL；repo 缺 TBLSYSERRORLOG、TBLMESAUTORUNLOG、TBLERPTRANSACTIONLOG DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 schema；未連 PostgreSQL／未做正式 API。記錄明細 SQL 上限 5,000 無穩定排序、Service/Core 未 enforce 一個月上限及結束日補零缺漏風險。詳 [SS404 規格](modules/SYS/日誌總覽_SS404.md)，下一項 SYS SS502「簽核狀態變更」。
 

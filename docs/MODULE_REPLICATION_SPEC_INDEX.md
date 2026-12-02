@@ -1,6 +1,8 @@
 # MES WinForms 復刻規格索引
 
-- SSP02「晶圓針測等級基本資料（P_CP BIN BASIS）」：[來源規格與家用端 API／schema handoff](modules/SYS/晶圓針測等級基本資料_SSP02.md)。核對 package inline Form／Def、`IC_CP_PKG.wsSYS`、`MEStc_IC_CP_PKG.clsSYSEng`、`MEStc_P_Basis_UPD.clsP_Basis_UPD` 與 `clsLot` Wafer Summary consumer；完成查詢、排序、Add／Edit／Copy／多選 Delete DEV。`TBL_CPSYSBIN` 缺可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查或猜 CREATE。記錄 Edit DataStamp、IssueState guard 註解、硬刪除無引用檢查及歷史 summary 影響。下一項 SYS SSP01「晶圓針測資料匯出設定」。
+- SSP01「晶圓針測資料匯出設定（P_WAFER EXPORT CONFIG）」：[來源規格與家用端 API／schema handoff](modules/SYS/晶圓針測資料匯出設定_SSP01.md)。核對 inline Form／Basis／Detail／Bin dialogs、`wsSYS`、`clsSYSEng`、`clsP_Basis_UPD` 及 WPP02 consumer；完成 automatic Basis／Detail／Header／自訂 Bin mapping DEV。四張來源表 DDL／metadata 缺件，桌機無受保護 Oracle profile，未 live 查或猜 CREATE。記錄 Basis DataStamp、子表先刪後插、刪除重編 ItemNo 及 server path／FTP handoff。下一項 SYS SSP03「晶圓疊圖參數設定」。
+
+- SSP02「晶圓針測等級基本資料（P_CP BIN BASIS）」：[來源規格與家用端 API／schema handoff](modules/SYS/晶圓針測等級基本資料_SSP02.md)。核對 package inline Form／Def、`IC_CP_PKG.wsSYS`、`MEStc_IC_CP_PKG.clsSYSEng`、`MEStc_P_Basis_UPD.clsP_Basis_UPD` 與 `clsLot` Wafer Summary consumer；完成查詢、排序、Add／Edit／Copy／多選 Delete DEV。`TBL_CPSYSBIN` 缺可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查或猜 CREATE。記錄 Edit DataStamp、IssueState guard 註解、硬刪除無引用檢查及歷史 summary 影響。已接續完成 SSP01；下一項 SSP03「晶圓疊圖參數設定」。
 
 - SS503「簽核控制表單（ISSUE FORM）」：[來源規格與家用端 API／schema handoff](modules/SYS/簽核控制表單_SS503.md)。核對 inline `frmIssueForm`／Def、Standard／Customer Production wsSYS 三方法、Core clsSYSIssueTool 及 `clsKit.ExeIssueControl`；完成 Module 篩選、整份 Form 控制項 EditFlag 編輯／Apply／Confirm／Delete DEV。`TBLSYSISSUECONTROLFORM` 缺可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查或猜 CREATE。記錄整份替換／刪除交易語意待核及 Load 篩選 `Control`／writer `ControlName` 疑點。已完成 SSP02，下一項 SYS SSP01「晶圓針測資料匯出設定」。
 
