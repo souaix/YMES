@@ -6,6 +6,12 @@ SSB01 管理 MES 測試參數定義，供來料測試、廠內測試與 EDC 製�
 
 功能清冊：`B_TEST RECIPE BASIS`／`frmTestRecipeBasis`／`SS_B_TESTRECIPEBASIS.DLL`／FunctionKey `SSB01`。
 
+## 家用端資料庫建置（2026-12-03）
+
+0163 已於遠端 YMES 建立空的 `tblsystestrecipebasis`，17 欄及 `(testrecipetype, testrecipeno)` 複合主鍵經 postverify；app 未授表權，四服務身分一致。上線前備份 `/opt/ymes/backups/ymes-before-ssb01-recipe-0163-MNciEIHH.dump` 的 SHA-256 為 `f5dc72db2f05696299d3609d9557680111c3bfff3023229781c43c4358bfd1e2`，已完整解碼但未還原演練。測試叢集 PG14 的原 guard、別名、預設 ACL 回滾、既有 OID 保留、預設值／NULL／複合鍵、postverify 與 fail-closed rollback 已驗證；僅替換測試副本三項叢集識別值，測試資料和憑證已清理。
+
+這次只建立空表，未開正式 API、未授 app 權限，亦未實作 recipe 的 runtime 表／欄位、Raw Data DB、簽核或 callback。來源 trigger、額外索引、BYTE／CHAR、字元集與部署版本仍待公司端核實；不要重跑 0163。發行記錄見家用端 `.tools/ssb01-recipe-0163-release-review/README.md`。
+
 ## 原始碼核對
 
 本機來源為 `D:\iMES` Industry Base：

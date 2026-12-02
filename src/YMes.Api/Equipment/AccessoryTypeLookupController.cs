@@ -5,6 +5,10 @@ using System.Security.Claims;
 
 namespace YMes.Api.Equipment;
 
+// True grants this server-derived actor the complete approved-option data scope.
+// A partial data-scope policy requires a separately scoped store, not this interface.
+public interface IAccessoryTypeLookupPermission { Task<bool> CanReadAllAsync(string actor, CancellationToken cancellationToken); }
+
 [ApiController]
 [Authorize]
 [Route("api/equipment/accessory-types")]
@@ -27,12 +31,17 @@ public sealed class AccessoryTypeLookupController(IServiceProvider services, ILo
         }
         if (issueState != 2)
             return Problem(statusCode: 400, title: "查詢條件無效", detail: "目前僅提供已核准配件類別選項，請指定 issueState=2。");
-        var store = services.GetService<IAccessoryTypeLookupStore>();
-        if (store is null && services.GetService<NpgsqlDataSource>() is { } source)
-            store = new PostgresAccessoryTypeLookupStore(source);
-        if (store is null) return Problem(statusCode: 503, title: "配件類別選項暫時無法使用");
         try
         {
+            var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrWhiteSpace(actor)) return Problem(statusCode: 401, title: "登入身分無效");
+            var gate = services.GetService<IAccessoryTypeLookupPermission>();
+            if (gate is null) return Problem(statusCode: 503, title: "配件類別選項暫時無法使用");
+            if (!await gate.CanReadAllAsync(actor, cancellationToken)) return Problem(statusCode: 403, title: "無權查詢配件類別選項");
+            var store = services.GetService<IAccessoryTypeLookupStore>();
+            if (store is null && services.GetService<NpgsqlDataSource>() is { } source)
+                store = new PostgresAccessoryTypeLookupStore(source);
+            if (store is null) return Problem(statusCode: 503, title: "配件類別選項暫時無法使用");
             var rows = await store.ListAsync(cancellationToken);
             if (rows.Count > PostgresAccessoryTypeLookupStore.MaxRows)
                 return Problem(statusCode: 413, title: "配件類別選項過多", detail: "請聯絡系統管理員處理選項數量。");
