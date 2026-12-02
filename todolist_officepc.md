@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS306 元件屬性設定公司端交付
+- [x] 核對 Standard／Customer Production `frmComponentPropertyBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveComponentProperty`、`clsSYSEng`／`clsBasis_UPD` 與 `clsLot.UpdComponentProperty` 單筆／批次 overload；完成 `function:SYS:COMPONENT PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table。
+- [x] 沿用 repo 內 `TBLSYSCOMPONENTPROPERTY`、`TBLWIPCOMPONENTPROPERTY`、`TBLWIPCOMPONENTSTATE` 的原生 MESTEST DDL／CREATE-only refs；桌機受保護 Oracle profile 不存在，本輪未 live 查 Oracle。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 記錄主 Grid ValueList key 誤指 MO、Core `ShowComponentProperty` TableType typo、Other Table 僅支援 `tblWIPComponentState`、dynamic FieldName／SQL 拼接與 `COMPONENT PROPERTY` Issue flow；更新 [SS306 規格](docs/modules/SYS/元件屬性設定_SS306.md)、索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS307「工單類別設定」。
+
 ## 2026-12-02 SYS SS305 生產批屬性設定公司端交付
 - [x] 核對 Standard／Customer Production `frmLotPropertyBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveLotProperty`、`clsSYSEng`／`clsBasis_UPD` 及 `clsLot.UpdLotProperty_LotCreate`／`UpdLotProperty_OtherTable`；完成 `function:SYS:LOT PROPERTY BASIS` DEV 四狀態、PropertyNo 搜尋、CRUD／Copy、多選逐筆 Delete／Approve、System／Other Table。
 - [x] 沿用 `mestest_wip_wp201_unresolved_source_ddl.sql` 的原生 `TBLSYSLOTPROPERTYBASIS` DDL 與 `mestest_wip_wp201_create.sql` CREATE-only；Lot property 值表沿用 WP101 原生 DDL／CREATE-only。受保護 Oracle profile 不存在，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API/schema/migration/deploy。

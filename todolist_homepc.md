@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS306 元件屬性設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS306 規格](docs/modules/SYS/元件屬性設定_SS306.md)。公司端已核 Form／Service／Core／runtime 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀比對 YMES catalog／migration／`ymes_app` 權限與 `tblsyscomponentproperty`、`tblwipcomponentproperty`、`tblwipcomponentstate` 三張表的 owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger 及 grants。可信來源 DDL／CREATE-only refs 分別在 WP201／WP101 files；既有 relation 不重建。
+- [ ] 建立固定 DTO/API：PropertyNo case-insensitive uniqueness、IssueState／DataStamp CAS／409、server actor/time、Delete 狀態分流、`COMPONENT PROPERTY` Issue Job／Detail 核准流程；不要複製 Service 非 Unfrozen Edit 的假 success 或 Core 查詢 typo。
+- [ ] 元件值接收使用 LotNo + ComponentNo + 屬性集合；核對 Override／Numeric Accumulate 及 `tblWIPComponentState` 更新是否需同交易。表／欄 identifier 只採伺服器固定 allowlist，檢查 affected rows、冪等及更新衝突；禁止任意 SQL／AdditionalXml／client actor。
+- [x] 公司端已交付 DEV、來源規格與 API/schema handoff；公司端下一項 SYS SS307「工單類別設定」。
+
 ## HOME SYS SS305 生產批屬性設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS305 規格](docs/modules/SYS/生產批屬性設定_SS305.md)。公司端已核 Form／Service／Core／runtime 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀盤點 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsyslotpropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；使用 repo 的 WP201 source-confirmed DDL／CREATE-only 比對，勿重建或用 first-phase 推測欄位覆蓋。
