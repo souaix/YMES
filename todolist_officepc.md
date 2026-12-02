@@ -3,7 +3,7 @@
 ## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
 - [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
 - [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
-- [ ] `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 缺可信同版 Oracle DDL／完整 metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST、未猜欄位／CREATE。取得後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary，不讀業務列。
+- [ ] repo `database` 未發現 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 可信來源 DDL／metadata。取得可用的同版 Oracle 設定後，請以 PowerShell 5.1 + ODP.NET 唯讀取得這三表原生 DDL、所有欄位型別／長度／nullable／default、VARCHAR2 BYTE／CHAR 及資料庫字元集、PK／unique／FK、完整 index 鍵序與 trigger 定義／狀態；記錄各表 metadata 查詢範圍及無項目結果。只讀結構，不讀業務列、不執行 DDL／DML；共用 `TBLOPCONTROLRULE` 已有 OP101 來源 DDL，不需重交。
 - [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。下一項接續 OPP01「晶圓測試法則設定」。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
