@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS403 外部系統整合交易紀錄公司端交付
+- [x] 核對 inline Form／Designer、Standard／Customer Production wsSYS.LoadERPTransactionLog／LoadERPTransactionXmlLog／AddERPTransactionLog、Core clsSYSUserLog；兩端 Service 相關區段一致。完成 function:SYS:ERP TRANSACTION LOG 日期／KeyValue／Result／ExceptionFun／Search XML 查詢、選列、TakeXML 四頁籤及 SaveXML DEV。
+- [x] repo 未找到 TBLERPTRANSACTIONLOG／TBLERPTRANSACTIONXMLLOG DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未猜 schema／未做正式 API 或 migration。
+- [x] 規格記錄 Core 字串 SQL、KeyValue wildcard 未 escape、Search XML 全載後記憶體比對、無分頁及 ID join uniqueness 未確認；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、git diff --check、commit/push；不執行 build／test／browser。下一項 SYS SS404「日誌總覽」。
+
 ## 2026-12-02 SYS SS402 錯誤記錄公司端交付
 - [x] 核對 inline Designer `frmUserErrorLog`、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成 `function:SYS:ERROR LOG` 等值查詢、日期範圍、全選、刪除選取及 Delete All DEV。
 - [x] repo 未找到 `TBLSYSERRORLOG` DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。不要沿用 SS401 event table schema；未連 PostgreSQL／未猜 schema／未做正式 API。

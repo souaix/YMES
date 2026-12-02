@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS403 外部系統整合交易紀錄 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS403 規格](docs/modules/SYS/外部系統整合交易紀錄_SS403.md)。公司端已核 inline Form、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未做正式 API/schema。
+- [ ] 先取得同版 Oracle TBLERPTRANSACTIONLOG 與 TBLERPTRANSACTIONXMLLOG DDL／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES live catalog／migration／所有 schema relation／app grants。repo 沒有兩表 schema 證據；不能從 writer 欄位列表猜型別或直接產生 CREATE SQL。
+- [ ] 核對兩表 ID 唯一性及關係、現存寫入者、保留政策與 XML 資料量；若 live catalog 已有表／provider，沿用並補缺 migration，不重複建表。
+- [ ] 建立唯讀且參數化 API：日期有限範圍、KeyValue contains（escape %／_）、Result／ExceptionFun 等值、SearchXml 比對四個 XML 欄位；摘要列表依 SendTime 升冪並穩定分頁，詳細 XML 依 ID 載入且限制 payload。決定 SearchXml 大小寫語意及授權角色。
+- [ ] 按 verified DDL 決定 CREATE-only migration；明確記錄來源 DDL hash、PostgreSQL 型別／長度映射、PK／index／FK／grant 與 postverify。桌機未提供 CREATE SQL 是因來源 DDL／metadata 缺件，未猜 schema。
+- [x] 公司端已交付 Vue DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS404「日誌總覽」。
+
 ## HOME SYS SS402 錯誤記錄 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS402 規格](docs/modules/SYS/錯誤記錄_SS402.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 先取得同版 Oracle `TBLSYSERRORLOG` CREATE／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES live catalog／migration／grants。repo 沒有該表 metadata／DDL／CREATE-only；不得拿 `TBLSYSEVENTLOG` DDL 代替或從 writer 片段猜完整 schema。
