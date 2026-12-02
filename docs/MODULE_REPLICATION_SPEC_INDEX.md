@@ -36,8 +36,9 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-最新接續點（2026-12-03）：EMS `ACC STATE CHANGE DESCRIPTION` 已核對配件狀態監控呼叫端、inline Form／Designer、`wsEQP`／`wsEMS`／`wsQC` 與 `clsAccBasis`／`clsAccState`／`clsQCBasis`，並完成原因選取、描述產生與狀態變更結果的 Vue DEV 預覽及 handoff。詳 [配件狀態變更原因輸入](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。下一項清冊 INV `CUSRECEIVE` 的 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll` 已在本機來源樹與部署檔名盤點中缺席，先記錄具體缺件後繼續清冊下一項。
+最新接續點（2026-12-03）：EMS `ACC STATE CHANGE DESCRIPTION` 公司端 DEV handoff 已完成，詳 [配件狀態變更原因輸入](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。INV `CUSRECEIVE` 的 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll` 本機來源盤點已完成但未找到 Form、專案或 binary，未猜畫面／資料表，詳 [來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。接續 PM `XX_PMACC_WOBASISRELEASE`，Form 在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\PM\PM_WORelease`。
 - ACC STATE CHANGE DESCRIPTION「配件狀態變更原因輸入」：[功能規格](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。核對配件狀態監控兩種呼叫端、inline Form／Designer、`wsEQP.LoadAccessoryBasis`、`wsEMS.LoadAccessoryState`／`ChangeAccessoryState`、`wsQC` ReasonType=8 lookups、`clsAccState.ChangeACCState` 及權限／現況檢查。DEV 頁復刻原因分類、跨類別勾選、Get Description、手動改字與 OK 驗證，以合成狀態／歷程預覽；此功能無原生 MenuItem。既有 Oracle source DDL 覆蓋配件主檔／狀態／狀態 Log 及兩張 QC 原因表；`TBLEMSACCESSORYREASONS` 缺可信 DDL，桌機無受保護 Oracle profile，未 live 查；家用端須核 live schema、狀態權限、current-state compare 與狀態／Log／原因三表交易。
+- CUSRECEIVE「收料」：[來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。清冊列 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`，但 `D:\TP-iMes`、`D:\iMES` 遞迴檔名搜尋與標準 WinForms／Service／Core 內容搜尋均無結果；沒有可驗證來源，未臆造 DEV UI 或 schema。接續有來源的 PM `XX_PMACC_WOBASISRELEASE`。
 
 - SS402「錯誤記錄（ERROR LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/錯誤記錄_SS402.md)。核對 inline Designer Form、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成等值查詢、日期範圍、全選、刪除選取與 Delete All DEV。repo 缺 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未猜 schema。記錄 ErrorCode／ErrorType 欄位只由 writer 證實、午夜 EndDate 延伸可日刪、逐筆刪除鍵無唯一識別、Core SQL 字串拼接及無分頁。下一項 SYS SS403「外部系統整合交易紀錄」。
 
