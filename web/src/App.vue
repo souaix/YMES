@@ -112,6 +112,7 @@ import WipOperatorOnline from './components/WipOperatorOnline.vue'
 import WipSwrBasis from './components/WipSwrBasis.vue'
 import WipUndoDispatch from './components/WipUndoDispatch.vue'
 import WipOutsourceCreate from './components/WipOutsourceCreate.vue'
+import WipBrOutsourceCheckout from './components/WipBrOutsourceCheckout.vue'
 import WipLotReverse from './components/WipLotReverse.vue'
 import WipReleasedLotDelete from './components/WipReleasedLotDelete.vue'
 import WipReleasedLotBatchDelete from './components/WipReleasedLotBatchDelete.vue'
@@ -901,6 +902,7 @@ const fallbackMenuTree: MenuNode[] = [
       { id: 'function:WIP:OS CONFIRM', label: '外包單確認', tableName: 'tblwiposbasis', shortLabel: '確認', functionNo: 'OS CONFIRM', moduleNo: 'WIP' },
       { id: 'function:WIP:OS RETURN', label: '外包回貨', tableName: 'tblwiposdetail', shortLabel: '回貨', functionNo: 'OS RETURN', moduleNo: 'WIP' },
       { id: 'function:WIP:OS CONFIRM_ERP_CANCEL', label: '取消外包出貨 ERP', tableName: 'tblwiposbasis', shortLabel: '取消', functionNo: 'OS CONFIRM_ERP_CANCEL', moduleNo: 'WIP' },
+      { id: 'function:WIP:BR_L_COOS_GEN', label: 'BR 外包回貨商務規則（DEV 預覽；原生未掛選單）', shortLabel: 'BR回貨DEV', functionNo: 'BR_L_COOS_GEN', moduleNo: 'WIP' },
     ],
   }, {
     id: 'menu:WIP:PACKAGING', label: '包裝與庫房', shortLabel: '庫', children: [
@@ -1328,6 +1330,7 @@ const menuRoutes: Record<string, string> = {
   'function:WIP:OS CONFIRM': appBasePath + '/WIP/OutsourceConfirm',
   'function:WIP:OS RETURN': appBasePath + '/WIP/OutsourceReturn',
   'function:WIP:OS CONFIRM_ERP_CANCEL': appBasePath + '/WIP/OutsourceErpCancel',
+  'function:WIP:BR_L_COOS_GEN': appBasePath + '/WIP/BrOutsourceCheckout',
   'function:WIP:REVERSE LOT': appBasePath + '/WIP/LotReverse',
   'function:WIP:DELETE RELEASED LOT': appBasePath + '/WIP/ReleasedLotDelete',
   'function:WIP:DELETE BATCH LOT': appBasePath + '/WIP/ReleasedLotBatchDelete',
@@ -1735,6 +1738,7 @@ const functionRoutes: Record<string, string> = {
   'OS CREATE': appBasePath + '/WIP/OutsourceCreate',
   'OS CONFIRM': appBasePath + '/WIP/OutsourceConfirm',
   'OS RETURN': appBasePath + '/WIP/OutsourceReturn',
+  'BR_L_COOS_GEN': appBasePath + '/WIP/BrOutsourceCheckout',
   'OS CONFIRM_ERP_CANCEL': appBasePath + '/WIP/OutsourceErpCancel',
   'REVERSE LOT': appBasePath + '/WIP/LotReverse',
   'DELETE RELEASED LOT': appBasePath + '/WIP/ReleasedLotDelete',
@@ -2291,6 +2295,7 @@ const isWipOutsourceCreatePage = computed(() => activeMasterKey.value === 'funct
 const isWipOutsourceConfirmPage = computed(() => activeMasterKey.value === 'function:WIP:OS CONFIRM')
 const isWipOutsourceReturnPage = computed(() => activeMasterKey.value === 'function:WIP:OS RETURN')
 const isWipOutsourceCancelPage = computed(() => activeMasterKey.value === 'function:WIP:OS CONFIRM_ERP_CANCEL')
+const isWipBrOutsourceCheckoutPage = computed(() => activeMasterKey.value === 'function:WIP:BR_L_COOS_GEN')
 const isWipLotReversePage = computed(() => activeMasterKey.value === 'function:WIP:REVERSE LOT')
 const isWipReleasedLotDeletePage = computed(() => activeMasterKey.value === 'function:WIP:DELETE RELEASED LOT')
 const isWipReleasedLotBatchDeletePage = computed(() => activeMasterKey.value === 'function:WIP:DELETE BATCH LOT')
@@ -5058,6 +5063,7 @@ async function signOut(): Promise<void> {
         <WipSwrBasis v-else-if="isWipSwrBasisPage" class="framework-content office-wip-module" :api-base-url="selectedEnvironmentConfig.apiBaseUrl" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipUndoDispatch v-else-if="isWipUndoDispatchPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipOutsourceCreate v-else-if="isWipOutsourceCreatePage || isWipOutsourceConfirmPage || isWipOutsourceReturnPage || isWipOutsourceCancelPage" :key="activeMasterKey" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :page-mode="isWipOutsourceConfirmPage ? 'confirm' : isWipOutsourceReturnPage ? 'return' : isWipOutsourceCancelPage ? 'cancel' : undefined" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <WipBrOutsourceCheckout v-else-if="isWipBrOutsourceCheckoutPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WipLotReverse v-else-if="isWipLotReversePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipReleasedLotDelete v-else-if="isWipReleasedLotDeletePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <WipReleasedLotBatchDelete v-else-if="isWipReleasedLotBatchDeletePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PRD `PD_BATCHMODIFYAREA` 公司端 DEV handoff 已完成，詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)；已正常推送 GitHub `main`。下一項 `PDCUSTOMERDEVICE` 來源盤點亦已完成：在 `D:\TP-iMes\DEV_SILVA`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\iMES`、部署 MESClient 與可見 Git history 未找到清冊列出的 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll`，故未猜 UI、欄位、資料表或 DDL。`L:` DFS share 在目前工作環境拒絕存取。詳 [來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。接著處理 WIP `BR_L_COOS_GEN`；Form 原始碼在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`，需區分已完成 WP211 `BR_L_Merge_GEN`。
+最新接續點（2026-12-03）：`PDCUSTOMERDEVICE` 缺來源盤點及 WIP `BR_L_COOS_GEN` 公司端 DEV handoff 均已完成。詳 [PDCUSTOMERDEVICE 來源紀錄](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md) 與 [BR 外包回貨規格](modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)。BR 功能已核對 Form／零件子窗／`wsWIP`／`clsLot`，只在 DEV fallback menu 加入明示「原生未掛選單」的預覽入口；沒有呼叫 ERP、MES 或 PostgreSQL。家用端需核對既有 WP401–WP403 schema／API、BR helper 表 live schema、ERP 對帳與逐批轉站結果。接續 EMS `ACC STATE CHANGE DESCRIPTION`，來源在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\EMS\ES_ACCStateChangeDescription`。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 
