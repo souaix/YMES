@@ -1,0 +1,2 @@
+# PostgreSQL integration fixture verifies this exact source byte hash before connecting.
+Candidate.cs -text
