@@ -5177,7 +5177,8 @@ API 工作：
 - [ ] 續比對 `tblprdopbusinessrule` 與 `tblprdoprulexml_clob` 的 live schema／migration，沿用 `database/reference/mestest_prd_parameter_setup_source_ddl.sql`、`mestest_prd_parameter_setup_create.sql`；來源 LONG／CLOB 與 PostgreSQL text 語意仍需核實，勿重建關聯表或原樣執行 CREATE-only。關聯表的原生 trigger、BYTE／CHAR 及來源字元集待公司端補證；正式 API 與 app 權限尚未開放。
 - [ ] 實作產品/版次/OP 範圍的 Business Rule 查詢與 ADD/EDIT/DEL/Default API。主表 RuleXmlString 是 Oracle LONG；relation 以 `(ProductNo,ProductVersion,OPNo,FromNode,ToNode,LinkName)` 為 PK；LONG provider fallback 使用既有 CLOB 表。XML 與 relations 同一交易更新/刪除。
 - [ ] 保留 `iMESXMLFlow.Serial.FlowToXML/XMLToFlow` 的舊版 XML round-trip，並把 Vue graph DTO 轉譯至 RuleXmlString；不能把 DEV localStorage JSON 直接當正式資料。實作 BR/Phase/Template/Process/OP lookup，NetFlow lookup 需帶 `IsNetFlow`。
-- [ ] Server 依登入者的 Function/PS 權限與 DB 當前產品 IssueState 驗證；不可接受 client 傳 `PSPrivilege`。依規格實作 Start/End、PASS、輸入/輸出連線與 Phase 驗證，Default 複製 `TBLOPBASIS` XML 及 `TBLOPBUSINESSRULERELATION`，回報錯誤不可吞例外。
+- [x] 家用端以 0161 在遠端建立空 `YMES.tblopbusinessrulerelation`，5 欄、來源名四欄 PK，postverify 通過且四服務身分一致，app 未授此表權限；備份與限制見 [作業站主檔模組](docs/modules/OP/作業站主檔.md)，不得重跑 0161。
+- [ ] Server 依登入者的 Function/PS 權限與 DB 當前產品 IssueState 驗證；不可接受 client 傳 `PSPrivilege`。依規格實作 Start/End、PASS、輸入/輸出連線與 Phase 驗證，Default 複製 `TBLOPBASIS` XML 及 `TBLOPBUSINESSRULERELATION`，回報錯誤不可吞例外。0161 僅建立空結構，正式 API／必要權限尚未完成；來源 trigger／額外索引／BYTE/CHAR 待公司端補證。
 - [ ] 此功能不需要建立新的 Oracle 表；migration 僅在 YMES live schema 比對後確有缺漏才新增。完成 API/schema 後通知公司端 pull，接正式 API 與 serializer。
 
 ## PRD PD102 Business Rule DEV UI（2026-11-18）

@@ -1,5 +1,9 @@
 # 公司端待辦
 
+## 2026-12-03 作業站 Business Rule 來源補查
+
+- [ ] `MESTEST.TBLOPBUSINESSRULERELATION` 已有 `database/reference/mestest_operation_and_system_source_ddl.sql` 的 GET_DDL（5 欄／四欄 PK），不需重取同一 CREATE。請以部署同版 Oracle 唯讀字典補完整 trigger、constraint／unique／FK、索引及鍵序清單（含無項目與查詢範圍），並確認各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 及來源資料庫字元集；只查 metadata，不讀業務列、不執行 Oracle DDL／DML。
+
 ## 2026-12-03 SYS SSB03 工單挑片資料來源維護表主檔公司端交付
 - [x] 在本機 D:\iMES 核對 inline frmMOChooseWaferTableBasis／Def、wsSYS_Base、clsSYSEng_Industry_Base、clsB_Basis_UPD，並追 PRD／OE 及挑片規則 consumer；完成 Vue DEV 假資料與 App route。
 - [x] 規格記錄 FunctionNo、料號、供應商、PS、測試摘要表 lookup 篩選／單多選、Add／Edit／Copy、硬刪、DataStamp、runtime metadata 查詢及來源 0／1 註解差異。
