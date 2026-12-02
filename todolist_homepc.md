@@ -136,6 +136,8 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS402「錯誤記錄」。
 
 ## HOME SYS SS311 序號調整 handoff（2026-12-02）
+- [ ] 唯讀 GET 候選已完成真 controller／PG source：合成 HTTP 22 項、隔離 PG14 14 項、app-browser 503／403／200 及 19 位字串驗證；完整 API build 與獨立靜態複審通過，細節見 [SS311 模組](docs/modules/SYS/序號調整_SS311.md)。正式 gate/source 未註冊、app 無表權；真實 Function／資料範圍、帳號撤權與正式 UI 仍待處理。
+- [ ] 候選查詢以字面 substring 和 C 排序、最多 100 筆／頁，與原生 LIKE wildcard 的差異及跨頁一致性需確認；PATCH／DELETE／產號及初始化、CAS、並發防重均尚未實作。
 - [x] `0153_ss311_serial_create_max.sql` 已正式建立 `"YMES".tblsysserialcreatemax` 六欄、四欄 PK、`maxserialno numeric(19,0)`，app 無權、計數未初始化，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss311-0153-NrjuLwsn.dump` SHA-256 `43cb946fdceb1dea6860fee35ca547981f585a8b7fffc9f43ceed00aedfd9d65` 已完整讀取／hash 驗證，尚未還原演練。空表不代表有效計數狀態，產號／調整 API 未開，仍須核來源現有最大值與初始化、並發、防重／防倒退及授權契約。
 - [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog／migration／grants 及 `tblsysserialcreatemax` 的型別、NULL、PK／index／trigger／DataStamp；WP112 已有 Oracle source DDL／metadata／CREATE-only reference，先確認部署現況，不重複建表。
@@ -812,10 +814,11 @@
 - [ ] `TBLSPCVARDETAILLOG`、`TBLSPCVARFACTORLOG`、`TBLSPCATTBASISLOG` 已存在，且 repo 已有來源 DDL；僅核對結構，不重建或重新向公司索取。`TBLSPCUSERFACTORVALUE` 尚缺可信來源，另依公司端待辦補件。
 ## HOME WPI05 配件領用單維護 handoff（2026-12-02）
 
+- [x] `TBLEMSACCESSORYSTATELOG` 已以 0165 在遠端建立空表並通過 postcheck，四服務身分一致、未授 app 表權限；執行前 schema dump 已完整解碼並核 SHA，尚未還原演練。來源對照、獨立靜態審及隔離 PG 測試見 [配件歷史資料查詢模組](docs/modules/EMS/配件歷史資料查詢.md)，不可重跑 0165。Oracle 字元語意及完整 trigger/index 等待公司補證。
 - [x] 修正 WPI05 DEV Preview 缺少 `close` emit 宣告導致 `vue-tsc` TS2551 與返回無法觸發；實際 wrapper／子元件隔離 app-browser 按「返回」確認事件傳遞，完整 `vue-tsc`（4 GB）exit 0。測試服務已停止並確認 5183 無 listener；詳見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
 
 - [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
-- [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 缺表但已有 Oracle DDL／PK／部分索引與 PG reference；先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
+- [ ] `TBLEMSACCESSORYSTATELOG` 已由 0165 建立；`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 尚缺但已有 Oracle DDL／PK／部分索引與 PG reference，先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
 - [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
 - [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-02 擴大搜尋 `D:\iMES`／`D:\TP-iMes` 後，指定 DLL 存在；`IC_CP_PKG` 有相似 Service／Core source，但不是選單指定的 `IC_FT_PKG` package。公司端仍未找到 exact Form／Service／Core 原始碼；如家用端有核准的 exact source，提供 package／路徑後再逐行補核。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
