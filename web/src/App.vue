@@ -4984,11 +4984,11 @@ async function signOut(): Promise<void> {
         <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentShowDevPreview v-else-if="isUr304UserAgentShowPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemModuleDevPreview v-else-if="isSs101SystemModulePage" class="framework-content" @close="navigateHome" />
-        <SystemFunctionDevPreview v-else-if="isSs102SystemFunctionPage" class="framework-content" @close="navigateHome" />
-        <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" @close="navigateHome" />
-        <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" @close="navigateHome" />
-        <SystemObjectFileFormDevPreview v-else-if="isSs105SystemObjectFileFormPage" class="framework-content" @close="navigateHome" />
+        <SystemModuleDevPreview v-else-if="isSs101SystemModulePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemFunctionDevPreview v-else-if="isSs102SystemFunctionPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemTableDevPreview v-else-if="isSs103SystemTablePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemObjectFileFormDevPreview v-else-if="isSs105SystemObjectFileFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemParameterBasisDevPreview v-else-if="isSs201SystemParameterPage" class="framework-content" @close="navigateHome" />
         <MesParameterDevPreview v-else-if="isSs202MesParameterPage" class="framework-content" @close="navigateHome" />
         <ErpSettingDevPreview v-else-if="isSs203ErpSettingPage" class="framework-content" @close="navigateHome" />

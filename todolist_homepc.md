@@ -63,6 +63,8 @@
 - [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS202「MES參數」。
 
 ## HOME SYS SS101 系統模組 handoff（2026-12-02）
+- [x] SS101–105 加入開發環境與身份切換保護，五元件局部 vue-tsc／獨立靜態複審通過；隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，SS101 新增與 SS104 流程圖視窗切離後關閉。拖曳中切離、完整 CRUD 與正式 API／DB 尚未驗收。
+- [x] SS101–105 PPK／SSH 唯讀 catalog：Module／Function／MenuItem 存在，欄位與來源 CREATE-only 對齊，app 有 SELECT 無 DML；MenuItem_Disable 缺表且 repo 無其可信 DDL。FlowBasis／NodeBasis 已存在但僅與推測檔相符，XML CLOB、SS103 三表與 SS105 ObjectFile 均未找到；詳各模組。未讀業務列或改遠端，缺件已列公司待辦。
 - [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。
 - [ ] 確認 `ModuleNo` 對 `tblsysmenuitem`／`tblsysfunction`、使用者權限與 `{ModuleNo}Module` 資源翻譯的 live FK／引用／刪除規則；不得照搬舊 Form 直接刪除模組造成孤兒選單或功能。
 - [ ] 若實作 CRUD，登入端檢查 SS101 entitlement，ModuleNo 大寫且最多 10 字、ModuleOrder 正整數；SQL 參數化，DataStamp CAS，Creator/Reviser 取自 server identity。ModuleOrder 全表重排需使用單一交易／鎖，明定重複順序、併發、超出筆數及多筆 Delete 原子性。

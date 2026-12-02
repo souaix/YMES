@@ -20,7 +20,9 @@ type FlowRow = {
   creator: string; createDate: string; reviser: string; reviseDate: string; dataStamp: number; graph: FlowGraph
 }
 
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 const canvasWidth = 1000
 const canvasHeight = 560
 let serial = 0
@@ -119,7 +121,7 @@ const nestedFlow = computed(() => flows.value.find(row => row.flowNo === nestedF
 watch(flowSearch, () => {
   if (!visibleFlows.value.some(row => row.id === activeFlowId.value)) activeFlowId.value = visibleFlows.value[0]?.id ?? ''
   selectedFlowIds.value = []
-})
+}, { flush: 'sync' })
 
 function selectFlow(row: FlowRow) { activeFlowId.value = row.id }
 function toggleFlow(row: FlowRow) {
@@ -304,7 +306,7 @@ function handleGroupPointerDown(event: PointerEvent, group: FlowGroup) {
   dragState.value = { startX: point.x, startY: point.y, base: new Map(graph.value.nodes.filter(node => group.members.includes(node.id)).map(node => [node.id, { x: node.x, y: node.y }])) }
 }
 function handlePointerMove(event: PointerEvent) {
-  if (!dragState.value) return
+  if (!usesDevelopmentPreview.value || !graphEditorOpen.value || !dragState.value) return
   const point = canvasPoint(event)
   const dx = point.x - dragState.value.startX; const dy = point.y - dragState.value.startY
   graph.value.nodes.forEach(node => {
@@ -429,10 +431,22 @@ function resetPreview() {
   flows.value = clone(initialFlows); activeFlowId.value = 'flow-demo-a'; flowSearch.value = ''; selectedFlowIds.value = []
   language.value = 'CHT'; notice.value = '已還原 DEV 合成流程。'
 }
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  flowDialogOpen.value = false; deleteFlowOpen.value = false; graphEditorOpen.value = false; nodeDialogOpen.value = false; dragState.value = null
+  flows.value = clone(initialFlows); serial = 0; flowSearch.value = ''; activeFlowId.value = ''; selectedFlowIds.value = []
+  notice.value = '畫面只使用 DEV 合成資料；不呼叫 Service 或資料庫。'; language.value = 'CHT'
+  flowDialogMode.value = 'add'; flowDialogError.value = ''; editingFlowId.value = ''; nestedFlowNo.value = ''
+  Object.assign(flowDraft, { fromFlowNo: '', flowNo: '', flowName: '', flowOrder: 99, description: '' })
+  graphFlowId.value = ''; graph.value = emptyGraph(); toolMode.value = 'select'; selectedNodeIds.value = []; selectedGroupId.value = ''; selectedLinkId.value = ''; linkOriginId.value = ''; newLinkRoute.value = 'Straight'
+  Object.assign(linkDraft, { action: '', route: 'Straight', color: '#53718c' })
+  nodeDialogMode.value = 'add'; nodeDialogError.value = ''; editingNodeId.value = ''; selectedFunctionCodes.value = []; selectedOpCodes.value = []; selectedRuleCodes.value = []; selectedFlowCodes.value = []
+  Object.assign(nodeDraft, { kind: 'function', labels: labels('', '', ''), x: 300, y: 160, fill: '#e7f2fb', border: '#3478a7', text: '#263d54', transparent: false })
+}, { flush: 'sync' })
 </script>
 
 <template>
   <section class="system-flow-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS / SYS FLOW / SS104</div><h1>系統建模</h1><p>維護流程主檔、節點、連線與巢狀子流程。</p></div>
       <div class="heading-actions"><span class="dev-pill">DEV 合成流程</span><button class="quiet-button" type="button" @click="emit('close')">關閉</button></div>
@@ -543,6 +557,8 @@ function resetPreview() {
       <p v-if="nodeDialogError" class="form-error" role="alert">{{ nodeDialogError }}</p><p v-else class="form-hint">節點名稱從目前 DEV Function／Flow／OP／Rule fixture 帶入；按確認後才加入本地畫布。</p>
       <footer class="dialog-actions"><button class="quiet-button" type="button" @click="nodeDialogOpen = false">取消</button><button class="primary-button" type="button" @click="applyNodeDialog">確認</button></footer>
     </section></div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </section>
 </template>
 
