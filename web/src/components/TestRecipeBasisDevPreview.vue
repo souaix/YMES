@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type RecipeClass = 1 | 2 | 3
@@ -41,16 +41,18 @@ function row(testRecipeType: string, testRecipeNo: string, testRecipeName: strin
   return { testRecipeType, testRecipeNo, testRecipeName, testRecipeClass, psNo, dataType, transferType, defaultValue, description, issueState, summaryTableName, conversionField, creator, createDate: `${fixtureDate} ${time}`, reviser, reviseDate: reviser ? `${fixtureDate} ${reviseTime}` : '', dataStamp }
 }
 
-const rows = ref<RecipeRow[]>([
+const initialRows = (): RecipeRow[] => [
   row('MTL_INCOMING', 'MOISTURE', '含水率', 1, 'N/A', 1, 0, '0', 'DEV 合成資料：來料水分量測', 0, '', 'N/A', 'DEV02', '08:12:00', 0),
   row('FT_ELEC', 'LEAKAGE', '漏電流', 2, 'DEV_PS_FT', 1, 0, '0.05', 'DEV 合成資料：廠內電性測試', 0, '', 'N/A', 'DEV03', '08:40:00', 2),
   row('CP_PROBE', 'BIN_CODE', '測試分級', 2, 'DEV_PS_CP', 0, 1, '', 'DEV 合成資料：晶圓針測結果', 2, 'TBLWIPTESTSUM_CP_PROBE', 'N/A', 'DEV04', '09:05:00', 6, 'DEV01', '09:30:00'),
   row('EDC_ETCH', 'ETCH_RATE', '蝕刻速率', 3, 'N/A', 1, 0, '', 'DEV 合成資料：設備製程 EDC 欄位', 1, 'TBLWIPEQPEDC_EDC_ETCH', 'N/A', 'DEV02', '09:20:00', 1, 'DEV01', '10:01:00'),
   row('FT_ELEC', 'TEST_DATE', '測試日期', 2, 'DEV_PS_FT', 2, 0, '', 'DEV 合成資料：日期型電測欄位', -1, 'TBLWIPTESTSUM_FT_ELEC', 'N/A', 'DEV03', '07:45:00', 3, 'DEV01', '08:15:00'),
-])
+]
+const rows = ref<RecipeRow[]>(initialRows())
 
 const searchDraft = ref('')
 const searchApplied = ref('')
+const queryDirty = computed(() => searchDraft.value.trim() !== searchApplied.value)
 const selectedKeys = ref<string[]>([])
 const activeKey = ref('')
 const notice = ref('DEV 合成資料；不連線資料庫、不執行簽核、建表或新增測試欄位。')
@@ -59,7 +61,7 @@ const filteredRows = computed(() => rows.value
   .filter((item) => item.issueState === issueStateFilter.value)
   .filter((item) => !searchApplied.value || `${item.testRecipeType} ${item.testRecipeNo}`.toUpperCase().includes(searchApplied.value.toUpperCase()))
   .sort((a, b) => a.testRecipeType.localeCompare(b.testRecipeType) || a.testRecipeNo.localeCompare(b.testRecipeNo)))
-const selectedRows = computed(() => selectedKeys.value.map((key) => rows.value.find((item) => keyOf(item) === key)).filter((item): item is RecipeRow => Boolean(item)))
+const selectedRows = computed(() => queryDirty.value ? [] : selectedKeys.value.map((key) => filteredRows.value.find((item) => keyOf(item) === key)).filter((item): item is RecipeRow => Boolean(item)))
 const activeRow = computed(() => rows.value.find((item) => keyOf(item) === activeKey.value) ?? null)
 const allVisibleSelected = computed(() => filteredRows.value.length > 0 && filteredRows.value.every((item) => selectedKeys.value.includes(keyOf(item))))
 const canDelete = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((item) => item.issueState === 0 || item.issueState === 2 || item.issueState === -1))
@@ -98,22 +100,27 @@ function changeState(value: IssueState): void {
 }
 
 function selectRow(item: RecipeRow): void {
+  if (queryDirty.value) return
+  selectedKeys.value = [keyOf(item)]
   activeKey.value = keyOf(item)
 }
 
 function toggleRow(item: RecipeRow, event: Event): void {
+  if (queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const key = keyOf(item)
   selectedKeys.value = target.checked ? [...new Set([...selectedKeys.value, key])] : selectedKeys.value.filter((selected) => selected !== key)
-  activeKey.value = key
+  activeKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0] : ''
 }
 
 function toggleVisible(event: Event): void {
+  if (queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visibleKeys = filteredRows.value.map(keyOf)
   selectedKeys.value = target.checked ? [...new Set([...selectedKeys.value.filter((key) => !visibleKeys.includes(key)), ...visibleKeys])] : selectedKeys.value.filter((key) => !visibleKeys.includes(key))
+  activeKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0] : ''
 }
 
 const editorOpen = ref(false)
@@ -127,8 +134,9 @@ const generatedSummaryTable = computed(() => form.testRecipeClass === 3 ? `TBLWI
 const isEditing = computed(() => editMode.value === 'edit')
 
 function openEditor(mode: EditMode, source: RecipeRow | null = null): void {
-  if (!isDevelopmentPreview.value) return
-  if (mode === 'edit' && (!source || source.issueState !== 0)) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value) return
+  if (mode !== 'add' && (!source || selectedRows.value.length !== 1 || keyOf(source) !== keyOf(selectedRows.value[0]))) return
+  if (mode === 'edit' && source?.issueState !== 0) return
   editMode.value = mode
   editSnapshot.value = source ? { ...source } : null
   editorError.value = ''
@@ -177,7 +185,11 @@ function validateForm(): string {
 }
 
 function saveRecord(closeAfterSave: boolean): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || !editorOpen.value) return
+  if (editSnapshot.value) {
+    const source = rows.value.find((item) => keyOf(item) === keyOf(editSnapshot.value!))
+    if (!source || JSON.stringify(source) !== JSON.stringify(editSnapshot.value)) { editorError.value = '來源資料已變更，請重新開啟。'; return }
+  }
   const error = validateForm()
   if (error) { editorError.value = error; return }
   const now = new Date().toLocaleTimeString('zh-TW', { hour12: false })
@@ -189,6 +201,7 @@ function saveRecord(closeAfterSave: boolean): void {
     editSnapshot.value = { ...saved }
     recordAction(`已模擬編輯 ${saved.testRecipeType}/${saved.testRecipeNo}；DataStamp 更新為 ${saved.dataStamp}。`)
   } else {
+    const wasCopy = editMode.value === 'copy'
     const created = row(form.testRecipeType, form.testRecipeNo, form.testRecipeName.trim(), form.testRecipeClass, form.testRecipeClass === 2 ? form.psNo.trim().toUpperCase() : (form.psNo.trim().toUpperCase() || 'N/A'), form.dataType, form.transferType, form.defaultValue, form.description, 0, '', 'N/A', currentUserNo.value, now, 0)
     rows.value.unshift(created)
     issueStateFilter.value = 0
@@ -196,7 +209,9 @@ function saveRecord(closeAfterSave: boolean): void {
     searchApplied.value = ''
     selectedKeys.value = []
     activeKey.value = keyOf(created)
-    recordAction(`${editMode.value === 'copy' ? '已複製' : '已新增'} ${created.testRecipeType}/${created.testRecipeNo}；狀態為 Unfrozen。`)
+    editMode.value = 'edit'
+    editSnapshot.value = { ...created }
+    recordAction(`${wasCopy ? '已複製' : '已新增'} ${created.testRecipeType}/${created.testRecipeNo}；狀態為 Unfrozen。`)
   }
   editorError.value = ''
   if (closeAfterSave) closeEditor()
@@ -205,12 +220,14 @@ function saveRecord(closeAfterSave: boolean): void {
 const deleteConfirmOpen = ref(false)
 const deleteSnapshot = ref<RecipeRow[]>([])
 function requestDelete(): void {
-  if (!canDelete.value) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value || !canDelete.value) return
   deleteSnapshot.value = selectedRows.value.map((item) => ({ ...item }))
   deleteConfirmOpen.value = true
 }
 
 function confirmDelete(): void {
+  if (!isDevelopmentPreview.value || !deleteConfirmOpen.value) return
+  if (deleteSnapshot.value.length !== selectedRows.value.length || deleteSnapshot.value.some((item, i) => JSON.stringify(item) !== JSON.stringify(selectedRows.value[i]))) { deleteConfirmOpen.value = false; recordAction('選取或資料已變更，請重新確認。'); return }
   let processed = 0
   for (const snapshot of deleteSnapshot.value) {
     const index = rows.value.findIndex((item) => keyOf(item) === keyOf(snapshot))
@@ -229,17 +246,21 @@ function confirmDelete(): void {
 const approvalMode = ref<'bypass' | 'job-no-detail' | 'job-detail'>('bypass')
 const approveConfirmOpen = ref(false)
 const approveSnapshot = ref<RecipeRow[]>([])
+const approvalModeSnapshot = ref<'bypass' | 'job-no-detail' | 'job-detail'>('bypass')
 const approvalOutcome = computed(() => approvalMode.value === 'job-detail' ? 'Pending（送入簽核）' : 'Active（直接核准）')
 
 function requestApprove(): void {
-  if (!canApprove.value) return
+  if (!isDevelopmentPreview.value || editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value || !canApprove.value) return
   const invalid = selectedRows.value.find((item) => !/^[A-Z][A-Z0-9_]*$/.test(item.testRecipeNo))
   if (invalid) { recordAction(`${invalid.testRecipeNo} 不符合核准所需的英文字母開頭及英數底線格式。`); return }
-  approveSnapshot.value = selectedRows.value.map((item) => ({ ...item }))
+  approveSnapshot.value = selectedRows.value.map (item => ({ ...item }))
+  approvalModeSnapshot.value = approvalMode.value
   approveConfirmOpen.value = true
 }
 
 function confirmApprove(): void {
+  if (!isDevelopmentPreview.value || !approveConfirmOpen.value) return
+  if (approvalMode.value !== approvalModeSnapshot.value || approveSnapshot.value.length !== selectedRows.value.length || approveSnapshot.value.some((item, i) => JSON.stringify(item) !== JSON.stringify(selectedRows.value[i]))) { approveConfirmOpen.value = false; recordAction('選取、資料或核准路徑已變更，請重新確認。'); return }
   let approved = 0
   for (const snapshot of approveSnapshot.value) {
     const index = rows.value.findIndex((item) => keyOf(item) === keyOf(snapshot))
@@ -255,16 +276,38 @@ function confirmApprove(): void {
 }
 
 function workflowReturned(item: RecipeRow, result: 'approved' | 'returned'): void {
-  if (item.issueState !== 1) return
+  if (!isDevelopmentPreview.value || queryDirty.value || editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value || item.issueState !== 1) return
   const index = rows.value.findIndex((candidate) => keyOf(candidate) === keyOf(item))
   if (index < 0) return
   rows.value[index] = { ...item, issueState: result === 'approved' ? 2 : 0 }
   recordAction(`DEV 簽核${result === 'approved' ? '完成，轉 Active' : '退回，回 Unfrozen'}：${item.testRecipeType}/${item.testRecipeNo}。`)
 }
+
+watch(searchDraft, () => { if (queryDirty.value) { selectedKeys.value = []; activeKey.value = '' } }, { flush: 'sync' })
+watch(() => [isDevelopmentPreview.value, props.currentUserNo] as const, () => {
+  rows.value = initialRows()
+  issueStateFilter.value = 0
+  searchDraft.value = ''
+  searchApplied.value = ''
+  selectedKeys.value = []
+  activeKey.value = ''
+  editorOpen.value = false
+  deleteConfirmOpen.value = false
+  approveConfirmOpen.value = false
+  editSnapshot.value = null
+  deleteSnapshot.value = []
+  approveSnapshot.value = []
+  editorError.value = ''
+  approvalMode.value = 'bypass'
+  Object.assign(form, { testRecipeType: '', testRecipeNo: '', testRecipeName: '', testRecipeClass: 1, psNo: 'N/A', dataType: 0, transferType: 0, defaultValue: '', description: '' })
+  notice.value = 'DEV 合成資料；不連線資料庫、不執行簽核、建表或新增測試欄位。'
+  audit.value = ['載入 5 筆 DEV 合成測試項目。']
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main v-if="isDevelopmentPreview" class="recipe-page">
+    <div :inert="editorOpen || deleteConfirmOpen || approveConfirmOpen">
     <header class="page-heading">
       <div><p class="eyebrow">SYS · SSB01</p><h1>測試項目主檔</h1><p class="subtitle">設定來料測試、廠內測試與 EDC 製程的測試項目，模擬簽核狀態與欄位規則。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><button @click="emit('close')">關閉功能</button></div>
@@ -277,9 +320,10 @@ function workflowReturned(item: RecipeRow, result: 'approved' | 'returned'): voi
       <div class="panel-heading"><div><h2>測試項目清單</h2><p>預設顯示 Unfrozen；依狀態切換，搜尋欄位為 TestRecipeType 與 TestRecipeNo。</p></div><span class="count-pill">{{ filteredRows.length }} 筆 · 已選 {{ selectedRows.length }} 筆</span></div>
       <div class="state-tabs" role="tablist" aria-label="簽核狀態"><button v-for="state in ([0, 1, 2, -1] as IssueState[])" :key="state" role="tab" :aria-selected="issueStateFilter === state" :class="{ active: issueStateFilter === state }" @click="changeState(state)">{{ stateLabels[state] }}<span>{{ rows.filter((item) => item.issueState === state).length }}</span></button></div>
       <form class="query-bar" @submit.prevent="runQuery"><label>測試類別／測試項目編號<input v-model="searchDraft" placeholder="例如 FT_ELEC 或 LEAKAGE" /></label><div class="button-row"><button class="primary" type="submit">查詢</button><button type="button" @click="resetQuery">清除</button></div></form>
-      <div class="toolbar"><div class="button-row"><button class="primary" @click="openEditor('add')">新增</button><button :disabled="selectedRows.length !== 1 || selectedRows[0]?.issueState !== 0" @click="openEditor('edit', activeRow)">編輯</button><button :disabled="selectedRows.length !== 1" @click="openEditor('copy', selectedRows[0])">複製</button><button class="danger" :disabled="!canDelete" @click="requestDelete">刪除所選</button><button :disabled="!canApprove" @click="requestApprove">Approve</button></div><label class="workflow-mode">DEV 核准路徑<select v-model="approvalMode"><option value="bypass">沒有 Issue Job：直接 Active</option><option value="job-no-detail">有 Issue Job、無簽核明細：直接 Active</option><option value="job-detail">有簽核明細：送 Pending</option></select></label></div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" aria-label="全選目前結果" @change="toggleVisible" /></th><th>TestRecipeClass</th><th>PSNo</th><th>TestRecipeType</th><th>TestRecipeNo</th><th>TestRecipeName</th><th>DataType</th><th>SummaryTableName</th><th>IssueState</th><th>Creator／CreateDate</th><th>Reviser／ReviseDate</th><th>DataStamp</th></tr></thead><tbody>
-        <tr v-for="item in filteredRows" :key="keyOf(item)" :class="{ selected: keyOf(item) === activeKey }" @click="selectRow(item)"><td><input type="checkbox" :checked="selectedKeys.includes(keyOf(item))" :aria-label="`選取 ${item.testRecipeType}/${item.testRecipeNo}`" @click.stop @change="toggleRow(item, $event)" /></td><td>{{ classLabels[item.testRecipeClass] }}</td><td class="mono">{{ item.psNo }}</td><td class="mono">{{ item.testRecipeType }}</td><td class="mono">{{ item.testRecipeNo }}</td><td>{{ item.testRecipeName }}</td><td>{{ dataTypeLabels[item.dataType] }}</td><td class="mono">{{ item.summaryTableName || '—' }}</td><td><span class="state-chip" :class="`state-${item.issueState}`">{{ stateLabels[item.issueState] }}</span></td><td>{{ item.creator }}<small>{{ item.createDate }}</small></td><td>{{ item.reviser || '—' }}<small>{{ item.reviseDate || '—' }}</small></td><td>{{ item.dataStamp }}</td></tr>
+      <div class="toolbar"><div class="button-row"><button class="primary" @click="openEditor('add')">新增</button><button :disabled="selectedRows.length !== 1 || selectedRows[0]?.issueState !== 0" @click="openEditor('edit', selectedRows[0])">編輯</button><button :disabled="selectedRows.length !== 1" @click="openEditor('copy', selectedRows[0])">複製</button><button class="danger" :disabled="!canDelete" @click="requestDelete">刪除所選</button><button :disabled="!canApprove" @click="requestApprove">Approve</button></div><label class="workflow-mode">DEV 核准路徑<select v-model="approvalMode"><option value="bypass">沒有 Issue Job：直接 Active</option><option value="job-no-detail">有 Issue Job、無簽核明細：直接 Active</option><option value="job-detail">有簽核明細：送 Pending</option></select></label></div>
+      <p v-if="queryDirty" class="hint">查詢條件已變更，請重新查詢後操作結果。</p>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :disabled="queryDirty" :checked="allVisibleSelected" aria-label="全選目前結果" @change="toggleVisible" /></th><th>TestRecipeClass</th><th>PSNo</th><th>TestRecipeType</th><th>TestRecipeNo</th><th>TestRecipeName</th><th>DataType</th><th>SummaryTableName</th><th>IssueState</th><th>Creator／CreateDate</th><th>Reviser／ReviseDate</th><th>DataStamp</th></tr></thead><tbody>
+        <tr v-for="item in filteredRows" :key="keyOf(item)" :class="{ selected: keyOf(item) === activeKey }" @click="selectRow(item)"><td><input type="checkbox" :disabled="queryDirty" :checked="selectedKeys.includes(keyOf(item))" :aria-label="`選取 ${item.testRecipeType}/${item.testRecipeNo}`" @click.stop @change="toggleRow(item, $event)" /></td><td>{{ classLabels[item.testRecipeClass] }}</td><td class="mono">{{ item.psNo }}</td><td class="mono">{{ item.testRecipeType }}</td><td class="mono">{{ item.testRecipeNo }}</td><td>{{ item.testRecipeName }}</td><td>{{ dataTypeLabels[item.dataType] }}</td><td class="mono">{{ item.summaryTableName || '—' }}</td><td><span class="state-chip" :class="`state-${item.issueState}`">{{ stateLabels[item.issueState] }}</span></td><td>{{ item.creator }}<small>{{ item.createDate }}</small></td><td>{{ item.reviser || '—' }}<small>{{ item.reviseDate || '—' }}</small></td><td>{{ item.dataStamp }}</td></tr>
         <tr v-if="!filteredRows.length"><td colspan="12" class="empty">此狀態沒有符合條件的測試項目。</td></tr>
       </tbody></table></div>
       <p class="hint">DataType：0 String、1 Numeric、2 DateTime；TransferType：0 Not Change、1 Upper Case、2 Lower Case。編輯僅限 Unfrozen；Active 刪除轉 Unused，Unfrozen／Unused 硬刪。</p>
@@ -287,8 +331,9 @@ function workflowReturned(item: RecipeRow, result: 'approved' | 'returned'): voi
 
     <section class="panel audit-panel"><div class="panel-heading"><div><h2>DEV 操作紀錄</h2><p>僅記錄本頁假資料操作。</p></div></div><ul><li v-for="(entry, index) in audit" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
 
-    <section v-if="issueStateFilter === 1 && filteredRows.length" class="panel"><div class="panel-heading"><div><h2>DEV 簽核回覆</h2><p>真實系統由 Issue workflow callback 更新狀態；這裡只模擬狀態轉換。</p></div></div><div class="workflow-list"><div v-for="item in filteredRows" :key="keyOf(item)" class="workflow-row"><span class="mono">{{ item.testRecipeType }}/{{ item.testRecipeNo }}</span><span>Pending</span><div class="button-row"><button @click="workflowReturned(item, 'approved')">DEV 核准完成</button><button @click="workflowReturned(item, 'returned')">DEV 退回</button></div></div></div></section>
+    <section v-if="issueStateFilter === 1 && filteredRows.length" class="panel"><div class="panel-heading"><div><h2>DEV 簽核回覆</h2><p>真實系統由 Issue workflow callback 更新狀態；這裡只模擬狀態轉換。</p></div></div><div class="workflow-list"><div v-for="item in filteredRows" :key="keyOf(item)" class="workflow-row"><span class="mono">{{ item.testRecipeType }}/{{ item.testRecipeNo }}</span><span>Pending</span><div class="button-row"><button :disabled="queryDirty" @click="workflowReturned(item, 'approved')">DEV 核准完成</button><button :disabled="queryDirty" @click="workflowReturned(item, 'returned')">DEV 退回</button></div></div></div></section>
 
+    </div>
     <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor"><section class="modal" role="dialog" aria-modal="true" :aria-label="editorTitle">
       <header class="modal-heading"><div><p class="eyebrow">測試項目定義</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="closeEditor">×</button></header>
       <div class="form-grid">

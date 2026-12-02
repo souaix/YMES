@@ -88,3 +88,11 @@ DataType：0 String、1 Numeric、2 DateTime。TransferType：0 Not Change、1 U
 ## 檢閱界線
 
 本次為靜態來源核對與 DEV 假資料 implementation；未執行 build、test 或 browser，未查 live Oracle／PostgreSQL，未修改正式 API、schema 或 migration，未部署。
+
+## 家用端 DEV 預覽候選（2026-12-03）
+
+家用端修正勾選單筆時以所勾選資料作編輯目標，編輯／複製檢查來源快照；刪除／核准確認重驗所選資料及核准路徑，彈窗開啟時背景不可互動。新增或複製 Apply 後切為同筆編輯，避免重複新增；切換使用者或離開 DEV 同步清除視窗、草稿與選取並重置合成資料；查詢條件變更時清除選取並停用舊結果操作，點選列與勾選單筆保持一致。元件自身仍以 build DEV 與預覽旗標雙重限定，沒有接 API 或資料庫。
+
+元件局部 `vue-tsc --noEmit` 通過，候選 SHA-256 `9a5ba6cb1ee50dfa8e232819b06f981ea60207b715db8a93486be11e721028c4`。`127.0.0.1:5293` 為禁網合成資料的隔離 app-browser 測試站：最終版先選 FT_ELEC、輸入 MOISTURE 後選取歸零且列勾選停用、顯示重查提示；查詢後顯示 1 筆，選取編輯為 MTL_INCOMING/MOISTURE。
+
+較早候選 `f42010a31f1e5cf142712eb414c268e7253b5fcb0fa08595979bece99e96ce2f` 實測：雙選後取消第二筆、Edit 顯示第一筆 FT_ELEC/LEAKAGE；切身分重置；Copy QA001 後 Apply 轉 Edit、Confirm 後清單只有一筆；Approve 確認列 FT_ELEC/QA001 後取消；查詢 MOISTURE 清選取；切 DEV 關後顯示預覽限制。這些較早版操作尚未全部重測於最終版。其他分支與正式 API、資料庫、workflow 均未驗證或完成。
