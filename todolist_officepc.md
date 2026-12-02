@@ -1,18 +1,24 @@
 # 公司端待辦
 
+## 2026-12-03 ISU IU102 簽核工作定義公司端交付
+- [x] 在 `D:\iMES` 核對 `frmIssueJob`／Basis Def／Detail Def／AddFlow Draw、`wsISSUE`、`clsIssue`／`clsBasis_UPD`；完成 Vue DEV 與 App route。
+- [x] 完成主檔查詢／Add／Edit／Copy／多選 Delete、節點 CRUD／欄位驗證、JobSerialNo 同階並行、流程預覽及 DataStamp 全量 Apply；記錄 Copy 不複製明細、Map 引用阻止刪除、Draw 寫回 NodeText／Description／audit 差異與來源圖形驗證缺口。
+- [x] `TBLISUISSUEJOBBASIS`、`TBLISUISSUEJOBDETAIL` 缺可信 Oracle DDL／metadata；桌機無可用受保護 Oracle profile，未猜 DDL。未連 PostgreSQL／未做正式 API/schema；`ExecuteSQLNoneQuery_ChkRowCount` 的交易／rollback 邊界交家用端核對。
+- [x] 更新 IU102 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU103「簽核流程對應」，直接接續。
+
 ## 2026-12-03 ISU IU101 簽核群組資料公司端交付
 - [ ] 請以部署同版 Oracle 唯讀提供 `TBLISUISSUEGROUPBASIS`、`TBLISUISSUEJOBDETAIL`、`TBLISUISSUEJOBSTATEDETAIL` 的完整 DDL／欄位 metadata（型別、長度、nullable、default）、PK／unique／FK、索引鍵序、trigger 定義及狀態、VARCHAR2 BYTE／CHAR／來源字元集；無項目亦請記錄查詢範圍與結果。這三表在家用 YMES 全 schema 同名／底線等價 relation 目前缺少，repo reference／migration 尚未找到可信 CREATE；若 IU102 後續已提供同一來源，可直接引用，不必重取。只查 metadata，不讀業務列、不執行 Oracle DDL／DML。
 - [x] 家用端已唯讀核 `YMES.tblusrusergroup`：6 欄、`(userno,groupno,grouptype,agentof)` PK、唯一 PK index，app 目前無 SELECT／DML；此為共享表，請沿用既有 DDL／reference，不要重新建立或覆蓋。
 - [x] 在 `D:\iMES` 核對 `frmIssueGroup`／Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 Issue Job／Issue State 消費者；完成 Vue DEV 與 App route。
 - [x] 完成群組查詢、Add／Edit／Copy、DataStamp、多選逐筆刪除與流程使用阻擋、Group-User 雙清單／多選／雙擊／精確 UserNo 輸入 DEV；記錄 Copy 代理人列與整組刪除重建的非原子風險。
 - [x] `TBLISUISSUEGROUPBASIS` 缺可信 Oracle DDL／metadata；桌機沒有可用受保護 Oracle profile，未猜 DDL。`TBLUSRUSERGROUP` 沿用 repo 既有共享表 DDL／CREATE-only reference，未連 PostgreSQL／未做正式 API/schema。
-- [x] 更新 IU101 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU102「簽核工作定義」，直接接續。
+- [x] 更新 IU101 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。IU102 已接續完成，下一項 ISU IU103「簽核流程對應」。
 
 ## 2026-12-03 SYS SSB04 測試項目主檔_測試原始數據公司端交付
 - [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis_RawData`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 `frmRawDataSet` consumer；完成 Vue DEV 與 App route。
 - [x] 完成四種 IssueState、Type／No 查詢、Add／Edit／Copy、欄位驗證、DataStamp、逐筆軟／硬刪、direct／Pending／callback DEV；記錄廠內類別核准對動態 RawData／RawRecord 的副作用，不執行 runtime DDL。
 - [x] 主表與動態 runtime table 的 Oracle DDL／metadata／CREATE-only 在 repo 缺件；桌機沒有可用受保護 Oracle profile，未 live 查、未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
-- [x] 更新 SSB04 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。IU101 已接續完成，下一項 ISU IU102「簽核工作定義」。
+- [x] 更新 SSB04 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。IU101、IU102 已接續完成，下一項 ISU IU103「簽核流程對應」。
 
 ## 2026-12-03 EP201 配件分類來源補查
 
@@ -28,7 +34,7 @@
 - [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 OE／INV／WIP consumers。
 - [x] 完成四種 IssueState、TestRecipeType／TestRecipeNo 查詢、Add／Edit／Copy、欄位驗證、DataStamp 衝突、逐筆 Delete 與 direct／Pending／Issue callback 的 Vue DEV；不執行 runtime DDL。
 - [x] 使用 repo 既有 MESTEST logical DDL 與 CREATE-only reference；桌機沒有可用受保護 Oracle profile，未 live 查 trigger／BYTE-CHAR／完整 index，未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
-- [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。SSB04、IU101 已接續完成，下一項 ISU IU102。
+- [x] 更新 SSB01 規格、索引、選單清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。SSB04、IU101、IU102 已接續完成，下一項 ISU IU103。
 
 ## 2026-12-03 SYS SSB03 工單挑片資料來源維護表主檔公司端交付
 - [ ] 既有 `mestest_prd_choose_wafer_source_ddl.sql` 已提供 `TBLSYSMOCHOOSEWAFERTABLE` 15 欄與 PK，不需重取 CREATE。請以部署同版 Oracle 唯讀 metadata 補完整 trigger、constraint／FK／unique、索引及鍵序（包含零筆與查詢範圍）、來源字元集及部署版本；DDL 已標示 VARCHAR2 BYTE，請補各欄 byte/char length，確認 MustChooseWafer 0／1 實際語意及 stale update 回報，勿讀業務資料或執行 DDL／DML。
