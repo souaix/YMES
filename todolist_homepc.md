@@ -1,10 +1,17 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS201 系統參數 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 tblsysparameter 是否存在、用途、欄位型別／NULL／default、ParameterNo 唯一性、PK／index、owner、ymes_app 權限與實際設定 consumer。
+- [ ] repo 無可信同版 Oracle DDL／metadata，桌機 attachment 設定不存在且未查 MESTEST；若 live YMES 缺表，先取得部署同版 Oracle DDL／dictionary metadata，不可依 Core DML 推完整 schema 或直接執行 CREATE-only。
+- [ ] 為 System Parameter 管理 API 加 server-side entitlement、ParameterNo／欄位 allowlist、session actor、參數化 SQL、批次原子交易和明確衝突回應。核實舊 Core 以 ParameterNo 單欄 Delete／Insert 的唯一鍵與跨 ParameterType 行為；PasswordRule 的 DelPasswordRule + UpdParameter 必須合併為同一個交易並保留 Default。
+- [ ] SMTP／SMS secret 僅 write-only，讀取端只回 configured，不輸出／記錄 secret；不可沿用 PasswordEncoding 作保護。測試寄送端點限制收件人、速率及 provider host，並核權限。確認權限類參數是否等同登入授權、快取更新／撤銷時間與 AllowExecuteLot／AllowLotProductChange 下游讀取點。
+- [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL／未做正式 API/schema。公司端下一項接續 SYS SS202「MES參數」。
+
 ## HOME SYS SS105 系統物件對應表 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS105 規格](docs/modules/SYS/系統物件對應表_SS105.md)。唯讀核對 YMES 所有 schema／migration／`tblsysobjectfile` 欄位、型別、NULL/default、PK／unique／index、owner、app 權限與 runtime 消費端；repo 無可信同版 Oracle DDL，桌機未 live 查 MESTEST。
 - [ ] 若 live schema 缺表，先取得部署同版 Oracle DDL／dictionary metadata，再決定 CREATE-only reference／migration；不可依 Core DML 猜長度或約束。核實 DataStamp 更新列數／衝突，空白三語描述能否清除，以及 ObjectId 是否被其他模組引用；刪除須回報引用衝突。
 - [ ] Web API 對 FileName／FormName 使用固定已核准 ObjectId → route／handler allowlist；不得反射載入 DLL、執行 server 任意檔案或讓 browser 下載 assembly。以參數化 CRUD、管理權限、server-side actor／audit 和 DataStamp CAS 更新；只將舊檔名映射保留作相容性 metadata。
-- [ ] 公司端已完成 SS105 DEV／來源規格／handoff，未連 PostgreSQL／未做正式 API/schema；下一項公司端接續 SYS SS201「系統參數」。
+- [ ] 公司端已完成 SS105 DEV／來源規格／handoff，未連 PostgreSQL／未做正式 API/schema；下一項公司端接續 SYS SS202「MES參數」。
 
 ## HOME SYS SS104 系統建模 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。唯讀盤點 PostgreSQL 所有 schema、migration、`tblsysflowbasis`／`tblsysflownodebasis`／`tblsysflownodexml_clob` 的欄位／型別／NULL／default、PK／unique／FK／index、owner 與 `ymes_app` 權限。
@@ -25,7 +32,7 @@
 - [ ] 取得部署同版 Service／Core，確認 MenuState 同時出現在啟用／停用表時的裁決、`UpdMenu_Disable` batch transaction、FunctionNo／DataStamp 衝突、改 ModuleNo 後兩模組排序、刪除與 MenuItem／權限／收藏的關聯，以及多選部分失敗規則。
 - [ ] 正式 API 需檢查 SS102 管理授權，actor／Creator／Reviser 取自 session，參數化 SQL，FunctionNo 唯一鍵與 DataStamp CAS；排序、選單搬移及多筆刪除須明確交易。限制 IssueTable 至 server metadata allowlist。
 - [ ] FunctionKey 對照到伺服器固定 route allowlist；ExecutionFile／FormName 不可在瀏覽器執行 DLL／EXE，WebURL 需 host／scheme allowlist；另核 PrivOption／IssueOption 是否需要服務端授權／簽核檢查。
-- [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS201「系統參數」。
+- [x] 公司端已完成 DEV／來源規格／handoff，未連 PostgreSQL／做正式 API/schema/migration。SS104／SS105 已完成，下一項公司端接續 SYS SS202「MES參數」。
 
 ## HOME SYS SS101 系統模組 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS101 規格](docs/modules/SYS/系統模組_SS101.md) 與現有 navigation schema／API。唯讀核對 YMES `tblsysmodule` 的欄位、PK、migration、owner、`ymes_app` 權限及部署中的主選單讀取路徑；Oracle source DDL／CREATE-only refs 已在 repo，勿重複建立表。

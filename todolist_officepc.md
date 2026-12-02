@@ -1,9 +1,14 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS201 系統參數公司端交付
+- [x] 核對 inline frmSYSParameterBasis、Standard wsSYS Load／Upd／DelPasswordRule／SMTP／SMS Test 與 clsSYSParameter；完成 function:SYS:SYS PARAMETER DEV 五頁籤、SystemInfo／Privilege／SMTP／SMS／PasswordRule、Apply／Confirm／Default、密碼遮蔽與本機測試提示。詳 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。
+- [x] tblSYSParameter 無可信同版 Oracle DDL／CREATE-only；已知兩個本機 attachment 路徑不存在，未 live 查 MESTEST、不猜 CREATE。DEV 不讀真實密碼、不連 Service／資料庫、不寄信／發簡訊；未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、清冊、handoff 與兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
+
 ## 2026-12-02 SYS SS105 系統物件對應表公司端交付
 - [x] 核對 inline `frmObjectFileForm`／Def、Standard `wsSYS` `Load/Add/Edit/DelObjectFileForm`、`clsSYSFunction`／`clsBasis_UPD` 及 runtime `clsObjectFile.LoadObjectFile`；完成 `function:SYS:SYS OBJECT FILE FORM` DEV ObjectId 搜尋、欄位 Grid、三語描述、Add／Edit／多選 Delete 與 DataStamp／audit 示意。詳 [SS105 規格](docs/modules/SYS/系統物件對應表_SS105.md)。
 - [x] Core 目標 `tblSYSObjectFile`；repo 無可信 Oracle DDL／CREATE-only reference，桌機無可用受保護 Oracle profile，本輪未 live 查 MESTEST、不猜 CREATE。舊 runtime 會用 ObjectId 對應 DLL／Form；Web 僅能映射固定 route allowlist。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
-- [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS201「系統參數」。
+- [x] 更新規格索引、清冊、交接及兩端待辦；完成靜態檢閱與 `git diff --check` 後 commit/push；未 build／test／browser。下一項 SYS SS202「MES參數」。
 
 ## 2026-12-02 SYS SS104 系統建模公司端交付
 - [x] 核對標準 `frmFlowBasis`／Def／`frmFlowDraw`／節點 Def、`wsSYS`／`wsOP` Service、`clsSYSFunction`／`clsBasis_UPD` Core；完成 `function:SYS:SYS FLOW` Vue DEV 流程 CRUD／Copy／多選刪除、圖形預覽與 Function／BR／子流程／連線／AND 群組互動。詳 [SS104 規格](docs/modules/SYS/系統建模_SS104.md)。
