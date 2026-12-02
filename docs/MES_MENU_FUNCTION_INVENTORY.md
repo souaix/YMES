@@ -1,6 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-02）：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01／SSP02 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依清冊下一個尚未完成 FunctionKey 為 SYS SSP03「晶圓疊圖參數設定」。
+最新接續點（2026-12-02）：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊下一個尚未交付 FunctionKey 為 SSB02「Autoloader欄名轉換設定」。
+
+2026-12-02 復刻進度：SYS SSP03「晶圓疊圖參數設定」已核對本機 `D:\iMES` inline Form／Template Def、IC_CP_PKG `wsSYS`、`clsSYSEng`、`clsP_Basis_UPD`；完成疊圖／File Service 設定、MAP Template 查詢與 Text／Binary／AOI Add／Edit／Copy／Delete Vue DEV。`tblSYSParameter` 沿用 WP208 refs，Basis／Text／Binary 模板表沿用 WPP07 refs；AOI detail `tbl_BSYSMAPTPLDetail_AOI` 缺原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。記錄 DataStamp、Base64 密碼可逆、刪除引用風險及 server-side secret handoff；未連 PostgreSQL／未做正式 API/schema。詳 [SSP03 規格](modules/SYS/晶圓疊圖參數設定_SSP03.md)，下一項 SSB02「Autoloader欄名轉換設定」。
 
 來源：2026-11-13 由公司電腦 PowerShell 5.1 + Oracle.ManagedDataAccess 唯讀查詢 MESTEST.TBLSYSMODULE、TBLSYSMENUITEM、TBLSYSFUNCTION；第一層中文名稱取自 Customer/Production/MESClient/mesresource.zh-cht.resources。只包含系統選單中繼資料，不含 MES 業務資料。
 
