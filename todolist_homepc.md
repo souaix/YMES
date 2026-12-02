@@ -120,6 +120,8 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS402「錯誤記錄」。
 
 ## HOME SYS SS311 序號調整 handoff（2026-12-02）
+- [ ] 唯讀 GET 候選已完成真 controller／PG source：合成 HTTP 22 項、隔離 PG14 14 項、app-browser 503／403／200 及 19 位字串驗證；完整 API build 與獨立靜態複審通過，細節見 [SS311 模組](docs/modules/SYS/序號調整_SS311.md)。正式 gate/source 未註冊、app 無表權；真實 Function／資料範圍、帳號撤權與正式 UI 仍待處理。
+- [ ] 候選查詢以字面 substring 和 C 排序、最多 100 筆／頁，與原生 LIKE wildcard 的差異及跨頁一致性需確認；PATCH／DELETE／產號及初始化、CAS、並發防重均尚未實作。
 - [x] `0153_ss311_serial_create_max.sql` 已正式建立 `"YMES".tblsysserialcreatemax` 六欄、四欄 PK、`maxserialno numeric(19,0)`，app 無權、計數未初始化，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss311-0153-NrjuLwsn.dump` SHA-256 `43cb946fdceb1dea6860fee35ca547981f585a8b7fffc9f43ceed00aedfd9d65` 已完整讀取／hash 驗證，尚未還原演練。空表不代表有效計數狀態，產號／調整 API 未開，仍須核來源現有最大值與初始化、並發、防重／防倒退及授權契約。
 - [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog／migration／grants 及 `tblsysserialcreatemax` 的型別、NULL、PK／index／trigger／DataStamp；WP112 已有 Oracle source DDL／metadata／CREATE-only reference，先確認部署現況，不重複建表。
