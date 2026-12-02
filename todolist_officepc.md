@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS303 訂單屬性設定公司端交付
+- [x] 核對 Standard `frmROPropertyBasis`／inline Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`，追至 `clsOEBasis.UpdROProperty_ROCreate`；完成 `function:SYS:RO PROPERTY BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve、System／Other Table 設定。
+- [x] 更新 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)：記錄 WinForms ValueList key 指錯 MO 表、Core TableType 篩選誤用 DataType、runtime 只明確支援 `tblOEROBasis`、動態欄位／簽核交易安全風險及家用端固定 API handoff。
+- [x] `TBLSYSROPROPERTYBASIS` 在 repo 只有推測欄位草稿；桌機受保護 Oracle profile 不存在，未 live 查 MESTEST、未猜 CREATE。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 更新規格索引、選單清冊、公司 handoff、兩端 TODO；靜態檢閱與 `git diff --check` 後正常 commit/push main；未 build／test／browser。下一項 SYS SS304「工單屬性設定」。
+
 ## 2026-12-02 SYS SS302 特性設定公司端交付
 - [x] 核對 `frmElementBasis`／`frmElementDef`、Standard／Customer Production `wsSYS` 方法段、`clsSYSEng` 與 `clsBasis_UPD`；完成 `function:SYS:ELEMENT BASIS` DEV 假資料四狀態、ElementNo 搜尋、Add／Edit／Copy、逐筆批次 Delete／Approve、ValidList／Min-Max／MES Parameter 互動。詳 [SS302 規格](docs/modules/SYS/特性設定_SS302.md)。
 - [x] 沿用先前 PowerShell 5.1 + ODP.NET 唯讀取得的 `TBLSYSELEMENTBASIS` DDL／metadata，修正 first-phase CREATE-only reference 的 DEFAULT 與來源註記。ValueList provider/key 已確認；實際 `TBLSYSVALUELIST` 資料列／繁中資源未在 repo，交家用端確認。未使用聊天憑證或讀業務資料。

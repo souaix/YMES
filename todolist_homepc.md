@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS303 訂單屬性設定 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)。公司端已核對 Form／Service／Core／訂單建立 runtime 並交 DEV；公司未連 PostgreSQL、未實作正式 API/schema。
+- [ ] 唯讀盤點所有 PostgreSQL schema／migration／catalog 及 `ymes_app` 權限：確認 `tblsysropropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；不得用 first-phase 推測草稿重建或補欄。
+- [ ] 取得部署同版 MESTEST `TBLSYSROPROPERTYBASIS` 原生 DDL／dictionary metadata 與正式 `TBLSYSVALUELIST` 顯示列／翻譯；目前 repo 沒可信 snapshot，桌機的受保護 Oracle profile 不存在，未 live 查 Oracle。也請確認 `TBLOEROPROPERTY`、`TBLOEROBASIS` metadata 與 runtime 實際欄位 allowlist。
+- [ ] 正式 API 固定 PropertyNo／IssueState／DTO 欄位；session actor／server time、參數化 SQL、大小寫無關唯一檢查、DataStamp CAS／409、Active 退役、Pending 拒絕、硬刪除前引用檢查。不得把 Dynamic TableName／FieldName、AdditionalXml、client actor／SQL 傳至任意查詢或寫入。
+- [ ] 核實 `RO Property` Issue Job／Detail、StartIssueProcess → Pending → 通知的交易／補償；確認訂單建立時刪舊 `tblOEROProperty`、寫值與更新 `tblOEROBasis` 能否與訂單交易原子化。只讓伺服器固定支援 `TBLOEROBASIS` allowlist 欄位；驗證 Numeric Accumulate，勿照搬舊 SQL 字串串接。
+- [x] 公司端已完成 Vue DEV／來源規格與 API/schema handoff；未連 PostgreSQL／未實作或驗收正式 API。公司端接續 SYS SS304「工單屬性設定」。
+
 ## HOME SYS SS302 特性設定 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS302 規格](docs/modules/SYS/特性設定_SS302.md) 與 `database/reference/mestest_first_phase_create_tables.sql` 的 source-confirmed `tblsyselementbasis`。唯讀盤點 YMES 各 schema／migration／catalog 與 app 權限，逐欄比對型別、長度語意、NULL/default、PK／index；不要重建既有表。Oracle Source DDL 在 `database/reference/mestest_opb01_operation_group_attribute_source_ddl.sql`，`VARCHAR2` BYTE／CHAR 語意仍須比對。
 - [ ] 找正式 options／ValueList 來源：MES `ValueListProvider` 從 `TBLSYSVALUELIST` 讀 ColumnValue／DisplayText 並翻譯，但 repo 無同版 ValueList DDL、資料列及完整繁中資源。確認 YMES 等價來源；未補證前 API 不回 DEV label，也不猜建 `TBLSYSVALUELIST`。
