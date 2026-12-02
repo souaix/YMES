@@ -1,10 +1,11 @@
 # 家裡電腦接手清單
 
 ## HOME UR101 使用者基本資料 handoff（2026-12-02）
+- [x] 已建立隔離登入狀態／Cookie 合成候選 `tests/isolated/ur101-auth-state`，18 項斷言通過並經獨立靜態複審；涵蓋原生狀態候選及停用、重啟用、登出後複製 Cookie 的限制。未接正式登入或資料庫；現有帳號遷移、正式 API 整合、可撤銷 session 及部署仍待完成。
 - [x] UR101 DEV 加入開發環境閘門、可見資料選取與確認視窗目標保護；隔離 app-browser 驗篩選刪除後不選隱藏帳號、群組、直接核准、編輯中切離 DEV 及重設。單元件 vue-tsc 與獨立靜態複審通過；正式 API／完整表單／密碼流程與部署尚未驗收。
 - [ ] Defaults：正式 UserBasis 的 `issuestate`／`usertype`／`changedate`／`resetpassword` 均 NOT NULL 但無 default；目前登入 repository 無 UserBasis INSERT，變更密碼明確寫入 changedate／resetpassword、rehash 明確寫 changedate，不依賴這四個 defaults。後續建立使用者必須顯式給值，是否補來源 defaults 應先評估既有應用相容、備份及安全 migration，不能直接套用 CREATE-only 或縮短 password 欄。
 - [ ] 登入狀態契約衝突：`AuthRepository.FindByUserNoAsync` 目前把 `tblusruserbasis.issuestate=1` 視為可登入，`AuthEndpoints` 依 `IsActive` 放行；UR101 原生 Form／Service 交接則為 0=Unfrozen、1=Pending、2=Active、-1=Unused。同一張表的這兩種解讀不一致，可能放行 Pending、拒絕 Active。此為目前 repo 程式靜態證據，不能未核實便宣稱正式 image 內 SQL 已同版；未讀任何帳號或密碼列。
-- [ ] 登入查詢 `issuestate=1` 可追至 baseline `ccf3bcf`；0004 移除獨立 `is_active` 欄並改用主檔，未記狀態值遷移；原生 0／1／2／-1 規格已由 UR101 提供。正式 `ymes-api` 當次 image 為 `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9`（RT310，running），DLL 的此查詢尚未獨立核實。
+- [ ] 登入查詢 `issuestate=1` 可追至 baseline `ccf3bcf`；0004 移除獨立 `is_active` 欄並改用主檔，未記狀態值遷移；原生 0／1／2／-1 規格已由 UR101 提供。正式 `ymes-api` 當次 image 為 `sha256:803e9dd7349f50dbde9b1e82afb8acbf4ad18ce36cf13851da44efbc91334fb9`（RT310，running），該運行中 DLL SHA-256 為 `cc813300e2d4a5799d44ee953bce7b4f6b764bbd9c8efd2e7b0fe9c33cf59f80`，同 hash 的本機發行 DLL 經唯讀 IL 解碼，`<FindByUserNoAsync>d__2.MoveNext` 載入包含 `u.issuestate = 1` 的 SQL，`<LoginAsync>d__3.MoveNext` 含 `FindByUserNoAsync` 與 `get_IsActive` 呼叫；此為靜態呼叫證據，未動態驗證正式登入或讀帳號資料。
 - [ ] 先確認正式 image 原始行為與現有 YMES 1 狀態帳號的安全分類及回復方案；在隔離合成資料驗證四態登入、密碼驗證、重設與遷移，保留既有 Demo 登入可用性。禁止直接把 1／2 都視為 Active 或未確認即修改正式帳號狀態；既有正式 API 發行自動審查限制不得繞過。既有 cookie 為 8 小時滑動有效，`/auth/me` 僅讀 claims、未見 cookie 狀態重驗；停用／降權後既有 session 失效亦需設計與獨立測試。
 - [x] PPK／SSH 唯讀盤點：UserBasis、UserGroup、Department、Shift、Customer 均存在於 `"YMES"`；主檔 21 欄與 source 欄位名／NULL／PK 一致，password 現為 varchar(255)，未設來源列出的四項 default。UserGroup 的 agentof 實際 NOT NULL；完整欄位與 app 權限見模組文件。未讀帳號／密碼資料、未修改遠端；原生 Core／簽核規則缺項已列公司待辦。
 - [ ] 唯讀比對 live PostgreSQL catalog／migrations 與 [UR101 規格](docs/modules/USR/使用者基本資料_UR101.md)、`database/reference/mestest_ur101_user_basis_create.sql` 及 repo Oracle DDL；確認 `TBLUSRUSERBASIS` defaults／欄位／PK／時間型別、TBLUSRUSERGROUP NULL／PK 語意及 Department／Shift／Customer lookup。桌機沒有 protected Oracle profile，未 live 查 MESTEST。
