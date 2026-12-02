@@ -1,7 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SSB04 測試項目主檔_測試原始數據 handoff（2026-12-03）
-- [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；其餘刪除確認分支、核准／callback、切 DEV、Copy 與欄位邊界仍待測。
+- [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；已補測 Copy、Unfrozen 硬刪、Active 刪除轉 Unused、直接核准、workflow callback 核准／退回與切 DEV；Unused 硬刪、多筆中途失敗、無 Detail Job、欄位邊界與錯誤分支仍待測。
 - [ ] YMES DB 全 schema catalog 未見主表同名 relation／type、RawData／RawRecord 前綴 relation 或 SSB02 轉換表；外部 TestData DB 未核。來源 DDL／metadata 與正式 API、簽核跨庫流程仍待補。
 - [ ] Pull 最新 main，閱讀 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)。公司端完成 WinForms／Service／Core／AutoLoader source review 及 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 runtime DDL。
 - [ ] 先核 YMES live catalog、migration、writers、PK／unique、index、trigger、grant、分庫與同名／等價表。公司端沒有可信 Oracle DDL／metadata／CREATE-only，未提供任何推測性 CREATE SQL。

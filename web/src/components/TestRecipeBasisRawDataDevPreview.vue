@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type RecipeClass = 1 | 2
@@ -41,16 +41,18 @@ function fixture(testRecipeType: string, testRecipeNo: string, testRecipeName: s
   return { testRecipeType, testRecipeNo, testRecipeName, testRecipeClass, psNo, dataType, transferType, defaultValue, description, conversionField, issueState, creator, createDate: `${fixtureDate} ${time}`, reviser, reviseDate: reviser ? `${fixtureDate} ${reviseTime}` : '', dataStamp }
 }
 
-const rows = ref<RecipeRow[]>([
+const initialRows = (): RecipeRow[] => [
   fixture('IQC_MATERIAL', 'MOISTURE', '含水率', 1, 'N/A', 1, 0, '0', 'DEV 合成資料：來料檢驗數值', 'N/A', 0, 'DEV02', '08:12:00', 0),
   fixture('IQC_MATERIAL', 'SUPPLIER-LOT', '供應商批號', 1, 'N/A', 0, 1, '', 'DEV 合成資料：需 SSB02 欄位轉換的來料批號', 'N/A', 2, 'DEV03', '08:34:00', 4, 'DEV01', '09:10:00'),
   fixture('FT_ELECTRICAL', 'LEAKAGE', '漏電流', 2, 'DEV_PS_FT', 1, 0, '0.05', 'DEV 合成資料：廠內電性測試', 'N/A', 0, 'DEV04', '09:05:00', 2),
   fixture('CP_PROBE', 'BIN_CODE', '測試分級', 2, 'DEV_PS_CP', 0, 1, '', 'DEV 合成資料：針測原始數據', 'BINCODE', 1, 'DEV02', '09:20:00', 1, 'DEV01', '10:02:00'),
   fixture('FT_ELECTRICAL', 'TEST_DATE', '測試日期', 2, 'DEV_PS_FT', 2, 0, '', 'DEV 合成資料：日期型測試欄位', 'N/A', -1, 'DEV03', '07:45:00', 3, 'DEV01', '08:15:00'),
-])
+]
+const rows = ref<RecipeRow[]>(initialRows())
 
 const searchDraft = ref('')
 const searchApplied = ref('')
+const queryDirty = computed(() => searchDraft.value.trim() !== searchApplied.value)
 const selectedKeys = ref<string[]>([])
 const activeKey = ref('')
 const notice = ref('DEV 合成資料；不連資料庫、不執行簽核，也不建立或變更原始數據資料表。')
@@ -59,37 +61,40 @@ const filteredRows = computed(() => rows.value
   .filter((item) => item.issueState === issueStateFilter.value)
   .filter((item) => !searchApplied.value || `${item.testRecipeType} ${item.testRecipeNo}`.toUpperCase().includes(searchApplied.value.toUpperCase()))
   .sort((a, b) => a.testRecipeType.localeCompare(b.testRecipeType) || a.testRecipeNo.localeCompare(b.testRecipeNo)))
-const selectedRows = computed(() => selectedKeys.value.map((key) => rows.value.find((item) => keyOf(item) === key)).filter((item): item is RecipeRow => Boolean(item)))
-const activeRow = computed(() => rows.value.find((item) => keyOf(item) === activeKey.value) ?? null)
+const selectedRows = computed(() => filteredRows.value.filter((item) => selectedKeys.value.includes(keyOf(item))))
+const activeRow = computed(() => !queryDirty.value && selectedRows.value.length === 1 ? selectedRows.value[0] : null)
 const allVisibleSelected = computed(() => filteredRows.value.length > 0 && filteredRows.value.every((item) => selectedKeys.value.includes(keyOf(item))) )
-const canDelete = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((item) => item.issueState === 0 || item.issueState === 2 || item.issueState === -1))
-const canApprove = computed(() => selectedRows.value.length > 0 && selectedRows.value.every((item) => item.issueState === 0))
+const canDelete = computed(() => !queryDirty.value && selectedRows.value.length > 0 && selectedRows.value.every((item) => item.issueState === 0 || item.issueState === 2 || item.issueState === -1))
+const canApprove = computed(() => !queryDirty.value && selectedRows.value.length > 0 && selectedRows.value.every((item) => item.issueState === 0))
 
 function keyOf(item: Pick<RecipeRow, 'testRecipeType' | 'testRecipeNo'>): string { return `${item.testRecipeType}::${item.testRecipeNo}` }
 function recordAction(message: string): void { notice.value = message; audit.value = [message, ...audit.value].slice(0, 8) }
 function runQuery(): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || modalOpen.value) return
   searchApplied.value = searchDraft.value.trim()
   selectedKeys.value = []
-  activeKey.value = filteredRows.value[0] ? keyOf(filteredRows.value[0]) : ''
+  activeKey.value = ''
   recordAction(`以 TestRecipeType／TestRecipeNo 查詢，DEV 顯示 ${filteredRows.value.length} 筆。`)
 }
-function resetQuery(): void { searchDraft.value = ''; searchApplied.value = ''; selectedKeys.value = []; activeKey.value = filteredRows.value[0] ? keyOf(filteredRows.value[0]) : ''; recordAction('已清除查詢條件。') }
-function changeState(value: IssueState): void { issueStateFilter.value = value; selectedKeys.value = []; activeKey.value = filteredRows.value[0] ? keyOf(filteredRows.value[0]) : '' }
+function resetQuery(): void { if (!isDevelopmentPreview.value || modalOpen.value) return; searchDraft.value = ''; searchApplied.value = ''; selectedKeys.value = []; activeKey.value = ''; recordAction('已清除查詢條件。') }
+function changeState(value: IssueState): void { if (!isDevelopmentPreview.value || modalOpen.value) return; issueStateFilter.value = value; selectedKeys.value = []; activeKey.value = '' }
 function changeStateFromMenu(value: string): void { changeState(Number(value) as IssueState) }
-function selectRow(item: RecipeRow): void { activeKey.value = keyOf(item) }
+function selectRow(item: RecipeRow): void { if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !filteredRows.value.includes(item)) return; activeKey.value = keyOf(item); selectedKeys.value = [activeKey.value] }
 function toggleRow(item: RecipeRow, event: Event): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || !filteredRows.value.includes(item)) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const key = keyOf(item)
   selectedKeys.value = target.checked ? [...new Set([...selectedKeys.value, key])] : selectedKeys.value.filter((selected) => selected !== key)
-  activeKey.value = key
+  activeKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0] : ''
 }
 function toggleVisible(event: Event): void {
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   const visible = filteredRows.value.map(keyOf)
-  selectedKeys.value = target.checked ? [...new Set([...selectedKeys.value.filter((key) => !visible.includes(key)), ...visible])] : selectedKeys.value.filter((key) => !visible.includes(key))
+  selectedKeys.value = target.checked ? visible : []
+  activeKey.value = selectedKeys.value.length === 1 ? selectedKeys.value[0] : ''
 }
 
 const editorOpen = ref(false)
@@ -103,7 +108,7 @@ const isEditing = computed(() => editMode.value === 'edit')
 const formConversionField = computed(() => conversionFixture[form.testRecipeNo.toUpperCase()] || editSnapshot.value?.conversionField || 'N/A')
 
 function openEditor(mode: EditMode, source: RecipeRow | null = null): void {
-  if (!isDevelopmentPreview.value || (mode === 'edit' && (!source || source.issueState !== 0))) return
+  if (!isDevelopmentPreview.value || modalOpen.value || (mode !== 'add' && (queryDirty.value || !source || source !== activeRow.value)) || (mode === 'edit' && source?.issueState !== 0)) return
   editMode.value = mode
   editSnapshot.value = source ? { ...source } : null
   editorError.value = ''
@@ -137,7 +142,8 @@ function validateForm(): string {
   return ''
 }
 function saveRecord(closeAfterSave: boolean): void {
-  if (!isDevelopmentPreview.value) return
+  if (!isDevelopmentPreview.value || !editorOpen.value) return
+  if (editMode.value !== 'add' && (!editSnapshot.value || !rows.value.some((item) => keyOf(item) === keyOf(editSnapshot.value!) && item.dataStamp === editSnapshot.value!.dataStamp && item.issueState === editSnapshot.value!.issueState))) { editorError.value = '來源資料已變更，請重新載入。'; return }
   editorError.value = validateForm()
   if (editorError.value) return
   const type = form.testRecipeType.trim().toUpperCase()
@@ -153,11 +159,14 @@ function saveRecord(closeAfterSave: boolean): void {
   } else {
     const newRow: RecipeRow = { testRecipeType: type, testRecipeNo: no, testRecipeName: form.testRecipeName, testRecipeClass: form.testRecipeClass, psNo: form.testRecipeClass === 1 && !form.psNo.trim() ? 'N/A' : form.psNo.trim(), dataType: form.dataType, transferType: form.transferType, defaultValue: form.defaultValue, description: form.description, conversionField: 'N/A', issueState: 0, creator: userNo.value, createDate: now, reviser: '', reviseDate: '', dataStamp: 0 }
     rows.value.push(newRow)
+    editMode.value = 'edit'
+    editSnapshot.value = { ...newRow }
+    selectedKeys.value = []
     issueStateFilter.value = 0
     searchApplied.value = ''
     searchDraft.value = ''
-    activeKey.value = keyOf(newRow)
-    recordAction(`${editMode.value === 'copy' ? '已複製' : '已新增'} ${type}/${no}，初始狀態為 Unfrozen。`)
+    activeKey.value = ''; selectedKeys.value = []
+    recordAction(`已新增 ${type}/${no}，初始狀態為 Unfrozen。`)
   }
   if (closeAfterSave) editorOpen.value = false
   else if (editMode.value === 'edit') editSnapshot.value = { ...rows.value.find((item) => item.testRecipeType === type && item.testRecipeNo === no)! }
@@ -166,28 +175,30 @@ function closeEditor(): void { editorOpen.value = false; editorError.value = '' 
 
 const deleteConfirmOpen = ref(false)
 const deleteSnapshot = ref<RecipeRow[]>([])
-function askDelete(): void { if (!isDevelopmentPreview.value || !canDelete.value) return; deleteSnapshot.value = selectedRows.value.map((item) => ({ ...item })); deleteConfirmOpen.value = true }
+function askDelete(): void { if (!isDevelopmentPreview.value || modalOpen.value || !canDelete.value) return; deleteSnapshot.value = selectedRows.value.map((item) => ({ ...item })); deleteConfirmOpen.value = true }
 function confirmDelete(): void {
+  if (!isDevelopmentPreview.value || !deleteConfirmOpen.value) return
   let changed = 0
   let stoppedAt = ''
   for (const snapshot of deleteSnapshot.value) {
     const index = rows.value.findIndex((item) => keyOf(item) === keyOf(snapshot))
-    if (index < 0 || rows.value[index].issueState !== snapshot.issueState || (snapshot.issueState === 2 && rows.value[index].dataStamp !== snapshot.dataStamp)) { stoppedAt = `${snapshot.testRecipeType}/${snapshot.testRecipeNo} 遇到狀態或 DataStamp 衝突，停止後續資料`; break }
+    if (index < 0 || rows.value[index].issueState !== snapshot.issueState || rows.value[index].dataStamp !== snapshot.dataStamp) { stoppedAt = `${snapshot.testRecipeType}/${snapshot.testRecipeNo} 遇到狀態或 DataStamp 衝突，停止後續資料`; break }
     const current = rows.value[index]
     if (current.issueState === 2) rows.value[index] = { ...current, issueState: -1, reviser: userNo.value, reviseDate: `${fixtureDate} ${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`, dataStamp: current.dataStamp + 1 }
     else if (current.issueState === 0 || current.issueState === -1) rows.value.splice(index, 1)
     changed += 1
   }
   if (changed || stoppedAt) recordAction(`已依序處理 ${changed} 筆刪除${stoppedAt ? `；${stoppedAt}` : ''}。Active 轉 Unused，Unfrozen／Unused 硬刪除；不回復先前成功項目。`)
-  deleteConfirmOpen.value = false; selectedKeys.value = []; activeKey.value = filteredRows.value[0] ? keyOf(filteredRows.value[0]) : ''
+  deleteConfirmOpen.value = false; deleteSnapshot.value = []; selectedKeys.value = []; activeKey.value = ''
 }
 
 const approveConfirmOpen = ref(false)
 const approveSnapshot = ref<RecipeRow[]>([])
 const approvalMode = ref<'direct' | 'workflow'>('direct')
 const workflowHasDetail = ref(true)
-function askApprove(): void { if (!isDevelopmentPreview.value || !canApprove.value) return; approveSnapshot.value = selectedRows.value.map((item) => ({ ...item })); approveConfirmOpen.value = true }
+function askApprove(): void { if (!isDevelopmentPreview.value || modalOpen.value || !canApprove.value) return; approveSnapshot.value = selectedRows.value.map((item) => ({ ...item })); approveConfirmOpen.value = true }
 function confirmApprove(): void {
+  if (!isDevelopmentPreview.value || !approveConfirmOpen.value) return
   for (const snapshot of approveSnapshot.value) {
     const index = rows.value.findIndex((item) => keyOf(item) === keyOf(snapshot))
     if (index < 0 || rows.value[index].dataStamp !== snapshot.dataStamp || rows.value[index].issueState !== 0) { recordAction(`核准在 ${snapshot.testRecipeType}/${snapshot.testRecipeNo} 遇到狀態或 DataStamp 衝突，停止後續資料。`); break }
@@ -198,36 +209,50 @@ function confirmApprove(): void {
     else if (toPending) recordAction(`DEV 模擬 ${current.testRecipeType}/${current.testRecipeNo} 送入 Issue workflow，狀態為 Pending。`)
     else recordAction(`DEV 模擬 ${current.testRecipeType}/${current.testRecipeNo} 直接核准為 Active。`)
   }
-  approveConfirmOpen.value = false; selectedKeys.value = []; changeState(issueStateFilter.value)
+  approveConfirmOpen.value = false; approveSnapshot.value = []; selectedKeys.value = []; changeState(issueStateFilter.value)
 }
 function workflowReturned(item: RecipeRow, result: 'approved' | 'returned'): void {
-  if (!isDevelopmentPreview.value || item.issueState !== 1) return
+  if (!isDevelopmentPreview.value || modalOpen.value || queryDirty.value || item.issueState !== 1 || !filteredRows.value.includes(item)) return
   const index = rows.value.findIndex((row) => keyOf(row) === keyOf(item))
-  if (index < 0) return
+  if (index < 0 || rows.value[index].issueState !== 1 || rows.value[index].dataStamp !== item.dataStamp) return
   rows.value[index] = { ...rows.value[index], issueState: result === 'approved' ? 2 : 0 }
   recordAction(`DEV workflow callback：${item.testRecipeType}/${item.testRecipeNo} → ${stateLabels[rows.value[index].issueState]}。`)
   changeState(issueStateFilter.value)
 }
+const modalOpen = computed(() => editorOpen.value || deleteConfirmOpen.value || approveConfirmOpen.value)
+watch(queryDirty, (dirty) => { if (dirty) { selectedKeys.value = []; activeKey.value = '' } }, { flush: 'sync' })
+watch([isDevelopmentPreview, () => props.currentUserNo], () => {
+  editorOpen.value = false; deleteConfirmOpen.value = false; approveConfirmOpen.value = false
+  editSnapshot.value = null; deleteSnapshot.value = []; approveSnapshot.value = []; editorError.value = ''
+  selectedKeys.value = []; activeKey.value = ''; searchDraft.value = ''; searchApplied.value = ''
+  issueStateFilter.value = 0; approvalMode.value = 'direct'; workflowHasDetail.value = true
+  Object.assign(form, { testRecipeType: '', testRecipeNo: '', testRecipeName: '', testRecipeClass: 1, psNo: 'N/A', dataType: 0, transferType: 0, defaultValue: '', description: '' })
+  rows.value = initialRows()
+  notice.value = 'DEV 合成資料；不連資料庫、不執行簽核，也不建立或變更原始數據資料表。'
+  audit.value = ['載入 5 筆 DEV 合成原始數據項目。']
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main v-if="isDevelopmentPreview" class="raw-page">
+    <div :inert="modalOpen">
     <header class="page-heading">
       <div><p class="eyebrow">SYS · SSB04</p><h1>測試項目主檔_測試原始數據</h1><p class="subtitle">維護來料／廠內測試的 raw data 欄位定義與 SSB02 欄位轉換。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><button @click="emit('close')">關閉功能</button></div>
     </header>
-    <section class="notice" role="status">{{ notice }}</section>
+    <section class="notice" role="status">{{ notice }} <span v-if="queryDirty">查詢條件已修改，請重新查詢。</span></section>
     <section class="impact-note"><strong>正式來源提醒</strong><span>廠內類別直接核准會檢查或建立依 TestRecipeType 命名的 raw data／raw record 結構；DEV 僅記錄模擬結果，不執行 DDL。原生 Oracle DDL／metadata 尚缺。</span></section>
     <section class="panel query-panel">
       <div class="query-fields"><label>TestRecipeType／TestRecipeNo<input v-model="searchDraft" placeholder="輸入測試類別或項目編號" @keyup.enter="runQuery" /></label><button class="primary" @click="runQuery">查詢</button><button @click="resetQuery">清除</button></div>
       <nav class="state-tabs" aria-label="簽核狀態"><button v-for="(label, rawState) in stateLabels" :key="rawState" :class="{ active: issueStateFilter === Number(rawState) }" @click="changeStateFromMenu(rawState)">{{ label }} <span>{{ rows.filter((item) => item.issueState === Number(rawState)).length }}</span></button></nav>
       <div class="toolbar"><div><button @click="openEditor('add')">新增</button><button :disabled="!activeRow || activeRow.issueState !== 0" @click="openEditor('edit', activeRow || undefined)">編輯</button><button :disabled="!activeRow" @click="openEditor('copy', activeRow || undefined)">複製</button><button :disabled="!canDelete" @click="askDelete">刪除選取</button><button :disabled="!canApprove" @click="askApprove">核准選取</button></div><span>{{ filteredRows.length }} 筆 · 已選 {{ selectedRows.length }} 筆</span></div>
-      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" aria-label="全選目前結果" @change="toggleVisible" /></th><th>類別</th><th>PSNo</th><th>TestRecipeType</th><th>TestRecipeNo</th><th>名稱</th><th>型別</th><th>Description</th><th>ConversionField</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead><tbody><tr v-for="item in filteredRows" :key="keyOf(item)" :class="{ selected: activeKey === keyOf(item) }" @click="selectRow(item)"><td><input type="checkbox" :checked="selectedKeys.includes(keyOf(item))" :aria-label="`選取 ${item.testRecipeType}/${item.testRecipeNo}`" @click.stop @change="toggleRow(item, $event)" /></td><td>{{ classLabels[item.testRecipeClass] }}</td><td class="mono">{{ item.psNo }}</td><td class="mono">{{ item.testRecipeType }}</td><td class="mono">{{ item.testRecipeNo }}</td><td>{{ item.testRecipeName }}</td><td>{{ dataTypeLabels[item.dataType] }}</td><td>{{ item.description }}</td><td class="mono">{{ item.conversionField }}</td><td>{{ item.creator }}</td><td>{{ item.createDate }}</td><td>{{ item.reviser || '—' }}</td><td>{{ item.reviseDate || '—' }}</td></tr><tr v-if="filteredRows.length === 0"><td colspan="13" class="empty">沒有符合條件的合成資料。</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty" aria-label="全選目前結果" @change="toggleVisible" /></th><th>類別</th><th>PSNo</th><th>TestRecipeType</th><th>TestRecipeNo</th><th>名稱</th><th>型別</th><th>Description</th><th>ConversionField</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th></tr></thead><tbody><tr v-for="item in filteredRows" :key="keyOf(item)" :class="{ selected: activeKey === keyOf(item) }" @click="selectRow(item)"><td><input type="checkbox" :checked="selectedKeys.includes(keyOf(item))" :disabled="queryDirty" :aria-label="`選取 ${item.testRecipeType}/${item.testRecipeNo}`" @click.stop @change="toggleRow(item, $event)" /></td><td>{{ classLabels[item.testRecipeClass] }}</td><td class="mono">{{ item.psNo }}</td><td class="mono">{{ item.testRecipeType }}</td><td class="mono">{{ item.testRecipeNo }}</td><td>{{ item.testRecipeName }}</td><td>{{ dataTypeLabels[item.dataType] }}</td><td>{{ item.description }}</td><td class="mono">{{ item.conversionField }}</td><td>{{ item.creator }}</td><td>{{ item.createDate }}</td><td>{{ item.reviser || '—' }}</td><td>{{ item.reviseDate || '—' }}</td></tr><tr v-if="filteredRows.length === 0"><td colspan="13" class="empty">沒有符合條件的合成資料。</td></tr></tbody></table></div>
       <footer class="table-foot">顯示建立／修改者：{{ activeRow?.creator || '—' }} · {{ activeRow?.createDate || '—' }}　{{ activeRow?.reviser ? `最後修改 ${activeRow.reviser} · ${activeRow.reviseDate}` : '' }}</footer>
     </section>
-    <section v-if="issueStateFilter === 1 && filteredRows.length" class="panel workflow-panel"><div class="panel-heading"><div><h2>DEV 簽核回覆</h2><p>來源由 Issue workflow callback 更新簽核狀態；這裡只變更合成資料。</p></div></div><div v-for="item in filteredRows" :key="keyOf(item)" class="workflow-row"><span class="mono">{{ item.testRecipeType }}/{{ item.testRecipeNo }}</span><div class="button-row"><button @click="workflowReturned(item, 'approved')">DEV 核准完成</button><button @click="workflowReturned(item, 'returned')">DEV 退回</button></div></div></section>
+    <section v-if="issueStateFilter === 1 && filteredRows.length" class="panel workflow-panel"><div class="panel-heading"><div><h2>DEV 簽核回覆</h2><p>來源由 Issue workflow callback 更新簽核狀態；這裡只變更合成資料。</p></div></div><div v-for="item in filteredRows" :key="keyOf(item)" class="workflow-row"><span class="mono">{{ item.testRecipeType }}/{{ item.testRecipeNo }}</span><div class="button-row"><button :disabled="queryDirty" @click="workflowReturned(item, 'approved')">DEV 核准完成</button><button :disabled="queryDirty" @click="workflowReturned(item, 'returned')">DEV 退回</button></div></div></section>
     <section class="panel audit-panel"><div class="panel-heading"><div><h2>操作紀錄</h2><p>僅記錄本頁合成資料操作。</p></div></div><ul><li v-for="(entry, index) in audit" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
 
+    </div>
     <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor"><section class="modal" role="dialog" aria-modal="true" :aria-label="editorTitle"><header class="modal-heading"><div><p class="eyebrow">SSB04 欄位定義</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="closeEditor">×</button></header>
       <div class="form-grid"><fieldset class="class-choice"><legend>TestRecipeClass</legend><label><input type="radio" :checked="form.testRecipeClass === 1" :disabled="isEditing" @change="setClass(1)" /> 來料測試</label><label><input type="radio" :checked="form.testRecipeClass === 2" :disabled="isEditing" @change="setClass(2)" /> 廠內測試</label></fieldset>
         <label>PSNo<select v-model="form.psNo" :disabled="isEditing || form.testRecipeClass === 1"><option value="N/A">N/A</option><option v-for="ps in psOptions" :key="ps" :value="ps">{{ ps }}</option></select></label>
