@@ -235,6 +235,7 @@ import SystemLogOverviewDevPreview from './components/SystemLogOverviewDevPrevie
 import IssueStateChangeDevPreview from './components/IssueStateChangeDevPreview.vue'
 import IssueFormControlDevPreview from './components/IssueFormControlDevPreview.vue'
 import IssueGroupDevPreview from './components/IssueGroupDevPreview.vue'
+import IssueJobDevPreview from './components/IssueJobDevPreview.vue'
 import CpSysBinBasisDevPreview from './components/CpSysBinBasisDevPreview.vue'
 import WaferExportConfigDevPreview from './components/WaferExportConfigDevPreview.vue'
 import WaferMapMergeParameterDevPreview from './components/WaferMapMergeParameterDevPreview.vue'
@@ -1245,6 +1246,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:ISSUE CHANGE': appBasePath + '/SYS/IssueStateChange',
   'function:SYS:ISSUE FORM': appBasePath + '/SYS/IssueFormControl',
   'function:ISU:ISSUE GROUP': appBasePath + '/ISU/IssueGroup',
+  'function:ISU:ISSUE JOB': appBasePath + '/ISU/IssueJob',
   'function:SYS:P_CP BIN BASIS': appBasePath + '/SYS/CpBinBasis',
   'function:SYS:P_WAFER EXPORT CONFIG': appBasePath + '/SYS/WaferExportConfig',
   'function:SYS:P_WAFERMAP MERGE PARAMETER': appBasePath + '/SYS/WaferMapMergeParameter',
@@ -2137,6 +2139,7 @@ const isSs404SystemLogOverviewPage = computed(() => activeMasterKey.value === 'f
 const isSs502IssueStateChangePage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE CHANGE')
 const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE FORM')
 const isIu101IssueGroupPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE GROUP')
+const isIu102IssueJobPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB')
 const isSsp02CpBinBasisPage = computed(() => activeMasterKey.value === 'function:SYS:P_CP BIN BASIS')
 const isSsp01WaferExportConfigPage = computed(() => activeMasterKey.value === 'function:SYS:P_WAFER EXPORT CONFIG')
 const isSsp03WaferMapMergeParameterPage = computed(() => activeMasterKey.value === 'function:SYS:P_WAFERMAP MERGE PARAMETER')
@@ -5104,6 +5107,7 @@ async function signOut(): Promise<void> {
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <CpSysBinBasisDevPreview v-else-if="isSsp02CpBinBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WaferExportConfigDevPreview v-else-if="isSsp01WaferExportConfigPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WaferMapMergeParameterDevPreview v-else-if="isSsp03WaferMapMergeParameterPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

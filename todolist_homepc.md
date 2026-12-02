@@ -1,11 +1,19 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU102 簽核工作定義 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU102 規格](docs/modules/ISU/簽核工作定義_IU102.md)。公司端完成 Form／Basis Def／Detail Def／Draw、Service／Core source review 與 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
+- [ ] 唯讀檢查 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 及同名／等價表。repo 缺 `TBLISUISSUEJOBBASIS`、`TBLISUISSUEJOBDETAIL` Oracle DDL／metadata；不得由 C# INSERT 欄位推測 CREATE SQL。
+- [ ] 核對 `tblIsuIssueJobMap`、Map Detail、現況／歷史 Issue 使用引用與所有 Delete writers；以交易或鎖定處理 `ChkIssueJobUsed` 與刪除競態，確認刪主檔及節點明細一致 rollback。
+- [ ] 檢查 `ExecuteSQLNoneQuery_ChkRowCount` 的交易／rollback 實作；全量流程 Replace 需在單一交易中用 expected DataStamp 更新 Basis、替換 Detail、驗每筆 row count，stale 或任一 Insert 錯誤都回滾。明確定義空集合清除、NodeText、Description、audit 欄位及圖形循環／可達性規則。
+- [ ] 規劃主檔 CRUD、明細 CRUD、Group／Function／`IU_WF*.dll` Form 選項、全量 Replace API；所有欄位參數化並做 DTO allowlist、權限與 expected DataStamp conflict。正式 API/schema 由家用端負責。
+- [x] 公司端已接續清冊下一項 ISU IU103「簽核流程對應」。
+
 ## HOME ISU IU101 簽核群組資料 handoff（2026-12-03）
 - [ ] Pull 最新 main，閱讀 [IU101 規格](docs/modules/ISU/簽核群組資料_IU101.md)。公司端完成 WinForms／Service／Core／簽核 consumer source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 先核 YMES live catalog、migrations、所有 Issue／UserGroup writers、同名／等價主表、PK／unique、index、trigger、grant 與 FK。repo 缺 `TBLISUISSUEGROUPBASIS` 可信 Oracle DDL／metadata；不得從 C# 欄位推測完整 CREATE SQL。
 - [ ] `TBLUSRUSERGROUP` 為既有共享表；先查 live owner／欄位／複合 PK／grant／所有用途與 migration 歷史，不要為 IU101 重建或覆蓋。現有 Oracle source DDL／CREATE-only reference 見 `database/reference/mestest_equipment_engineer_group_member_source_ddl.sql`、`mestest_equipment_engineer_group_member_create.sql`。
 - [ ] 設計群組查詢／新增／DataStamp 編輯／複製／刪除及成員 Replace API；以 transaction／鎖定或等價機制處理群組引用檢查競態、Copy 與成員替換的 partial failure，明確定義代理人列、使用者狀態、權限與清空欄位語意。正式 API/schema 由家用端負責。
-- [x] 公司端已接續清冊下一項 ISU IU102「簽核工作定義」。
+- [x] 公司端已完成 IU102，依清冊接續 ISU IU103「簽核流程對應」。
 
 ## HOME SYS SSB04 測試項目主檔_測試原始數據 handoff（2026-12-03）
 - [ ] 已修 DEV 選取目標、查詢草稿、Apply、對話框及身份／環境切換，局部型檢與指定 app-browser 合成測試結果見 [SSB04 規格](docs/modules/SYS/測試項目主檔_測試原始數據_SSB04.md)；其餘刪除確認分支、核准／callback、切 DEV、Copy 與欄位邊界仍待測。
@@ -15,7 +23,7 @@
 - [ ] 若確認主表缺少且取得可信同版 Oracle DDL／metadata，再擬 CREATE-only migration；核對型別／長度／nullability／default／複合鍵、DataStamp、IssueState 0／1／2／-1、trigger、BYTE／CHAR 與字元集。未核證前不建 schema。
 - [ ] 規劃 Type／No 查詢、Add、Unfrozen Edit + expected DataStamp、Copy-as-Add、Active 軟刪、Unfrozen／Unused 硬刪、Approve／受保護 callback；server 驗證狀態、權限、每筆結果與冪等性。
 - [ ] Class 2 核對受控 TestData DB 與 fallback MES DB 的 runtime `TBLWIPRAWDATA_<TYPE>`／`TBLWIPRAWRECORD_<TYPE>` provisioning、SSB02 Active ConversionField、identifier allowlist、跨 DB partial failure 與 Issue workflow 最終核准行為；Class 1 不套用廠內 runtime table 副作用。不得從 WinForms 動態 SQL 臆造固定 schema。
-- [x] 公司端已完成 IU101，依清冊接續 ISU IU102「簽核工作定義」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
+- [x] 公司端已完成 IU101、IU102，依清冊接續 ISU IU103「簽核流程對應」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
 
 ## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
 - [x] 0163 已在遠端 YMES 建立空的 `tblsystestrecipebasis`（17 欄、複合 PK）；postverify 通過且 app 未授表權，四服務身分一致。部署前備份的完整解碼／SHA 與隔離測試見 SSB01 模組；尚未進行還原演練。正式 API、runtime schema／workflow、來源 trigger／額外 index／BYTE／CHAR 與來源版本仍待處理，勿重跑 migration。
@@ -26,7 +34,7 @@
 - [ ] API 僅用 DTO 欄位 allowlist／參數化 SQL；Update 用 `(TestRecipeType, TestRecipeNo, expected DataStamp)`；server-side 驗狀態、權限、audit。Add／Edit／Copy 與逐筆 Delete／Approve／Issue callback 明確定義衝突與每筆結果。Pending Delete 在舊 Service 無拒絕分支，API 必須明確拒絕。
 - [ ] 控管 class 1／2 `TBLWIPTESTSUM_<TYPE>` + Log，class 3 Raw Data DB `TBLWIPEQPEDC_<TYPE>` 建表／欄位副作用；限制 recipe type／conversion column identifiers、查 catalog 後以受控 schema provisioning 執行。接 SSB02 Active ConversionField lookup 與 Issue workflow，處理跨 DB partial failure、callback 重送及可補償性。
 - [ ] Delete 前檢查 OE／INV／WIP／SSB04 與歷史摘要資料 consumer；確認 DataStamp stale-update 回報、保留／軟刪政策及 runtime 欄位不能隨主檔刪除。
-- [x] 公司端已完成 SSB01 DEV／規格交接；SSB04、IU101 已接續完成，現在接續清冊 ISU IU102「簽核工作定義」。
+- [x] 公司端已完成 SSB01 DEV／規格交接；SSB04、IU101、IU102 已接續完成，現在接續清冊 ISU IU103「簽核流程對應」。
 
 ## HOME SYS SSB03 工單挑片資料來源維護表主檔 handoff（2026-12-03）
 - [x] 0164 已建立遠端 `YMES.tblsysmochoosewafertable` 空表，15 欄、FunctionNo PK、無 default，postcheck 通過且服務一致；app 未授 SELECT／寫入權限。執行前 YMES schema dump 已完整解碼及核 SHA，尚未還原演練，備份與測試見模組。不得重跑 0164。
