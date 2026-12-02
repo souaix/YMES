@@ -1,5 +1,19 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS402 錯誤記錄 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS402 規格](docs/modules/SYS/錯誤記錄_SS402.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 先取得同版 Oracle `TBLSYSERRORLOG` CREATE／dictionary columns、constraints、indexes、triggers、defaults，再唯讀核 YMES live catalog／migration／grants。repo 沒有該表 metadata／DDL／CREATE-only；不得拿 `TBLSYSEVENTLOG` DDL 代替或從 writer 片段猜完整 schema。
+- [ ] GET API 參數化 UserID／ServiceName／KeyField／KeyValue 等值條件，要求有限日期範圍並分頁。核 ErrorCode／ErrorType 實際型別與 NULL/default；由 writer 可見 1/2 語意但不代表完整 schema。
+- [ ] 預設唯讀。若保留刪除，先確認唯一鍵／時間戳秒精度與午夜 EndDate 日範圍風險；批次限制 admin／日期／筆數，使用原子交易、affected-row 與獨立 audit。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS403「外部系統整合交易紀錄」。
+
+## HOME SYS SS401 事件記錄 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS401 規格](docs/modules/SYS/事件記錄_SS401.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 唯讀核 YMES live catalog、migration 0064、`ymes_app` grants、欄位／索引／constraint／trigger 與其他 `tblsyseventlog` 寫入者；WP109 metadata／CREATE-only 已在 repo，表已納共享 EventLog provider，不要重複建表。
+- [ ] 查詢 API 參數化並保留 KeyValue 前綴 LIKE 語意、escape wildcard，設定明確時間範圍與分頁；修正舊 Form 查詢加 `%`、Core Delete 卻用等號的 Delete All 差異。
+- [ ] 現有表無 PK 證據，單筆 Delete 以 UserID／ServiceName／秒級 RecordDate 可能刪多筆；預設採唯讀。若保留刪除，限制管理權限、先設保留政策及穩定唯一鍵方案，批次需日期範圍、交易、affected-row 與獨立 audit。
+- [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS402「錯誤記錄」。
+
 ## HOME SYS SS311 序號調整 handoff（2026-12-02）
 - [x] `0153_ss311_serial_create_max.sql` 已正式建立 `"YMES".tblsysserialcreatemax` 六欄、四欄 PK、`maxserialno numeric(19,0)`，app 無權、計數未初始化，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss311-0153-NrjuLwsn.dump` SHA-256 `43cb946fdceb1dea6860fee35ca547981f585a8b7fffc9f43ceed00aedfd9d65` 已完整讀取／hash 驗證，尚未還原演練。空表不代表有效計數狀態，產號／調整 API 未開，仍須核來源現有最大值與初始化、並發、防重／防倒退及授權契約。
 - [ ] Pull 最新 `main`，閱讀 [SS311 規格](docs/modules/SYS/序號調整_SS311.md)。公司端已核 Standard Form／Def、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。

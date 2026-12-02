@@ -1,5 +1,17 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS402 錯誤記錄公司端交付
+- [x] 核對 inline Designer `frmUserErrorLog`、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成 `function:SYS:ERROR LOG` 等值查詢、日期範圍、全選、刪除選取及 Delete All DEV。
+- [x] repo 未找到 `TBLSYSERRORLOG` DDL／metadata／CREATE-only；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。不要沿用 SS401 event table schema；未連 PostgreSQL／未猜 schema／未做正式 API。
+- [x] 規格記錄 ErrorCode／ErrorType 只由 Core writer 證實、午夜 EndDate 可延伸整日、逐列刪除鍵無唯一識別、Core SQL 字串拼接／無分頁風險；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS403「外部系統整合交易紀錄」。
+
+## 2026-12-02 SYS SS401 事件記錄公司端交付
+- [x] 核對 inline Designer `frmUserEventLog`、Standard／Customer Production `wsSYS.LoadEventLog`／`DelEventLog`、Core `clsSYSUserLog`；完成 `function:SYS:EVENT LOG` 查詢、全選、刪除選取及 Delete All DEV。
+- [x] 沿用 WP109 `TBLSYSEVENTLOG` metadata／CREATE-only 與 migration 0064 shared provider，無需新表；桌機沒有受保護 Oracle profile，本輪未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 規格記錄資料表無 PK 證據、秒級刪除可連帶多筆、KeyValue 前綴 LIKE 與 Delete All 等號條件不一致、Core 字串 SQL／無分頁風險；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS402「錯誤記錄」。
+
 ## 2026-12-02 SYS SS311 序號調整公司端交付
 - [ ] 家用端 PPK 唯讀盤點 `tblsysserialcreatemax` 全 schema 無同名／去底線別名 relation；WP112 已交六欄原生 DDL、PK／index、0 trigger metadata 和 PG CREATE-only，**不需重交 DDL**。請補部署同版的 VARCHAR2 BYTE／CHAR、來源字元集與版本對照，並核實計數範圍（NUMBER(19,0) 可能超 Int64）、允許相等的調整語意、調整／刪除與並行產號的鎖定、防倒退／防重及失敗補償契約。詳 [SS311 盤點](docs/modules/SYS/序號調整_SS311.md)。
 - [x] 核對 Standard Form／Designer／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串查詢、單筆調整與多選刪除 DEV。
