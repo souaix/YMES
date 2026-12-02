@@ -17,17 +17,21 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
     public ActionResult<EquipmentVendorDto> Get(string vendorNo) => Execute(() => repository.Get(vendorNo));
 
     [HttpPost]
+    [EquipmentActorRequired]
     public IActionResult Create([FromBody] EquipmentVendorWriteRequest request) => CreateResult(() => repository.Create(request, ActorUserNo));
 
     [HttpPut("{vendorNo}")]
+    [EquipmentActorRequired]
     public ActionResult<EquipmentVendorDto> Update(string vendorNo, [FromBody] EquipmentVendorWriteRequest request) =>
         Execute(() => repository.Update(vendorNo, request, ActorUserNo));
 
     [HttpPost("{vendorNo}/approve")]
+    [EquipmentActorRequired]
     public IActionResult Approve(string vendorNo, [FromQuery] long dataStamp) =>
         ExecuteAction(() => repository.Approve(vendorNo, dataStamp, ActorUserNo));
 
     [HttpDelete("{vendorNo}")]
+    [EquipmentActorRequired]
     public IActionResult Delete(string vendorNo, [FromQuery] int issueState, [FromQuery] long dataStamp) =>
         ExecuteAction(() => repository.Delete(vendorNo, issueState, dataStamp));
 
@@ -36,18 +40,21 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
         Execute(() => repository.Contactors(vendorNo));
 
     [HttpPost("{vendorNo}/contactors")]
+    [EquipmentActorRequired]
     public IActionResult CreateContactor(string vendorNo, [FromBody] EquipmentVendorContactorWriteRequest request) =>
         CreateResult(() => repository.CreateContactor(vendorNo, request, ActorUserNo));
 
     [HttpPut("{vendorNo}/contactors/{contactorName}")]
+    [EquipmentActorRequired]
     public ActionResult<EquipmentVendorContactorDto> UpdateContactor(string vendorNo, string contactorName, [FromBody] EquipmentVendorContactorWriteRequest request) =>
         Execute(() => repository.UpdateContactor(vendorNo, contactorName, request, ActorUserNo));
 
     [HttpDelete("{vendorNo}/contactors/{contactorName}")]
+    [EquipmentActorRequired]
     public IActionResult DeleteContactor(string vendorNo, string contactorName, [FromQuery] long dataStamp) =>
         ExecuteAction(() => repository.DeleteContactor(vendorNo, contactorName, dataStamp));
 
-    private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "ymes";
+    private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     private ActionResult<T> Execute<T>(Func<T> action)
     {
