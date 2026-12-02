@@ -33,7 +33,7 @@
 - `web/src/components/CpSysBinBasisDevPreview.vue` 掛於 `function:SYS:P_CP BIN BASIS`，提供 BinNo 查詢、BinOrder 排序、單筆選取、多選刪除、Add／Edit／Copy、Apply／Confirm、DataStamp 更新展示和本機操作紀錄。
 - 合成資料只含 Grid 顯示欄位及 DataStamp。驗證模擬來源的首碼／數字 suffix／BinOrder 限制；為避免 mock row key 衝突，DEV 另將重複 BinNo 擋下，但原生唯一性仍待 DDL 證實。VB `IsNumeric` 的完整地區格式語意未在 JS 精確重現。
 - 刪除 mock 逐筆執行並呈現來源非原子提示，不模擬不存在於已讀來源的使用量守門，也不觸碰 `TBL_CPSYSBIN` 或其他 Bin 欄位。無 Service、Oracle、PostgreSQL 或正式 API 連線。
-- 未執行 build、test 或 browser；完成靜態檢閱及 `git diff --check`。
+- 公司端交付時未執行 build、test 或 browser；完成靜態檢閱及 `git diff --check`。
 
 ## 家用端 API／schema handoff
 
@@ -41,3 +41,15 @@
 - 建議 API 提供 BinNo／BinOrder 有界查詢、單筆新增、以 BinNo + expected DataStamp 更新 BinOrder、單筆刪除及多筆刪除結果。參數化 SQL、服務端驗證 BinNo 格式／欄長／唯一性，更新須回報 stale DataStamp；批次刪除需明確回傳逐筆成功／失敗，或採全批交易並先確認業務是否允許。
 - 在開放刪除前，核對 `TBL_CPSYSBIN` 與 wafer summary／歷史讀取的實際關聯及保留政策；若 BinNo 被歷史資料使用，考慮受控停用或明確的歷史顯示策略，不直接沿用無守門硬刪除。
 - 公司端未連 PostgreSQL、未做 schema／migration／正式 API。家用端依同版 DDL 與 live catalog 決定是否需 CREATE-only，並保留權限最小化與部署後驗證。
+
+## 家用 DEV 畫面保護（2026-12-03）
+
+切換帳號或離開開發區時重置合成資料、查詢、選取、草稿、視窗及本機操作紀錄。查詢條件輸入變更時清除選取並暫停列操作；新增或複製結果不符合目前篩選時不選取隱藏列。單筆編輯與複製只使用可見的明確選取列，儲存前重驗合成來源快照。
+
+刪除確認顯示所選 BinNo，固定目標與版本快照並在執行前重驗；modal 開啟時背景 inert。新增／複製 Apply 後轉為同一筆 Edit，以免後續 Apply 重複新增。這是 DEV 記憶體中的保護，不代表正式主鍵、刪除引用或交易語意已確認。
+
+單元件 `vue-tsc --noEmit` 通過；隔離 app-browser 與獨立複審尚待完成。正式 API、資料庫及來源 DDL 未驗證。
+
+## 家用端 app-browser 隔離測試（2026-12-03）
+
+在禁止 API 的合成資料 Vue host 測試元件 SHA-256 `8106c2e4653b3ecae00fefce281168da35e509cb2dfb0935f284f8d4815a65dc`：選 BIN001 後修改查詢條件會清空選擇並停用操作；查詢 BIN001 後新增 GLD123，Apply 轉為編輯且 BinNo 鎖定，再改 BinOrder 並 Apply 時 DataStamp 遞增為 1；關閉後篩選結果仍只顯示 BIN001 且無選取。刪除確認顯示目標 BIN001，取消後切換使用者回復初始 5 筆；關閉 DEV 顯示限制。僅驗以上合成操作，未連正式 API／資料庫，其餘情境仍待測。

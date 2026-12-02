@@ -41,7 +41,7 @@
 - `web/src/components/WaferExportConfigDevPreview.vue` 掛於 `function:SYS:P_WAFER EXPORT CONFIG`。頁面提供 FunctionFlag=1 Basis 查詢、排序、Add／Edit／Copy／級聯 Delete；格式明細 CRUD／Copy／Delete 與 ItemNo 重排；Header 新增、移除、排序及 HeaderKind；自訂 Bin symbol mapping 編輯。
 - 假資料含 CustomerLotNo／ProductNo wildcard、local／UNC／FTP 文字目錄、不同 ExportFormat 和 Bin 類型。DEV 只驗必填、wildcard 整欄規則、Header／自訂 mapping 必要欄位及 ASCII 範圍；只在記憶體模擬，不存 localStorage、不呼叫 Service、不檢查路徑、不產檔、不傳 FTP、不連 Oracle 或 PostgreSQL。
 - 實際 ExportFormat、HeaderType ValueList、PropertyNo／HeaderKind lookup、MAP 模板與 Bin 模板由正式 Service 提供；DEV 用有限合成選項，不宣稱複製所有客戶格式。
-- 未執行 build、test 或 browser；交付前做靜態檢閱及 `git diff --check`。
+- 公司端交付時未執行 build、test 或 browser；交付前做靜態檢閱及 `git diff --check`。
 
 ## 家用端 API／schema handoff
 
@@ -49,3 +49,15 @@
 - API 建議提供依完整 key 的 Basis 查詢／新增／DataStamp 編輯／刪除，及同一交易內的 Detail + Header + Bin mapping 新增／整筆替換／複製／刪除。Basis 刪除應回傳引用阻擋與結果；多筆操作回報逐筆狀態或採明確全批交易。
 - 以參數化 SQL、FunctionFlag enum、使用者授權、DataStamp 衝突檢查及固定 ExportFormat／HeaderType／Property source allowlist 實作。對 output／backup path、FTP host／path 只使用 server protected config 與允許目錄；不接受 browser 任意絕對路徑或憑證。產檔 API 與 SSP01 設定 CRUD 分開，WPP02 runtime 經伺服器產生檔案及 manifest。
 - 公司端本輪只完成 Vue DEV 與規格；未連 YMES PostgreSQL、未新增 schema／migration、未實作或驗收 API、未 SSH／部署。
+
+## 家用 DEV 畫面保護（2026-12-03）
+
+預覽僅在開發版及開發區顯示；切換帳號或離開開發區同步還原合成主明細、查詢、草稿及視窗。主檔複製先完整快照 Detail／Header／Bin 後再加入合成資料；明細複製與儲存改為複製純量欄位，避開 Vue reactive 物件無法 `structuredClone` 的問題。
+
+編輯及刪除操作固定主檔／明細目標並重驗資料快照；確認視窗列出目標，modal 開啟時背景 inert。明細 Apply 後轉為同一筆編輯，以免連續 Apply 建立多筆。這些是 DEV 記憶體操作，不代表正式交易、唯一鍵或權限已完成。
+
+單元件 `vue-tsc --noEmit` 通過；隔離 app-browser 操作及獨立複審尚待完成。正式 API、資料庫、檔案與 FTP 均未操作。
+
+## 家用端 app-browser 隔離測試（2026-12-03）
+
+以禁止 API 的合成 Vue host 操作元件 SHA-256 `31f0ef6bd21df536252fd52b35787c41cfaf08664eeca752a13796dffee17391`：編輯既有 Item 1 並新增 Header，Apply／Confirm 後列表顯示 4 筆；將主檔複製成 `QA-COPY / PROBE-12`，新主檔有兩筆明細，第一筆保留 4 個 Header，第二筆顯示 3 個自訂 Bin 對應。刪除確認顯示該複製目標及連帶範圍，取消後切換帳號重設為原 3 筆主檔；切離 DEV 顯示限制。僅驗以上記憶體操作，未驗正式 API、檔案、FTP 或資料庫；其他操作仍需補測。

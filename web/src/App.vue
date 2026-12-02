@@ -5090,7 +5090,7 @@ async function signOut(): Promise<void> {
         <SystemErpTransactionLogDevPreview v-else-if="isSs403ErpTransactionLogPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <CpSysBinBasisDevPreview v-else-if="isSsp02CpBinBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WaferExportConfigDevPreview v-else-if="isSsp01WaferExportConfigPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <WaferMapMergeParameterDevPreview v-else-if="isSsp03WaferMapMergeParameterPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

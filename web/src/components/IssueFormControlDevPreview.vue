@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface IssueFormControl {
   id: string
@@ -27,7 +27,7 @@ interface AssemblyDefinition {
   forms: FormDefinition[]
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const isDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
@@ -76,7 +76,7 @@ const seedControls: IssueFormControl[] = [
   { id: 'rule-007', moduleNo: 'SYS', formName: 'frmIssueForm', controlType: 'UltraButton', controlName: 'btnEdit', editFlag: true, executionFile: 'SS_IssueForm.dll' },
 ]
 
-const issueControls = ref<IssueFormControl[]>(seedControls)
+const issueControls = ref<IssueFormControl[]>(seedControls.map((row) => ({ ...row })))
 const mode = ref<'list' | 'editor'>('list')
 const moduleFilter = ref('')
 const searchText = ref('')
@@ -89,6 +89,9 @@ const editorControls = ref<Array<ControlDefinition & { editFlag: boolean }>>([])
 const editorError = ref('')
 const confirmDeleteOpen = ref(false)
 const notice = ref('DEV 合成資料；清單、編輯與刪除只修改瀏覽器記憶體。')
+type FormSnapshot = { moduleNo: string; formName: string; fingerprint: string }
+const editorSnapshot = ref<FormSnapshot | null>(null)
+const deleteSnapshot = ref<(FormSnapshot & { selectedId: string; count: number }) | null>(null)
 
 const moduleOptions = computed(() => [...new Set(assemblies.map((item) => item.moduleNo))].sort())
 const visibleFiles = computed(() => assemblies.filter((item) => item.moduleNo === editorModule.value))
@@ -98,17 +101,38 @@ const displayedRows = computed(() => issueControls.value.filter((row) => {
   const query = searchText.value.trim().toLowerCase()
   return !query || [row.moduleNo, row.formName, row.controlType, row.controlName, row.executionFile].some((value) => value.toLowerCase().includes(query))
 }))
-const selectedRow = computed(() => issueControls.value.find((row) => row.id === selectedId.value) || null)
+const selectedRow = computed(() => displayedRows.value.find((row) => row.id === selectedId.value) || null)
 const formControlCount = computed(() => editorControls.value.length)
 const enabledCount = computed(() => editorControls.value.filter((row) => row.editFlag).length)
+
+function resetPreview(): void {
+  issueControls.value = seedControls.map((row) => ({ ...row })); mode.value = 'list'
+  moduleFilter.value = ''; searchText.value = ''; selectedId.value = ''; editing.value = false
+  editorModule.value = 'SYS'; editorFile.value = ''; editorFormName.value = ''; editorControls.value = []
+  editorError.value = ''; confirmDeleteOpen.value = false; editorSnapshot.value = null; deleteSnapshot.value = null
+  notice.value = 'DEV 合成資料；清單、編輯與刪除只修改瀏覽器記憶體。'
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+watch([moduleFilter, searchText], () => {
+  if (selectedId.value && !displayedRows.value.some((row) => row.id === selectedId.value)) selectedId.value = ''
+}, { flush: 'sync' })
+
+function formFingerprint(moduleNo: string, formName: string): string {
+  return JSON.stringify(issueControls.value.filter((row) => row.moduleNo === moduleNo && row.formName === formName))
+}
+function snapshotForm(moduleNo: string, formName: string): FormSnapshot {
+  return { moduleNo, formName, fingerprint: formFingerprint(moduleNo, formName) }
+}
 
 function editFlagLabel(value: boolean): string { return value ? 'True · 可編輯' : 'False · 唯讀' }
 
 function selectRow(id: string): void {
+  if (!isDevelopmentPreview.value || mode.value !== 'list' || confirmDeleteOpen.value || !displayedRows.value.some((row) => row.id === id)) return
   selectedId.value = id
 }
 
 function openAdd(): void {
+  if (!isDevelopmentPreview.value || mode.value !== 'list' || confirmDeleteOpen.value) return
   mode.value = 'editor'
   editing.value = false
   editorModule.value = moduleOptions.value[0] || ''
@@ -116,10 +140,12 @@ function openAdd(): void {
   editorFormName.value = ''
   editorControls.value = []
   editorError.value = ''
+  editorSnapshot.value = null
   notice.value = '新增範例：選擇 Module、ExecutionFile、Form，再設定每個控制項的 EditFlag。'
 }
 
 function loadFormControls(formName: string): void {
+  if (!isDevelopmentPreview.value || mode.value !== 'editor' || confirmDeleteOpen.value || (editing.value && formName !== editorFormName.value)) return
   editorFormName.value = formName
   const definition = visibleForms.value.find((item) => item.formName === formName)
   if (!definition) {
@@ -135,13 +161,16 @@ function loadFormControls(formName: string): void {
 }
 
 function openEdit(): void {
-  if (!selectedRow.value) return
+  if (!isDevelopmentPreview.value || mode.value !== 'list' || confirmDeleteOpen.value || !selectedRow.value) return
+  const source = selectedRow.value
   mode.value = 'editor'
-  editing.value = true
-  editorModule.value = selectedRow.value.moduleNo
-  editorFile.value = selectedRow.value.executionFile
+  editing.value = false
+  editorModule.value = source.moduleNo
+  editorFile.value = source.executionFile
   editorError.value = ''
-  loadFormControls(selectedRow.value.formName)
+  loadFormControls(source.formName)
+  editing.value = true
+  editorSnapshot.value = snapshotForm(source.moduleNo, source.formName)
   notice.value = '編輯範例：Module、ExecutionFile 和 Form 固定；更新整份 Form 的控制項設定。'
 }
 
@@ -159,6 +188,7 @@ function changeEditorFile(): void {
 }
 
 function persistForm(closeAfterSave: boolean): void {
+  if (!isDevelopmentPreview.value || mode.value !== 'editor' || confirmDeleteOpen.value) return
   editorError.value = ''
   if (!editorModule.value || !editorFile.value || !editorFormName.value) {
     editorError.value = '請先選擇 Module、ExecutionFile 與 Form。'
@@ -167,6 +197,19 @@ function persistForm(closeAfterSave: boolean): void {
   if (!editorControls.value.length) {
     editorError.value = '此 Form 沒有可設定的控制項。'
     return
+  }
+  const definition = visibleForms.value.find((item) => item.formName === editorFormName.value)
+  if (!definition || definition.controls.length !== editorControls.value.length || definition.controls.some((item, index) =>
+    item.controlName !== editorControls.value[index]?.controlName || item.controlType !== editorControls.value[index]?.controlType)) {
+    editorError.value = 'Form 或控制項已變更，請重新開啟。'; return
+  }
+  const current = formFingerprint(editorModule.value, editorFormName.value)
+  if (editing.value) {
+    if (!editorSnapshot.value || editorSnapshot.value.moduleNo !== editorModule.value || editorSnapshot.value.formName !== editorFormName.value || editorSnapshot.value.fingerprint !== current) {
+      editorError.value = '原設定已變更，請重新開啟。'; return
+    }
+  } else if (issueControls.value.some((row) => row.moduleNo === editorModule.value && row.formName === editorFormName.value)) {
+    editorError.value = '此 Form 已有設定，請使用 Edit。'; return
   }
 
   const nextRows = editorControls.value.map((item, index) => ({
@@ -180,34 +223,49 @@ function persistForm(closeAfterSave: boolean): void {
     ...issueControls.value.filter((row) => row.moduleNo !== editorModule.value || row.formName !== editorFormName.value),
     ...nextRows,
   ]
-  selectedId.value = nextRows[0]?.id || ''
+  selectedId.value = nextRows.find((row) => displayedRows.value.some((visible) => visible.id === row.id))?.id || ''
+  editing.value = true
+  editorSnapshot.value = snapshotForm(editorModule.value, editorFormName.value)
   notice.value = 'DEV 模擬已儲存 ' + nextRows.length + ' 個控制項設定；EditFlag=1 為允許修改。'
   if (closeAfterSave) mode.value = 'list'
 }
 
 function closeEditor(): void {
+  if (!isDevelopmentPreview.value || confirmDeleteOpen.value) return
   mode.value = 'list'
   editorError.value = ''
+  editorSnapshot.value = null
 }
 
 function requestDelete(): void {
-  if (selectedRow.value) confirmDeleteOpen.value = true
+  if (!isDevelopmentPreview.value || mode.value !== 'list' || confirmDeleteOpen.value || !selectedRow.value) return
+  const source = selectedRow.value
+  deleteSnapshot.value = { ...snapshotForm(source.moduleNo, source.formName), selectedId: source.id,
+    count: issueControls.value.filter((row) => row.moduleNo === source.moduleNo && row.formName === source.formName).length }
+  confirmDeleteOpen.value = true
 }
 
 function confirmDelete(): void {
-  if (!selectedRow.value) return
-  const moduleNo = selectedRow.value.moduleNo
-  const formName = selectedRow.value.formName
+  const snapshot = deleteSnapshot.value
+  if (!isDevelopmentPreview.value || !confirmDeleteOpen.value || !snapshot || !selectedRow.value || selectedRow.value.id !== snapshot.selectedId ||
+      selectedRow.value.moduleNo !== snapshot.moduleNo || selectedRow.value.formName !== snapshot.formName ||
+      formFingerprint(snapshot.moduleNo, snapshot.formName) !== snapshot.fingerprint) {
+    confirmDeleteOpen.value = false; deleteSnapshot.value = null; notice.value = '刪除目標已變更，請重新選取。'; return
+  }
+  const moduleNo = snapshot.moduleNo
+  const formName = snapshot.formName
   const deletedCount = issueControls.value.filter((row) => row.moduleNo === moduleNo && row.formName === formName).length
   issueControls.value = issueControls.value.filter((row) => row.moduleNo !== moduleNo || row.formName !== formName)
   selectedId.value = ''
   confirmDeleteOpen.value = false
+  deleteSnapshot.value = null
   notice.value = 'DEV 模擬已刪除整份 Form 的 ' + deletedCount + ' 筆控制項設定。'
 }
 </script>
 
 <template>
   <main v-if="isDevelopmentPreview" class="issue-form-page">
+    <div :inert="confirmDeleteOpen">
     <header class="page-head">
       <div><p class="eyebrow">SYS SS503 · ISSUE FORM</p><h1>簽核控制表單</h1><p>設定 IssueState 為 Active／Unused 時可編輯的表單控制項。</p></div>
       <button class="close-button" @click="emit('close')">Close</button>
@@ -241,7 +299,7 @@ function confirmDelete(): void {
       </div>
       <div class="editor-columns">
         <article class="inner-card"><h3>Form Name <small>只列出 frm 開頭的 Form</small></h3><div class="form-list">
-          <button v-for="form in visibleForms" :key="form.formName" :class="{ active: editorFormName === form.formName }" :disabled="!editorFile" @click="loadFormControls(form.formName)">{{ form.formName }}</button>
+          <button v-for="form in visibleForms" :key="form.formName" :class="{ active: editorFormName === form.formName }" :disabled="!editorFile || editing" @click="loadFormControls(form.formName)">{{ form.formName }}</button>
           <p v-if="editorFile && !visibleForms.length" class="empty">所選程式集沒有合成 Form。</p>
           <p v-if="!editorFile" class="empty">請先選擇 ExecutionFile。</p>
         </div></article>
@@ -259,11 +317,13 @@ function confirmDelete(): void {
       <div class="actions"><span class="helper">EditFlag=1：允許編輯；0：保持唯讀。</span><span class="spacer"></span><button @click="closeEditor">Cancel</button><button @click="persistForm(false)">Apply</button><button class="primary" @click="persistForm(true)">Confirm</button></div>
     </section>
 
+    </div>
     <div v-if="confirmDeleteOpen" class="overlay">
       <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <p class="eyebrow">DEV MOCK ONLY</p><h2 id="delete-title">刪除整份表單設定？</h2>
         <p>來源按 ModuleNo + FormName 刪除該 Form 的全部控制項規則。選取的控制項只是定位整份設定。</p>
-        <div class="actions"><button @click="confirmDeleteOpen = false">Cancel</button><button class="danger" @click="confirmDelete">Delete Form Rules</button></div>
+        <p>目標：{{ deleteSnapshot?.moduleNo }} / {{ deleteSnapshot?.formName }}，共 {{ deleteSnapshot?.count }} 筆 DEV 規則。</p>
+        <div class="actions"><button @click="confirmDeleteOpen = false; deleteSnapshot = null">Cancel</button><button class="danger" @click="confirmDelete">Delete Form Rules</button></div>
       </section>
     </div>
   </main>

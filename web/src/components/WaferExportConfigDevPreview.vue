@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 interface WaferExportBasis {
   customerLotNo: string
@@ -86,6 +86,11 @@ const detailRows = ref<WaferExportDetail[]>([
   ] },
   { basisKey: basisKey(basisRows.value[1]!), itemNo: 1, exportFormat: 'CUSTOMER_A100_MAP', targetFolder: 'ftp://probe.example.invalid/incoming/', backupFolder: '\\\\MES-FS\\Probe\\archive', filePatten: 'A100_{LotNo}_{WaferId}', mapOutputFlat: '0°', symbolChar: '.', categoryName: 'BIN', showFailBin: '', binSymbolType: 1, binbolCopyUp: 0, headers: [], binMappings: [] },
 ])
+function cloneDetail(row: WaferExportDetail): WaferExportDetail {
+  return { ...row, headers: row.headers.map((item) => ({ ...item })), binMappings: row.binMappings.map((item) => ({ ...item })) }
+}
+const initialBasis = basisRows.value.map((row) => ({ ...row }))
+const initialDetails = detailRows.value.map(cloneDetail)
 
 const queryDraft = reactive({ customerLotNo: '', productNo: '' })
 const query = reactive({ customerLotNo: '', productNo: '' })
@@ -96,7 +101,7 @@ const visibleBasisRows = computed(() => basisRows.value
   .filter((row) => !query.customerLotNo || row.customerLotNo.toUpperCase().includes(query.customerLotNo.toUpperCase()))
   .filter((row) => !query.productNo || row.productNo.toUpperCase().includes(query.productNo.toUpperCase()))
   .sort((a, b) => a.customerLotNo.localeCompare(b.customerLotNo) || a.productNo.localeCompare(b.productNo)))
-const activeBasis = computed(() => basisRows.value.find((row) => basisKey(row) === selectedBasisKey.value) ?? null)
+const activeBasis = computed(() => visibleBasisRows.value.find((row) => basisKey(row) === selectedBasisKey.value) ?? null)
 const visibleDetails = computed(() => detailRows.value.filter((row) => row.basisKey === selectedBasisKey.value).sort((a, b) => a.itemNo - b.itemNo))
 const activeDetail = computed(() => visibleDetails.value.find((row) => row.itemNo === selectedDetailItemNo.value) ?? null)
 const isBasisEditorOpen = ref(false)
@@ -107,6 +112,11 @@ const basisMode = ref<BasisMode>('add')
 const detailMode = ref<DetailMode>('add')
 const basisSnapshot = ref<WaferExportBasis | null>(null)
 const detailSnapshot = ref<WaferExportDetail | null>(null)
+const basisContext = ref('')
+const detailContext = ref('')
+const detailBasisKey = ref('')
+type DeleteSnapshot = { kind: 'basis' | 'detail'; key: string; itemNo: number | null; fingerprint: string; label: string }
+const deleteSnapshot = ref<DeleteSnapshot | null>(null)
 const formError = ref('')
 const notice = ref('DEV 合成資料；操作僅改本頁記憶體，不呼叫 MES Service 或資料庫。')
 const audit = ref<string[]>(['載入 3 筆自動匯出設定與 3 筆格式明細。'])
@@ -115,12 +125,30 @@ const basisForm = reactive({ customerLotNo: '', productNo: '', targetFolder: '',
 const detailForm = reactive({ itemNo: 1, exportFormat: '', targetFolder: '', backupFolder: '', filePatten: '', mapOutputFlat: '0°', symbolChar: '0', categoryName: 'BIN', showFailBin: '', binSymbolType: 0, binbolCopyUp: 0, headers: [] as WaferExportHeader[], binMappings: [] as WaferExportBinMapping[] })
 const headerDraft = reactive({ headerName: '', headerType: 'Name_Symbol_Data', headerValue: '', headerWidth: 24, headerAlligent: 'Left', headerKind: '', headerKindField: '' })
 
+function fingerprint(key: string): string {
+  return JSON.stringify([basisRows.value.find((row) => basisKey(row) === key) ?? null, detailRows.value.filter((row) => row.basisKey === key).map(cloneDetail)])
+}
+function resetPreview(): void {
+  basisRows.value = initialBasis.map((row) => ({ ...row })); detailRows.value = initialDetails.map(cloneDetail)
+  Object.assign(queryDraft, { customerLotNo: '', productNo: '' }); Object.assign(query, { customerLotNo: '', productNo: '' })
+  selectedBasisKey.value = basisKey(basisRows.value[0]!); selectedDetailItemNo.value = 1
+  isBasisEditorOpen.value = false; isDetailEditorOpen.value = false; isDeleteDialogOpen.value = false
+  basisMode.value = 'add'; detailMode.value = 'add'; basisSnapshot.value = null; detailSnapshot.value = null
+  basisContext.value = ''; detailContext.value = ''; detailBasisKey.value = ''; deleteSnapshot.value = null; deleteTarget.value = 'basis'
+  Object.assign(basisForm, { customerLotNo: '', productNo: '', targetFolder: '', backupFolder: '', filePatten: '', compressAllFile: true, ftpFlag: false })
+  Object.assign(detailForm, { itemNo: 1, exportFormat: '', targetFolder: '', backupFolder: '', filePatten: '', mapOutputFlat: '0°', symbolChar: '0', categoryName: 'BIN', showFailBin: '', binSymbolType: 0, binbolCopyUp: 0, headers: [], binMappings: [] })
+  Object.assign(headerDraft, { headerName: '', headerType: 'Name_Symbol_Data', headerValue: '', headerWidth: 24, headerAlligent: 'Left', headerKind: '', headerKindField: '' })
+  formError.value = ''; notice.value = 'DEV 合成資料；操作僅改本頁記憶體，不呼叫 MES Service 或資料庫。'
+  audit.value = ['載入 3 筆自動匯出設定與 3 筆格式明細。']
+}
+watch([isDevelopmentPreview, () => props.currentUserNo], resetPreview, { flush: 'sync' })
+
 const basisEditorTitle = computed(() => ({ add: '新增匯出設定', edit: '編輯匯出設定', copy: '複製匯出設定' })[basisMode.value])
 const detailEditorTitle = computed(() => ({ add: '新增格式明細', edit: '編輯格式明細', copy: '複製格式明細' })[detailMode.value])
 const canMutate = computed(() => isDevelopmentPreview.value && !isBasisEditorOpen.value && !isDetailEditorOpen.value && !isDeleteDialogOpen.value)
 
 function runQuery(): void {
-  if (!isDevelopmentPreview.value || isBasisEditorOpen.value || isDetailEditorOpen.value) return
+  if (!canMutate.value) return
   query.customerLotNo = queryDraft.customerLotNo.trim()
   query.productNo = queryDraft.productNo.trim()
   const found = visibleBasisRows.value.some((row) => basisKey(row) === selectedBasisKey.value)
@@ -133,27 +161,29 @@ function runQuery(): void {
 }
 
 function resetQuery(): void {
+  if (!canMutate.value) return
   queryDraft.customerLotNo = ''
   queryDraft.productNo = ''
   runQuery()
 }
 
 function selectBasis(row: WaferExportBasis): void {
-  if (!canMutate.value) return
+  if (!canMutate.value || !visibleBasisRows.value.some((item) => basisKey(item) === basisKey(row))) return
   selectedBasisKey.value = basisKey(row)
   selectedDetailItemNo.value = detailRows.value.find((item) => item.basisKey === selectedBasisKey.value)?.itemNo ?? null
   notice.value = `${row.customerLotNo} / ${row.productNo}：載入格式明細與 Header。`
 }
 
 function selectDetail(row: WaferExportDetail): void {
-  if (!canMutate.value) return
+  if (!canMutate.value || !visibleDetails.value.some((item) => item.itemNo === row.itemNo)) return
   selectedDetailItemNo.value = row.itemNo
 }
 
 function openBasisEditor(mode: BasisMode, source: WaferExportBasis | null = null): void {
-  if (!isDevelopmentPreview.value || ((mode === 'edit' || mode === 'copy') && !source)) return
+  if (!canMutate.value || ((mode === 'edit' || mode === 'copy') && (!source || basisKey(source) !== selectedBasisKey.value || !activeBasis.value))) return
   basisMode.value = mode
   basisSnapshot.value = (mode === 'edit' || mode === 'copy') && source ? { ...source } : null
+  basisContext.value = source ? fingerprint(basisKey(source)) : ''
   basisForm.customerLotNo = source?.customerLotNo ?? ''
   basisForm.productNo = source?.productNo ?? ''
   basisForm.targetFolder = source?.targetFolder ?? ''
@@ -193,7 +223,14 @@ function saveBasis(closeAfterSave: boolean): void {
     return
   }
   const now = new Date().toLocaleString('sv-SE', { hour12: false }).replace('T', ' ')
+  if (basisMode.value !== 'add' && (!basisSnapshot.value || selectedBasisKey.value !== basisKey(basisSnapshot.value) ||
+      fingerprint(basisKey(basisSnapshot.value)) !== basisContext.value)) {
+    formError.value = '來源設定已變更，請重新開啟。'; return
+  }
   if (basisMode.value === 'edit') {
+    if (customerLotNo !== basisSnapshot.value?.customerLotNo || productNo !== basisSnapshot.value?.productNo) {
+      formError.value = '編輯時不可變更主檔識別。'; return
+    }
     const old = basisSnapshot.value && basisRows.value.find((row) => basisKey(row) === basisKey(basisSnapshot.value!))
     if (!basisSnapshot.value || !old || old.dataStamp !== basisSnapshot.value.dataStamp) {
       formError.value = '設定已變更或不存在，請關閉視窗後重新載入。'
@@ -208,16 +245,17 @@ function saveBasis(closeAfterSave: boolean): void {
     old.reviseDate = now
     old.dataStamp += 1
     basisSnapshot.value = { ...old }
+    basisContext.value = fingerprint(basisKey(old))
     audit.value.unshift(`編輯 ${old.customerLotNo} / ${old.productNo}；DataStamp=${old.dataStamp}。`)
     selectedBasisKey.value = basisKey(old)
   } else {
     const created: WaferExportBasis = { customerLotNo, productNo, functionFlag: 1, targetFolder, backupFolder, filePatten, compressAllFile: basisForm.compressAllFile, ftpFlag: basisForm.ftpFlag, creator: currentUserNo.value, createDate: now, reviser: '', reviseDate: '', dataStamp: 0 }
+    const copyDetails = basisMode.value === 'copy' && basisSnapshot.value
+      ? detailRows.value.filter((item) => item.basisKey === basisKey(basisSnapshot.value!)).map((item) => ({ ...cloneDetail(item), basisKey: basisKey(created) })) : []
     basisRows.value.push(created)
     selectedBasisKey.value = basisKey(created)
     if (basisMode.value === 'copy' && basisSnapshot.value) {
-      const oldKey = basisKey(basisSnapshot.value)
-      const newKey = basisKey(created)
-      for (const detail of detailRows.value.filter((item) => item.basisKey === oldKey)) detailRows.value.push({ ...structuredClone(detail), basisKey: newKey })
+      detailRows.value.push(...copyDetails)
       audit.value.unshift(`複製 ${basisSnapshot.value.customerLotNo} / ${basisSnapshot.value.productNo} 到 ${customerLotNo} / ${productNo}，含 Detail、Header 和 Bin 對應。`)
     } else {
       audit.value.unshift(`新增自動匯出設定 ${customerLotNo} / ${productNo}。`)
@@ -225,6 +263,7 @@ function saveBasis(closeAfterSave: boolean): void {
     if (!closeAfterSave) {
       basisMode.value = 'edit'
       basisSnapshot.value = { ...created }
+      basisContext.value = fingerprint(basisKey(created))
     }
     selectedDetailItemNo.value = detailRows.value.find((item) => item.basisKey === selectedBasisKey.value)?.itemNo ?? null
   }
@@ -240,13 +279,16 @@ function saveBasis(closeAfterSave: boolean): void {
 function closeBasisEditor(): void {
   isBasisEditorOpen.value = false
   basisSnapshot.value = null
+  basisContext.value = ''
   formError.value = ''
 }
 
 function openDetailEditor(mode: DetailMode, source: WaferExportDetail | null = null): void {
-  if (!isDevelopmentPreview.value || !activeBasis.value || ((mode === 'edit' || mode === 'copy') && !source)) return
+  if (!canMutate.value || !activeBasis.value || ((mode === 'edit' || mode === 'copy') && (!source || source.itemNo !== selectedDetailItemNo.value || source.basisKey !== selectedBasisKey.value))) return
   detailMode.value = mode
-  detailSnapshot.value = mode === 'edit' && source ? structuredClone(source) : null
+  detailBasisKey.value = selectedBasisKey.value
+  detailContext.value = fingerprint(detailBasisKey.value)
+  detailSnapshot.value = mode === 'edit' && source ? cloneDetail(source) : null
   detailForm.itemNo = mode === 'copy' || mode === 'add' ? Math.max(0, ...visibleDetails.value.map((row) => row.itemNo)) + 1 : source!.itemNo
   detailForm.exportFormat = source?.exportFormat ?? ''
   detailForm.targetFolder = source?.targetFolder ?? activeBasis.value.targetFolder
@@ -258,8 +300,8 @@ function openDetailEditor(mode: DetailMode, source: WaferExportDetail | null = n
   detailForm.showFailBin = source?.showFailBin ?? ''
   detailForm.binSymbolType = source?.binSymbolType ?? 0
   detailForm.binbolCopyUp = source?.binbolCopyUp ?? 0
-  detailForm.headers = source ? structuredClone(source.headers) : []
-  detailForm.binMappings = source ? structuredClone(source.binMappings) : []
+  detailForm.headers = source ? source.headers.map((item) => ({ ...item })) : []
+  detailForm.binMappings = source ? source.binMappings.map((item) => ({ ...item })) : []
   headerDraft.headerName = ''
   headerDraft.headerType = 'Name_Symbol_Data'
   headerDraft.headerValue = ''
@@ -307,6 +349,9 @@ function addBinMapping(): void {
 
 function saveDetail(closeAfterSave: boolean): void {
   if (!isDevelopmentPreview.value || !activeBasis.value || !isDetailEditorOpen.value) return
+  if (selectedBasisKey.value !== detailBasisKey.value || fingerprint(detailBasisKey.value) !== detailContext.value) {
+    formError.value = '主檔或明細已變更，請重新開啟。'; return
+  }
   if (!detailForm.exportFormat.trim() || !detailForm.targetFolder.trim() || !detailForm.filePatten.trim()) {
     formError.value = 'ExportFormat、TargetFolder、FilePatten 為必填。'
     return
@@ -317,7 +362,7 @@ function saveDetail(closeAfterSave: boolean): void {
   }
   const itemNo = detailMode.value === 'edit' ? detailSnapshot.value?.itemNo : Math.max(0, ...visibleDetails.value.map((row) => row.itemNo)) + 1
   if (!itemNo) { formError.value = 'ItemNo 無效。'; return }
-  const saved: WaferExportDetail = { basisKey: selectedBasisKey.value, itemNo, exportFormat: detailForm.exportFormat.trim(), targetFolder: normalizeFolder(detailForm.targetFolder), backupFolder: detailForm.backupFolder.trim() ? normalizeFolder(detailForm.backupFolder) : '', filePatten: detailForm.filePatten.trim(), mapOutputFlat: detailForm.mapOutputFlat, symbolChar: detailForm.symbolChar.trim(), categoryName: detailForm.categoryName.trim(), showFailBin: detailForm.showFailBin.trim(), binSymbolType: detailForm.binSymbolType, binbolCopyUp: detailForm.binbolCopyUp, headers: structuredClone(detailForm.headers), binMappings: structuredClone(detailForm.binMappings) }
+  const saved: WaferExportDetail = { basisKey: selectedBasisKey.value, itemNo, exportFormat: detailForm.exportFormat.trim(), targetFolder: normalizeFolder(detailForm.targetFolder), backupFolder: detailForm.backupFolder.trim() ? normalizeFolder(detailForm.backupFolder) : '', filePatten: detailForm.filePatten.trim(), mapOutputFlat: detailForm.mapOutputFlat, symbolChar: detailForm.symbolChar.trim(), categoryName: detailForm.categoryName.trim(), showFailBin: detailForm.showFailBin.trim(), binSymbolType: detailForm.binSymbolType, binbolCopyUp: detailForm.binbolCopyUp, headers: detailForm.headers.map((item) => ({ ...item })), binMappings: detailForm.binMappings.map((item) => ({ ...item })) }
   if (detailMode.value === 'edit') {
     const index = detailRows.value.findIndex((row) => row.basisKey === selectedBasisKey.value && row.itemNo === itemNo)
     if (index < 0) { formError.value = '明細已不存在，請重新載入。'; return }
@@ -328,33 +373,41 @@ function saveDetail(closeAfterSave: boolean): void {
     audit.value.unshift(`${detailMode.value === 'copy' ? '複製' : '新增'} ItemNo=${itemNo}、${saved.exportFormat}；含 Header ${saved.headers.length} 筆。`)
   }
   selectedDetailItemNo.value = itemNo
+  detailMode.value = 'edit'; detailSnapshot.value = cloneDetail(saved); detailContext.value = fingerprint(detailBasisKey.value)
   notice.value = `DEV 已儲存 ItemNo ${itemNo}；Header 與自訂 Bin 對應一併更新。`
   formError.value = ''
   if (closeAfterSave) isDetailEditorOpen.value = false
 }
 
 function requestDelete(kind: 'basis' | 'detail'): void {
-  if (!isDevelopmentPreview.value) return
+  if (!canMutate.value) return
   if (kind === 'basis' && !activeBasis.value) return
   if (kind === 'detail' && !activeDetail.value) return
   deleteTarget.value = kind
+  deleteSnapshot.value = { kind, key: selectedBasisKey.value, itemNo: kind === 'detail' ? selectedDetailItemNo.value : null,
+    fingerprint: fingerprint(selectedBasisKey.value), label: `${activeBasis.value!.customerLotNo} / ${activeBasis.value!.productNo}` }
   isDeleteDialogOpen.value = true
 }
 
 function confirmDelete(): void {
-  if (!isDevelopmentPreview.value) return
-  if (deleteTarget.value === 'basis' && activeBasis.value) {
-    const removedKey = selectedBasisKey.value
-    const label = `${activeBasis.value.customerLotNo} / ${activeBasis.value.productNo}`
+  const snapshot = deleteSnapshot.value
+  if (!isDevelopmentPreview.value || !isDeleteDialogOpen.value || !snapshot || !activeBasis.value || snapshot.kind !== deleteTarget.value ||
+      snapshot.key !== selectedBasisKey.value || snapshot.fingerprint !== fingerprint(snapshot.key) ||
+      (snapshot.kind === 'detail' && (!activeDetail.value || snapshot.itemNo !== selectedDetailItemNo.value))) {
+    isDeleteDialogOpen.value = false; deleteSnapshot.value = null; notice.value = '刪除目標已變更，請重新選取。'; return
+  }
+  if (snapshot.kind === 'basis') {
+    const removedKey = snapshot.key
+    const label = snapshot.label
     basisRows.value = basisRows.value.filter((row) => basisKey(row) !== removedKey)
     detailRows.value = detailRows.value.filter((row) => row.basisKey !== removedKey)
     selectedBasisKey.value = visibleBasisRows.value.length ? basisKey(visibleBasisRows.value[0]!) : ''
     selectedDetailItemNo.value = visibleDetails.value[0]?.itemNo ?? null
     audit.value.unshift(`刪除 ${label}；連帶清除其 Detail、Header 與 Bin 對應。`)
     notice.value = 'DEV 已刪除主檔及全部子設定。'
-  } else if (activeBasis.value && activeDetail.value) {
-    const removedNo = activeDetail.value.itemNo
-    const key = selectedBasisKey.value
+  } else if (snapshot.itemNo !== null) {
+    const removedNo = snapshot.itemNo
+    const key = snapshot.key
     detailRows.value = detailRows.value.filter((row) => !(row.basisKey === key && row.itemNo === removedNo))
     for (const row of detailRows.value.filter((item) => item.basisKey === key && item.itemNo > removedNo)) row.itemNo -= 1
     selectedDetailItemNo.value = visibleDetails.value[0]?.itemNo ?? null
@@ -362,11 +415,13 @@ function confirmDelete(): void {
     notice.value = 'DEV 已刪除格式明細並重排 ItemNo。'
   }
   isDeleteDialogOpen.value = false
+  deleteSnapshot.value = null
 }
 
 function closeDetailEditor(): void {
   isDetailEditorOpen.value = false
   detailSnapshot.value = null
+  detailContext.value = ''; detailBasisKey.value = ''
   formError.value = ''
 }
 
@@ -376,7 +431,8 @@ function binSymbolLabel(value: number): string {
 </script>
 
 <template>
-  <div class="wafer-export-page">
+  <div v-if="isDevelopmentPreview" class="wafer-export-page">
+    <div :inert="isBasisEditorOpen || isDetailEditorOpen || isDeleteDialogOpen">
     <header class="page-heading">
       <div>
         <p class="eyebrow">SYS · SSP01</p>
@@ -453,6 +509,7 @@ function binSymbolLabel(value: number): string {
 
     <section class="panel audit-panel"><div class="panel-title"><div><h2>本頁操作紀錄</h2><p>僅供 DEV 檢視，不是 MES EventLog。</p></div></div><ul><li v-for="(entry, index) in audit.slice(0, 8)" :key="`${entry}-${index}`">{{ entry }}</li></ul></section>
 
+    </div>
     <div v-if="isBasisEditorOpen" class="modal-backdrop" @click.self="closeBasisEditor">
       <section class="modal" role="dialog" aria-modal="true" :aria-label="basisEditorTitle">
         <header class="modal-heading"><div><p class="eyebrow">自動匯出主檔 · FunctionFlag 1</p><h2>{{ basisEditorTitle }}</h2></div><button class="icon-button" aria-label="關閉" @click="closeBasisEditor">×</button></header>
@@ -505,14 +562,16 @@ function binSymbolLabel(value: number): string {
       </section>
     </div>
 
-    <div v-if="isDeleteDialogOpen" class="modal-backdrop" @click.self="isDeleteDialogOpen = false">
+    <div v-if="isDeleteDialogOpen" class="modal-backdrop" @click.self="isDeleteDialogOpen = false; deleteSnapshot = null">
       <section class="modal confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除">
         <p class="eyebrow">確認刪除</p><h2>{{ deleteTarget === 'basis' ? '刪除自動匯出設定？' : '刪除格式明細？' }}</h2>
+        <p>目標：{{ deleteSnapshot?.label }} <span v-if="deleteSnapshot?.kind === 'detail'">／ ItemNo {{ deleteSnapshot?.itemNo }}</span></p>
         <p v-if="deleteTarget === 'basis'">將連帶刪除此主檔下的 Detail、Header 與 Bin 字元對應。此操作無法復原。</p><p v-else>將刪除明細與其 Header／Bin 對應，並將後續 ItemNo 減 1。</p>
-        <footer class="modal-actions"><button @click="isDeleteDialogOpen = false">取消</button><button class="danger" @click="confirmDelete">確認刪除</button></footer>
+        <footer class="modal-actions"><button @click="isDeleteDialogOpen = false; deleteSnapshot = null">取消</button><button class="danger" @click="confirmDelete">確認刪除</button></footer>
       </section>
     </div>
   </div>
+  <div v-else class="wafer-export-page">此模組只提供 DEV 假資料預覽。</div>
 </template>
 
 <style scoped>

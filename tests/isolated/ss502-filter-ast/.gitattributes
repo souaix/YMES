@@ -1,0 +1,2 @@
+# Preserve on-disk Candidate.cs bytes for the runtime file-hash guard; this does not bind the compiled DLL.
+Candidate.cs -text

@@ -6,6 +6,11 @@
 - [x] 規格記錄欄位驗證、DataStamp、簽核分支、逐筆刪除及 AutoLoader consumer 沒有 IssueState filter 的來源風險；更新規格索引、清冊、handoff 與兩端 TODO。
 - [x] 靜態檢閱、`git diff --check`；不執行 build／test／browser。下一項 SSB03「工單挑片資料來源維護表主檔」。
 
+## 2026-12-03 EP202 配件類別來源補查
+
+- [ ] 請以同版 Oracle MESTEST 唯讀字典確認 `TBLEQPACCESSORYTYPE` 完整 trigger 清單（包含明確零筆結果；若有則含定義與啟用狀態），現有來源 GET_DDL 與索引資料未建立完整 trigger 證據。另補該表各 VARCHAR2 欄位的 BYTE／CHAR、char length／data length 和來源資料庫字元集；只查 metadata，不讀業務列或執行 Oracle DDL／DML。
+- [x] 家用端已以 0158 在 YMES 建立該空表並完成 postverify，未授 app 權限；EP202 正式 API／options 未因建表完成，不得重跑 0158。
+
 ## 2026-12-02 SYS SSP03 晶圓疊圖參數設定公司端交付
 - [x] 在本機 `D:\iMES` 核對 inline `frmMergeMAPParameter`／`frmMAPTemplateDef`、IC_CP_PKG Service `wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD`；完成參數頁及 MAP Template 查詢、Text／Binary／AOI Add／Edit／Copy／Delete DEV，並接入 App route。
 - [x] `tblSYSParameter` 沿用 WP208 DDL/index refs；MAP Basis／Text／Binary tables 沿用 WPP07 refs；`tbl_BSYSMAPTPLDetail_AOI` 缺同版原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
@@ -16,7 +21,7 @@
 - [x] 核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 consumer；完成 Automatic Basis、格式 Detail、Header 排序、自訂 Bin mapping 及級聯刪除 DEV。
 - [x] `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` 的可信 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile；未 live 查／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
 - [x] 規格記錄 FunctionFlag=1、DataStamp、Detail／Header／mapping 先刪後插與 Detail 刪除重排 ItemNo、路徑及 FTP server-side handoff；更新規格索引、清冊、公司交接和兩端 TODO。
-- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。SSP03 已接續交付；目前下一項 SSB02「Autoloader欄名轉換設定」。
+- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。SSP03、SSB02 已接續交付；目前下一項 SSB03「工單挑片資料來源維護表主檔」。
 
 ## 2026-12-02 SYS SSP02 晶圓針測等級基本資料公司端交付
 - [x] 核對 IC_CP_PKG inline Form／Def、`wsSYS` Add／Load／Edit／Delete、Load／Delete `clsSYSEng`、Add／Edit `clsP_Basis_UPD` 及 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。
@@ -4643,3 +4648,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 EP301 載具分類來源 metadata 待補
 
 - [ ] `TBLEQPCARRIERCATEGORY` 已有原生 Oracle DDL／PK 與已交 CREATE-only，不需重交。請以同版 Oracle 唯讀 dictionary 補 trigger 清單及定義（若無請提供零筆證據），各 VARCHAR2 欄位 CHAR_USED／CHAR_LENGTH／DATA_LENGTH 和來源字元集，確認與部署版相同；僅結構 metadata，不提供業務資料。家用端 0156 空表候選尚待審／隔離測試，詳 [EP301 模組](docs/modules/EQP/載具/載具分類資料.md)。
+
+## 2026-12-02 SYS SS503 原生來源補件
+
+- [ ] 家用端 PPK 只讀 catalog 已確認 `TBLSYSISSUECONTROLFORM` 在 YMES 全 schema 無同名／去底線別名 relation，repo 亦無可信 DDL；未讀取業務列。請提供部署同版 Oracle 原生 DDL 與 dictionary：完整欄位型別、長度及 BYTE／CHAR／字元集、nullable／default、PK／UK／FK、完整索引及 trigger（無者提供零筆證據）。請確認實際欄名是 `Control`、`ControlName` 或兩者，以及新增／整份替換／刪除跨多次服務呼叫的交易原子性、部分失敗處理和授權規則。資料未齊前不得猜建 schema。
