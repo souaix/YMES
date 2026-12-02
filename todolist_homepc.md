@@ -362,6 +362,7 @@
 - [ ] 公司端已完成 DEV 假資料、來源核對與 handoff；家用端自行處理 PostgreSQL／API／migration／部署／整合驗收。依本檔既有規則，不要求公司端連家用資料庫。
 
 ## HOME reactive Proxy 複製檢查（2026-12-02）
+- [x] QC111 修正子類別／原因明細 reactive Proxy 複製及儲存後重查失敗、寫入結果未確認時直接重送問題；隔離 app-browser 在 DEV 驗子類別複製及連續套用、明細修改／複製，在記憶體假 API 驗子類別與明細 PUT、POST 成功後 GET 失敗、已提交後斷線、409 衝突與重查。單元件 vue-tsc 和獨立複審通過。此為 UI 防護，正式 API 的冪等性及資料庫驗收仍待處理，詳 QC111 模組。
 
 - [x] QC205（計量品管項目）Parameter／Factor／OP／SamplePlanChange DEV 保存的 Proxy 複製錯誤，以及 SamplePlanChange 多列輸入失焦已修；隔離 app-browser 驗資料保存與多列選刪。Production 分流三條 PUT 曾錯組 `[object Object]`，現改用實際模式名稱，四條路徑已以假 API 實測通過；正式 API／資料庫尚未驗收。
 

@@ -111,6 +111,7 @@ const reasonEditor = ref<ReasonEditor>(blankReasonEditor())
 const editorError = ref('')
 const editorNotice = ref('')
 const editorBusy = ref(false)
+const needsRefresh = ref(false)
 const subtypeSource = ref<ReasonSubtype | null>(null)
 const reasonSource = ref<Reason | null>(null)
 
@@ -153,6 +154,22 @@ function typeText(value: number | string): string {
   return option ? String(value) + ' ' + option.label : String(value)
 }
 function enc(value: string): string { return encodeURIComponent(value) }
+function snapshotSubtype(row: ReasonSubtype): ReasonSubtype {
+  return {
+    reasonType: row.reasonType, reasonSubType: row.reasonSubType,
+    reasonSubTypeName: row.reasonSubTypeName, description: row.description,
+    issueState: row.issueState, dataStamp: row.dataStamp,
+    creator: row.creator, createDate: row.createDate, reviser: row.reviser, reviseDate: row.reviseDate,
+  }
+}
+function snapshotReason(row: Reason): Reason {
+  return {
+    reasonNo: row.reasonNo, reasonName: row.reasonName, reasonType: row.reasonType,
+    reasonSubType: row.reasonSubType, reasonLevel: row.reasonLevel,
+    description: row.description, dataStamp: row.dataStamp,
+    creator: row.creator, createDate: row.createDate, reviser: row.reviser, reviseDate: row.reviseDate,
+  }
+}
 function stampQuery(value: number | null): string {
   return value === null ? 'dataStamp=0&dataStampIsNull=true' : 'dataStamp=' + enc(String(value))
 }
@@ -172,23 +189,37 @@ function apiUrl(path: string): string {
   if (!base) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(base.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(apiUrl(path), {
-    credentials: 'include',
-    ...init,
-    headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
-  })
+class MutationOutcomeUnknown extends Error {}
+async function request<T>(path: string, init: RequestInit = {}, protectMutation = false): Promise<T> {
+  const url = apiUrl(path)
+  let response: Response
+  try {
+    response = await fetch(url, {
+      credentials: 'include',
+      ...init,
+      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+    })
+  } catch (error) {
+    if (protectMutation) throw new MutationOutcomeUnknown('儲存結果未確認。')
+    throw error
+  }
   if (response.status === 401) {
     window.location.assign(appBase + '/')
     throw new Error('登入狀態已逾期，請重新登入。')
   }
   if (!response.ok) {
+    if (protectMutation && (response.status >= 500 || response.status === 408)) throw new MutationOutcomeUnknown('儲存結果未確認。')
     const problem = await response.json().catch(() => null) as { title?: string; detail?: string; message?: string } | null
     if (response.status === 404) throw new Error('8D 原因基本資料 API 尚未建立；請依 todolist_homepc.md 完成 QC111。')
     throw new Error(problem?.detail || problem?.message || problem?.title || 'API 回應錯誤（' + response.status + '）。')
   }
   if (response.status === 204) return undefined as T
-  return await response.json() as T
+  try {
+    return await response.json() as T
+  } catch (error) {
+    if (protectMutation) throw new MutationOutcomeUnknown('儲存結果未確認。')
+    throw error
+  }
 }
 
 async function loadSubtypeRows(): Promise<void> {
@@ -213,6 +244,7 @@ async function loadReasons(reasonSubType: string): Promise<void> {
   reasons.value = await request<Reason[]>('api/qc/8d-reasons?' + query.toString())
 }
 async function query(): Promise<void> {
+  if (editorMode.value || editorBusy.value || busy.value) return
   loading.value = true
   busy.value = true
   errorMessage.value = ''
@@ -222,6 +254,7 @@ async function query(): Promise<void> {
   reasons.value = []
   try {
     await loadSubtypeRows()
+    needsRefresh.value = false
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '查詢 8D 原因子類別失敗。'
   } finally {
@@ -275,7 +308,8 @@ function beginSubtype(mode: 'add' | 'edit' | 'copy'): void {
   errorMessage.value = ''
   editorError.value = ''
   editorNotice.value = ''
-  subtypeSource.value = mode === 'add' ? null : selectedSubtypes.value.length === 1 ? structuredClone(selectedSubtypes.value[0]) : activeSubtype.value ? structuredClone(activeSubtype.value) : null
+  const source = selectedSubtypes.value.length === 1 ? selectedSubtypes.value[0] : activeSubtype.value
+  subtypeSource.value = mode === 'add' || !source ? null : snapshotSubtype(source)
   if (mode !== 'add' && !subtypeSource.value) {
     errorMessage.value = '請先選取一筆原因子類別。'
     return
@@ -303,7 +337,8 @@ function beginReason(mode: 'add' | 'edit' | 'copy'): void {
     errorMessage.value = '原因明細僅能在未簽核的子類別下維護。'
     return
   }
-  reasonSource.value = mode === 'add' ? null : visibleReasons.value.find(row => selectedReasonNos.value.includes(row.reasonNo)) ? structuredClone(visibleReasons.value.find(row => selectedReasonNos.value.includes(row.reasonNo))!) : null
+  const source = visibleReasons.value.find(row => selectedReasonNos.value.includes(row.reasonNo))
+  reasonSource.value = mode === 'add' || !source ? null : snapshotReason(source)
   if (mode !== 'add' && (selectedReasonNos.value.length !== 1 || !reasonSource.value)) {
     errorMessage.value = '請選取一筆原因明細。'
     return
@@ -323,12 +358,28 @@ function beginReason(mode: 'add' | 'edit' | 'copy'): void {
   }
   editorMode.value = mode === 'add' ? 'reason-add' : mode === 'edit' ? 'reason-edit' : 'reason-copy'
 }
-function closeEditor(): void {
+function dismissEditor(): void {
   editorMode.value = null
   subtypeSource.value = null
   reasonSource.value = null
   editorError.value = ''
   editorNotice.value = ''
+}
+function closeEditor(): void {
+  if (!editorBusy.value) dismissEditor()
+}
+function markSavedRefreshFailed(uncertain = false): void {
+  dismissEditor()
+  allSubtypes.value = []
+  reasons.value = []
+  selectedSubtypeNo.value = ''
+  selectedSubtypeNos.value = []
+  selectedReasonNos.value = []
+  needsRefresh.value = true
+  notice.value = ''
+  errorMessage.value = uncertain
+    ? '儲存結果未確認，資料可能已寫入。請重新查詢確認後再操作。'
+    : '資料已儲存，但重新載入失敗或未找到該筆資料。請重新查詢確認後再操作。'
 }
 function validateSubtype(): string {
   const row = subtypeEditor.value
@@ -378,6 +429,7 @@ async function saveSubtype(keepOpen: boolean): Promise<void> {
     description: subtypeEditor.value.description.trim() || null,
   }
   editorBusy.value = true
+  let written = false
   try {
     if (useMock.value) {
       const store = readMock()
@@ -388,26 +440,26 @@ async function saveSubtype(keepOpen: boolean): Promise<void> {
       } else {
         if (store.subtypes.some(row => row.reasonSubType === key)) throw new Error('原因子類別已存在。')
         store.subtypes.push({ ...payload, issueState: 0, creator: props.currentUserNo || 'DEV001', createDate: now(), reviser: null, reviseDate: null, dataStamp: 0 })
-        if (keepOpen) editorMode.value = 'subtype-edit'
       }
       writeMock(store)
     } else if (mode === 'subtype-edit' && original) {
-      await request('api/qc/8d-reason-subtypes/' + enc(original.reasonSubType) + '?' + stampQuery(original.dataStamp), { method: 'PUT', body: JSON.stringify(payload) })
+      await request('api/qc/8d-reason-subtypes/' + enc(original.reasonSubType) + '?' + stampQuery(original.dataStamp), { method: 'PUT', body: JSON.stringify(payload) }, true)
     } else {
-      await request('api/qc/8d-reason-subtypes', { method: 'POST', body: JSON.stringify(payload) })
-      if (keepOpen) editorMode.value = 'subtype-edit'
+      await request('api/qc/8d-reason-subtypes', { method: 'POST', body: JSON.stringify(payload) }, true)
     }
+    written = true
+    if (keepOpen) editorMode.value = 'subtype-edit'
     await refreshSelection(key)
     const saved = allSubtypes.value.find(row => row.reasonSubType === key)
-    if (saved) {
-      subtypeSource.value = structuredClone(saved)
-      subtypeEditor.value = { ...saved, reasonSubTypeName: saved.reasonSubTypeName || '', description: saved.description || '', creator: saved.creator || '', createDate: saved.createDate || '', reviser: saved.reviser || '', reviseDate: saved.reviseDate || '' }
-    }
+    if (!saved) throw new Error('重新載入後找不到已儲存的子類別。')
+    subtypeSource.value = snapshotSubtype(saved)
+    subtypeEditor.value = { ...saved, reasonSubTypeName: saved.reasonSubTypeName || '', description: saved.description || '', creator: saved.creator || '', createDate: saved.createDate || '', reviser: saved.reviser || '', reviseDate: saved.reviseDate || '' }
     notice.value = '原因子類別已儲存。'
     if (keepOpen) editorNotice.value = '儲存完成。'
-    else closeEditor()
+    else dismissEditor()
   } catch (error) {
-    editorError.value = error instanceof Error ? error.message : '儲存原因子類別失敗。'
+    if (written || error instanceof MutationOutcomeUnknown) markSavedRefreshFailed(!written)
+    else editorError.value = error instanceof Error ? error.message : '儲存原因子類別失敗。'
   } finally {
     editorBusy.value = false
   }
@@ -428,6 +480,7 @@ async function saveReason(keepOpen: boolean): Promise<void> {
     description: reasonEditor.value.description.trim() || null,
   }
   editorBusy.value = true
+  let written = false
   try {
     if (useMock.value) {
       const store = readMock()
@@ -438,32 +491,33 @@ async function saveReason(keepOpen: boolean): Promise<void> {
       } else {
         if (store.reasons.some(row => row.reasonNo === reasonNo)) throw new Error('原因編號已存在。')
         store.reasons.push({ ...payload, creator: props.currentUserNo || 'DEV001', createDate: now(), reviser: null, reviseDate: null, dataStamp: 0 })
-        if (keepOpen) editorMode.value = 'reason-edit'
       }
       writeMock(store)
     } else if (mode === 'reason-edit' && original) {
-      await request('api/qc/8d-reasons/' + enc(original.reasonNo) + '?' + stampQuery(original.dataStamp), { method: 'PUT', body: JSON.stringify(payload) })
+      await request('api/qc/8d-reasons/' + enc(original.reasonNo) + '?' + stampQuery(original.dataStamp), { method: 'PUT', body: JSON.stringify(payload) }, true)
     } else {
-      await request('api/qc/8d-reasons', { method: 'POST', body: JSON.stringify(payload) })
-      if (keepOpen) editorMode.value = 'reason-edit'
+      await request('api/qc/8d-reasons', { method: 'POST', body: JSON.stringify(payload) }, true)
     }
+    written = true
+    if (keepOpen) editorMode.value = 'reason-edit'
     await loadReasons(payload.reasonSubType)
     const saved = reasons.value.find(row => row.reasonNo === reasonNo)
-    if (saved) {
-      reasonSource.value = structuredClone(saved)
-      reasonEditor.value = { ...saved, description: saved.description || '', creator: saved.creator || '', createDate: saved.createDate || '', reviser: saved.reviser || '', reviseDate: saved.reviseDate || '' }
-    }
+    if (!saved) throw new Error('重新載入後找不到已儲存的原因明細。')
+    reasonSource.value = snapshotReason(saved)
+    reasonEditor.value = { ...saved, description: saved.description || '', creator: saved.creator || '', createDate: saved.createDate || '', reviser: saved.reviser || '', reviseDate: saved.reviseDate || '' }
     selectedReasonNos.value = [reasonNo]
     notice.value = '原因明細已儲存。'
     if (keepOpen) editorNotice.value = '儲存完成。'
-    else closeEditor()
+    else dismissEditor()
   } catch (error) {
-    editorError.value = error instanceof Error ? error.message : '儲存原因明細失敗。'
+    if (written || error instanceof MutationOutcomeUnknown) markSavedRefreshFailed(!written)
+    else editorError.value = error instanceof Error ? error.message : '儲存原因明細失敗。'
   } finally {
     editorBusy.value = false
   }
 }
 async function saveEditor(keepOpen: boolean): Promise<void> {
+  if (editorBusy.value || needsRefresh.value) return
   if (editorMode.value?.startsWith('subtype-')) await saveSubtype(keepOpen)
   else if (editorMode.value?.startsWith('reason-')) await saveReason(keepOpen)
 }
@@ -578,7 +632,7 @@ onMounted(() => { void query() })
 
 <template>
   <main class="qc8d-page">
-    <header class="page-heading">
+    <header class="page-heading" :inert="Boolean(editorMode)">
       <div>
         <h1>8D 原因基本資料</h1>
         <p>原因子類別與原因明細</p>
@@ -586,7 +640,7 @@ onMounted(() => { void query() })
       <span v-if="useMock" class="dev-badge">開發假資料</span>
     </header>
 
-    <section class="query-panel" aria-label="查詢條件">
+    <section class="query-panel" aria-label="查詢條件" :inert="Boolean(editorMode)">
       <div class="state-options" role="radiogroup" aria-label="簽核狀態">
         <label v-for="state in issueStates" :key="state.value" class="state-option">
           <input v-model="issueState" type="radio" :value="state.value">
@@ -603,7 +657,7 @@ onMounted(() => { void query() })
     <p v-if="errorMessage" class="message error-message" role="alert">{{ errorMessage }}</p>
     <p v-if="notice" class="message notice-message" role="status">{{ notice }}</p>
 
-    <section class="grid-group subtype-group">
+    <section class="grid-group subtype-group" :inert="Boolean(editorMode) || needsRefresh">
       <div class="group-caption">8D ReasonSubType</div>
       <div class="grid-layout">
         <div class="table-scroll">
@@ -660,7 +714,7 @@ onMounted(() => { void query() })
       <footer class="grid-footer">資料總筆數：{{ visibleSubtypes.length }}</footer>
     </section>
 
-    <section class="grid-group reason-group">
+    <section class="grid-group reason-group" :inert="Boolean(editorMode) || needsRefresh">
       <div class="group-caption">8D ReasonBasis{{ activeSubtype ? ' — ' + activeSubtype.reasonSubType : '' }}</div>
       <div class="grid-layout">
         <div class="table-scroll">
@@ -726,7 +780,7 @@ onMounted(() => { void query() })
           <h2>{{ editorTitle }}</h2>
           <button type="button" class="icon-close" aria-label="關閉" @click="closeEditor">×</button>
         </header>
-        <form class="editor-form" @submit.prevent="saveEditor(false)">
+        <form class="editor-form" :inert="editorBusy" @submit.prevent="saveEditor(false)">
           <div v-if="editorMode.startsWith('subtype-')" class="form-grid">
             <label class="form-field"><span>原因子類別<span class="required">*</span></span><input v-model.trim="subtypeEditor.reasonSubType" maxlength="50" :readonly="editorMode === 'subtype-edit'" @blur="subtypeEditor.reasonSubType = subtypeEditor.reasonSubType.toLocaleUpperCase()"></label>
             <label class="form-field"><span>原因類別<span class="required">*</span></span><select v-model.number="subtypeEditor.reasonType"><option v-for="item in reasonTypes" :key="item.value" :value="item.value">{{ item.value }} — {{ item.label }}</option></select></label>
