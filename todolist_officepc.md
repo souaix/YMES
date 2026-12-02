@@ -7,6 +7,7 @@
 - [x] 靜態檢閱、`git diff --check`、commit/push；不執行 build／test／browser。下一項 SYS SS402「錯誤記錄」。
 
 ## 2026-12-02 SYS SS311 序號調整公司端交付
+- [ ] 家用端 PPK 唯讀盤點 `tblsysserialcreatemax` 全 schema 無同名／去底線別名 relation；WP112 已交六欄原生 DDL、PK／index、0 trigger metadata 和 PG CREATE-only，**不需重交 DDL**。請補部署同版的 VARCHAR2 BYTE／CHAR、來源字元集與版本對照，並核實計數範圍（NUMBER(19,0) 可能超 Int64）、允許相等的調整語意、調整／刪除與並行產號的鎖定、防倒退／防重及失敗補償契約。詳 [SS311 盤點](docs/modules/SYS/序號調整_SS311.md)。
 - [x] 核對 Standard Form／Designer／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`；完成 `function:SYS:SERIAL MAX ADJUST` 四種序號類別查詢、部分字串查詢、單筆調整與多選刪除 DEV。
 - [x] 沿用 WP112 `TBLSYSSERIALCREATEMAX` source DDL／metadata／CREATE-only，不新增表；桌機沒有受保護 Oracle profile，未 live 查 MESTEST。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄 NUMBER(19,0) 與 Int32 溢位、NULL 舊值編輯失敗、相等值會通過、Core 無 CAS／affected-row check、字串 SQL／LIKE wildcard 及逐筆刪除非原子風險；更新索引、清冊、handoff 與兩端 TODO。
