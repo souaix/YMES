@@ -1,8 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：`PD_BATCHMODIFYAREA`「產品作業區域批次修改」已完成公司端 DEV 與 handoff；Form/API client 只顯示三個 API_NO 與 DTO，來源樹未找到 handler／SQL／Service-Core 實作，修改 row scope 待家用端確認。詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。下一項依清冊 `PDCUSTOMERDEVICE`「客戶 DEVICE」，先查找 `frmCustomerDevice` 與 `PD_CustomerDevice_THEIL_BU1.dll`。
+最新接續點（2026-12-03）：`PD_BATCHMODIFYAREA` 已完成 DEV 與 API handoff，詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。`PDCUSTOMERDEVICE` 清冊列出的 Form／DLL 未在兩份本機 MES clone、部署輸出或可見 Git history 找到；詳 [來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。接續 WIP `BR_L_COOS_GEN`，Form 位於 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`，此功能不同於 WP211 `BR_L_Merge_GEN`。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出與 PD_BATCHMODIFYAREA 公司端 handoff 已完成；下一項 `PDCUSTOMERDEVICE`。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 來源缺件已記錄，轉接 WIP `BR_L_COOS_GEN`。
 
 2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 

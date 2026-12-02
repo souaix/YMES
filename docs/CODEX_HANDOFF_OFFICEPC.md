@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：`PD_BATCHMODIFYAREA`「產品作業區域批次修改」公司端 DEV handoff 已完成，詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。已核對 `D:\TP-iMes\DEV_SILVA\Customer\Production\MESWin\PRD\PD_BatchModifyArea_THEIL` 的 Form／Designer／API client；來源樹只有 WinForms client／README，未找到三個 API_NO 的 handler、SQL 或 Service/Core 業務實作。更新 payload 只有 OPNO／AREANO，實際 row scope 待家用端核對；未推測資料表／DDL。公司端未連 API／Oracle／PostgreSQL，未做正式 API/schema／migration／部署；下一項 `PDCUSTOMERDEVICE`，先找 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll` 再核來源。
+最新接續點（2026-12-03）：PRD `PD_BATCHMODIFYAREA` 公司端 DEV handoff 已完成，詳 [模組規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)；已正常推送 GitHub `main`。下一項 `PDCUSTOMERDEVICE` 來源盤點亦已完成：在 `D:\TP-iMes\DEV_SILVA`、`D:\TP-iMes\iMES_THEIL_TP`、`D:\iMES`、部署 MESClient 與可見 Git history 未找到清冊列出的 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll`，故未猜 UI、欄位、資料表或 DDL。`L:` DFS share 在目前工作環境拒絕存取。詳 [來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。接著處理 WIP `BR_L_COOS_GEN`；Form 原始碼在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`，需區分已完成 WP211 `BR_L_Merge_GEN`。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 

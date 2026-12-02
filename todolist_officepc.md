@@ -5,7 +5,8 @@
 - [x] 完成 `/YMES/PRD/BatchModifyArea` Vue DEV 假資料頁：OPNO 大寫查詢、Enter/Search、結果清空、AREANO 建議與自由輸入、唯讀產品／版本 Grid、多列選取及 OPNO 範圍假修改。
 - [ ] 家用端需定位三個 API_NO 的實際設定／handler，確認修改涵蓋列、版本條件、授權、參數化、交易／rollback 及 affected-row 回報；來源未提供 table／SQL，桌機無受保護 Oracle profile，本次沒有猜資料表、DDL 或 schema。
 - [x] 完成 [PD_BATCHMODIFYAREA 規格](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)、清冊、索引、handoff 與兩端 TODO；公司端未連 API／Oracle／PostgreSQL，未實作正式 API/schema／migration／部署，未執行 build／test／browser；完成靜態檢閱與 `git diff --check`。
-- [ ] 下一項依 PRD 清冊為 `PDCUSTOMERDEVICE`「客戶 DEVICE」；先在本機來源樹搜尋 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll`，核對 Form／Service／Core 後續作業。
+- [x] `PDCUSTOMERDEVICE` 來源盤點完成：在兩份 `D:\TP-iMes` clone、`D:\iMES`、部署 MESClient 檔名／原始碼及 iMES_THEIL_TP Git 歷史均未找到清冊所列 Form／DLL；`L:` 公司 DFS share 在目前工作環境拒絕存取。詳 [來源盤點](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。不依相似 ENT 客戶 Form 臆造 DEV 頁；若取得確切原始碼位置再補做。
+- [ ] 下一項依功能目錄為 WIP `BR_L_COOS_GEN`；WinForms 原始碼在 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`，先與已完成的 WP211 `BR_L_Merge_GEN` 區分後追 Service／Core。
 
 ## 2026-12-03 PRD GBOM 資料匯出 DEV 交付
 - [x] 核對清冊 `PRDGBOMEXPORT_OLD`／`PRDGBOMEXPORT`：同指 `frmGBOMEx`／`UR_GBOMEx.dll`，舊入口可見、新入口未掛 MenuItem。啟動器與 `WIPGBOMExport.exe` 的 `.vb/.cs` 原始碼在 `D:\iMES`／`D:\TP-iMes` 未找到；以 PowerShell 5.1 reflection、ILDasm 只讀 DLL／EXE／PDB metadata／IL。
@@ -27,7 +28,7 @@
 - [x] 完成產品資料／封測行業設定 PDI03 與 `/YMES/PRD/AccessoryGroups` DEV 畫面：群組樹、關聯 Grid、四條件查詢、Add／Edit／Copy／Delete、核准狀態模擬、替代配件多選；localStorage 僅存合成資料。
 - [ ] `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease`、EQP lookup 表缺可信 Oracle DDL／完整 metadata。桌機無受保護 Oracle profile，未連 MESTEST、未讀業務列、未猜 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀 dictionary。
 - [x] 完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)、選單清冊、索引、handoff 與兩端 TODO；未連 PostgreSQL、未做正式 API/schema／migration／部署，未執行 build／test／browser；靜態檢閱與 `git diff --check`。
-- [x] PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 均已接續完成公司端 handoff；目前下一項 `PDCUSTOMERDEVICE`。
+- [x] PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 均已接續完成公司端 handoff；PDCUSTOMERDEVICE 缺來源已記錄，接續 WIP `BR_L_COOS_GEN`。
 
 ## 2026-12-03 OPP01 晶圓測試法則設定 DEV 交付
 - [x] 直接核對 D:\iMES 的 frmOPControlRule_CP／Def inline Designer、IC_CP_PKG.wsOP、MEStc_IC_CP_PKG.clsOpBasis；確認 RuleClass=1 清單、DefineType、General Rule／Rule Script、條件樹、CRUD payload 與三表關係。
@@ -2950,7 +2951,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### 已完成與驗證
 
-- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成公司端 DEV handoff；各自缺件已記錄。下一項 `PDCUSTOMERDEVICE`，依本檔上方繼續搜尋其來源。
+- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成公司端 DEV handoff；PDCUSTOMERDEVICE 來源缺件已記錄。後續接續 WIP `BR_L_COOS_GEN`。
 - [x] PD206 已交付父主檔刪除／停用和八種萬用鍵優先順序。QC103 已核對 FUNSA、Type 4／6 ShowFlag、QC301 一般／Wafer 分流，並更新 DEV 定義窗。QC107 已核對 provider，實際選項與 UserDefineAQL 部署值待補。QC108 四個標準 FUNQR 回傳 null，正式可執行版本仍需客製來源。
 - [x] OE 完成 13 項公司端 DEV 功能，OE101／OE102、OE201–OE209、OEB01、OEP01。Vue 入口集中在 `web/src/App.vue`，各項規格在 `docs/modules/OE/`，Oracle DDL 與 PostgreSQL CREATE-only 參考在 `database/reference/mestest_oe_*.sql`。製程、發料、挑片、ERP 與正式簽核的簡化已分項記錄。
 - [x] 截至 `c9de376`，Vue `vue-tsc --noEmit` 通過。各批提交均通過 `git diff --check`，13 份 OE 模組文件的本機連結已檢查。公司端本輪採靜態驗證，瀏覽器操作與正式 API 驗收由各自後續流程處理。
@@ -4408,7 +4409,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] `PD_BATCHMODIFYAREA` 已完成 Form／Designer／API client 來源核對、Vue DEV 與 [規格 handoff](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)；來源樹沒有 API handler／SQL／Service-Core 業務實作，已列家用端待核。
 - [x] `PRD OP RULE` 已完成原始碼與字典核對、DEV 法則新增、一般法則批量替換、刪除、XLSX 預檢及 [規格與交接](docs/modules/PRD/產品作業站法則維護.md)。
 - [ ] `PRD OP RULE` 的正式 CP／FT 條件、腳本編輯器與匯入轉換待接續。
-- [x] GBOM 匯出來源結果記錄於 [GBOM 規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)；`PDCUSTOMERDEVICE` 為下一項，需依 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll` 重新定位來源。PD102 產品主檔 GBOM 原始 Excel 備份下載是另一項既有功能。
+- [x] GBOM 匯出來源結果記錄於 [GBOM 規格](docs/modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)；`PDCUSTOMERDEVICE` 來源盤點已記於 [專項紀錄](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。PD102 產品主檔 GBOM 原始 Excel 備份下載是另一項既有功能。
 - [x] PDP01 晶圓良率與出貨報告維護已完成原始碼、四表 metadata、DEV 出貨規則及 [規格與交接](docs/modules/PRD/晶圓良率與出貨報告維護.md)。
 - [ ] 正式報告產出、候選及檢查待接續。
 - [x] PDP02 已完成 DEV 程式版次、核准、CP Bin 設定／XLSX 匯入及 [規格與交接](docs/modules/PRD/晶圓測試程式定義.md)。

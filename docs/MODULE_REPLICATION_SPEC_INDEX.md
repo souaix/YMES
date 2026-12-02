@@ -36,7 +36,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-最新接續點（2026-12-03）：PRD `PD_BATCHMODIFYAREA` 已完成公司端 DEV 規格與 handoff，來源有 WinForms Form／Designer／API client，但無 API handler／SQL／Service-Core 業務實作；家用端需確認真實更新 row scope。詳 [產品作業區域批次修改](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。下一項依清冊為 `PDCUSTOMERDEVICE`。
+最新接續點（2026-12-03）：PRD `PD_BATCHMODIFYAREA` 已完成公司端 DEV 規格與 handoff，詳 [產品作業區域批次修改](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。`PDCUSTOMERDEVICE` 在本機 clone／部署 DLL／可見 Git history 均缺清冊列出的 Form 與 DLL，已記錄 [來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)，不依相似 ENT Form 臆造 UI。下一項 WIP `BR_L_COOS_GEN`，來源為 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`，與已完成 WP211 `BR_L_Merge_GEN` 不同。
 
 - SS402「錯誤記錄（ERROR LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/錯誤記錄_SS402.md)。核對 inline Designer Form、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成等值查詢、日期範圍、全選、刪除選取與 Delete All DEV。repo 缺 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未猜 schema。記錄 ErrorCode／ErrorType 欄位只由 writer 證實、午夜 EndDate 延伸可日刪、逐筆刪除鍵無唯一識別、Core SQL 字串拼接及無分頁。下一項 SYS SS403「外部系統整合交易紀錄」。
 
@@ -283,7 +283,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 - PDI01「產品設備限制維護」：[功能規格](modules/PRD/產品設備限制維護_PDI01.md)。以部署 UI／IC_FT Service／Core DLL reflection 與 IL 確認 equipment／accessory Release CRUD、log、子列刪除、IssueState、ACCLevel optional column 及 Copy 路徑；完成 DEV 設備／配件限制與歷程。專用 Form 原始碼及四表可信 Oracle DDL／metadata 缺席；家用端待核 live schema、交易、簽核及 Copy 入口。
 - PRDGBOMEXPORT_OLD／PRDGBOMEXPORT「產品 GBOM 資料匯出」：[功能規格](modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)。已確認兩個代碼共用 `frmGBOMEx`／`UR_GBOMEx.dll` 啟動器，部署子程式 `WIPGBOMExport.exe` 有多行查詢、雙 Grid 與 ClosedXML 批次／目前匯出；完成 `/YMES/PRD/GbomExport` DEV 假資料頁。獨立 EXE 原始碼、完整 SQL 物件名稱與可信 Oracle DDL／metadata 缺席；一個硬編碼 FTP credential 曾意外顯示於本地工具輸出，未提交 repo，應視為已曝光並輪替；Oracle 連線字串未輸出或使用。
 - PD_BATCHMODIFYAREA「產品作業區域批次修改」：[功能規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。已核對 Form／Designer／API client，完成 OPNO 查詢、AREANO lookup／輸入及 DEV 批次修改。client 只提供三個 API_NO／DTO，來源樹沒有 handler／SQL／Service-Core 實作；家用端需確認 update row scope、交易與 affected-row 回報。
-- 下一項依清冊為 `PDCUSTOMERDEVICE`「客戶 DEVICE」。
+- PDCUSTOMERDEVICE「客戶DEVICE」：[來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。清冊列出 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll`，但兩份本機 MES clone、部署 MESClient 與可見 Git history 均缺；未建立假畫面或猜 schema。
+- 下一項 WIP `BR_L_COOS_GEN`。
 
  - WP101「生產批開立」：[功能規格](modules/WIP/生產批開立.md)。已核對 WinForms／wsWIP／clsLot、七張 Oracle WIP 表與下線／刪除交易；Vue DEV 路由 /YMES/WIP/LotBasisCreate 完成。Oracle source DDL 與 PostgreSQL CREATE-only 參考已交付；家用端需比對 live schema/migrations 並實作含物料扣帳、CloseLot、StartLot 和逐批下線的正式 API。
 - WP102「生產批開立_批次」：[功能規格](modules/WIP/生產批開立_批次.md)。已對照 WinForms／THEIL Service／Core，唯讀查得 Lot Property TEMP 與正式表 DDL；Vue DEV 路由 /YMES/WIP/LotBasisBatch 完成。WP102 CREATE-only 僅含新增需求 TBLWIPLOTPROPERTY_TEMP，正式 TBLWIPLOTPROPERTY 沿用 WP101；家用端待核對 live schema 並實作逐批結果、序號保留與交易式下線 API。

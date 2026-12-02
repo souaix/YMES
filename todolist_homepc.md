@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME PRD PDCUSTOMERDEVICE 來源缺件通知（2026-12-03）
+- [x] 公司端完成 [來源盤點](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)：清冊所列 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll` 在本機兩份 MES source clone、部署 MESClient、D:\iMES 及可見 Git history 均未找到；現有 ENT 客戶主檔不能當作同一功能。
+- [ ] 若家用端另有不在公司桌機 clone 的同版原始碼，請提供 Form／Designer／專案路徑或部署 DLL/PDB 線索，再由公司端依來源補 DEV 與規格；缺來源前不臆造欄位、UI、表名或 CREATE DDL。
+- [x] 公司端依清冊繼續 `BR_L_COOS_GEN`，其 Form 原始碼位於 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`；家用端仍只負責 PostgreSQL/API/schema 工作。
+
 ## HOME PRD PD_BATCHMODIFYAREA 產品作業區域批次修改 handoff（2026-12-03）
 - [x] 公司端完成 [PD_BATCHMODIFYAREA 規格](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)及 `/YMES/PRD/BatchModifyArea` Vue DEV 假資料頁；核對 Form／Designer、`BatchModifyAreaApiClient.vb`、Grid helper 與 README。
 - [ ] WinForms client 只呼叫三個設定式 API：`THEIL_PRD_BATCH_MODIFY_AREA_GET_AREA_LIST`（`areaNos`）、`THEIL_PRD_BATCH_MODIFY_AREA_GET_AREA_OPNO_LIST`（`OpNo` → `productNo/productVersion`）、`THEIL_PRD_BATCH_MODIFY_AREA_MODIFY_AREA`（`OpNo`,`AreaNo`）。本機來源樹僅有 client／README，未找到 endpoint handler、SQL、Service/Core 業務實作；需在實際設定／後端 repo 核對 endpoint URL 與版本。
@@ -12,7 +17,7 @@
 - [ ] 啟動器及子程式 `.vb/.cs` 原始碼未找到；目前只有部署 DLL／EXE／PDB metadata／IL。獨立程式直接使用 Oracle ODP.NET、無可核實 Service／Core；完整 SQL、物件名稱、全部欄位及可信 DDL／metadata 未確認。取得同版完整查詢前不要猜表、CREATE-only schema 或 API 欄位契約；此功能本身不需新增資料表。
 - [ ] 由同版原始碼／受控版本完整還原主／明細查詢與 ClosedXML Excel 輸出格式；完成授權、固定 allowlist、參數化 read-only API，保留單筆／批次結果、分頁／批次上限及每筆狀態。不要把舊桌面程式中的 DB 連線字串帶入 Web/API。
 - [ ] 舊啟動器及子程式含硬編碼 FTP／Oracle 連線憑證；一個 FTP literal 曾意外出現在公司端本地工具輸出，沒有提交 repo，應視為已曝光並儘速輪替。Oracle 連線字串未輸出或使用。正式版移除明文 FTP／桌面直連；Oracle profile／DDL 未提供，公司端未連資料庫。
-- [x] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。原定下一項 `PD_BATCHMODIFYAREA` 已完成公司端 handoff；接續項目為 `PDCUSTOMERDEVICE`。
+- [x] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。PD_BATCHMODIFYAREA handoff 已完成，PDCUSTOMERDEVICE 來源缺件已記錄；公司端接續 WIP `BR_L_COOS_GEN`。
 
 ## HOME PDI01 產品設備限制維護 handoff（2026-12-03）
 - [x] DEV 設備選取、配件父列與身分／環境清場、儲存錯誤及合成 Accessory Group No 保存已補強；局部型檢、獨立複審和指定隔離 app-browser 情境通過，測試版別及限制見 PDI01 模組。正式 API／來源 schema 尚未驗證，未部署。
@@ -31,7 +36,7 @@
 - [ ] 先取得可信同版 Oracle DDL／metadata：`tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 與 EQP 分類／類型／配件 lookup。公司桌機沒有受保護 Oracle profile；不得由 INSERT／SELECT 欄位推測 PostgreSQL CREATE。
 - [ ] 唯讀核對 YMES live schema、migrations、writers、PK／unique／FK／indexes／triggers；確認群組識別鍵、`AccessoryNo='*'`、Qty／Category 欄位、替代配件去重及既有 Release 參照。
 - [ ] 設計 FunctionKey 授權 API：群組查詢與 lookup、交易式 Add／Edit、Copy、server-side Release 引用守門 Delete、多筆替代類型增刪；確認 Edit 先刪後加的 rollback／併發語意、Delete 對替代列的孤兒處理，以及 `ApproveAccessoryGroup` 共用簽核交易與狀態碼。
-- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA handoff 已完成，詳本檔上方；公司端下一項 `PDCUSTOMERDEVICE`。
+- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA handoff 已完成，PDCUSTOMERDEVICE 來源缺件亦已記錄；公司端接續 WIP `BR_L_COOS_GEN`。
 
 ## HOME 完整前端建置待驗（2026-12-03）
 - [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
@@ -62,7 +67,7 @@
 - [x] App 傳 userNo 與記憶體登入世代；OP104 使用者／登入世代或環境切換清場，舊表單 history 不得跨 context 恢復。正式新增／修改回應不確定時禁止直接重送，重查失敗持續鎖定、成功後仍提醒核對原站與條件。真元件／假 API 的指定 app-browser 情境、局部型檢及獨立複審通過，版別及範圍見 OP104 模組；未驗真 cookie／ACL、其他分頁直接改 cookie 或伺服器冪等，未部署。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
-- [x] 公司端 OPI01、OPP01、PDI03、PDI01、GBOM 匯出與 PD_BATCHMODIFYAREA 規格／DEV handoff 已完成。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端下一項 `PDCUSTOMERDEVICE`。
+- [x] 公司端 OPI01、OPP01、PDI03、PDI01、GBOM 匯出與 PD_BATCHMODIFYAREA 規格／DEV handoff 已完成。PDCUSTOMERDEVICE 來源缺件已記錄。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端接續 `BR_L_COOS_GEN`。
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 
