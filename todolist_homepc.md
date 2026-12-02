@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS301 階段設定 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [SS301 規格](docs/modules/SYS/階段設定_SS301.md)。唯讀盤點 YMES 各 schema／migration／catalog，確認 tblsysphasebasis 是否存在、owner、欄位型別／長度／NULL／default、PK／unique／index 與 ymes_app 權限。
+- [ ] 取得部署同版 MESTEST TBLSYSPHASEBASIS 原生 DDL／dictionary metadata。repo database/reference/mestest_first_phase_create_tables.sql 欄位註解均標示推測，不能當 DDL；桌機 profile 不存在且未 live 查 Oracle。核實 PhaseNo 範圍／99 保留、PhaseName／Description 長度、IssueState 與 DataStamp default。
+- [ ] 核對 Service 簽核 SQL 的 tblSYSPhase 是否為 tblSYSPhaseBasis 的 view／synonym、歷史表或程式錯誤，再決定正式 Approve／Reject 寫入；確認 Issue Job／Detail、簽核 SQL 執行位置、StartIssueProcess → Pending CAS → email 的交易／補償語意。
+- [ ] 正式 API 使用 session actor／server time、參數化 SQL、PhaseNo 0–98 驗證、PhaseNo + DataStamp CAS；硬刪除需版本條件及引用檢查。定義多筆操作是逐筆回報或整批交易，勿接受 client 任意簽核 SQL／actor／AdditionalXml。
+- [x] 公司端已完成 DEV／來源規格及 handoff；未連 PostgreSQL／未實作或驗收正式 API/schema。公司端接續 SYS SS302「特性設定」。
+
 ## HOME SYS SS206 EAP 查核規則設定 handoff（2026-12-02）
 - [ ] Pull 最新 `main`，閱讀 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。唯讀盤點所有 PostgreSQL schema／migration／catalog，確認 `tbleapcheckrulebasis`、`tbleapcheckruleequipment`、`tbleapcheckruledetail` 的存在、owner、欄位／型別／長度／NULL／default、PK／unique／index／外鍵與 `ymes_app` 權限。
 - [ ] 取得同版 MESTEST 三張 EAP rule 表的原生 DDL／dictionary metadata。桌機受保護 Oracle attachment 不存在、未 live 查 MESTEST；欄位名只由 Core DML 確認，尚未確認型別、長度、NULL、default、鍵與 index。取得可信 metadata 前不要建立 CREATE／migration。

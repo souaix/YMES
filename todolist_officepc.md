@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS301 階段設定公司端交付
+- [x] 核對 Standard frmPhaseBasis／Def、Standard／Customer Production Service 相同的 wsSYS 區段、clsSYSEng／clsBasis_UPD；完成 function:SYS:PHASE BASIS 四狀態、搜尋、CRUD／Copy、逐筆 Delete／Approve、Active 退役與簽核 DEV 假資料。詳 [SS301 規格](docs/modules/SYS/階段設定_SS301.md)。
+- [x] tblSYSPhaseBasis first-phase CREATE 欄位均明示推測，桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜可信 DDL、未連 PostgreSQL／未做正式 API/schema/migration/deploy。已記錄核准 SQL 使用 tblSYSPhase、CRUD 使用 tblSYSPhaseBasis 的待核差異，以及硬刪除未用 DataStamp。
+- [x] 更新規格索引、選單清冊、handoff 及兩端待辦；完成靜態檢閱與 git diff --check 後 commit/push；未 build／test／browser。下一項 SYS SS302「特性設定」。
+
 ## 2026-12-02 SYS SS206 EAP 查核規則設定公司端交付
 - [ ] 家用 PPK／SSH 唯讀 catalog：EAPCheckRuleBasis／Equipment／Detail 全 schema 無同名／去底線 relation，repo 無可信同版 DDL；請提供部署版 Oracle DDL／dictionary（欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger），及設備適用範圍、API 明細鍵、替換／刪除交易與呼叫授權語意。未讀業務列或修改遠端。
 - [x] 核對 Standard `frmeapcheckrequest`／主檔 Def、`frmEAPCheckRuleDetail`／Def、`frmSearchEquipmentNo`、Standard／Customer Production `wsSYS`、`clsSYSFunction` 與 `clsBasis_UPD`；完成 `function:SYS:EAP_CHECKREQUEST` 主檔 CRUD／Copy／批次刪除、設備適用範圍星號規則與 API 明細 DEV 假資料互動。詳 [SS206 規格](docs/modules/SYS/EAP查核規則設定_SS206.md)。
