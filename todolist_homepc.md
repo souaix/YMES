@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
+- [ ] 家用端已完成 DEV 候選修正、局部型檢和指定隔離 app-browser 操作；測試與版本分界見 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。最終版仍需逐一補測其餘編輯／複製、刪除實際分支、各核准路徑／callback、欄位邊界與錯誤情境；目前均為合成資料，不代表正式 API 或 workflow 已完成。
 - [ ] Pull 最新 main，閱讀 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。公司端已核對 `D:\iMES` Industry Base Form／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD` 與 OE／INV／WIP consumers，並完成 Vue DEV；公司端未連 PostgreSQL／未做正式 API/schema／未執行 runtime DDL。
 - [ ] 唯讀核對 YMES 所有 schema、migration、constraint、index、grant、trigger、writers 及同名／等價表。Oracle 參考為 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql`；CREATE-only 為 `database/reference/mestest_oe_wafer_test_recipe_create.sql`。桌機沒有可用受保護 Oracle profile，未 live 核 trigger、BYTE／CHAR、完整 index 或部署版本。
 - [ ] 若需 migration，先比對 17 欄與複合 PK `(testrecipetype, testrecipeno)`、nullability／長度、ConversionField N/A 與 DataStamp defaults、時間／數值類型、IssueState 0／1／2／-1，檢查目前 live schema 後再用受控 CREATE-only migration；不因既有 migration 缺項推定 table 不存在。

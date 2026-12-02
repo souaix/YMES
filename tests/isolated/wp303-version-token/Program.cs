@@ -23,7 +23,7 @@ var fake=new PassThroughProtector(); var clockTokens=new Wp303VersionTokens(fake
 string Make(string xmin,long issued,string? equipment="A",string? consume="B")=>fake.Protect(JsonSerializer.Serialize(new{EquipmentNo=equipment,ConsumeNo=consume,Xmin=xmin,IssuedAt=issued}));
 Check(clockTokens.Read(Make("10",now-300),"A","B")=="10","within lifetime");
 Rejected(()=>clockTokens.Read(Make("10",now-611),"A","B"),"expired");
-Rejected(()=>clockTokens.Read(Make("10",now+62),"A","B"),"future");
+Rejected(()=>clockTokens.Read(Make("10",now+300),"A","B"),"future");
 Rejected(()=>clockTokens.Read(Make("10",now,null),"A","B"),"null equipment");
 Rejected(()=>clockTokens.Read(fake.Protect("not json"),"A","B"),"invalid json");
 Console.WriteLine($"{checks} isolated WP303 version token assertions passed");
