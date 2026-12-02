@@ -8,6 +8,8 @@
 - [ ] 取得同部署版 Oracle DDL／metadata 前不建 migration、不產生推測 CREATE；公司端下一項持續為 ISU IU201「簽核狀態查詢」。
 
 ## HOME ISU IU103 簽核流程對應 handoff（2026-12-03）
+- [ ] PPK／SSH 唯讀 ymes 全 schema 未發現 Map／MapDetail／Job Basis／Detail 同名或底線等價 relation／type；YMES.tblsysfunction 存在且 app 有 SELECT。未讀業務列，未涵蓋外部 DB；同版 Oracle DDL／metadata 與 writers／引用仍缺，詳 [IU103 模組](docs/modules/ISU/簽核流程對應_IU103.md)。
+- [ ] DEV 預覽已修選取、Apply、NULL 保留、Job 變更確認、快照與身份／環境 reset；局部型檢及指定 app-browser 測試的版本與範圍見 IU103 模組。刪除實際執行／多筆遇錯、切 DEV、Copy、明細時間邊界及正式 API／workflow 仍待驗。
 - [ ] Pull 最新 main，閱讀 [IU103 規格](docs/modules/ISU/簽核流程對應_IU103.md)。公司端完成 Form／Def／Detail Def、Service／Core／StartIssueProcess source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 與同名／底線等價 `tblisuissuejobmap`／`tblisuissuejobmapdetail`；另核 `tblisuissuejobbasis`／`tblisuissuejobdetail`、`tblsysfunction` 關係。公司端缺兩張 Map 表可信 Oracle DDL／metadata，禁止從 C# SELECT／INSERT 猜 CREATE SQL。
 - [ ] 設計 IssueNo 查詢、Function／Job／Form lookup、Map Add／expected DataStamp Edit／Delete、多筆結果、Map Detail 查詢／expected DataStamp Edit；參數化 SQL、server-side 權限與欄位驗證。
@@ -16,6 +18,8 @@
 - [ ] 同部署版 Oracle DDL／metadata 未提供前不建立 migration；先查 YMES live catalog，若後續取得來源再比對 schema 並只擬 CREATE-only migration。
 
 ## HOME ISU IU102 簽核工作定義 handoff（2026-12-03）
+- [ ] DEV 元件已修選取、Apply、節點刪除確認、未儲存草稿與身份／環境隔離，局部型檢及指定隔離 app-browser 結果見 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)；節點確認刪除、主檔多筆／拒刪、新版已補測節點 Add 連續 Apply 與 1.6 正規化顯示 2；節點 Copy 連續 Apply、切 DEV、空流程與衝突等分支仍需操作驗證。正式 API／workflow 尚未完成。
+- [ ] PPK／SSH 唯讀 ymes 全 schema：工作 Basis／Detail／JobMap／JobMapDetail 無同名或去底線 relation／type，相關 Issue 主檔／明細與 `tblisuissue*` 前綴表／view 亦未見；`YMES.tblsysfunction` app 有 SELECT。未讀業務列、未查外部 DB。來源 DDL、writers、引用與正式 ACL 仍待核，詳 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)。
 - [ ] Pull 最新 main，閱讀 [IU102 規格](docs/modules/ISU/簽核工作定義_IU102.md)。公司端完成 Form／Basis Def／Detail Def／Draw、Service／Core source review 與 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀檢查 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 及同名／等價表。repo 缺 `TBLISUISSUEJOBBASIS`、`TBLISUISSUEJOBDETAIL` Oracle DDL／metadata；不得由 C# INSERT 欄位推測 CREATE SQL。
 - [ ] 核對 `tblIsuIssueJobMap`、Map Detail、現況／歷史 Issue 使用引用與所有 Delete writers；以交易或鎖定處理 `ChkIssueJobUsed` 與刪除競態，確認刪主檔及節點明細一致 rollback。
@@ -825,7 +829,9 @@
 - [x] 修正 WPI05 DEV Preview 缺少 `close` emit 宣告導致 `vue-tsc` TS2551 與返回無法觸發；實際 wrapper／子元件隔離 app-browser 按「返回」確認事件傳遞，完整 `vue-tsc`（4 GB）exit 0。測試服務已停止並確認 5183 無 listener；詳見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
 
 - [x] 已唯讀盤點正式 PostgreSQL 所有 schema 的 `tblwipeqpaccessorybasis`、`tblwipeqpaccessorydetail`、`tblwipeqpsetupbasis` 與直接相關配件狀態表及現存 migration；WIP 三張主交易表均缺、無可信 Oracle DDL，不得從 IL／UI 欄位建正式 schema；逐表及權限見 [WPI05 模組](docs/modules/WIP/配件領用單維護作業.md)。
-- [ ] `TBLEMSACCESSORYSTATELOG` 已由 0165 建立；`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 尚缺但已有 Oracle DDL／PK／部分索引與 PG reference，先補來源 BYTE／CHAR 及 constraint／index／trigger 字典核對，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核；均列公司待辦。
+- [x] `TBLEQPACCSTATECONTROL` 已以 0166 在遠端建立空表，3 欄、複合 PK，postcheck 通過且四服務一致；未授 app 表權限。部署前 schema dump 已完整解碼並核 SHA，未還原演練，詳 [配件狀態控制設定模組](docs/modules/EMS/配件狀態控制設定.md)；不得重跑 0166。
+- [x] `TBLEMSEQPACCSTATE` 已以 0167 在遠端建立空表與來源 EquipmentNo 非唯一索引，postcheck 通過且四服務一致；未授 app 表權限。部署前 YMES schema dump 已完整解碼並核 SHA，未還原演練；詳 [配件狀態監控設備模組](docs/modules/EMS/配件狀態監控設備.md)，不得重跑 0167。
+- [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 已由 0165／0166／0167 建立；來源 BYTE／CHAR 與完整 constraint／index／trigger 字典仍待公司補證，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核，已列公司待辦。
 - [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
 - [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-02 擴大搜尋 `D:\iMES`／`D:\TP-iMes` 後，指定 DLL 存在；`IC_CP_PKG` 有相似 Service／Core source，但不是選單指定的 `IC_FT_PKG` package。公司端仍未找到 exact Form／Service／Core 原始碼；如家用端有核准的 exact source，提供 package／路徑後再逐行補核。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
