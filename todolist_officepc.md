@@ -6,7 +6,17 @@
 - [x] 主表與動態 runtime table 的 Oracle DDL／metadata／CREATE-only 在 repo 缺件；桌機沒有可用受保護 Oracle profile，未 live 查、未猜 DDL。未連 PostgreSQL／未做正式 API/schema。
 - [x] 更新 SSB04 規格、索引、清冊、handoff 與兩端 TODO；靜態檢閱及 `git diff --check`，不執行 build／test／browser。下一個未完成清冊項目為 ISU IU101「簽核群組資料」，直接接續。
 
+## 2026-12-03 EP201 配件分類來源補查
+
+- [ ] `MESTEST.TBLEQPACCESSORYCATEGORY` 已有 `mestest_accessory_type_dependencies_source_ddl.sql` 原生 GET_DDL，不需重取同一 CREATE。請以部署同版 Oracle 唯讀 metadata 補齊完整 trigger／額外索引清單與索引鍵序（含無項目及查詢範圍、有則附定義及狀態）、各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源字元集；只查 schema metadata，不讀業務列，不執行 Oracle DDL／DML。
+
+## 2026-12-03 作業站 Business Rule 來源補查
+
+- [ ] `MESTEST.TBLOPBUSINESSRULERELATION` 已有 `database/reference/mestest_operation_and_system_source_ddl.sql` 的 GET_DDL（5 欄／四欄 PK），不需重取同一 CREATE。請以部署同版 Oracle 唯讀字典補完整 trigger、constraint／unique／FK、索引及鍵序清單（含無項目與查詢範圍），並確認各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 及來源資料庫字元集；只查 metadata，不讀業務列、不執行 Oracle DDL／DML。
+
 ## 2026-12-03 SYS SSB01 測試項目主檔公司端交付
+- [ ] `MESTEST.TBLSYSTESTRECIPEBASIS` 已有 `mestest_oe_wafer_test_recipe_source_ddl.sql` 原生 DDL，不必重取 CREATE；請在可使用同部署版 Oracle metadata 時補該表完整 trigger、constraint／unique／FK、索引及鍵序（含無項目的查詢範圍），逐 VARCHAR2 欄位 BYTE／CHAR、char length／data length、來源字元集及部署版本對照。僅讀 metadata，不讀業務列或執行 DDL／DML。
+- [ ] 協助釐清 SSB01 核准時 class 1／2 動態 summary／log 欄位與 class 3 Raw Data DB provisioning 的部署設定、失敗及重試／補償、callback 重送與刪除時 consumer 參照／保留規則；沿用既有來源程式交接，不提供憑證或業務資料。
 - [x] 在 `D:\iMES` 核對 `frmTestRecipeBasis`／Def、Industry Base `wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD`，並追 OE／INV／WIP consumers。
 - [x] 完成四種 IssueState、TestRecipeType／TestRecipeNo 查詢、Add／Edit／Copy、欄位驗證、DataStamp 衝突、逐筆 Delete 與 direct／Pending／Issue callback 的 Vue DEV；不執行 runtime DDL。
 - [x] 使用 repo 既有 MESTEST logical DDL 與 CREATE-only reference；桌機沒有可用受保護 Oracle profile，未 live 查 trigger／BYTE-CHAR／完整 index，未猜 DDL。未連 PostgreSQL／未做正式 API/schema。

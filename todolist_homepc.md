@@ -9,6 +9,7 @@
 - [x] 公司端依清冊接續 ISU IU101「簽核群組資料」；本項家用端正式 schema/API handoff 不阻擋其他公司端 Vue DEV 模組。
 
 ## HOME SYS SSB01 測試項目主檔 handoff（2026-12-03）
+- [ ] 家用端已完成 DEV 候選修正、局部型檢和指定隔離 app-browser 操作；測試與版本分界見 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。最終版仍需逐一補測其餘編輯／複製、刪除實際分支、各核准路徑／callback、欄位邊界與錯誤情境；目前均為合成資料，不代表正式 API 或 workflow 已完成。
 - [ ] Pull 最新 main，閱讀 [SSB01 規格](docs/modules/SYS/測試項目主檔_SSB01.md)。公司端已核對 `D:\iMES` Industry Base Form／Def、`wsSYS_Base`、`clsSYSMesParameter_Industry_Base`、`clsB_Basis_UPD` 與 OE／INV／WIP consumers，並完成 Vue DEV；公司端未連 PostgreSQL／未做正式 API/schema／未執行 runtime DDL。
 - [ ] 唯讀核對 YMES 所有 schema、migration、constraint、index、grant、trigger、writers 及同名／等價表。Oracle 參考為 `database/reference/mestest_oe_wafer_test_recipe_source_ddl.sql`；CREATE-only 為 `database/reference/mestest_oe_wafer_test_recipe_create.sql`。桌機沒有可用受保護 Oracle profile，未 live 核 trigger、BYTE／CHAR、完整 index 或部署版本。
 - [ ] 若需 migration，先比對 17 欄與複合 PK `(testrecipetype, testrecipeno)`、nullability／長度、ConversionField N/A 與 DataStamp defaults、時間／數值類型、IssueState 0／1／2／-1，檢查目前 live schema 後再用受控 CREATE-only migration；不因既有 migration 缺項推定 table 不存在。
@@ -4613,6 +4614,8 @@ API 路徑與 DTO 詳見 docs/modules/EQP/配件/配件類別資料.md；目前 
 
 ### 家用端待辦
 
+EP201 更新（2026-12-03）：家用端以 0162 在遠端建立空 `YMES.tbleqpaccessorycategory`，8 欄、單欄 PK，postverify 通過且四服務身分一致；app 未授本表權限。備份與來源缺證見 [配件分類模組](docs/modules/EQP/配件/配件分類資料.md)，不得重跑 0162。EP201／EP204 正式 API、其他相依及來源 trigger／額外索引／BYTE-CHAR 待辦仍保留。
+
 1. 逐欄比對三張表的欄位型別、NULL/default、PK、索引與既有 migration。TBLEQPACCCATEGORYSTATEBASIS 的 PK 為 AccessoryCategory/AccessoryState/OperationName；DATASTAMP default 0 但可 NULL。TBLEQPACCSTATEBASIS 的 STATETYPE default 1 且 NOT NULL；DATASTAMP default 0 但可 NULL。沒有額外 Oracle FK/index。
 2. 若缺表，新增可重複/版本化 migration，套用前按既有部署慣例備份；授予 ymes_app 最小必要 CRUD 權限。不要直接改動已部署資料。
 3. 建立 EP201 API：GET/POST/PUT accessory-categories、POST approve/delete/import。對齊規格中的 0/1/2/-1 狀態、DataStamp、簽核 Job/Detail 流程；狀態 0/-1 物理刪除、2 改為 -1、1 拒絕。來源刪主分類不會 cascade 狀態子列，API 保留此行為。
@@ -5194,7 +5197,8 @@ API 工作：
 - [ ] 續比對 `tblprdopbusinessrule` 與 `tblprdoprulexml_clob` 的 live schema／migration，沿用 `database/reference/mestest_prd_parameter_setup_source_ddl.sql`、`mestest_prd_parameter_setup_create.sql`；來源 LONG／CLOB 與 PostgreSQL text 語意仍需核實，勿重建關聯表或原樣執行 CREATE-only。關聯表的原生 trigger、BYTE／CHAR 及來源字元集待公司端補證；正式 API 與 app 權限尚未開放。
 - [ ] 實作產品/版次/OP 範圍的 Business Rule 查詢與 ADD/EDIT/DEL/Default API。主表 RuleXmlString 是 Oracle LONG；relation 以 `(ProductNo,ProductVersion,OPNo,FromNode,ToNode,LinkName)` 為 PK；LONG provider fallback 使用既有 CLOB 表。XML 與 relations 同一交易更新/刪除。
 - [ ] 保留 `iMESXMLFlow.Serial.FlowToXML/XMLToFlow` 的舊版 XML round-trip，並把 Vue graph DTO 轉譯至 RuleXmlString；不能把 DEV localStorage JSON 直接當正式資料。實作 BR/Phase/Template/Process/OP lookup，NetFlow lookup 需帶 `IsNetFlow`。
-- [ ] Server 依登入者的 Function/PS 權限與 DB 當前產品 IssueState 驗證；不可接受 client 傳 `PSPrivilege`。依規格實作 Start/End、PASS、輸入/輸出連線與 Phase 驗證，Default 複製 `TBLOPBASIS` XML 及 `TBLOPBUSINESSRULERELATION`，回報錯誤不可吞例外。
+- [x] 家用端以 0161 在遠端建立空 `YMES.tblopbusinessrulerelation`，5 欄、來源名四欄 PK，postverify 通過且四服務身分一致，app 未授此表權限；備份與限制見 [作業站主檔模組](docs/modules/OP/作業站主檔.md)，不得重跑 0161。
+- [ ] Server 依登入者的 Function/PS 權限與 DB 當前產品 IssueState 驗證；不可接受 client 傳 `PSPrivilege`。依規格實作 Start/End、PASS、輸入/輸出連線與 Phase 驗證，Default 複製 `TBLOPBASIS` XML 及 `TBLOPBUSINESSRULERELATION`，回報錯誤不可吞例外。0161 僅建立空結構，正式 API／必要權限尚未完成；來源 trigger／額外索引／BYTE/CHAR 待公司端補證。
 - [ ] 此功能不需要建立新的 Oracle 表；migration 僅在 YMES live schema 比對後確有缺漏才新增。完成 API/schema 後通知公司端 pull，接正式 API 與 serializer。
 
 ## PRD PD102 Business Rule DEV UI（2026-11-18）
