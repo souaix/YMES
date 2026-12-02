@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type TimeUpAction = 0 | 1 | 2
 type IssueStateDetail = {
@@ -68,6 +68,28 @@ const selectedIssue = computed(() => queriedRows.value.find((row) => row.issueMa
 const detailRows = computed(() => [...(selectedIssue.value?.details ?? [])].sort((left, right) => left.jobSerialNo - right.jobSerialNo))
 const queryMessage = ref('尚未查詢。輸入條件後按 Query；DEV 只搜尋固定合成資料。')
 const queryCount = computed(() => queriedRows.value.length)
+const lastCriteria = ref('')
+const hasQueried = ref(false)
+const criteriaKey = () => JSON.stringify({ ...criteria })
+const queryDirty = computed(() => hasQueried.value && criteriaKey() !== lastCriteria.value)
+const displayMessage = computed(() => queryDirty.value ? '查詢條件已變更，請重新查詢；下方為上次查詢結果。' : queryMessage.value)
+
+function resetPage(): void {
+  Object.assign(criteria, { issueMasterNo: '', issueNo: '', jobNo: '', creator: '', fromCreateDate: '', endCreateDate: '' })
+  queriedRows.value = []
+  selectedIssueMasterNo.value = ''
+  lastCriteria.value = ''
+  hasQueried.value = false
+  queryMessage.value = '尚未查詢。輸入條件後按 Query；DEV 只搜尋固定合成資料。'
+}
+watch([dev, () => props.currentUserNo], resetPage, { flush: 'sync' })
+watch(criteria, () => { if (queryDirty.value) selectedIssueMasterNo.value = '' }, { flush: 'sync' })
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
 
 function timeUpActionLabel(action: TimeUpAction): string {
   return action === 0 ? 'Approve' : action === 1 ? 'Reject' : 'No Action'
@@ -76,8 +98,20 @@ function allowChangeLabel(value: 0 | 1): string {
   return value === 0 ? 'Not Allow' : 'Allow'
 }
 function runQuery(): void {
-  const from = criteria.fromCreateDate || '0000-01-01'
-  const through = criteria.endCreateDate || '9999-12-31'
+  if (!dev.value) return
+  const fromInput = criteria.fromCreateDate
+  const throughInput = criteria.endCreateDate
+  if ((fromInput && !validDate(fromInput)) || (throughInput && !validDate(throughInput)) || (fromInput && throughInput && fromInput > throughInput)) {
+    queriedRows.value = []
+    selectedIssueMasterNo.value = ''
+    lastCriteria.value = ''
+    hasQueried.value = false
+    queryMessage.value = '日期無效，或起日不可晚於迄日；請修正後重新查詢。'
+    return
+  }
+  // Source supplies 2000/3000 only when the opposite date is present.
+  const from = fromInput || (throughInput ? '2000-01-01' : '0001-01-01')
+  const through = throughInput || (fromInput ? '3000-01-01' : '9999-12-31')
   queriedRows.value = sourceRows
     .filter((row) => {
       if (criteria.issueMasterNo !== '' && row.issueMasterNo !== criteria.issueMasterNo) return false
@@ -88,12 +122,15 @@ function runQuery(): void {
       return createDate >= from && createDate <= through
     })
     .sort((left, right) => left.priority - right.priority)
+  lastCriteria.value = criteriaKey()
+  hasQueried.value = true
   selectedIssueMasterNo.value = queriedRows.value[0]?.issueMasterNo ?? ''
   queryMessage.value = queriedRows.value.length
     ? `查詢完成：${queriedRows.value.length} 筆進行中簽核；依 Priority 由小到大排序。`
     : '查無符合條件的進行中簽核。'
 }
 function selectIssue(row: IssueStateRecord): void {
+  if (!dev.value || queryDirty.value || !queriedRows.value.includes(row)) return
   selectedIssueMasterNo.value = row.issueMasterNo
 }
 </script>
@@ -104,7 +141,7 @@ function selectIssue(row: IssueStateRecord): void {
       <div><p class="eyebrow">ISU · IU201</p><h1>簽核狀態查詢</h1><p class="subtitle">查詢目前仍在執行的簽核主檔與流程節點。</p></div>
       <div class="header-actions"><span class="dev-badge">DEV 合成資料</span><span class="user-pill">{{ currentUser }}</span><button @click="emit('close')">關閉功能</button></div>
     </header>
-    <section class="notice" role="status">{{ queryMessage }} 所有操作皆為唯讀；Function／節點／資料均為 DEV 合成內容。</section>
+    <section class="notice" role="status">{{ displayMessage }} 所有操作皆為唯讀；Function／節點／資料均為 DEV 合成內容。</section>
     <section class="panel search-panel">
       <div class="panel-heading"><div><h2>查詢條件</h2><p>文字欄位依來源以完全相等條件比對；日期為建立日期區間，起訖日可分別留空。</p></div><span>目前使用者：{{ currentUser }}</span></div>
       <form class="search-grid" @submit.prevent="runQuery">
@@ -121,7 +158,7 @@ function selectIssue(row: IssueStateRecord): void {
       <div class="panel-heading"><div><h2>進行中簽核</h2><p>資料來自 IssueJobState；完成或駁回後結案流程會移除現況主檔。</p></div><span>{{ queryCount }} 筆</span></div>
       <div class="table-wrap"><table><thead><tr><th>IssueMasterNo</th><th>IssueNo</th><th>JobNo</th><th>IssueSubject</th><th>SecurityLevel</th><th>Priority</th><th>LimitTime</th><th>HurryTime</th><th>TimeUpAction</th><th>Creator</th><th>CreateDate</th><th>Description</th></tr></thead><tbody>
         <tr v-for="row in queriedRows" :key="row.issueMasterNo" :class="{ active: selectedIssueMasterNo === row.issueMasterNo }" @click="selectIssue(row)"><td class="mono">{{ row.issueMasterNo }}</td><td class="mono">{{ row.issueNo }}</td><td class="mono">{{ row.jobNo }}</td><td>{{ row.issueSubject }}</td><td>{{ row.securityLevel }}</td><td>{{ row.priority }}</td><td>{{ row.limitTime }}</td><td>{{ row.hurryTime }}</td><td>{{ timeUpActionLabel(row.timeUpAction) }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td><td>{{ row.description }}</td></tr>
-        <tr v-if="!queriedRows.length"><td colspan="12" class="empty">{{ queryMessage.includes('尚未查詢') ? '請輸入條件並執行 Query。' : '沒有符合條件的簽核主檔。' }}</td></tr>
+        <tr v-if="!queriedRows.length"><td colspan="12" class="empty">{{ !hasQueried ? '請輸入條件並執行 Query。' : '沒有符合條件的簽核主檔。' }}</td></tr>
       </tbody></table></div>
     </section>
     <section class="panel detail-panel">

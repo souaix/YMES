@@ -1,6 +1,10 @@
 # 家裡電腦接手清單
 
 ## HOME ISU IU201 簽核狀態查詢 handoff（2026-12-03）
+
+- [x] PPK／SSH 唯讀確認 ymes 全 schema 未見 IssueJobState／StateDetail 同名及去底線等價 relation／type；repo 缺可信來源 DDL，已列公司待辦，不可猜建表；未讀業務列，不涵蓋外部 DB。詳 [IU201 模組](docs/modules/ISU/簽核狀態查詢_IU201.md)。
+- [x] DEV 查詢條件變更提示與清選取、日期驗證及身分／環境重置已修；局部型檢、獨立靜態複審與隔離合成資料 app-browser 指定情境通過，實測範圍詳模組；正式 API／真實資料仍待驗。
+
 - [ ] Pull 最新 main，閱讀 [IU201 規格](docs/modules/ISU/簽核狀態查詢_IU201.md)。公司端已核對 `frmIssueState`／Service／Core 並完成 Vue DEV；未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
 - [ ] 唯讀核對 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejobstate`／`tblisuissuejobstatedetail` 同名或底線等價 relation。公司端沒有可信 Oracle DDL／metadata，不可由程式 SQL 反推完整 CREATE；確認缺表且取得可信來源後才擬 CREATE-only migration。
 - [ ] 做唯讀 API 查詢與 DTO：IssueMasterNo／IssueNo／JobNo／Creator 完全相等，CreateDate 可無日期、單邊或雙邊；保留來源單邊 2000／3000 邊界、EndCreateDate 當日 23:59:59、Priority 升冪及全節點明細 JobSerialNo 排序。參數化、依登入身分授權，增加分頁／上限，不可暴露未授權欄位。
