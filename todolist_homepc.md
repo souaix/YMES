@@ -5169,11 +5169,17 @@ Vue 元件與路由已在公司端完成：web/src/components/AccessoryCategoryM
 - [ ] 核對 `RuleScript` 僅當字串儲存，不在 API 執行腳本。原生 `OP_Script` 動態編輯器尚未移植，先用公司端純文字編輯器。
 - [ ] 先完成 YMES schema/API 實作，補 API 層驗證及 concurrency 驗收後再提交並 push；公司端 DEV localStorage 假資料不能作為正式資料寫入。
 
+## OP102 家用 0169 情境 lookup 建立（2026-12-03）
+
+- [x] 遠端 `"YMES".tblopscenariobasis` 已依 Oracle source DDL 建立空表，`0169_op102_scenario_basis.sql` postcheck 通過、四服務狀態一致；8 欄、ScenarioNo PK、3 NOT NULL、IssueState default 0，沒有授予 app 權限或匯入業務資料。隔離 PG／mock runner 測試與限制詳 [OP102 模組](docs/modules/OP/企業邏輯設定.md)。
+- [x] schema 備份 `/opt/ymes/backups/ymes-before-op102-scenario-basis-0169-w77RCMvV.dump` SHA256 `6fddd3d6ff6e95b14475c88e0457ceded0ffa1d755d651a113d7e7e72ccccbd9` 已完整解碼並核 hash；尚未進行還原演練。
+- [ ] 後續處理情境 lookup 的資料同步、Function／data ACL、來源 BYTE／CHAR、trigger 等公司待辦及正式 API；空表建立不代表功能可用。
+
 ## OP102 家用 0168 主表建立（2026-12-03）
 
 - [x] 遠端 `"YMES".tblopbusinessrulebasis` 已依 Oracle source DDL 建立空表，`0168_op102_business_rule_basis.sql` postcheck 通過、四服務狀態一致；28 欄、BRNo PK、2 NOT NULL、12 個 default 0，沒有授予 app 權限或匯入業務資料。隔離 PG／mock runner 測試與範圍見 [OP102 模組](docs/modules/OP/企業邏輯設定.md)。
 - [x] schema 備份 `/opt/ymes/backups/ymes-before-op102-business-rule-basis-0168-aRF2obHD.dump` SHA256 `4d3b31447f6482e337d55330941523f9922de8089e6033a74ed7942a062dba9e` 已解碼並核 hash；尚未進行還原演練。
-- [ ] 後續核查 DT 情境 lookup 是否存在及重用、Function／data ACL、來源欄位 BYTE/CHAR 與 trigger 等公司待辦、正式 API／資料同步；不可把空表建立視為功能完成。
+- [ ] DT 情境 lookup 已由 0169 建立；仍需處理 Function／data ACL、來源欄位 BYTE/CHAR 與 trigger 等公司待辦、正式 API／資料同步；不可把空表建立視為功能完成。
 
 ## OP102 企業邏輯設定（公司端 Vue / API handoff，2026-11-18）
 
@@ -5184,8 +5190,8 @@ Vue 元件與路由已在公司端完成：web/src/components/AccessoryCategoryM
 - database/reference/mestest_op102_scenario_basis_lookup_create.sql
 
 資料庫工作：
-- [ ] `tblopbusinessrulebasis` 已於 0168 建立；仍需查 YMES live schema/migrations 的 `tblopscenariobasis`。已存在的表不得重建；只在確認缺表後評估 forward migration，對照 Oracle 欄位 nullability/default/PK。CREATE-only reference 不是 migration，也不要在 MES Oracle 執行 PostgreSQL SQL。
-- [ ] 情境表是 OP102 DT 下拉的共享 lookup。若 YMES 已有則重用；若沒有，評估新增其 schema dependency；OP102 handoff 不要求另外建立情境 CRUD。
+- [x] `tblopbusinessrulebasis` 已由 0168 建立，`tblopscenariobasis` 已由 0169 建立；不重建現有表。CREATE-only reference 不是 migration，亦不在 MES Oracle 執行 PostgreSQL SQL。
+- [ ] 情境表已建立，OP102 DT 下拉應重用此共享 lookup，後續需處理資料同步與受權查詢；OP102 handoff 不要求另外建立情境 CRUD。
 - [ ] 企業邏輯主表 Oracle 只有 BRNO PK unique index，無 FK/額外 index；情境表只有 SCENARIONO PK unique index，無 FK/額外 index。
 
 API 工作：
