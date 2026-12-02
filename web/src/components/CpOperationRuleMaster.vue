@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 type RuleType = 0 | 1
 type RuleMode = 0 | 1 | 2
@@ -122,6 +122,7 @@ const error = ref('')
 const formMode = ref<FormMode>('')
 const editing = ref<CpRule | null>(null)
 const groupPickerOpen = ref(false)
+const deleteTargets = ref<CpRule[]>([])
 const draft = ref<CpDraft>(emptyDraft())
 const groups = ['CP-HOLD-DEV', 'CP-ENGINEER-DEV', 'CP-QUALITY-DEV']
 
@@ -155,8 +156,13 @@ function displayDate(value: string): string {
   return new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date).replaceAll('-', '/')
 }
 
-function persist(): void {
-  if (enabled.value) localStorage.setItem(storageKey, JSON.stringify(rows.value))
+function persist(items = rows.value): void {
+  if (enabled.value) localStorage.setItem(storageKey, JSON.stringify(items))
+}
+
+function ensureCurrentStorage(): void {
+  const stored = localStorage.getItem(storageKey)
+  if (!stored || JSON.stringify(JSON.parse(stored)) !== JSON.stringify(rows.value)) throw new Error('DEV 資料已變更，請重新查詢。')
 }
 
 function loadRows(): void {
@@ -186,7 +192,7 @@ const visibleRows = computed(() => rows.value
   .filter((row) => !queryRuleNo.value.trim() || row.ruleNo.toLocaleLowerCase().includes(queryRuleNo.value.trim().toLocaleLowerCase()))
   .sort((a, b) => a.ruleNo.localeCompare(b.ruleNo)))
 const selectedRows = computed(() => visibleRows.value.filter((row) => selectedRuleNos.value.includes(row.ruleNo)))
-const activeRow = computed(() => visibleRows.value.find((row) => row.ruleNo === activeRuleNo.value) ?? null)
+const activeRow = computed(() => selectedRows.value.length === 1 && selectedRows.value[0]?.ruleNo === activeRuleNo.value ? selectedRows.value[0] : null)
 const currentRoot = computed(() => defaultBasis.find((basis) => basis.defRuleId === draft.value.ruleSource && basis.refRuleId === basis.defRuleId) ?? null)
 const currentConditions = computed(() => currentRoot.value
   ? defaultBasis.filter((basis) => basis.refRuleId === currentRoot.value?.defRuleId && basis.defRuleId !== basis.refRuleId)
@@ -209,16 +215,19 @@ const effectiveModeQty = computed(() => {
 })
 
 function selectRow(row: CpRule, event?: MouseEvent): void {
+  if (!enabled.value || formMode.value || deleteTargets.value.length || busy.value) return
   const multi = Boolean(event?.ctrlKey || event?.metaKey)
   selectedRuleNos.value = multi
     ? selectedRuleNos.value.includes(row.ruleNo)
       ? selectedRuleNos.value.filter((key) => key !== row.ruleNo)
       : [...selectedRuleNos.value, row.ruleNo]
     : [row.ruleNo]
-  activeRuleNo.value = row.ruleNo
+  activeRuleNo.value = selectedRuleNos.value.length === 1 ? selectedRuleNos.value[0]! : ''
 }
 
 function openForm(mode: Exclude<FormMode, ''>, row: CpRule | null = null): void {
+  if (!enabled.value || busy.value || formMode.value || deleteTargets.value.length) return
+  if (mode !== 'add' && (!row || activeRow.value?.ruleNo !== row.ruleNo)) return
   error.value = ''
   notice.value = ''
   formMode.value = mode
@@ -307,6 +316,11 @@ function validate(): boolean {
   if (draft.value.sourceMode === 'general') {
     if (!currentRoot.value) { error.value = 'General Rule 至少需選一個 DEV 事件根節點。'; return false }
     if (effectiveScript.value.length > 3000) { error.value = 'Rule Script 最多 3000 個字元。'; return false }
+    const quantity = draft.value.conditions.find((condition) =>
+      defaultBasis.find((basis) => basis.defRuleId === condition.defRuleId)?.ruleReplaceString.toUpperCase() === 'RULEMODEQTY')
+    if (quantity && (!quantity.condValue.trim() || !Number.isInteger(Number(quantity.condValue)) || Number(quantity.condValue) < 1 || Number(quantity.condValue) > 99)) {
+      error.value = 'DEV Mode Qty 必須為 1 到 99 的整數。'; return false
+    }
     if (effectiveModeQty.value > 99) { error.value = 'Mode Qty 不可超過共用主表數值欄位的兩位數上限。'; return false }
     const missing = draft.value.conditions.find((condition) => {
       const basis = defaultBasis.find((item) => item.defRuleId === condition.defRuleId)
@@ -317,15 +331,14 @@ function validate(): boolean {
     if (!draft.value.ruleScript.trim()) { error.value = 'Rule Script 為必填欄位。'; return false }
     if (draft.value.ruleScript.length > 3000) { error.value = 'Rule Script 最多 3000 個字元。'; return false }
     if (draft.value.scriptProfile === 'continuous' || draft.value.scriptProfile === 'accumulator') {
-      if (draft.value.ruleModeQty <= 0) { error.value = 'Continuous 或 Accumulator 的數量必須大於 0。'; return false }
-      if (draft.value.ruleModeQty > 99) { error.value = 'Mode Qty 不可超過共用主表數值欄位的兩位數上限。'; return false }
+      if (!Number.isInteger(Number(draft.value.ruleModeQty)) || Number(draft.value.ruleModeQty) < 1 || Number(draft.value.ruleModeQty) > 99) { error.value = 'DEV Mode Qty 必須為 1 到 99 的整數。'; return false }
     }
   }
   return true
 }
 
 function saveForm(): void {
-  if (!enabled.value || busy.value || !validate()) return
+  if (!enabled.value || busy.value || !formMode.value || groupPickerOpen.value || !validate()) return
   busy.value = true
   error.value = ''
   const now = new Date().toISOString()
@@ -333,10 +346,12 @@ function saveForm(): void {
     ? rows.value.find((row) => row.ruleNo === editing.value?.ruleNo) ?? null
     : null
   try {
-    if (!old && rows.value.some((row) => row.ruleNo.toLocaleUpperCase() === draft.value.ruleNo)) {
+    ensureCurrentStorage()
+    if (!old && rows.value.some((row) => row.ruleNo.toLocaleUpperCase() === draft.value.ruleNo.toLocaleUpperCase())) {
       throw new Error('Rule No 已存在，請使用其他編號。')
     }
     if (formMode.value === 'edit' && !old) throw new Error('資料已不存在，請重新查詢。')
+    if (old && JSON.stringify(old) !== JSON.stringify(editing.value)) throw new Error('資料已變更，請重新查詢。')
     const updated: CpRule = {
       ...clone(draft.value),
       ruleName: draft.value.ruleName.trim(),
@@ -348,10 +363,12 @@ function saveForm(): void {
       ruleClass: 1,
       conditions: clone(draft.value.conditions).sort((a, b) => a.itemNo - b.itemNo),
     }
-    rows.value = old ? rows.value.map((row) => row.ruleNo === old.ruleNo ? updated : row) : [updated, ...rows.value]
-    persist()
-    activeRuleNo.value = updated.ruleNo
-    selectedRuleNos.value = [updated.ruleNo]
+    const next = old ? rows.value.map((row) => row.ruleNo === old.ruleNo ? updated : row) : [updated, ...rows.value]
+    persist(next)
+    rows.value = next
+    const visible = visibleRows.value.some((row) => row.ruleNo === updated.ruleNo)
+    activeRuleNo.value = visible ? updated.ruleNo : ''
+    selectedRuleNos.value = visible ? [updated.ruleNo] : []
     notice.value = '已儲存 OPP01 DEV 法則；內容只存在目前瀏覽器。'
     closeForm()
   } catch (cause) {
@@ -362,15 +379,28 @@ function saveForm(): void {
 }
 
 function deleteSelected(): void {
-  const targets = selectedRows.value.length ? [...selectedRows.value] : activeRow.value ? [activeRow.value] : []
-  if (!targets.length) { notice.value = '請先選取法則。'; return }
-  if (!window.confirm('確定刪除選取的 ' + targets.length + ' 筆 DEV 法則？')) return
-  const deleted = new Set(targets.map((row) => row.ruleNo))
-  rows.value = rows.value.filter((row) => !deleted.has(row.ruleNo))
-  persist()
-  activeRuleNo.value = ''
-  selectedRuleNos.value = []
-  notice.value = '已刪除 ' + targets.length + ' 筆 DEV 法則。'
+  if (!enabled.value || busy.value || formMode.value || deleteTargets.value.length) return
+  if (!selectedRows.value.length) { notice.value = '請先選取法則。'; return }
+  deleteTargets.value = clone(selectedRows.value)
+}
+
+function confirmDelete(): void {
+  if (!enabled.value || busy.value || !deleteTargets.value.length || formMode.value) return
+  busy.value = true
+  try {
+    ensureCurrentStorage()
+    const targets = deleteTargets.value
+    if (targets.some((target) => !selectedRows.value.some((row) => JSON.stringify(row) === JSON.stringify(target)))) throw new Error('選取資料已變更，請重新查詢。')
+    const deleted = new Set(targets.map((row) => row.ruleNo))
+    const next = rows.value.filter((row) => !deleted.has(row.ruleNo))
+    persist(next)
+    rows.value = next
+    activeRuleNo.value = ''
+    selectedRuleNos.value = []
+    deleteTargets.value = []
+    notice.value = '已刪除 ' + targets.length + ' 筆 DEV 法則。'
+  } catch (cause) { error.value = cause instanceof Error ? cause.message : '刪除 DEV 法則失敗。'; deleteTargets.value = [] }
+  finally { busy.value = false }
 }
 
 function typeName(type: RuleType): string {
@@ -386,6 +416,23 @@ function defineTypeName(type: 0 | 1): string {
 }
 
 onMounted(loadRows)
+watch(visibleRows, (visible) => {
+  const keys = new Set(visible.map((row) => row.ruleNo))
+  selectedRuleNos.value = selectedRuleNos.value.filter((key) => keys.has(key))
+  activeRuleNo.value = selectedRuleNos.value.length === 1 ? selectedRuleNos.value[0]! : ''
+}, { flush: 'sync' })
+watch(() => [enabled.value, props.currentUserNo] as const, () => {
+  closeForm()
+  draft.value = emptyDraft()
+  deleteTargets.value = []
+  rows.value = []
+  queryRuleNo.value = ''
+  activeRuleNo.value = ''
+  selectedRuleNos.value = []
+  notice.value = ''
+  error.value = ''
+  if (enabled.value) loadRows()
+}, { flush: 'sync' })
 </script>
 
 <template>
@@ -398,7 +445,7 @@ onMounted(loadRows)
       <p class="dev-note">DEV 假資料預覽：事件基礎、法則與 Hold Disp Group 均為合成資料；腳本只保存／預覽文字，不會執行或呼叫 API。</p>
       <p v-if="notice" class="message" role="status">{{ notice }}</p>
       <p v-if="error && !formMode" class="message error" role="alert">{{ error }}</p>
-      <form class="query-panel" @submit.prevent="loadRows">
+      <form class="query-panel" :inert="Boolean(formMode) || Boolean(deleteTargets.length)" @submit.prevent="loadRows">
         <label>
           <span>Rule No</span>
           <input v-model="queryRuleNo" maxlength="20" placeholder="輸入 Rule No 篩選" />
@@ -407,7 +454,7 @@ onMounted(loadRows)
         <button class="button" type="button" @click="queryRuleNo = ''; loadRows()">清除</button>
       </form>
 
-      <div class="master-screen">
+      <div class="master-screen" :inert="Boolean(formMode) || Boolean(deleteTargets.length)">
         <section class="grid-panel" aria-label="晶圓測試法則清單">
           <div class="table-scroll">
             <table class="data-grid">
@@ -449,13 +496,13 @@ onMounted(loadRows)
           <button class="button primary" @click="openForm('add')">新增</button>
           <button class="button" :disabled="!activeRow" @click="activeRow && openForm('edit', activeRow)">修改</button>
           <button class="button" :disabled="!activeRow" @click="activeRow && openForm('copy', activeRow)">複製</button>
-          <button class="button danger" :disabled="!selectedRows.length && !activeRow" @click="deleteSelected">刪除</button>
+          <button class="button danger" :disabled="!selectedRows.length" @click="deleteSelected">刪除</button>
           <button class="button close-grid" @click="emit('close')">關閉</button>
         </aside>
       </div>
 
       <div v-if="formMode" class="dialog-backdrop" @click.self="closeForm">
-        <section class="definition-dialog" role="dialog" aria-modal="true" aria-labelledby="cp-rule-title">
+        <section class="definition-dialog" :inert="groupPickerOpen" role="dialog" aria-modal="true" aria-labelledby="cp-rule-title">
           <h2 id="cp-rule-title">{{ formMode === 'add' ? '新增' : formMode === 'edit' ? '修改' : '複製' }}晶圓測試法則 · DEV</h2>
           <p class="helper-text">本機互動對照 DefMode 0／1／2；實際服務只由 MES 呼叫，這裡不提交資料。</p>
           <fieldset class="data-group">
@@ -548,6 +595,14 @@ onMounted(loadRows)
           <h2 id="cp-group-title">Hold Disp Group · DEV</h2>
           <div class="lookup-list"><button v-for="group in groups" :key="group" class="lookup-item" @click="draft.holdDispGroup = group; groupPickerOpen = false">{{ group }}</button></div>
           <footer class="dialog-actions"><button class="button" @click="groupPickerOpen = false">關閉</button></footer>
+        </section>
+      </div>
+      <div v-if="deleteTargets.length" class="dialog-backdrop" @click.self="deleteTargets = []">
+        <section class="lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="cp-delete-title">
+          <h2 id="cp-delete-title">確認刪除 DEV 法則</h2>
+          <p>將刪除以下 {{ deleteTargets.length }} 筆合成資料：</p>
+          <ul><li v-for="target in deleteTargets" :key="target.ruleNo">{{ target.ruleNo }} · {{ target.ruleName }}</li></ul>
+          <footer class="dialog-actions"><button class="button" type="button" :disabled="busy" @click="deleteTargets = []">取消</button><button class="button primary" type="button" :disabled="busy" @click="confirmDelete">確定刪除</button></footer>
         </section>
       </div>
     </template>

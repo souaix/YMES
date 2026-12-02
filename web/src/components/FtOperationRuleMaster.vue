@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 
 type RuleType = 0 | 1
 type SourceMode = 'general' | 'script'
@@ -87,14 +87,15 @@ const formMode = ref<FormMode>('')
 const editing = ref<FtRuleRow | null>(null)
 const draft = ref<FtRuleDraft>(emptyDraft())
 const groupPickerOpen = ref(false)
+const deleteTargets = ref<FtRuleRow[]>([])
 const groups = ['DEV-FT-ENGINEER', 'DEV-FT-QA', 'DEV-FT-LEADER']
 
 const visibleRows = computed(() => rows.value.filter((row) => {
   const q = keyword.value.trim().toLocaleUpperCase()
   return !q || row.ruleNo.toLocaleUpperCase().includes(q)
 }))
-const activeRow = computed(() => rows.value.find((row) => row.ruleNo === activeRuleNo.value) ?? null)
-const selectedRows = computed(() => rows.value.filter((row) => selectedRuleNos.value.includes(row.ruleNo)))
+const selectedRows = computed(() => visibleRows.value.filter((row) => selectedRuleNos.value.includes(row.ruleNo)))
+const activeRow = computed(() => selectedRows.value.length === 1 && selectedRows.value[0]?.ruleNo === activeRuleNo.value ? selectedRows.value[0] : null)
 const availableBasis = computed(() => eventBasis.filter((item) => item.ruleType === draft.value.ruleType))
 const dialogOpen = computed(() => formMode.value !== '')
 const effectiveScript = computed(() => draft.value.sourceMode === 'script'
@@ -114,7 +115,12 @@ function displayDate(value: string): string {
   return new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date).replaceAll('-', '/')
 }
 
-function persist(): void { localStorage.setItem(storageKey, JSON.stringify(rows.value)) }
+function persist(items = rows.value): void { localStorage.setItem(storageKey, JSON.stringify(items)) }
+
+function ensureCurrentStorage(): void {
+  const stored = localStorage.getItem(storageKey)
+  if (!stored || JSON.stringify(JSON.parse(stored)) !== JSON.stringify(rows.value)) throw new Error('DEV 資料已變更，請重新查詢。')
+}
 
 function loadRows(): void {
   loading.value = true
@@ -139,16 +145,19 @@ function loadRows(): void {
 }
 
 function selectRow(row: FtRuleRow, event?: MouseEvent): void {
+  if (!enabled.value || dialogOpen.value || deleteTargets.value.length || busy.value) return
   const multi = Boolean(event?.ctrlKey || event?.metaKey)
   selectedRuleNos.value = multi
     ? selectedRuleNos.value.includes(row.ruleNo)
       ? selectedRuleNos.value.filter((key) => key !== row.ruleNo)
       : [...selectedRuleNos.value, row.ruleNo]
     : [row.ruleNo]
-  activeRuleNo.value = row.ruleNo
+  activeRuleNo.value = selectedRuleNos.value.length === 1 ? selectedRuleNos.value[0]! : ''
 }
 
 function openForm(mode: Exclude<FormMode, ''>, row: FtRuleRow | null = null): void {
+  if (!enabled.value || busy.value || dialogOpen.value || deleteTargets.value.length) return
+  if (mode !== 'add' && (!row || activeRow.value?.ruleNo !== row.ruleNo)) return
   error.value = ''
   notice.value = ''
   formMode.value = mode
@@ -196,16 +205,18 @@ function validate(): boolean {
 }
 
 function saveForm(): void {
-  if (!enabled.value || busy.value || !validate()) return
+  if (!enabled.value || busy.value || !dialogOpen.value || groupPickerOpen.value || !validate()) return
   busy.value = true
   error.value = ''
   const now = new Date().toISOString()
   const isEdit = formMode.value === 'edit' && editing.value
   try {
+    ensureCurrentStorage()
     const key = isEdit ? editing.value!.ruleNo : draft.value.ruleNo
     if (!isEdit && rows.value.some((row) => row.ruleNo.toLocaleUpperCase() === draft.value.ruleNo)) throw new Error('Rule No 已存在，請輸入其他編號。')
     const old = isEdit ? rows.value.find((row) => row.ruleNo === key) : null
     if (isEdit && !old) throw new Error('資料已不存在，請重新查詢。')
+    if (isEdit && JSON.stringify(old) !== JSON.stringify(editing.value)) throw new Error('資料已變更，請重新查詢。')
     const updated: FtRuleRow = {
       ruleNo: key,
       ruleName: draft.value.ruleName.trim(),
@@ -222,10 +233,12 @@ function saveForm(): void {
       reviser: old ? props.currentUserNo || 'DEVUSER' : '',
       reviseDate: old ? now : '',
     }
-    rows.value = old ? rows.value.map((row) => row.ruleNo === key ? updated : row) : [updated, ...rows.value]
-    persist()
-    activeRuleNo.value = key
-    selectedRuleNos.value = [key]
+    const next = old ? rows.value.map((row) => row.ruleNo === key ? updated : row) : [updated, ...rows.value]
+    persist(next)
+    rows.value = next
+    const visible = visibleRows.value.some((row) => row.ruleNo === key)
+    activeRuleNo.value = visible ? key : ''
+    selectedRuleNos.value = visible ? [key] : []
     notice.value = '已儲存 DEV FT 法則；內容僅保存在目前瀏覽器。'
     closeForm()
   } catch (cause) {
@@ -236,35 +249,65 @@ function saveForm(): void {
 }
 
 function deleteSelected(): void {
-  const targets = selectedRows.value.length ? [...selectedRows.value] : activeRow.value ? [activeRow.value] : []
-  if (!targets.length) { notice.value = '請先選取 FT 法則。'; return }
-  if (!window.confirm(`確定刪除選取的 ${targets.length} 筆 DEV FT 法則？`)) return
-  const deleted = new Set(targets.map((row) => row.ruleNo))
-  rows.value = rows.value.filter((row) => !deleted.has(row.ruleNo))
-  persist()
-  activeRuleNo.value = ''
-  selectedRuleNos.value = []
-  notice.value = `已刪除 ${targets.length} 筆 DEV FT 法則。`
+  if (!enabled.value || busy.value || dialogOpen.value || deleteTargets.value.length) return
+  if (!selectedRows.value.length) { notice.value = '請先選取 FT 法則。'; return }
+  deleteTargets.value = clone(selectedRows.value)
+}
+
+function confirmDelete(): void {
+  if (!enabled.value || busy.value || !deleteTargets.value.length || dialogOpen.value) return
+  busy.value = true
+  try {
+    ensureCurrentStorage()
+    const targets = deleteTargets.value
+    if (targets.some((target) => !selectedRows.value.some((row) => JSON.stringify(row) === JSON.stringify(target)))) throw new Error('選取資料已變更，請重新查詢。')
+    const deleted = new Set(targets.map((row) => row.ruleNo))
+    const next = rows.value.filter((row) => !deleted.has(row.ruleNo))
+    persist(next)
+    rows.value = next
+    activeRuleNo.value = ''
+    selectedRuleNos.value = []
+    deleteTargets.value = []
+    notice.value = `已刪除 ${targets.length} 筆 DEV FT 法則。`
+  } catch (cause) { error.value = cause instanceof Error ? cause.message : '刪除 DEV FT 法則失敗。'; deleteTargets.value = [] }
+  finally { busy.value = false }
 }
 
 function typeName(type: RuleType): string { return type === 0 ? 'Lot' : 'Component' }
 function sourceModeName(mode: SourceMode): string { return mode === 'general' ? 'General Rule' : 'Rule Script' }
 
 onMounted(loadRows)
+watch(visibleRows, (visible) => {
+  const keys = new Set(visible.map((row) => row.ruleNo))
+  selectedRuleNos.value = selectedRuleNos.value.filter((key) => keys.has(key))
+  activeRuleNo.value = selectedRuleNos.value.length === 1 ? selectedRuleNos.value[0]! : ''
+}, { flush: 'sync' })
+watch(() => [enabled.value, props.currentUserNo] as const, () => {
+  closeForm()
+  draft.value = emptyDraft()
+  deleteTargets.value = []
+  rows.value = []
+  keyword.value = ''
+  activeRuleNo.value = ''
+  selectedRuleNos.value = []
+  notice.value = ''
+  error.value = ''
+  if (enabled.value) loadRows()
+}, { flush: 'sync' })
 </script>
 
 <template>
   <div class="ft-rule-page">
     <header class="page-title"><h1>集成電路測試法則設定</h1><span>OPI01 · I_OP RULE BASIS_FT</span></header>
     <template v-if="enabled">
-      <form class="query-panel" @submit.prevent="loadRows">
+      <form class="query-panel" :inert="dialogOpen || Boolean(deleteTargets.length)" @submit.prevent="loadRows">
         <label><span>Rule No</span><input v-model="keyword" maxlength="20" /></label>
         <button class="button" type="submit" :disabled="loading || busy">查詢</button>
       </form>
       <p class="dev-note">DEV 本機合成資料：不呼叫 MES Service/API、不連資料庫；Rule Script 僅以文字保存，不會執行。</p>
       <p v-if="error" class="message error" role="alert">{{ error }}</p>
       <p v-if="notice" class="message" role="status">{{ notice }}</p>
-      <section class="master-screen">
+      <section class="master-screen" :inert="dialogOpen || Boolean(deleteTargets.length)">
         <div class="grid-panel">
           <div class="table-scroll"><table class="data-grid">
             <thead><tr><th>Rule No</th><th>Rule Name</th><th>Definition</th><th>Rule Script</th><th>Description</th><th>Send Mail</th><th>Hold Disp Group</th><th>Rule Type</th><th>Creator</th><th>Create Date</th></tr></thead>
@@ -281,14 +324,14 @@ onMounted(loadRows)
         <aside class="action-panel">
           <button class="button primary" :disabled="busy" @click="openForm('add')">ADD (A)</button>
           <button class="button" :disabled="busy || !activeRow" @click="openForm('edit', activeRow)">EDIT (E)</button>
-          <button class="button" :disabled="busy || (!selectedRuleNos.length && !activeRow)" @click="deleteSelected">DEL (D)</button>
+          <button class="button" :disabled="busy || !selectedRows.length" @click="deleteSelected">DEL (D)</button>
           <button class="button" :disabled="busy || !activeRow" @click="openForm('copy', activeRow)">Copy (C)</button>
           <button class="button close-grid" @click="emit('close')">Close (X)</button>
         </aside>
       </section>
 
       <div v-if="dialogOpen" class="dialog-backdrop" @click.self="closeForm">
-        <section class="definition-dialog" role="dialog" aria-modal="true" aria-labelledby="ft-rule-dialog-title">
+        <section class="definition-dialog" :inert="groupPickerOpen" role="dialog" aria-modal="true" aria-labelledby="ft-rule-dialog-title">
           <h2 id="ft-rule-dialog-title">OP Control Rule FT · {{ formMode === 'add' ? 'ADD' : formMode === 'edit' ? 'EDIT' : 'Copy' }}</h2>
           <fieldset class="data-group"><legend>FT Rule Data</legend>
             <label class="form-row"><span>Rule No</span><input v-model="draft.ruleNo" maxlength="20" :readonly="formMode === 'edit'" @blur="draft.ruleNo = draft.ruleNo.trim().toUpperCase()" /></label>
@@ -327,6 +370,14 @@ onMounted(loadRows)
           <h2 id="ft-hold-group-title">Hold Disp Group · DEV</h2>
           <div class="lookup-list"><button v-for="group in groups" :key="group" class="lookup-item" @click="draft.holdDispGroup = group; groupPickerOpen = false">{{ group }}</button></div>
           <footer class="dialog-actions"><button class="button" @click="groupPickerOpen = false">關閉</button></footer>
+        </section>
+      </div>
+      <div v-if="deleteTargets.length" class="dialog-backdrop" @click.self="deleteTargets = []">
+        <section class="lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="ft-delete-title">
+          <h2 id="ft-delete-title">確認刪除 DEV FT 法則</h2>
+          <p>將刪除以下 {{ deleteTargets.length }} 筆合成資料：</p>
+          <ul><li v-for="target in deleteTargets" :key="target.ruleNo">{{ target.ruleNo }} · {{ target.ruleName }}</li></ul>
+          <footer class="dialog-actions"><button class="button" type="button" :disabled="busy" @click="deleteTargets = []">取消</button><button class="button primary" type="button" :disabled="busy" @click="confirmDelete">確定刪除</button></footer>
         </section>
       </div>
     </template>

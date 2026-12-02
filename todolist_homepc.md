@@ -7,7 +7,13 @@
 - [ ] 設計 FunctionKey 授權 API：群組查詢與 lookup、交易式 Add／Edit、Copy、server-side Release 引用守門 Delete、多筆替代類型增刪；確認 Edit 先刪後加的 rollback／併發語意、Delete 對替代列的孤兒處理，以及 `ApproveAccessoryGroup` 共用簽核交易與狀態碼。
 - [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。公司端下一項依清冊為 PDI01「產品設備限制維護」。
 
+## HOME 完整前端建置待驗（2026-12-03）
+- [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
+- [ ] 目前 `web/` 沒有提交 npm lockfile，完整相依版本尚未鎖定；後續需固定來源版本、Node／完整相依環境，在具足夠記憶體的環境重新執行原有全量 `vue-tsc --noEmit && vite build`，記錄退出碼與來源／產物版本。不得以局部型檢或單獨 Vite 成功取代全量型別驗證。
+
 ## HOME OPP01 晶圓測試法則設定 handoff（2026-12-03）
+- [x] 家用 PPK／SSH 唯讀指定 ymes 全非系統 schema 的 relation/type：`TBL_CPOPCONTROLRULE`、`TBL_CPOPCONTROLRULECONDITION`、`TBL_CPDEFAULTRULEBASIS` 同名及去底線等價物均未見；未讀業務列或修改遠端，不涵蓋外部 DB。缺可信 DDL 已列公司待辦。
+- [x] OPP01 DEV 選取、身分／環境切換、刪除確認、storage 失敗與合成數量驗證候選 `2709c10c` 通過局部型檢、獨立複審及指定 app-browser 假資料情境；非跨分頁原子 CAS、非正式 API／登入／ACL。詳 [OPP01 模組](docs/modules/OP/晶圓測試法則設定_OPP01.md)。
 - [x] 公司端完成 [OPP01 規格](docs/modules/OP/晶圓測試法則設定_OPP01.md)與 Vue DEV 假資料頁；直接核對 CP WinForms／Service／Core 原始碼。共用 TBLOPCONTROLRULE 沿用 OP101 DDL，CP extension／condition／default-basis 缺可信 Oracle DDL；公司端未連 PostgreSQL、未做正式 API/schema。
 - [ ] 先取得可信同版 TBL_CPOPCONTROLRULE、TBL_CPOPCONTROLRULECONDITION、TBL_CPDEFAULTRULEBASIS Oracle DDL／metadata。家用端唯讀核對 YMES schema、migrations、writers、constraints／indexes／triggers；不要依 Core INSERT 欄位推 CREATE，也不要重建共用 tblopcontrolrule。
 - [ ] 設計登入及 OPP01 FunctionKey 權限保護的 RuleClass=1 查詢、Default Rule Basis lookup、conditions、Add／Update／Delete API。Create／Update／Delete 對共用主表、CP extension、條件明細要有單一可回復交易及明確 concurrency；RuleNo 參數化等值查詢。
@@ -15,6 +21,9 @@
 - [ ] General Rule DTO 以可信 Default Rule Basis metadata／DataSet schema 定欄位與替換規則，腳本只保存、不執行；由家用端負責 PostgreSQL live schema、migration、正式 API、部署及驗收。
 
 ## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
+- [x] 0171 已建立 `"YMES".tblopcontrolrule` 共用空表（15 欄、RuleNo PK、5 個 default），postcheck 通過、未授 app 表權限、四服務 ID／狀態不變；前置備份已完整解碼及核 SHA、尚未還原演練。精確備份與限制見 [OP101 模組](docs/modules/OP/作業站法則設定.md)。不要重跑 0171；正式 API／權限仍未完成。
+- [x] 建表前唯讀盤點：OPI01 三張 FT 專用表同名／底線等價 relation 和 type 在該資料庫各 schema 均未見；來源 DDL／metadata 仍待公司提供，未讀業務列，不以其他 FT 作業站指派表代替。
+- [x] OPI01 DEV 選取、刪除確認與 DEV／使用者切換清場已修；最終 `77098d39` 局部型檢、獨立複審及指定 app-browser 合成情境通過。localStorage 檢查不是跨分頁原子 CAS；正式 API、登入／ACL 尚未驗。詳 [OPI01 模組](docs/modules/OP/集成電路測試法則設定.md)。
 - [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
 - [ ] 先取得並核對同版 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` Oracle 原生 DDL／columns／nullable/default／PK／UK／FK／index／trigger；資料字典缺件前不要由 Service 欄位或 `TBL_FTOPRULE` 反推 CREATE。現有 `TBLOPCONTROLRULE` DDL／CREATE 沿用 OP101，不重交。
 - [ ] 唯讀盤點 YMES 全 schema、migrations、writers 與 grants；確認 FT extension 與 shared rule 的 keys、condition item 排序、DefaultRuleBasis response 欄位，再建立必要 CREATE-only migration。
@@ -37,7 +46,7 @@
 - [ ] 唯讀盤點 YMES 全 schema／views／migrations／writers／owner-grant／PK／unique／FK／index／trigger 與 `tblisuissuejoblog`／`tblisuissuejoblogdetail` 同名或底線等價 relation。公司端缺可信 Oracle DDL／metadata，不能從程式欄位反推完整 CREATE；取得可信來源後再決定是否新增 CREATE-only migration。
 - [ ] 設計唯讀主查詢 API：IssueMasterNo／IssueNo／JobNo／Creator 精確條件，CreateDate／FinishDate 分開區間，參數化、穩定排序、分頁／上限與日期跨度限制。先決定 Creator 查詢的登入角色／資料範圍 ACL；Form 可輸入 Creator 不等於所有帳號都可看全域記錄。
 - [ ] 設計 JobLogDetail 明細 API，先驗證主記錄位於呼叫者授權範圍，再回傳 JobSerialNo／UserNo／Description／CheckInDate／IssueGroupNo／IssueState 並排序；防止 IssueMasterNo IDOR。確認 NULL FinishDate 及狀態 -1／0／1 顯示語意。
-- [ ] 未取得可信同版 OPI01 FT 表 DDL／確認 live catalog 前不建 migration；公司端 OP104、OPI01、OPP01、PDI03 已交付 DEV handoff，下一項 PDI01「產品設備限制維護」。
+- [ ] 未取得可信同版 `TBLISUISSUEJOBLOG`／`TBLISUISSUEJOBLOGDETAIL` DDL／metadata 並比對 live catalog 前，不建立 IU202 migration；公司端補件列於公司待辦。
 
 ## HOME ISU IU203 送簽者資料查詢 handoff（2026-12-03）
 - [ ] DEV 查詢條件快照／身份隔離／日期驗證、Detail 快照與並行 Waiting key 已修；局部型檢、獨立複審與指定合成 app-browser 操作的版本範圍見 [IU203 模組](docs/modules/ISU/送簽者資料查詢_IU203.md)。日期邊界與新版完整回歸、正式 Creator／Detail ACL 及 DB/API 仍待驗。
