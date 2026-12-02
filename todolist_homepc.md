@@ -5164,7 +5164,8 @@ API 工作：
 ## PRD PD102 SubOP API/schema handoff（2026-11-18 公司端更新）
 
 - [ ] Pull 最新 `main`，閱讀 `docs/modules/PRD/產品子作業設定.md`、`docs/modules/PRD/產品主檔.md` 與本檔 handoff。
-- [ ] Oracle source DDL：`database/reference/mestest_prd_subop_source_ddl.sql`；PostgreSQL CREATE-only 參照：`database/reference/mestest_prd_subop_create.sql`。先查 YMES live schema、migration、entity/repository；只在確認缺表或缺欄後新增 forward migration，不能直接執行參照 CREATE SQL。
+- [x] Oracle source DDL：`database/reference/mestest_prd_subop_source_ddl.sql`；PostgreSQL CREATE-only 參照：`database/reference/mestest_prd_subop_create.sql`。家用端核實全 schema 無同名表與索引後，以 `0154_pd102_product_subop.sql` 於遠端建立 `YMES.tblprdopsubop`；postverify 確認 11 欄、四欄 PK，`ymes_app` 無該表權限，四容器 ID／健康不變。備份與驗證見 [PD102 SubOP 模組](docs/modules/PRD/產品子作業設定.md)。
+- [ ] 核實 Oracle VARCHAR2 BYTE／CHAR、來源字元集與 PostgreSQL 長度差異，並確認空字串／NULL、數值語意。0154 只建結構，SubOP Production API、必要權限及隔離／正式驗收尚未完成。
 - [ ] 專用關聯表 `tblprdopsubop` 欄位：`productno varchar(50)`, `productversion varchar(5)`, `opno varchar(20)`, `subopsequence numeric(4,0)`, `subopno varchar(20)`, `subopname varchar(100)` 全為 NOT NULL；`creator varchar(10)`, `createdate timestamp`, `datastamp numeric(11,0) DEFAULT 0`, `reviser varchar(10)`, `revisedate timestamp` nullable。PK `(productno,productversion,opno,subopsequence)`；Oracle 無 FK、trigger 或非 PK index。不要與共用 OP 主檔 `tblopsubopbasis` 混用，也不要重建已存在的 OP 主檔表。
 - [ ] 提供產品/版次 SubOP 清單、尾端新增、指定序號插入、修改、多選/單列刪除與序號整理 API。Insert 的後續序號位移與新增需在同一 transaction；Delete 精確限定產品、版次、OP、Sequence。WinForms 多選是逐筆呼叫、遇錯停止且保留此前成功刪除；若改批次 API，要表達部分成功結果。
 - [ ] OP lookup 重用產品流程 OP 查詢及 `PSPrivilege=True` 範圍；由登入者權限在 server 計算 PSPrivilege，不信任 client 傳入的權限、Creator/Reviser、IssueState、OPNo 或 DataStamp 更新值。此子表單未按產品 IssueState 限制，資料表無 IssueState/Approval 欄，維持來源行為。
