@@ -135,7 +135,7 @@ function openEditor(mode: EditMode, source: RecipeRow | null = null): void {
   const seed = source
   Object.assign(form, {
     testRecipeType: seed?.testRecipeType ?? '',
-    testRecipeNo: mode === 'copy' ? '' : (seed?.testRecipeNo ?? ''),
+    testRecipeNo: seed?.testRecipeNo ?? '',
     testRecipeName: seed?.testRecipeName ?? '',
     testRecipeClass: seed?.testRecipeClass ?? 1,
     psNo: seed?.psNo ?? 'N/A',
@@ -303,7 +303,7 @@ function workflowReturned(item: RecipeRow, result: 'approved' | 'returned'): voi
         <label>核准後摘要表預覽<input :value="generatedSummaryTable" readonly /></label>
         <label class="wide">Description<textarea v-model="form.description" maxlength="255" rows="3" /></label>
       </div>
-      <p v-if="editorError" class="form-error" role="alert">{{ editorError }}</p><p class="hint">TestRecipeType 由同類別 Active recipe type 提供建議；同一 type 不可跨類別。編輯鎖定類別、PSNo、Type、No。儲存後為 Unfrozen。</p>
+      <p v-if="editorError" class="form-error" role="alert">{{ editorError }}</p><p class="hint">TestRecipeType 由 Active recipe type 提供建議；同一 type 不可跨類別。Copy 會保留來源 key，需改成新的 TestRecipeNo。編輯鎖定類別、PSNo、Type、No。儲存後為 Unfrozen。</p>
       <footer class="modal-actions"><button @click="closeEditor">取消</button><button @click="saveRecord(false)">Apply</button><button class="primary" @click="saveRecord(true)">Confirm</button></footer>
     </section></div>
 
