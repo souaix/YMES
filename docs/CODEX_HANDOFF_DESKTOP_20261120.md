@@ -1,6 +1,10 @@
 # 2026-11-20 公司桌機 Codex 接手點
 
-## 後續最新進度（2026-11-24）
+## 後續最新進度（2026-12-02）
+
+公司端已完成 RT706「描述語言報表查詢」的 WinForms／Service／Core 核對、Vue DEV 假資料互動、規格與家用端 API／schema handoff，見 [RT706 模組規格](modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md) 及兩端 TODO。RPT 設定／稽核表同版 DDL／metadata 未找到，且本機歷史受保護 Oracle attachment 不存在；未連 MESTEST，也未猜 DDL。下一項依選單清冊為 RT707「訂閱管理」。以下 2026-11-24 以下的進度為當時交接史，當前狀態以本段及最新待辦為準。
+
+## 後續歷史進度（2026-11-24）
 
 本檔下方的 WP401 起始指示是 2026-11-20 當時的歷史接手點。公司端後續已完成 SPC SC501 及 INV IV101、IV102、IV103、IV201、IV202、IV207、IV203、IV208、IV205、IV210；最新狀態和家用端具體工作請看 [公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。下一項依選單清冊列序為 IV206「開立退料單」。本輪 `main` 僅交付公司端 DEV／規格，不包含 PostgreSQL/API/schema 實作。
 

@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME RT706 描述語言報表查詢（SCRIPT REPORT）API／schema handoff（2026-12-02）
+
+- [ ] 唯讀核對 PostgreSQL catalog、owner、source sync、`ymes_app` 權限與索引；公司 repo 尚無 `TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`、`TBLRPTMESCHARTSETTING`、`TBLRPTREPORTQUERYLOG` 可核實同版 Oracle DDL／metadata。桌機未連 MESTEST，先按 live schema／現有 migration 核對；不能以合成報表或本文件猜 CREATE SQL。
+- [ ] 從已核准的去識別 ReportId 清單逐個覆核 ReportType／ReportLevel／ReportDBType、ReportScript 使用的表欄位、row-level scope、Function／資料 ACL、VisibleField／ShowOrder、TableCondition、ScriptCondition 的 CondField／DataType／Operand／Necessary／InsertName 與 DataSource、ChartSetting。確認跨資料庫 ReportMode 與設定同步；RT707 訂閱表與排程獨立處理。
+- [ ] 正式查詢只開登入者有權限的固定 ReportId／欄位／運算子 allowlist；Request 僅收型別化條件值，不收 ReportScript、DataSource SQL、FunctionName、InsertName、欄名、VisibleField、任意 SQL 或 AdditionalXml。DataSource lookup 以 ReportId＋ItemNo server allowlist 解析。使用固定 query/repository、參數化查詢、唯讀資料角色、row scope、日期跨度／timeout／最大列數限制，避免沿用舊 Core 字串拼 SQL。
+- [ ] 查詢 audit log 使用獨立受控寫入路徑；需能記錄登入者、ReportId、查詢起訖、條件摘要、結果數及錯誤，不接受 client 提供 Creator／時間或任意 AdditionalXml。確認查詢主體與稽核寫入原子性／失敗回報；舊 `Query_Script` 主查詢可用 Report DB，但仍用一般 connection 對 `TBLRPTREPORTQUERYLOG` 寫入。
+- [ ] 提供登入保護的報表 catalog／條件／query／chart API；動態結果欄以結構化 columns＋rows 回傳。RT706 公司端只提供合成 UI，不是正式報表名單或業務查詢契約；Excel `.xlsx` 與圖表匯出、RT707 訂閱均由正式端獨立實作。詳 [RT706 規格與交接](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)。
+
 ## HOME RT705 十大不良原因查詢（ONLINE REASON TOP TEN）唯讀 API／schema handoff（2026-12-02）
 
 - [x] RT705 四張直接業務表在 YMES 均存在且 app 有 SELECT，Oracle／PG refs 已交；四張 RPT 設定表缺，沿 RT101／RT102 待辦，不重建直接表。未讀業務列或變更資料庫，索引與 nullable 詳 [RT705 模組](docs/modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)。
