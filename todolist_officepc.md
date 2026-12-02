@@ -1,17 +1,24 @@
 # 公司端待辦
 
+## 2026-12-03 PDI03 配件群組維護作業 DEV 交付
+- [x] 在 `D:\iMES`／`D:\TP-iMes` 確認專用 Form／Designer `.vb/.cs` 原始碼未找到；以 x86 PowerShell 5.1 反射 UI `PD_I_PRD_ACCGroupMaintain.dll`、Service `wsIC_FT_PKG.dll`、Core `MEStc_IC_FT_PKG.dll` 的型別、控制項、簽章及 IL SQL 字串，記錄證據範圍而不將 DLL 說成完整原始碼。
+- [x] 完成產品資料／封測行業設定 PDI03 與 `/YMES/PRD/AccessoryGroups` DEV 畫面：群組樹、關聯 Grid、四條件查詢、Add／Edit／Copy／Delete、核准狀態模擬、替代配件多選；localStorage 僅存合成資料。
+- [ ] `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease`、EQP lookup 表缺可信 Oracle DDL／完整 metadata。桌機無受保護 Oracle profile，未連 MESTEST、未讀業務列、未猜 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀 dictionary。
+- [x] 完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)、選單清冊、索引、handoff 與兩端 TODO；未連 PostgreSQL、未做正式 API/schema／migration／部署，未執行 build／test／browser；靜態檢閱與 `git diff --check`。
+- [ ] 下一項 PDI01「產品設備限制維護」：反射現有 `PD_I_PRD_EquipmentRelease.dll` 與其 Service／Core，不再只因原始 Form 檔缺席就跳過。
+
 ## 2026-12-03 OPP01 晶圓測試法則設定 DEV 交付
 - [x] 直接核對 D:\iMES 的 frmOPControlRule_CP／Def inline Designer、IC_CP_PKG.wsOP、MEStc_IC_CP_PKG.clsOpBasis；確認 RuleClass=1 清單、DefineType、General Rule／Rule Script、條件樹、CRUD payload 與三表關係。
 - [x] 新增 OP → 行業包 OPP01 選單及 /YMES/OP/CPControlRules Vue DEV 頁；完成 RuleNo 篩選、Add／Edit／Copy／多選 Delete、事件根節點與條件編輯、四種 Script profile、SendMail／HoldDispGroup；假資料只存 localStorage，腳本不執行。
 - [ ] TBL_CPOPCONTROLRULE、TBL_CPOPCONTROLRULECONDITION、TBL_CPDEFAULTRULEBASIS 缺可信 Oracle DDL／完整 metadata。公司桌機受保護 Oracle profile 不存在，未連 MESTEST、未猜欄位或 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary。
 - [x] 更新 OPP01 規格、索引、清冊、handoff 及兩端 TODO；共用 TBLOPCONTROLRULE 沿用 OP101 DDL。未連 PostgreSQL、未做正式 API/schema、未 build／test／browser；已完成靜態檢閱與 git diff --check。
-- [x] 依清冊略過已有規格的 PS／PRD 功能；下一項未完成規格為 PDI03「配件群組維護作業」。
+- [x] 依清冊略過已有規格的 PS／PRD 功能；PDI03 已完成，下一項未完成規格為 PDI01「產品設備限制維護」。
 
 ## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
 - [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
 - [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
 - [ ] `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 缺可信同版 Oracle DDL／完整 metadata；桌機無受保護 Oracle profile，未 live 查 MESTEST、未猜欄位／CREATE。取得後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary，不讀業務列。
-- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01 已完成，下一項接續 PDI03「配件群組維護作業」。
+- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01、PDI03 已完成，下一項 PDI01「產品設備限制維護」。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
 - [ ] 請對照同版 `frmOPBasis`／`clsOpBasis.DelOPBasis` 釐清 `TBLOPGROUPDETAIL` 已引用時，已核准 OP 改為不使用（IssueState 2 → -1）是否必須阻擋；OP104 規格「刪除前先檢查」與既有 OP105 測試「可停用並保留群組引用」的記述不同。另請確認來源 `DataStamp` 為 NULL 與 0 的更新／衝突語意，以及哪些作業站與群組寫入端會共用父列鎖；不需重交已有 DDL、不讀業務列。家用本次先保留原有停用與 NULL/0 行為，不能視為已證實來源契約。
@@ -2921,7 +2928,7 @@ OPB01為「作業站參數群組設定」，不是OPB02簽核流程。Binding14�
 
 ### 已完成與驗證
 
-- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI01、PDI03、PRDGBOMEXPORT／OLD、PD_BATCHMODIFYAREA、PDCUSTOMERDEVICE 缺可讀的獨立客製來源，具體缺件記於本檔後段，可平行等資料。
+- [x] PRD 已從 PD102 RunTime 接續至各子功能及產品設定、封測功能。PDI03 已以部署 UI／Service／Core DLL 完成 DEV 與 handoff，但 Form 原始碼及 DDL 仍缺；PDI01 是下一個待查模組。PRDGBOMEXPORT／OLD、PD_BATCHMODIFYAREA、PDCUSTOMERDEVICE 的缺件見本檔後段。
 - [x] PD206 已交付父主檔刪除／停用和八種萬用鍵優先順序。QC103 已核對 FUNSA、Type 4／6 ShowFlag、QC301 一般／Wafer 分流，並更新 DEV 定義窗。QC107 已核對 provider，實際選項與 UserDefineAQL 部署值待補。QC108 四個標準 FUNQR 回傳 null，正式可執行版本仍需客製來源。
 - [x] OE 完成 13 項公司端 DEV 功能，OE101／OE102、OE201–OE209、OEB01、OEP01。Vue 入口集中在 `web/src/App.vue`，各項規格在 `docs/modules/OE/`，Oracle DDL 與 PostgreSQL CREATE-only 參考在 `database/reference/mestest_oe_*.sql`。製程、發料、挑片、ERP 與正式簽核的簡化已分項記錄。
 - [x] 截至 `c9de376`，Vue `vue-tsc --noEmit` 通過。各批提交均通過 `git diff --check`，13 份 OE 模組文件的本機連結已檢查。公司端本輪採靜態驗證，瀏覽器操作與正式 API 驗收由各自後續流程處理。
@@ -4396,8 +4403,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [ ] 正式檔案服務及憑證管理待家用端接續。
 - [x] PDB05 完成 DEV 程式查詢、檔案登錄、更新歷程與本頁下載，以及 [規格與雙表交接](docs/modules/PRD/測試程式檔案管理.md)。
 - [ ] PDI01 產品設備限制維護已找到部署用 `PD_I_PRD_EquipmentRelease.dll` 與 PDB02 的查詢呼叫。公司端來源樹尚未找到 `frmPRDEquipmentRelease` 或獨立專案，正式維護欄位待補 Form／Designer 或業務規格。
-- [ ] PDI03 配件群組維護已找到部署用 `PD_I_PRD_ACCGroupMaintain.dll`，公司端來源樹尚未找到 `frmPRDACCGroupMaintain` 或獨立專案。待補 Form／Designer 或業務規格。
-- 靜態核對 `D:\iMES\CSiMES\Customer\Production\MESClient` 部署檔，PDI01 可見 `LoadEquipmentReleaseDetail`、`LoadAccessoryRelease`、`EditAccessoryRelease`、`DelAccessoryReleaseOneRow`；PDI03 可見 `LoadACCGroupRelationACCType` 與 `LoadPRDAccessoryGroup_Sub`。公司端可讀來源樹未找到這些方法的 Service 定義。另有 `Customer\Production\MES_C_DLL` 目錄在檔案清點時回傳 Windows 錯誤 1392，未能檢閱。
+- [x] PDI03 配件群組維護已依部署 UI／Service／Core DLL metadata 與 IL 完成 DEV；Form／Designer 原始碼和可信 DDL 缺項見 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)。`Customer\Production\MES_C_DLL` 現可讀，已核對相關 DLL，不再沿用先前 1392 無法清點的記錄。
+- PDI01 既有部署檔可見 `LoadEquipmentReleaseDetail`、`LoadAccessoryRelease`、`EditAccessoryRelease`、`DelAccessoryReleaseOneRow`；PDI01 是下一個待完成項目，須繼續追查部署 Service／Core DLL，不以缺 Form 原始碼作為跳過理由。
 
 ## PD206 父主檔生命週期來源查證（家用端 2026-11-19 追加）
 
