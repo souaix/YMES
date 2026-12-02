@@ -1,5 +1,19 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 家用端隔離 app-browser 驗證（2026-12-02）
+
+使用隔離 5284 入口載入真實 SS308 元件，以合成資料操作：選取 `BIN01` 後搜尋 `SAMPLE` 並按查詢，選取數歸零；多選 `BIN01`／`GOOD_A` 後，刪除確認列出順序與引用數，並取消；減選 `GOOD_A` 後複製 `BIN01` 為 `QA_BIN`，Apply 成功，重複 Apply 被拒絕；切換使用者會關窗並重置資料，切離 DEV 後預覽受閘門限制。
+
+本次僅驗證指定合成互動；刪除真正執行時的數量／引用阻擋、逐筆成功及部分失敗等分支尚未測試，正式 API、資料庫 DDL、權限及跨表交易也尚未完成或驗證。此次未連正式 API 或資料庫。
+
+## 家用端 PostgreSQL 唯讀盤點（2026-12-02）
+
+家用端以 PPK／SSH 查 `ymes` 全 schema catalog，核實叢集識別並使用唯讀交易；未查業務列、未修改遠端。`"YMES".tblsysbin` 已存在、owner `postgres`、7 欄、PK `(binno)` 且僅 PK index；`binorder numeric(3,0) DEFAULT 99`、`datastamp numeric(11,0) DEFAULT 0` 均可 NULL，建立／修改日期為 `timestamp(0)`，其餘欄位／nullable 與已交 dictionary 重建的 PG reference 外觀相符。未見自身 FK、指向本表的 catalog FK 或非系統 trigger；這不代表程式層沒有引用。`ymes_app` 有表級及欄級 SELECT，無表級 INSERT／UPDATE／DELETE，7 欄亦無欄級 INSERT／UPDATE。不得重建此表或直接擴權；Oracle BYTE 長度與 PG 字元長度不等同。
+
+以全 schema 同名／去底線別名比對 Core 標準 19 張 Bin 數量表，有 7 張 relation 已存在：`tblinvfgdinbin`、`tblinvscrinfailbin`、`tblinvscrinventoryfailbin`、`tblinvwip_failbin`、`tblwipgoodbinstate`、`tblwipmergecontent_bin`、`tblwipsplitcontent_bin`；其餘 12 張未找到。上述 7 張 owner 均為 postgres，app 的 SELECT 僅有 `tblinvscrinfailbin`、`tblinvwip_failbin`、`tblwipgoodbinstate` 為 true，其餘為 false，七張的表級 INSERT／UPDATE／DELETE 均為 false。此為 relation／table ACL 快照，不代表已核對每個動態 Bin 欄位或欄級權限。
+
+條件啟用的 `tblwipinvinventory_corr`、`tblsystabledesc` 和九張固定引用檢查表均無同名／去底線別名 relation。**不能因缺表或未查到 FK 就略過 Bin 使用量／引用檢查，亦不能直接重播原系統逐表 ALTER／DROP。** 來源 `TBLSYSBIN` 與 `TBLPRDFTPROGRAMBIN` DDL 已在 `mestest_prd_bin_source_ddl.sql`；缺表中的 `tblwiptemp_samplebin`、`tblprdeqcsamplerule`、`tblprdeqcsamplerulebin`、`tblprdftprogramswbin` 也已有對應 source 參考，均不重索已交 DDL。其餘來源缺件列公司待辦。正式新增／刪除 API、完整引用／數量模型及交易尚未完成。
+
 ## 狀態與範圍
 
 - FunctionKey：SS308；FunctionNo：BIN BASIS；畫面鍵：function:SYS:BIN BASIS。
