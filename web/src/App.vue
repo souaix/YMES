@@ -204,6 +204,7 @@ import UserWorkTimeTemplateDevPreview from './components/UserWorkTimeTemplateDev
 import UserSiteWorkTimeDevPreview from './components/UserSiteWorkTimeDevPreview.vue'
 import UserAgentSetDevPreview from './components/UserAgentSetDevPreview.vue'
 import UserAgentDeleteDevPreview from './components/UserAgentDeleteDevPreview.vue'
+import UserAgentCurrentDevPreview from './components/UserAgentCurrentDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2032,6 +2033,7 @@ const isUr203WorkTimeTemplatePage = computed(() => activeMasterKey.value === 'fu
 const isUr204SiteWorkTimePage = computed(() => activeMasterKey.value === 'function:USR:SITE WORK TIME')
 const isUr301UserAgentSetPage = computed(() => activeMasterKey.value === 'function:USR:AGENT SET')
 const isUr302UserAgentDeletePage = computed(() => activeMasterKey.value === 'function:USR:AGENT DELETE')
+const isUr303UserAgentCurrentPage = computed(() => activeMasterKey.value === 'function:USR:SHOW CURRENT AGENT')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4958,6 +4960,7 @@ async function signOut(): Promise<void> {
         <UserSiteWorkTimeDevPreview v-else-if="isUr204SiteWorkTimePage" class="framework-content" @close="navigateHome" />
         <UserAgentSetDevPreview v-else-if="isUr301UserAgentSetPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <UserAgentDeleteDevPreview v-else-if="isUr302UserAgentDeletePage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <UserAgentCurrentDevPreview v-else-if="isUr303UserAgentCurrentPage" class="framework-content" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

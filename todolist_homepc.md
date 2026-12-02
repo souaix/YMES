@@ -1,43 +1,49 @@
 # 家裡電腦接手清單
 
+## HOME UR303 代理現況查詢 handoff（2026-12-02）
+- [ ] Pull 最新 main，閱讀 [UR303 規格](docs/modules/USR/代理現況查詢_UR303.md) 與 UR301／UR302。取得部署同版 `objUSRSecurity.LoadUserAgent` source／版本或可核實 SQL；確認 UserNo 是委任人或代理人、`Agent`／`AgentOf` 方向、Core 是否只回傳有效期限內資料、空日期的預設、排序與多 GroupType 重複列。
+- [ ] 唯讀核對 YMES 實際查詢 relation、欄位／型別／NULL、PK／索引、owner、migration history、`ymes_app` 權限及 UserSecurity join；`TBLUSRUSERGROUP` 只有既有 MESTEST DDL／YMES catalog 記錄，目前仍是候選表，不能據此假定查詢來源或授權 app。
+- [ ] 正式 API 僅回傳授權範圍內的目前 UserNo、Agent、AgentDate、AgentCreateDate；主體取自 session、參數化、固定日期政策、排序與分頁上限。Print 舊版隱藏，無需新增匯出；公司端只完成 Vue DEV，未連 PG／實作 API。
+- [ ] 公司端下一項為 UR304「代理人查詢」。
+
 ## HOME UR302 取消使用者代理人 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [UR302 規格](docs/modules/USR/取消使用者代理人_UR302.md) 與 UR301。取得部署同版 `objUSRSecurity.DelUserAgent`／`LoadUserAgentJoinUserSecurity` Core source、版本或可核實 SQL trace；確認空 Agent／預設日期的刪除條件、全數與單筆的範圍、跨 GroupType 多列、重複關係及沒有符合資料時的回應。標準與 Customer Service 相同，但不等於 Core 語意已知。
 - [ ] 唯讀核對 live YMES relation、owner、migration history、索引及 `ymes_app` 權限，確認代理欄位和 UR301 建立代理的實際關係；`TBLUSRUSERGROUP` 只能列為候選目標，未有 Core 證據前不推定、不授權任意 DML、不新增 CREATE／migration。
 - [ ] 正式 API 明確分開「刪除本人單一代理」與「清除本人全部代理」，subject 從已驗證 session 取得，使用參數化 SQL／交易並記錄刪除筆數、actor 和稽核。家用端負責正式 API／schema／整合驗收；公司端只交付 Vue DEV。
-- [ ] 公司端下一項為 UR303「代理現況查詢」。
+- [ ] 公司端 UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR301 使用者代理人設定 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [UR301 規格](docs/modules/USR/使用者代理人設定_UR301.md)。取得與部署版一致的 `objUSRSecurity.SetUserAgent`／`LoadUserAgent` Core source、版本或可核實 SQL trace；確認 Service 傳入 UserNo、Agent、AgentDate 後實際新增／替換哪些關聯列，及每個 GroupType、AgentOf 方向與有效期限語意。IC variant 不可代替標準 Core。
 - [ ] 唯讀核對 YMES `tblusrusergroup` 及相關 relation、migration history、owner、欄位／型別／NULL／default／PK／unique／index／trigger 和 `ymes_app` 權限。此表有 MESTEST source DDL 與既有 YMES catalog 記錄，但與 UR301 的實際寫入關係尚未證實；`ymes_app` 目前無 table-level SELECT，勿直接授予任意 membership DML。
 - [ ] 正式 API 以登入 session 定義目前使用者，不信任 request body 的 subject；驗證目標 Agent 有效、不得自我代理、期限與授權範圍，參數化並交易式更新已核實的關聯，回傳清楚結果與稽核。只在有可信原生 DDL 且 live schema 證實缺物件後才新增 migration；公司端僅完成 Vue DEV，未連 PG／實作 API。
-- [ ] 公司端 UR302 已完成，下一項為 UR303「代理現況查詢」；該功能會另行交付 Form／Service／Core 行為與 handoff。
+- [ ] 公司端 UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」；該功能會另行交付 Form／Service／Core 行為與 handoff。
 
 ## HOME UR106 變更密碼安全 handoff（2026-12-02）
 - [ ] 依 [UR106 規格](docs/modules/USR/變更密碼_UR106.md) 取得部署版 `objUSRSecurity.EditUserSecurity`／登入驗證／PasswordRule source 與版本，核實 `DateFeq`、`WrongNum`、歷史密碼、`ResetPassword`、密碼儲存、交易及 session 失效語意；公司端可讀 Core 缺基礎實作。
 - [ ] 唯讀核對 live `"YMES".tblusruserbasis.password` 欄型別、現存 migration 與登入寫入／驗證路徑；UR101 家用端 metadata 記錄 `varchar(255)`。不要從舊 Oracle 50 字元限制縮短欄位、讀出密碼／hash，或直接新增／執行 CREATE-only SQL。
 - [ ] 設計登入者限定的密碼變更 API（建議 `POST /api/me/password`，目標 UserNo 取自已驗證 session）；伺服器驗證舊密碼與帳號狀態、確認已核准的雜湊／遷移政策，並伺服器端強制動態 PasswordRule。不得信任舊 WinForms `gPassword` 或 client-side 驗證／`PasswordEncoding`。
 - [ ] 確認明文密碼只在必要的 request／驗證期間短暫處理，不寫入 log／event／telemetry；加上 rate limit、安全錯誤、稽核、成功後適當 session／refresh token 失效與前端清除。確認 ChangePassword 是否清除首次登入旗標，提供只含合成帳號的驗收案例。
-- [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
+- [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR105 顯示群組使用者 handoff（2026-12-02）
 - [ ] 唯讀核對已存在的 YMES.tblusrusergroup、migration 0124、owner／權限和實際讀取路徑；UR101 家用端 metadata 記錄 `ymes_app` 無 table-level SELECT。不要重建成員表；決定使用安全 view／固定 API 查詢或既有 data-access service 的最小讀取授權。
 - [ ] 取得部署版 `objUSRSecurity.LoadUserGroup` 原生 source／版本或去識別 SQL，確認 `UserName` join、空條件的 All 範圍、UserNo／GroupNo 優先順序、`AgentOf`／日期語意及角色／組織資料範圍。勿將另一個 `clsUSRGroup.LoadUserGroup` 當成 Form 實際呼叫的 Core。
 - [ ] 實作唯讀 API，明確區分單一 UserNo、單一 GroupNo、受限 All 三種模式；參數化、GroupType 0–6 allowlist、穩定排序、分頁／上限、server-side Function／資料範圍授權與 audit。確認 UserName lookup 與代理欄位僅回傳授權所需資料。
-- [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
+- [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR104 群組權限設定 handoff（2026-12-02）
 - [ ] 依 [UR104 規格](docs/modules/USR/群組權限設定_UR104.md) 唯讀盤點 PostgreSQL 全 schema／migration history、owner／權限，以及 `TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class`、UR102 群組主檔和 Function／OP／PS／Accessory lookup 的實際 relation、欄位、PK／unique／FK／index、defaults 與使用狀態。公司端只有 Core SQL 欄位引用，沒有完整 schema 證據。
 - [ ] 取得部署 MES 同版以上三張權限表的 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata；現桌機無可用受保護 Oracle profile，未 live 查 MESTEST。核對型別、長度、nullable、default、key、index、trigger、audit 欄位後再決定 migration；不從程式 INSERT 欄位推成完整 CREATE。
 - [ ] 正式 API server-side 驗證群組管理權限；查詢受管制功能、有效 Module、OP IssueState=2、ProductionSegment、Accessory 類別／狀態、現有 PrivType 0／1／2／11 權限及 UpdateDBFlag=1 控制項。使用參數化查詢、固定欄位 allowlist、分頁／筆數上限及 audit。
 - [ ] 更新 API 要明確區分「未提交此 PrivType」與「傳入空清單以清除」；同一 transaction 更新系統／OP／PS 權限、控制項及模治具類別狀態。核定 PrivType 11 的 `NotSelected` sentinel、群組停用／刪除與功能停用時的授權保留規則；不可接受任意 AdditionalXml／欄位名。
-- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
+- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR103 除外工時項目基本資料 handoff（2026-12-02）
 - [ ] 依 [UR103 規格](docs/modules/USR/除外工時項目基本資料_UR103.md) 唯讀盤點 PostgreSQL 全 schema／migration history，查找除外工時主檔與 `TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 的實際 relation、欄位／PK／FK／index／owner／權限；repo 沒有此主檔 CREATE-only，不能推測表名或欄位建 migration。
 - [ ] 取得部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 原生程式或 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata。公司端可讀樹缺基礎 Core、桌機無受保護 Oracle profile；不要因 IC variant 或 WorkTime child references 猜出主檔名。
 - [ ] 取得主檔原生 DDL 後核實單字元 numeric `ExceptionItemNo` 實際型別／PK／唯一約束、`ExcepReason` 長度、稽核欄位、default、FK／trigger；同時只讀核對 Shift／Operator exception child references 是否允許硬刪、歷史名稱是否需保留。
 - [ ] 實作 `/api/user-exception-items` 查詢／新增／修改／刪除。新增／修改由 server 建立 Creator／Reviser／時間；key 唯一且 Edit 不改 key，Reason 最長 50。查詢參數化／分頁；不接受 `AdditionalXml`。硬刪除依舊 Service，但先保護 child references／audit；多選回傳逐筆結果或採明確原子策略。
-- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，下一項為 UR303「代理現況查詢」。
+- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR102 群組基本資料 handoff（2026-12-02）
 - [ ] 唯讀核對 YMES live PostgreSQL 全 schema、既有 migration／DDL history、owner／權限及 `TBLUSRGroupBasis`、`TBLUSRGroupPriv`、`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 欄位／型別／defaults／PK／indexes；不要將 `mestest_first_phase_create_tables.sql` 中標為「推測」的 GroupBasis 欄位視為正式 schema。
