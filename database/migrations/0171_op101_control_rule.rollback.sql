@@ -131,6 +131,24 @@ BEGIN
         AND NOT (d.classid='pg_class'::regclass AND d.objsubid=0 AND d.deptype='a'
           AND EXISTS (SELECT FROM pg_index i WHERE i.indexrelid=d.objid
             AND i.indrelid=d.refobjid AND i.indisprimary AND i.indisunique))
+    )
+    -- Reject unexpected indirect dependents on the PK index and row types as well.
+    OR EXISTS (
+      SELECT FROM pg_depend d
+      WHERE d.refclassid='pg_class'::regclass
+        AND d.refobjid IN (SELECT indexrelid FROM pg_index WHERE indrelid=r AND indisprimary)
+    )
+    OR EXISTS (
+      SELECT FROM pg_depend d
+      WHERE d.refclassid='pg_type'::regclass
+        AND d.refobjid=(SELECT reltype FROM pg_class WHERE oid=r)
+        AND NOT (d.classid='pg_type'::regclass AND d.objsubid=0 AND d.refobjsubid=0 AND d.deptype='i'
+          AND d.objid=(SELECT typarray FROM pg_type WHERE oid=(SELECT reltype FROM pg_class WHERE oid=r)))
+    )
+    OR EXISTS (
+      SELECT FROM pg_depend d
+      WHERE d.refclassid='pg_type'::regclass
+        AND d.refobjid=(SELECT typarray FROM pg_type WHERE oid=(SELECT reltype FROM pg_class WHERE oid=r))
     ) THEN
   RAISE EXCEPTION '0171 unexpected dependency, rule, statistics, publication, comment or security label; manual investigation required';
  END IF;

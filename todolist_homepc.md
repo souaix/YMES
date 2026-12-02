@@ -15,6 +15,7 @@
 
 ## HOME OPI01 集成電路測試法則設定 handoff（2026-12-03）
 - [x] 0171 已建立 `"YMES".tblopcontrolrule` 共用空表（15 欄、RuleNo PK、5 個 default），postcheck 通過、未授 app 表權限、四服務 ID／狀態不變；前置備份已完整解碼及核 SHA、尚未還原演練。精確備份與限制見 [OP101 模組](docs/modules/OP/作業站法則設定.md)。不要重跑 0171；正式 API／權限仍未完成。
+- [ ] 0171 原手動 rollback 未明確拒絕 PK index／rowtype／array 的間接入向依賴；已準備補 guard 的本機候選（SHA-256 `1645047d21ff74dcf1ba5179fd069032609d93eb490a289324a31ce5895e388b`），已獨立靜態複審及本機 PG14 合成正反測；含 TOAST 的空表回滾成功，額外依賴及非空拒絕，隔離叢集已清理，不代表正式回滾。人工回滾前仍須核對備份、實際消費者與依賴；不得對正式表執行候選測試。
 - [x] 建表前唯讀盤點：OPI01 三張 FT 專用表同名／底線等價 relation 和 type 在該資料庫各 schema 均未見；來源 DDL／metadata 仍待公司提供，未讀業務列，不以其他 FT 作業站指派表代替。
 - [x] OPI01 DEV 選取、刪除確認與 DEV／使用者切換清場已修；最終 `77098d39` 局部型檢、獨立複審及指定 app-browser 合成情境通過。localStorage 檢查不是跨分頁原子 CAS；正式 API、登入／ACL 尚未驗。詳 [OPI01 模組](docs/modules/OP/集成電路測試法則設定.md)。
 - [x] 公司端完成 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)及 Vue DEV 假資料頁。WinForms／Service／Core 專用原始碼缺席；已分析部署 DLL metadata／IL，確認共用 `TBLOPCONTROLRULE` 與 FT rule/condition/default-basis 表關係。公司端未連 PostgreSQL、未做正式 API/schema。
