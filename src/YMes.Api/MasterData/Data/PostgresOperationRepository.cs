@@ -52,12 +52,15 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
         using var command = dataSource.CreateCommand($"""
             SELECT {SelectColumns}
             FROM "YMES".tblopbasis
-            WHERE lower(opno) = lower(@operationNo)
-            LIMIT 1;
+            WHERE lower(btrim(opno)) COLLATE "C" = lower(@operationNo) COLLATE "C"
+            ORDER BY opno COLLATE "C";
             """);
-        AddVarchar(command, "operationNo", operationNo.Trim());
+        AddVarchar(command, "operationNo", RequiredCode(operationNo, "作業編號", 20));
         using var reader = command.ExecuteReader();
-        return reader.Read() ? Map(reader) : throw NotFound(operationNo);
+        if (!reader.Read()) throw NotFound(operationNo);
+        var result = Map(reader);
+        if (reader.Read()) throw new MasterDataRuleException(409, "作業編號存在大小寫／空白歧義，請先整理主檔。");
+        return result;
     }
 
     public OperationDto Create(OperationWriteRequest request, string actorUserNo)
@@ -101,7 +104,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
         // The raw type is read independently, never inferred from display DTO
         // defaults. Unchanged legacy NULL/blank/case/inactive/missing stays raw.
         string? rawType;
-        using(var raw=new NpgsqlCommand("SELECT optype FROM \"YMES\".tblopbasis WHERE opno=@no;",connection,transaction))
+        using(var raw=new NpgsqlCommand("SELECT optype FROM \"YMES\".tblopbasis WHERE opno COLLATE \"C\"=@no COLLATE \"C\";",connection,transaction))
         {
             AddVarchar(raw,"no",current.OperationNo);
             var value=raw.ExecuteScalar();
@@ -128,7 +131,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
                 datastamp = COALESCE(datastamp, 0) + 1,
                 reviser = @actor,
                 revisedate = now()
-            WHERE opno = @operationNo
+            WHERE opno COLLATE "C" = @operationNo COLLATE "C"
               AND COALESCE(datastamp, 0) = @dataStamp
               AND issuestate = 0;
             """,connection,transaction);
@@ -136,28 +139,34 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
         command.Parameters["operationNo"].Value=current.OperationNo;
         AddNumeric(command, "dataStamp", request.DataStamp);
         ExecuteOptimisticUpdate(command, "作業資料已變更，請重新載入後再儲存。");
-        var result=GetLockedForWrite(connection,transaction,current.OperationNo);
+        var result=GetByRawKey(connection,transaction,current.OperationNo);
         transaction.Commit();return result;
     }
 
     public OperationDto Approve(string operationNo, long dataStamp, string actorUserNo)
     {
         ValidateActor(actorUserNo);
-        using var command = dataSource.CreateCommand("""
+        using var connection = dataSource.OpenConnection();
+        using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
+        var current = GetLockedForWrite(connection, transaction, operationNo);
+        EnsureEditable(current, dataStamp);
+        using var command = new NpgsqlCommand("""
             UPDATE "YMES".tblopbasis
             SET issuestate = 2,
                 datastamp = COALESCE(datastamp, 0) + 1,
                 reviser = @actor,
                 revisedate = now()
-            WHERE lower(opno) = lower(@operationNo)
+            WHERE opno COLLATE "C" = @operationNo COLLATE "C"
               AND COALESCE(datastamp, 0) = @dataStamp
               AND issuestate = 0;
-            """);
+            """, connection, transaction);
         AddVarchar(command, "actor", actorUserNo.Trim());
-        AddVarchar(command, "operationNo", operationNo.Trim());
+        AddVarchar(command, "operationNo", current.OperationNo);
         AddNumeric(command, "dataStamp", dataStamp);
         ExecuteOptimisticUpdate(command, "只有未簽核且資料未變更的作業可以核准。");
-        return Get(operationNo);
+        var result = GetByRawKey(connection, transaction, current.OperationNo);
+        transaction.Commit();
+        return result;
     }
 
     public void DeleteOrRetire(string operationNo, int issueState, long dataStamp, string actorUserNo)
@@ -165,7 +174,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
         ValidateActor(actorUserNo);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
-        var current = Get(connection, transaction, operationNo, forUpdate: true);
+        var current = GetLockedForWrite(connection, transaction, operationNo);
         EnsureStamp(current, dataStamp);
         EnsureIssueState(current, issueState);
         if (current.IssueState == 1)
@@ -179,7 +188,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
                     datastamp = COALESCE(datastamp, 0) + 1,
                     reviser = @actor,
                     revisedate = now()
-                WHERE lower(opno) = lower(@operationNo)
+                WHERE opno COLLATE "C" = @operationNo COLLATE "C"
                   AND COALESCE(datastamp, 0) = @dataStamp
                   AND issuestate = 2;
                 """, connection, transaction);
@@ -196,7 +205,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
             {
                 using var delete = new NpgsqlCommand("""
                     DELETE FROM "YMES".tblopbasis
-                    WHERE lower(opno) = lower(@operationNo)
+                    WHERE opno COLLATE "C" = @operationNo COLLATE "C"
                       AND COALESCE(datastamp, 0) = @dataStamp
                       AND issuestate = @issueState;
                     """, connection, transaction);
@@ -214,22 +223,24 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
         transaction.Commit();
     }
 
-    private static OperationDto Get(NpgsqlConnection connection, NpgsqlTransaction transaction, string operationNo, bool forUpdate)
+    private static OperationDto GetByRawKey(NpgsqlConnection connection, NpgsqlTransaction transaction, string operationNo)
     {
         using var command = new NpgsqlCommand($"""
             SELECT {SelectColumns}
             FROM "YMES".tblopbasis
-            WHERE lower(opno) = lower(@operationNo)
-            LIMIT 1{(forUpdate ? " FOR UPDATE" : "")};
+            WHERE opno COLLATE "C" = @operationNo COLLATE "C";
             """, connection, transaction);
-        AddVarchar(command, "operationNo", operationNo.Trim());
+        AddVarchar(command, "operationNo", operationNo);
         using var reader = command.ExecuteReader();
-        return reader.Read() ? Map(reader) : throw NotFound(operationNo);
+        if (!reader.Read()) throw NotFound(operationNo);
+        var result = Map(reader);
+        if (reader.Read()) throw new MasterDataRuleException(409, "作業編號原始鍵不唯一，請先整理主檔。");
+        return result;
     }
 
     private static OperationDto GetLockedForWrite(NpgsqlConnection connection,NpgsqlTransaction transaction,string operationNo)
     {
-        using var command=new NpgsqlCommand($"SELECT {SelectColumns} FROM \"YMES\".tblopbasis WHERE lower(btrim(opno))=lower(@no) ORDER BY opno FOR UPDATE;",connection,transaction);
+        using var command=new NpgsqlCommand($"SELECT {SelectColumns} FROM \"YMES\".tblopbasis WHERE lower(btrim(opno)) COLLATE \"C\"=lower(@no) COLLATE \"C\" ORDER BY opno COLLATE \"C\" FOR UPDATE;",connection,transaction);
         AddVarchar(command,"no",RequiredCode(operationNo,"作業編號",20));
         using var reader=command.ExecuteReader();
         if(!reader.Read())throw NotFound(operationNo);
@@ -455,7 +466,7 @@ public sealed class PostgresOperationRepository(NpgsqlDataSource dataSource) : I
 
     private static void ExecuteOptimisticUpdate(NpgsqlCommand command, string message)
     {
-        if (command.ExecuteNonQuery() == 0) throw new MasterDataRuleException(409, message);
+        if (command.ExecuteNonQuery() != 1) throw new MasterDataRuleException(409, message);
     }
 
     private static void AddVarchar(NpgsqlCommand command, string name, string? value) =>
