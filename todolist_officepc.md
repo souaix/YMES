@@ -1,10 +1,17 @@
 # 公司端待辦
 
+## 2026-12-03 OPP01 晶圓測試法則設定 DEV 交付
+- [x] 直接核對 D:\iMES 的 frmOPControlRule_CP／Def inline Designer、IC_CP_PKG.wsOP、MEStc_IC_CP_PKG.clsOpBasis；確認 RuleClass=1 清單、DefineType、General Rule／Rule Script、條件樹、CRUD payload 與三表關係。
+- [x] 新增 OP → 行業包 OPP01 選單及 /YMES/OP/CPControlRules Vue DEV 頁；完成 RuleNo 篩選、Add／Edit／Copy／多選 Delete、事件根節點與條件編輯、四種 Script profile、SendMail／HoldDispGroup；假資料只存 localStorage，腳本不執行。
+- [ ] TBL_CPOPCONTROLRULE、TBL_CPOPCONTROLRULECONDITION、TBL_CPDEFAULTRULEBASIS 缺可信 Oracle DDL／完整 metadata。公司桌機受保護 Oracle profile 不存在，未連 MESTEST、未猜欄位或 CREATE；取得 profile 後只用 PowerShell 5.1 + ODP.NET 唯讀查 dictionary。
+- [x] 更新 OPP01 規格、索引、清冊、handoff 及兩端 TODO；共用 TBLOPCONTROLRULE 沿用 OP101 DDL。未連 PostgreSQL、未做正式 API/schema、未 build／test／browser；已完成靜態檢閱與 git diff --check。
+- [x] 依清冊略過已有規格的 PS／PRD 功能；下一項未完成規格為 PDI03「配件群組維護作業」。
+
 ## 2026-12-03 OPI01 集成電路測試法則設定 DEV 交付
 - [x] 核對目標 `OP_I_ControlRule.dll` 及部署 `wsIC_FT_PKG.dll`／`MEStc_IC_FT_PKG.dll` 的 WinForms 型別、Service/Core 方法簽章及 IL SQL 字串；專用 `.vb/.cs` 原始碼未在 `D:\iMES`／`D:\TP-iMes` 找到，未以 OP101 或 CP Form 冒充。
 - [x] 確認共用 `TBLOPCONTROLRULE`、FT extension／condition／default-basis 查詢和新增／刪除資料流；新增 OPI01 選單及 DEV localStorage 畫面，支援 RuleNo 查詢、Add／Edit／Copy／多選 Delete、General Rule／Rule Script、Lot／Component 與 DEV 條件編輯。腳本不執行。
 - [ ] repo `database` 未發現 `TBL_FTOPCONTROLRULE`、`TBL_FTOPCONTROLRULECONDITION`、`TBL_FTDEFAULTRULEBASIS` 可信來源 DDL／metadata。取得可用的同版 Oracle 設定後，請以 PowerShell 5.1 + ODP.NET 唯讀取得這三表原生 DDL、所有欄位型別／長度／nullable／default、VARCHAR2 BYTE／CHAR 及資料庫字元集、PK／unique／FK、完整 index 鍵序與 trigger 定義／狀態；記錄各表 metadata 查詢範圍及無項目結果。只讀結構，不讀業務列、不執行 DDL／DML；共用 `TBLOPCONTROLRULE` 已有 OP101 來源 DDL，不需重交。
-- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。下一項接續 OPP01「晶圓測試法則設定」。
+- [x] 更新 [OPI01 規格](docs/modules/OP/集成電路測試法則設定.md)、索引、清冊、handoff 與兩端 TODO；公司端未連 PostgreSQL／未做正式 API/schema、migration、build、test 或 browser；已完成靜態檢閱與 `git diff --check`。OPP01 已完成，下一項接續 PDI03「配件群組維護作業」。
 
 ## 2026-12-03 OP104 作業站主檔 DEV 補完
 - [ ] 請對照同版 `frmOPBasis`／`clsOpBasis.DelOPBasis` 釐清 `TBLOPGROUPDETAIL` 已引用時，已核准 OP 改為不使用（IssueState 2 → -1）是否必須阻擋；OP104 規格「刪除前先檢查」與既有 OP105 測試「可停用並保留群組引用」的記述不同。另請確認來源 `DataStamp` 為 NULL 與 0 的更新／衝突語意，以及哪些作業站與群組寫入端會共用父列鎖；不需重交已有 DDL、不讀業務列。家用本次先保留原有停用與 NULL/0 行為，不能視為已證實來源契約。
