@@ -234,6 +234,7 @@ import SystemErpTransactionLogDevPreview from './components/SystemErpTransaction
 import SystemLogOverviewDevPreview from './components/SystemLogOverviewDevPreview.vue'
 import IssueStateChangeDevPreview from './components/IssueStateChangeDevPreview.vue'
 import IssueFormControlDevPreview from './components/IssueFormControlDevPreview.vue'
+import CpSysBinBasisDevPreview from './components/CpSysBinBasisDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -1208,6 +1209,35 @@ const menuRoutes: Record<string, string> = {
   'function:EMS:EQP STATE CONTROL SETTING': appBasePath + '/EMS/EqpStateControlSet',
   'function:EMS:EQP STATE STATISTICS_EMS': appBasePath + '/EMS/EquipmentStateStatistics',
   'function:EMS:EQUIPMENT REASON BASIS': appBasePath + '/EMS/EquipmentReasonBasis',
+  'function:SYS:SYS MODULE': appBasePath + '/SYS/SystemModule',
+  'function:SYS:SYS FUNCTION': appBasePath + '/SYS/SystemFunction',
+  'function:SYS:SYSTEM TABLE': appBasePath + '/SYS/SystemTable',
+  'function:SYS:SYS FLOW': appBasePath + '/SYS/SystemFlow',
+  'function:SYS:SYS OBJECT FILE FORM': appBasePath + '/SYS/SystemObjectFile',
+  'function:SYS:SYS PARAMETER': appBasePath + '/SYS/SystemParameter',
+  'function:SYS:MES PARAMETER': appBasePath + '/SYS/MesParameter',
+  'function:SYS:ERP SETTING': appBasePath + '/SYS/ErpSetting',
+  'function:SYS:UNIT BASIS': appBasePath + '/SYS/UnitBasis',
+  'function:SYS:YEAR BASIS': appBasePath + '/SYS/YearBasis',
+  'function:SYS:EAP_CHECKREQUEST': appBasePath + '/SYS/EapCheckRequest',
+  'function:SYS:PHASE BASIS': appBasePath + '/SYS/PhaseBasis',
+  'function:SYS:ELEMENT BASIS': appBasePath + '/SYS/ElementBasis',
+  'function:SYS:RO PROPERTY BASIS': appBasePath + '/SYS/RoPropertyBasis',
+  'function:SYS:MO PROPERTY BASIS': appBasePath + '/SYS/MoPropertyBasis',
+  'function:SYS:LOT PROPERTY BASIS': appBasePath + '/SYS/LotPropertyBasis',
+  'function:SYS:COMPONENT PROPERTY BASIS': appBasePath + '/SYS/ComponentPropertyBasis',
+  'function:SYS:MOTYPE BASIS': appBasePath + '/SYS/MoTypeBasis',
+  'function:SYS:BIN BASIS': appBasePath + '/SYS/BinBasis',
+  'function:SYS:SERIAL RULE CONFIG': appBasePath + '/SYS/SerialRuleConfig',
+  'function:SYS:SERIAL SPLITLOT': appBasePath + '/SYS/SerialSplitLot',
+  'function:SYS:SERIAL MAX ADJUST': appBasePath + '/SYS/SerialMaxAdjust',
+  'function:SYS:EVENT LOG': appBasePath + '/SYS/EventLog',
+  'function:SYS:ERROR LOG': appBasePath + '/SYS/ErrorLog',
+  'function:SYS:ERP TRANSACTION LOG': appBasePath + '/SYS/ErpTransactionLog',
+  'function:SYS:LOG OVERVIEW': appBasePath + '/SYS/LogOverview',
+  'function:SYS:ISSUE CHANGE': appBasePath + '/SYS/IssueStateChange',
+  'function:SYS:ISSUE FORM': appBasePath + '/SYS/IssueFormControl',
+  'function:SYS:P_CP BIN BASIS': appBasePath + '/SYS/CpBinBasis',
   'function:WIP:RUN CARD': appBasePath + '/WIP/RunCard',
   'function:WIP:LOT SHEET PRINT': appBasePath + '/WIP/LotSheetPrint',
   'function:WIP:WORKORDER PRINT': appBasePath + '/WIP/WorkorderPrint',
@@ -2092,6 +2122,7 @@ const isSs403ErpTransactionLogPage = computed(() => activeMasterKey.value === 'f
 const isSs404SystemLogOverviewPage = computed(() => activeMasterKey.value === 'function:SYS:LOG OVERVIEW')
 const isSs502IssueStateChangePage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE CHANGE')
 const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE FORM')
+const isSsp02CpBinBasisPage = computed(() => activeMasterKey.value === 'function:SYS:P_CP BIN BASIS')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -5051,6 +5082,7 @@ async function signOut(): Promise<void> {
         <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <CpSysBinBasisDevPreview v-else-if="isSsp02CpBinBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

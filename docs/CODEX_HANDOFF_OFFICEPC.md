@@ -1,5 +1,7 @@
 # Codex handoff：公司端接續資料
 
+**SYS SSP02「晶圓針測等級基本資料」公司端交付完成**：核對 IC_CP_PKG inline Form／Def、package wsSYS Service、Load／Delete `clsSYSEng` 與 Add／Edit `clsP_Basis_UPD`，並追到 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選 Delete DEV。`TBL_CPSYSBIN` 缺可信同版 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄 DataStamp、IssueState guard 註解、刪除無引用檢查及歷史 summary 影響，詳 [SSP02 規格](modules/SYS/晶圓針測等級基本資料_SSP02.md)。依清冊下一項 SYS SSP01「晶圓針測資料匯出設定」。
+
 **SYS SS503「簽核控制表單」公司端交付完成**：核對 inline Form／Def、Standard／Customer Production wsSYS 三方法、Core `clsSYSIssueTool` 與 runtime `clsKit.ExeIssueControl`；完成規則清單、Form 控制項 EditFlag 編輯及整份替換／刪除 DEV。repo 缺 `TBLSYSISSUECONTROLFORM` 可信 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE；未連 PostgreSQL／未做正式 API。記錄整份替換交易語意待核及 Load 篩選 `Control`／writer `ControlName` 疑點，詳 [SS503 規格](modules/SYS/簽核控制表單_SS503.md)。依清冊下一項 SYS SSP02「晶圓針測等級基本資料」。
 
 **SYS SS502「簽核狀態變更」公司端交付完成**：核對 inline Form／Designer、Standard 與 Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成功能選取、條件預覽、列勾選、四種目標狀態與本機合成資料變更 DEV。repo 有兩個服務特別處理表的來源 DDL／Create-only；部署端 IssueOption=1 完整 IssueTable 清單未核，桌機無受保護 Oracle profile，未 live 查／未猜其他表；未連 PostgreSQL／未做正式 API。詳 [SS502 規格](modules/SYS/簽核狀態變更_SS502.md)。下一項 SYS SS503「簽核控制表單」。
