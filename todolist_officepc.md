@@ -5,6 +5,12 @@
 - [ ] `MESTEST.TBLPRDOPEQPRECIPE` 現有來源檔為 GET_DDL 中斷後依欄位／約束／索引字典重建，請以同版 Oracle metadata 唯讀確認完整 trigger 清單（含無項目結果及查詢範圍，若有請附定義和啟用狀態），以及各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源字元集；不讀業務資料、不執行 Oracle DDL／DML。另核對來源非唯一索引 `(SERIALNO, EQUIPMENTNO, RECIPEGROUP)` 與無 PK／unique 的證據，不得因復刻方便推定唯一鍵。
 - [ ] `TBLPRDOPRULE` 的同類 trigger、字元語意／字元集與完整 metadata 缺件已列 RT504 來源補查，沿用該待辦，不重複交付。
 
+## 2026-12-03 SYS SSB02 Autoloader 欄名轉換設定公司端交付
+- [x] 在本機 `D:\iMES` 核對 Industry Base inline `frmALFieldConvertBasis`／Def、`wsSYS_Base`、`clsSYSEng_Industry_Base`、`clsB_Basis_UPD` 及 AutoLoader consumer；完成四種 IssueState、DocumentField 搜尋、Add／Edit／Copy、簽核模擬與依狀態硬／軟刪 Vue DEV，接入 App route。
+- [x] `TBLSYSFIELDCONVERTBASIS` 原生 Oracle DDL／metadata／PostgreSQL CREATE-only 在 repo 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
+- [x] 規格記錄欄位驗證、DataStamp、簽核分支、逐筆刪除及 AutoLoader consumer 沒有 IssueState filter 的來源風險；更新規格索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱、`git diff --check`；不執行 build／test／browser。下一項 SSB03「工單挑片資料來源維護表主檔」。
+
 ## 2026-12-03 EP202 配件類別來源補查
 
 - [ ] 請以同版 Oracle MESTEST 唯讀字典確認 `TBLEQPACCESSORYTYPE` 完整 trigger 清單（包含明確零筆結果；若有則含定義與啟用狀態），現有來源 GET_DDL 與索引資料未建立完整 trigger 證據。另補該表各 VARCHAR2 欄位的 BYTE／CHAR、char length／data length 和來源資料庫字元集；只查 metadata，不讀業務列或執行 Oracle DDL／DML。
@@ -14,13 +20,13 @@
 - [x] 在本機 `D:\iMES` 核對 inline `frmMergeMAPParameter`／`frmMAPTemplateDef`、IC_CP_PKG Service `wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD`；完成參數頁及 MAP Template 查詢、Text／Binary／AOI Add／Edit／Copy／Delete DEV，並接入 App route。
 - [x] `tblSYSParameter` 沿用 WP208 DDL/index refs；MAP Basis／Text／Binary tables 沿用 WPP07 refs；`tbl_BSYSMAPTPLDetail_AOI` 缺同版原生 DDL／metadata，桌機無受保護 Oracle profile，未 live 查 MESTEST／未猜 CREATE。未連 PostgreSQL／未做正式 API/schema。
 - [x] 規格記錄 DataStamp、刪除引用風險、Base64 密碼可逆及 server-side secret／API handoff；更新索引、清冊、公司交接及兩端 TODO。
-- [x] 靜態檢閱、`git diff --check`，不執行 build／test／browser；完成後 commit/push。下一項 SSB02「Autoloader欄名轉換設定」。
+- [x] 靜態檢閱、`git diff --check`，不執行 build／test／browser；完成後 commit/push。SSB02 已完成，下一項 SSB03「工單挑片資料來源維護表主檔」。
 
 ## 2026-12-02 SYS SSP01 晶圓針測資料匯出設定公司端交付
 - [x] 核對 `frmWaferExportConfig`／Basis／Detail／Bin Def、`wsSYS`、Core `clsSYSEng`／`clsP_Basis_UPD` 與 WPP02 consumer；完成 Automatic Basis、格式 Detail、Header 排序、自訂 Bin mapping 及級聯刪除 DEV。
 - [x] `tblSYSWaferExportBasis`、`tblSYSWaferExportDetail`、`tblSYSWaferExportHeader`、`tbl_PSYSMAPSymbolMapping` 的可信 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile；未 live 查／未猜 CREATE。未連 PostgreSQL／未做正式 API 或 migration。
 - [x] 規格記錄 FunctionFlag=1、DataStamp、Detail／Header／mapping 先刪後插與 Detail 刪除重排 ItemNo、路徑及 FTP server-side handoff；更新規格索引、清冊、公司交接和兩端 TODO。
-- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。SSP03 已接續交付；目前下一項 SSB02「Autoloader欄名轉換設定」。
+- [x] 靜態檢閱及 `git diff --check`；不執行 build／test／browser。SSP03、SSB02 已接續交付；目前下一項 SSB03「工單挑片資料來源維護表主檔」。
 
 ## 2026-12-02 SYS SSP02 晶圓針測等級基本資料公司端交付
 - [x] 核對 IC_CP_PKG inline Form／Def、`wsSYS` Add／Load／Edit／Delete、Load／Delete `clsSYSEng`、Add／Edit `clsP_Basis_UPD` 及 `clsLot` Wafer Summary consumer；完成 BinNo 查詢、BinOrder 排序、Add／Edit／Copy／多選逐筆 Delete DEV。
