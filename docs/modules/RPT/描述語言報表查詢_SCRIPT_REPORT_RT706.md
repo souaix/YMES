@@ -1,5 +1,11 @@
 # RT706 描述語言報表查詢（SCRIPT REPORT）
 
+## 2026-12-02 家用端正式 catalog 唯讀核對
+
+以桌面 PPK／SSH 對正式 PostgreSQL `ymes` 執行 `BEGIN READ ONLY`，核對目標 system ID `7483802566828922547`。以下七個 relation 在所有 schema 的 `pg_class` 均無同名結果：`TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`、`TBLRPTMESCHARTSETTING`、`TBLRPTREPORTQUERYLOG`。因表不存在，owner、`ymes_app` SELECT、欄位與索引均無從核對，不能推論表為空或已有權限；也未看到同名 relation 的索引。沒有讀取業務列、執行 DDL／DML 或調整遠端權限。
+
+本工作樹 `database/reference` 與 `database/migrations` 未找到七表可核實的同版 Oracle DDL／metadata 或既有 migration。請公司端提供原生 DDL、欄位長度語意／nullable／default、PK／unique／FK／index／trigger 與來源註記；另提供去識別已核准報表設定、查詢欄位與條件、Function／資料 ACL、DataSource／Chart 及 ReportMode 同步契約。真實報表及其動態業務來源須逐個審核，不能由 DEV 合成資料推測。
+
 ## 範圍
 
 此功能依 `SCRIPT REPORT`／`frmRPT_Script`／`RT_Script.dll`，以報表設定載入動態條件，執行使用者可見的報表並顯示結果表與設定圖表。RT707「訂閱管理」是獨立功能，本模組僅保留前往訂閱的入口提示，不建立訂閱或寄信。
@@ -37,8 +43,19 @@
 - `/YMES/RPT/ScriptReport` 可搜尋並選取三個完全合成的報表樣本；顯示 ReportId、名稱、資料來源標籤與 Public／Private／Constricted 標籤。可用 query `TargetID` 預選合成報表（找到時隱藏報表選擇與訂閱），`TargetChartID` 預選圖表頁籤。
 - 依選中樣本切換條件欄位；支援必要／選用 checkbox、運算子、字串／數值／日期時間輸入、DataSource lookup 與 `In` 多選／逗號值。開始查詢會依型別與運算子在瀏覽器篩合成列。
 - 查詢結果為動態欄位 Grid；切換合成圖表分頁並依 chart config 欄位彙總，顯示查詢筆數及時間。DEV 查詢資訊只顯示非 SQL 的合成條件摘要，避免暴露或誤執行生產 Script。
+- DEV 的查詢資訊保留最近一次成功查詢的條件快照；編輯但尚未查詢的條件不會改寫摘要。選定或由 `TargetChartID` 預選的圖表在查詢後維持選取。
+- 合成樣本「各站良率」使用各站 `ΣGoodQty / ΣInputQty × 100` 作為預覽推算；其餘合成圖表依數值加總。這僅是 DEV 的展示規則，正式報表的良率與圖表彙總須依實際設定另行確認。
+- DEV 合成良率在投入總數為零時顯示 0%，現有樣本沒有零投入列；正式端遇到零分母時的顯示及語意需依報表契約確認。
+- 數值條件的輸入保持字串供驗證；`In` 的有效逗號值按數值相等比較，因此 `480`、`480.0`、`0480` 可匹配相同的合成數值。字串欄位仍以不分大小寫的文字相等比較。
 - 匯出按鈕下載 UTF-8 CSV，屬於無 XLSX 套件時的 DEV 簡化；正式端應按 WinForms 輸出 `.xlsx` 與圖表圖片。
 - 訂閱入口只顯示 RT707 分工提示，不寫入資料、不送信。所有列、報表、lookup 和圖表均為元件內假資料；未呼叫 API、Oracle 或 PostgreSQL。
+
+### 2026-12-02 家用端隔離驗證
+
+- 以本機 Vite host 載入實際 DEV 元件，封鎖 `fetch`、只使用元件內合成列；未連正式 API 或資料庫。單元件 `vue-tsc --noEmit` 通過。
+- app-browser：`TargetID=RPT-WIP-DAILY&TargetChartID=yield` 第一次查詢保留良率頁；七筆樣本的 OP230 為 97.03%、OP110 為 96.15%。查詢後輸入 `PRD-SIC-04` 而未重查時摘要仍保留原查詢；重查後為三筆，摘要才反映新條件。
+- app-browser 數值條件：`>= 480` 自動勾選並得四筆；`In 480.0` 得一筆，`In 0480,650.0` 得兩筆；`In 480,abc` 顯示數值錯誤且不增加查詢次數。
+- 這些結果只驗證隔離 DEV 合成資料的操作，正式資料、後端查詢契約和其他功能尚待分別驗證。
 
 ## 家用端 API／Schema handoff
 

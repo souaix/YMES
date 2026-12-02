@@ -94,6 +94,7 @@ const selectedReportId = ref('')
 const conditions = ref<UiCondition[]>([])
 const resultRows = ref<Record<string, string | number>[]>([])
 const queried = ref(false)
+const lastQueryConditions = ref<UiCondition[]>([])
 const queryError = ref('')
 const queryCount = ref(0)
 const lastQueryAt = ref('')
@@ -122,11 +123,20 @@ const resultColumns = computed(() => {
 const chartPoints = computed<ChartPoint[]>(() => {
   if (!activeChart.value) return []
   const totals = new Map<string, number>()
+  const yieldParts = new Map<string, { good: number; input: number }>()
   for (const row of resultRows.value) {
     const label = String(row[activeChart.value.category] ?? '(空白)')
+    if (activeChart.value.id === 'yield') {
+      const parts = yieldParts.get(label) ?? { good: 0, input: 0 }
+      parts.good += Number(row.GoodQty ?? 0)
+      parts.input += Number(row.InputQty ?? 0)
+      yieldParts.set(label, parts)
+      continue
+    }
     const value = Number(row[activeChart.value.metric] ?? 0)
     totals.set(label, (totals.get(label) ?? 0) + value)
   }
+  for (const [label, parts] of yieldParts) totals.set(label, parts.input > 0 ? parts.good / parts.input * 100 : 0)
   const sorted = [...totals.entries()].sort((left, right) => right[1] - left[1])
   const max = Math.max(1, ...sorted.map(([, value]) => value))
   const colors = ['#0f766e', '#d18431', '#5576a4', '#8e6ca8', '#5b9369', '#c15f5f']
@@ -155,7 +165,7 @@ const linePoints = computed(() => {
 })
 const linePath = computed(() => linePoints.value.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' '))
 const mockScriptSummary = computed(() => {
-  const active = conditions.value.filter((condition) => condition.checked)
+  const active = lastQueryConditions.value
   const lines = [
     `ReportId: ${selectedReport.value?.id ?? '(none)'}`,
     `資料來源: ${selectedReport.value?.reportMode ?? '(none)'}`,
@@ -178,6 +188,7 @@ function chooseReport(report: ReportDefinition) {
   conditions.value = report.conditions.map((condition) => ({ ...condition, checked: condition.necessary, value: condition.defaultValue }))
   resultRows.value = []
   queried.value = false
+  lastQueryConditions.value = []
   queryError.value = ''
   activeChartId.value = report.charts[0]?.id ?? ''
   reportPickerOpen.value = false
@@ -186,6 +197,11 @@ function chooseReport(report: ReportDefinition) {
 function changeConditionValue(condition: UiCondition) {
   if (condition.value.trim()) condition.checked = true
   else if (!condition.necessary) condition.checked = false
+}
+
+function setConditionValue(condition: UiCondition, event: Event) {
+  condition.value = (event.target as HTMLInputElement).value
+  changeConditionValue(condition)
 }
 
 function changeChecked(condition: UiCondition, event: Event) {
@@ -233,7 +249,12 @@ function compareValue(actual: string | number, condition: UiCondition) {
     if (operand === '<') return left < right
     return left <= right
   }
-  if (condition.operand === 'In') return expected.split(',').map((value) => value.trim().toLowerCase()).includes(String(actual).toLowerCase())
+  if (condition.operand === 'In') {
+    const values = expected.split(',').map((value) => value.trim())
+    return condition.dataType === 0
+      ? values.some((value) => Number(value) === Number(actual))
+      : values.some((value) => value.toLowerCase() === String(actual).toLowerCase())
+  }
   if (condition.operand === 'Like') return String(actual).toLowerCase().includes(expected.toLowerCase())
   if (condition.dataType === 0) {
     const left = Number(actual)
@@ -275,6 +296,7 @@ function runQuery() {
   queryError.value = validateQuery()
   if (queryError.value || !selectedReport.value) return
   const active = conditions.value.filter((condition) => condition.checked)
+  lastQueryConditions.value = active.map((condition) => ({ ...condition }))
   resultRows.value = selectedReport.value.rows.filter((row) => active.every((condition) => {
     const value = row[condition.field]
     return value !== undefined && compareValue(value, condition)
@@ -282,7 +304,6 @@ function runQuery() {
   queried.value = true
   queryCount.value += 1
   lastQueryAt.value = new Date().toLocaleString('zh-TW', { hour12: false })
-  activeChartId.value = selectedReport.value.charts[0]?.id ?? ''
 }
 
 function resetConditions() {
@@ -290,6 +311,7 @@ function resetConditions() {
   conditions.value = selectedReport.value.conditions.map((condition) => ({ ...condition, checked: condition.necessary, value: condition.defaultValue }))
   resultRows.value = []
   queried.value = false
+  lastQueryConditions.value = []
   queryError.value = ''
   lastQueryAt.value = ''
 }
@@ -352,7 +374,7 @@ function closeLookup() { lookupItemNo.value = null }
               <td><input type="checkbox" :checked="condition.checked" :disabled="condition.necessary" :aria-label="`套用 ${condition.description}`" @change="changeChecked(condition, $event)"></td>
               <td>{{ condition.itemNo }}</td><td><code>{{ condition.field }}</code></td><td>{{ condition.description }}</td>
               <td><select v-model="condition.operand"><option v-for="operand in operands" :key="operand" :value="operand" :disabled="!supportsOperand(condition, operand)">{{ operand }}</option></select></td>
-              <td><div class="condition-input"><input v-if="condition.dataType === 3" v-model="condition.value" type="datetime-local" step="1" @input="changeConditionValue(condition)"><input v-else v-model="condition.value" :type="condition.dataType === 0 && condition.operand !== 'In' ? 'number' : 'text'" :placeholder="condition.operand === 'In' ? '逗號分隔多值' : '輸入條件值'" @input="changeConditionValue(condition)"><button v-if="condition.dataSource" class="lookup-button" type="button" :title="`查詢 ${condition.description}`" @click="openLookup(condition)">…</button></div></td>
+              <td><div class="condition-input"><input v-if="condition.dataType === 3" v-model="condition.value" type="datetime-local" step="1" @input="changeConditionValue(condition)"><input v-else :value="condition.value" :type="condition.dataType === 0 && condition.operand !== 'In' ? 'number' : 'text'" :placeholder="condition.operand === 'In' ? '逗號分隔多值' : '輸入條件值'" @input="setConditionValue(condition, $event)"><button v-if="condition.dataSource" class="lookup-button" type="button" :title="`查詢 ${condition.description}`" @click="openLookup(condition)">…</button></div></td>
               <td class="hint-cell">{{ condition.hint }}</td><td><span v-if="condition.necessary" class="required-chip">必要</span><span v-else class="optional-chip">選填</span></td>
             </tr>
             <tr v-if="!conditions.length"><td colspan="8" class="empty-row">選擇報表後，系統會載入該報表的條件設定。</td></tr>

@@ -7,6 +7,9 @@
 - [ ] 依可取得的原生程式或授權 metadata 核對 `THSAP.ZPPT0025A/B/C1@SAP_DBLINK` 實際目標結構、介接與錯誤／交易語意；若無權限請列缺口，不讀取或提供業務列。MESTEST 本地 ZPPT DDL 不能代替外部契約。
 
 ## 2026-12-02 RT706 描述語言報表查詢（SCRIPT REPORT）公司端交付
+
+- [ ] 家用端已唯讀確認七表 `TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`、`TBLRPTMESCHARTSETTING`、`TBLRPTREPORTQUERYLOG` 在正式 PostgreSQL 所有 schema 均缺，owner／app SELECT／索引不適用，未讀業務列或修改正式庫。請從同版 MESTEST 唯讀提供各表原始 DDL、欄位型別／長度語意／nullable／default、PK／unique／FK／index／trigger 與來源 metadata；不提供業務列或憑證。
+- [ ] 補可核准且去識別的 ReportId、ReportType／Level／DBType、欄位與條件／運算子、VisibleField、DataSource／Chart 設定、Function／row-level ACL、ReportMode／雙資料庫同步及 lookup／查詢稽核契約與合成邊界預期；不可將 DEV 合成設定當正式資料。
 - [x] 核對 inline `frmRPT_Script`／Designer、`wsReportEngine.Query_ReturnDataSet`／`LoadScriptConditionData`、`clsReportServer.Query_Script` 與 `clsRPTBasis` 動態 ScriptCondition／ChartSetting。
 - [x] 完成 `/YMES/RPT/ScriptReport` DEV 合成報表選擇、動態條件／必要欄位、型別驗證、lookup 單／多選、結果 Grid、圖表分頁、非 SQL 查詢資訊與 UTF-8 CSV 匯出。新增 [RT706 規格與家用端 handoff](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)，更新規格索引、清冊及兩端 TODO。
 - [x] ReportBasis、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、MESChartSetting、ReportQueryLog source DDL／metadata 未在 refs 找到；目前 Windows profile 的歷史受保護 Oracle attachment 不存在，未連 MESTEST／猜 DDL。家用端固定已審報表與 DataSource allowlist、參數化條件、唯讀查詢、row scope／上限，查詢稽核另走受控寫入；RT707 訂閱保持獨立。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱。
