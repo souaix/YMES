@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME AT102 排程歷史紀錄查詢 handoff（2026-12-02）
+- [ ] 唯讀盤點正式 PostgreSQL 全 schema／migration／owner／app ACL，確認 `TBLMESAutoRunLog` 是否已存在及欄位／索引；Oracle 同版 source DDL／metadata 仍缺，勿由 Core 的 `SELECT *` 或 INSERT 欄位推測完整 schema。
+- [ ] 取得去識別同版 MESTEST `TBLMESAutoRunLog` dictionary：欄位型別／長度／nullable／default、PK／unique／FK、索引、trigger 與明確零筆結果，並確認 Status 值、RunTime 單位／負值、EndTime NULL、資料保留與刪除政策。
+- [ ] 若正式來源和 schema 足以實作，按 [AT102 規格](docs/modules/AUT/排程歷史紀錄查詢_AT102.md)設計登入授權、固定欄位 allowlist、參數化 JobNo／ServerName 精確查詢及 StartTime >=／EndTime <=。加查詢範圍／timeout／列數上限和穩定排序；detail 使用可信唯一鍵。
+- [ ] 評估 AT102 舊 Form 的多筆 Delete：Core 逐筆以 JobNo／Status／StartTime 刪除、不含 EndTime；正式端須確認 row key、每筆 affected count、retention、審計與交易，未確認保留政策前不要提供無限制刪除 API。公司端未連 PostgreSQL／未實作正式 API/schema。
+- [ ] 公司端下一項 ATB01「B2B排程設定」。
+
 ## HOME RT708／RT902／RT903 來源盤點（2026-12-02）
 
 - [x] PPK 唯讀 catalog：RT708 三張 ReportMap、Target、Method 表及 RT902／903 共用 RT706 七張報表設定／稽核表全 schema 無同名或去底線別名；SYSFunction、SYSMenuItem、USRUserBasis 存在且 app 有 SELECT，USRUserGroup 存在但 app 無 SELECT。未讀業務列或變更遠端，詳各模組。
@@ -10,7 +17,7 @@
 - [ ] 按 [AT101 規格與 handoff](docs/modules/AUT/排程設定_AT101.md) 唯讀盤點 PostgreSQL 全部 schema、migration、owner 與 ymes_app 權限；不要讀業務列或用 DEV fixtures 推 schema。
 - [ ] 取得去識別 MESTEST TBLMESAUTORUNJOB、TBLMESAUTORUNQUEUE 的 source DDL／metadata，核對 primary／unique keys、DataStamp、RunFrequent、參數／說明欄位、Queue 狀態與時間欄位、索引及交易行為，再映射至已存在的 PostgreSQL schema。可信 DDL／metadata 未到前不建立表、不提供猜測 CREATE-only SQL。
 - [ ] 確認 legacy UserPriv／FunctionKey 授權，在服務端固定 JobName allowlist、型別化參數與 schedule validation；設計受權限保護的 Job CRUD／enable／queue API、原子防重複 queue 與審計。不可接受 client 任意 DLL method、SQL、worker server 或 Queue status。
-- [ ] 把 AutoRun worker 的身份、原子 claim／鎖定、錯誤重試、逾時恢復、結果 log、參數來源與 Job allowlist 定為獨立後續工作；AT101 DEV 手動 Run 只模擬 Queue，沒有執行 Job。公司端下一項為 AT102「排程歷史紀錄查詢」。
+- [ ] 把 AutoRun worker 的身份、原子 claim／鎖定、錯誤重試、逾時恢復、結果 log、參數來源與 Job allowlist 定為獨立後續工作；AT101 DEV 手動 Run 只模擬 Queue，沒有執行 Job。公司端已交付 AT102；下一項為 ATB01「B2B排程設定」。
 
 ## HOME RT903 產品作業站資源檢視 handoff（2026-12-02）
 - [ ] 按 [RT903 規格與 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md) 唯讀核 PostgreSQL 全部 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。
