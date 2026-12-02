@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-02 SYS SS309 序號規則設定公司端交付
+- [x] 核對 THEIL Form／Def、Standard／Customer Production `wsSYS`、`clsSYSEng`／`clsBasis_UPD`、THEIL 廠別清單 `wsSPC`／`clsSPC`；完成 `function:SYS:SERIAL RULE CONFIG` DEV 序號類型、規則／明細編輯、複製／刪除、取樣、四類進階模式及 QCSerial 廠別清單。
+- [x] 沿用 WP801 既有 `TBLSYSSERIALRULEBASIS`／`TBLSYSSERIALRULEDETAIL` MESTEST DDL／CREATE-only；`TBLSYSSERIALCONFIG`、`XX_TBLSPCBULIST_THEIL` 無可信 source DDL，桌機受保護 Oracle profile 不存在，未 live 查、未猜建表。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
+- [x] 規格記錄主檔／明細多次呼叫非原子、四筆 SerialConfig 非原子、THEIL SQL 字串拼接與 DDL 缺件；更新索引、清冊、handoff 與兩端 TODO。
+- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS310「分批序號規則」。
+
 ## 2026-12-02 SYS SS308 Bin基本資料公司端交付
 - [x] 核對 inline Form／Def、Standard／Customer Production Bin Service（兩段一致）、`clsSYSEng`／`clsBasis_UPD`；完成 `function:SYS:BIN BASIS` DEV BinNo 查詢、BinOrder 排序、新增／複製／Apply／Confirm、多選逐筆刪除與刪除守門提示。
 - [x] 引用 repo 既有 `TBLSYSBIN` MESTEST source DDL／CREATE-only；該 source 是 dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571，桌機受保護 Oracle profile 不存在，本輪未 live 查。未連 PostgreSQL／未做正式 API/schema/migration/deploy。
 - [x] 規格記錄 Bin 刪除的 19／20 張動態欄位更新、9 類固定引用檢查、逐筆非原子與 Service 缺 identifier 驗證；家用端先核部署 schema 再設計 API／schema。更新規格索引、清冊、handoff 與兩端 TODO。
-- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。下一項 SYS SS309「序號規則設定」。
+- [x] 靜態檢閱與 `git diff --check` 後正常 commit/push；未 build／test／browser。SS309 已接續完成，下一項 SYS SS310「分批序號規則」。
 
 ## 2026-12-02 SYS SS307 工單類別設定公司端交付
 - [x] 核對 Standard／Customer Production `frmMOTypeBasis`／Def、`wsSYS.Load/Add/Edit/Del/ApproveMOType`、`clsSYSEng`／`clsBasis_UPD` 與 Serial Rule `MTC` 使用 MOTypeCode；完成 `function:SYS:MOTYPE BASIS` DEV 四狀態、搜尋、Add／Edit／Copy、多選逐筆 Delete／Approve。
