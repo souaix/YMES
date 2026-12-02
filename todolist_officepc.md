@@ -1,11 +1,17 @@
 # 公司端待辦
 
+## 2026-12-03 PM099 PM_ACC 配件保養工單結案 DEV 交付
+- [x] 核對 THEIL 主 Form／inline Designer、回報子窗、`THEIL.wsPM.RepayForACCWoDetail` 與 `clsPMBasis.RepayForWoDetail`；確認只回報 WOStatus=2，PM Order 另更新 Plan Log，REQ 不更新，所有明細完成才移入歷史。
+- [x] 完成 `/YMES/PM/AccWorkOrderFinish` DEV 假資料 UI：主從查詢、單筆／整張回報、日期時間、選填說明、早於 ReleaseDate 確認提示、SOP 唯讀與 PM／REQ 分流；更新 [PM099 結案規格](docs/modules/PM/配件保養工單結案_PM099.md)、索引、清冊、handoff 及家用待辦。
+- [ ] PM_ACC Basis／Detail／MaintenancePlanLog／History 表可信 Oracle DDL／metadata 缺件；本機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。家用端需核 live schema／migration，特別確認多筆更新與歷史搬移的交易邊界。
+- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，依公司端限制未連 PostgreSQL／未實作正式 API/schema。接著依選單清冊盤點下一項尚未復刻功能並持續開發。
+
 ## 2026-12-03 PM099 PM_ACC 配件保養工單開立 DEV 交付
 - [x] 直接核對 THEIL 主 Form／inline Designer、建立與明細子窗、THEIL `wsPM` Service／`clsPMBasis` Core；另核對通用 `wsPM`／`clsPMBasis` 的核准、刪除、明細編輯 SQL，確認其仍寫標準 `tblPM...` 而 THEIL 查詢／新增寫 `XX_tblPMACC...`。此來源落差已明列，DEV 不呼叫正式服務。
 - [x] 完成 `/YMES/PM/AccWorkOrderBasis` Vue DEV 假資料：PM 計畫轉工單、REQ 特殊需求、狀態分頁、主從清單、核准／刪除保護、Unfrozen 明細編輯／刪除、SOP 檢視；PM Order 與 REQ Order 依來源分流狀態與欄位。
 - [ ] PM_ACC 主檔、明細、maintenance plan／log 及配件 SOP 來源的可信 Oracle DDL／metadata 未取得；本機指定受保護 attachment 不存在，未連 MESTEST，未猜 CREATE。家用端應先確認 View／Trigger／版本部署是否解決通用 mutation 與 PM_ACC 表名落差，再規劃正式 API。
 - [ ] 請提供同部署版本 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`xx_tblpmaccmaintenanceplan`、`xx_tblpmaccmaintenanceplanlog` 及實際使用的配件／標準 SOP Basis、Item、Tool、Substitution lookup 之完整 Oracle DDL／metadata：欄位型別、長度與 BYTE／CHAR、charset、NULL/default、PK／UK／FK、index 鍵序及 trigger 定義／狀態。請核實 THEIL 查詢／新增寫 `XX_tblPMACC...`，而通用 approve／delete／detail mutation 指向 `tblPMWoBasis`／`tblPMWoDetail` 的實際服務路由與 View／Trigger 映射、部署版本及交易範圍；若沒有映射請明確註明。僅查結構與來源，不需業務資料；既有 `TBLEQPACCESSORYBASIS` source DDL 已在 repo，無須重交。
-- [x] 新增 [PM099 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)，更新清冊、索引、handoff 與兩端 TODO；完成靜態檢閱及 `git diff --check`，未執行 build／test/browser。下一項依 PM 清冊為 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）。
+- [x] 新增 [PM099 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)，更新清冊、索引、handoff 與兩端 TODO；完成靜態檢閱及 `git diff --check`，未執行 build／test/browser。後續 `XX_PMACC_WOFINISH`（PM_ACC 配件保養工單結案）已接續完成。
 
 ## 2026-12-03 PM099 PM_ACC 配件保養工單下線 DEV 交付
 - [x] 找回 THEIL 專屬來源並核對 Form／inline Designer、`THEIL.wsPM` Service 與 `clsPMBasis` Core；確認查詢僅列 IssueState=2 且有 WOStatus=1 明細，PM Order 下線更新 Plan Log，設備狀態及設備 PM 累計更新已停用。

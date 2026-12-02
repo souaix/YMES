@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM099 PM_ACC 配件保養工單結案（2026-12-03）
+- [x] 公司端完成 [PM_ACC 配件保養工單結案規格](docs/modules/PM/配件保養工單結案_PM099.md)及 `/YMES/PM/AccWorkOrderFinish` Vue DEV；已核對 THEIL Form／回報子窗／Service／Core。
+- [ ] 先比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`XX_tblPMACCMaintenancePlanLog` 及 `_HIS` 表 live schema／migration／部署版本；公司端沒有可信 Oracle DDL／metadata，也未產生猜測 CREATE SQL。
+- [ ] 正式 API 以登入身分作 Executor，重新驗證 IssueState=2、指定 WOType／WONo 與每筆 WOStatus=2；PM Order 需以 SerialNo 更新恰一筆 Plan Log 為 ExecuteState=4，REQ 不更新。將明細回報、Plan Log 與達成條件的歷史搬移置於同一交易，確保 row-count、重複請求與失敗回滾一致；來源目前是分開呼叫，需先核 Core helper 交易行為。
+- [ ] 保留 WinForms 特殊行為：FinishedDate 早於 ReleaseDate 只提示仍可送出；整張回報共用時間／ExecuteDesc；Plan Log 條件只用 SerialNo。正式端補交易鎖定／唯一性及併發錯誤處理。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema、未做 migration／部署；PM_ACC DDL 缺件已記錄。
+
 ## HOME handoff：PM099 PM_ACC 配件保養工單開立（2026-12-03）
 - [x] 公司端完成 [PM_ACC 配件保養工單開立規格](docs/modules/PM/配件保養工單開立_PM099.md)及 `/YMES/PM/AccWorkOrderBasis` Vue DEV；已核對 THEIL Form／子窗／Service／Core 與通用 PM Service／Core。
 - [ ] 優先核對部署版本是否有 View、Trigger 或客製路由讓 THEIL `XX_tblPMACC...` 資料可由通用 `wsPM.ApprovePMWoBasis`、`DelPMWoBasis`、`EditPMWoDetail`、`DelPMWoDetail` 更新。靜態標準 Core SQL 指向 `tblPMWoBasis`／`tblPMWoDetail`；不要將其直接接成 PM_ACC API。
