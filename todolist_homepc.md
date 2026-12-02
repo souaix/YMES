@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME ISU IU103 簽核流程對應 handoff（2026-12-03）
+- [ ] Pull 最新 main，閱讀 [IU103 規格](docs/modules/ISU/簽核流程對應_IU103.md)。公司端完成 Form／Def／Detail Def、Service／Core／StartIssueProcess source review 與 Vue DEV；公司端未連 PostgreSQL、未做正式 API/schema、未執行 DDL。
+- [ ] 唯讀核對 YMES 所有 schema、migrations、writers、PK／unique／FK／index／trigger／grant 與同名／底線等價 `tblisuissuejobmap`／`tblisuissuejobmapdetail`；另核 `tblisuissuejobbasis`／`tblisuissuejobdetail`、`tblsysfunction` 關係。公司端缺兩張 Map 表可信 Oracle DDL／metadata，禁止從 C# SELECT／INSERT 猜 CREATE SQL。
+- [ ] 設計 IssueNo 查詢、Function／Job／Form lookup、Map Add／expected DataStamp Edit／Delete、多筆結果、Map Detail 查詢／expected DataStamp Edit；參數化 SQL、server-side 權限與欄位驗證。
+- [ ] JobNo 變更會刪除並重建 Map Detail，需在單一 transaction 執行並明確告知節點覆寫重置。檢查執行中／歷史簽核對 Map 的引用；來源刪除沒有使用檢查，正式端需採安全引用策略及原子刪除。
+- [ ] 查清 `ExecuteSQLNoneQuery_ChkRowCount` 交易／rollback 邊界；expected DataStamp stale conflict、空字串不能清除欄位、FormName 實際客製 DLL lookup、LimitTime／HurryTime 小時語意均納入正式契約。
+- [ ] 同部署版 Oracle DDL／metadata 未提供前不建立 migration；先查 YMES live catalog，若後續取得來源再比對 schema 並只擬 CREATE-only migration。
+
 ## HOME ISU IU102 簽核工作定義 handoff（2026-12-03）
 - [ ] DEV 元件已修選取、Apply、節點刪除確認、未儲存草稿與身份／環境隔離，局部型檢及指定隔離 app-browser 結果見 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)；節點確認刪除、主檔多筆／拒刪、新版已補測節點 Add 連續 Apply 與 1.6 正規化顯示 2；節點 Copy 連續 Apply、切 DEV、空流程與衝突等分支仍需操作驗證。正式 API／workflow 尚未完成。
 - [ ] PPK／SSH 唯讀 ymes 全 schema：工作 Basis／Detail／JobMap／JobMapDetail 無同名或去底線 relation／type，相關 Issue 主檔／明細與 `tblisuissue*` 前綴表／view 亦未見；`YMES.tblsysfunction` app 有 SELECT。未讀業務列、未查外部 DB。來源 DDL、writers、引用與正式 ACL 仍待核，詳 [IU102 模組](docs/modules/ISU/簽核工作定義_IU102.md)。

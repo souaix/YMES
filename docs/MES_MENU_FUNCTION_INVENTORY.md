@@ -1,10 +1,12 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：SYS SSB01／SSB04 與 ISU IU101／IU102 已完成公司端 DEV／規格／handoff；依清冊下一項為 ISU IU103「簽核流程對應」。IU102 已核對 `frmIssueJob`／Basis Def／Detail Def／AddFlow Draw、wsISSUE、clsIssue／clsBasis_UPD；`TBLISUISSUEJOBBASIS`／`TBLISUISSUEJOBDETAIL` 缺可信 Oracle DDL／metadata，桌機沒有可用受保護 Oracle profile，未猜 schema。未連 PostgreSQL 或執行 runtime DDL。詳 [IU102 規格](modules/ISU/簽核工作定義_IU102.md)。
+最新接續點（2026-12-03）：ISU IU103「簽核流程對應」已完成公司端 DEV／規格／handoff；下一項依清冊為 IU104「簽核明細列表」。IU103 的 `TBLISUISSUEJOBMAP`／`TBLISUISSUEJOBMAPDETAIL` 缺可信 Oracle DDL／metadata，未猜 schema；未連 PostgreSQL／未做正式 API。詳 [IU103 規格](modules/ISU/簽核流程對應_IU103.md)。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101／IU102 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU103「簽核流程對應」。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU103 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。依選單清冊，下一個尚未交付 FunctionKey 為 ISU IU104「簽核明細列表」。
 
 2026-12-03 復刻進度：ISU IU102「簽核工作定義」已核對 `frmIssueJob`／Basis Def／Detail Def／AddFlow Draw、`wsISSUE`、`clsIssue`／`clsBasis_UPD`；完成工作主檔、節點 CRUD、流程對應刪除保護、同階並行節點與 DataStamp 全量 Apply Vue DEV。Basis／Detail 表 Oracle DDL／metadata 在 repo 缺件，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API。記錄 Draw 對 NodeText／Description／audit 欄位的寫回差異、整份 replace row count 與 helper 交易核對、來源圖形缺完整 cycle／reachability 驗證；詳 [IU102 規格](modules/ISU/簽核工作定義_IU102.md)。下一項 ISU IU103「簽核流程對應」。
+
+2026-12-03 復刻進度：ISU IU103「簽核流程對應」已核對 inline `frmIssueJobMap`／Basis Def／Detail Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 `StartIssueProcess` consumer；完成 IssueNo Function、JobNo map、Add／Edit／Copy、多選 Delete、Map Detail Edit、逾時／Form 導向及 JobNo 變更重建明細 DEV。repo 缺 `TBLISUISSUEJOBMAP`／`TBLISUISSUEJOBMAPDETAIL` Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API。交接 DataStamp、node override 重置、來源無簽核引用刪除保護與 transaction 邊界待核；詳 [IU103 規格](modules/ISU/簽核流程對應_IU103.md)。下一項 ISU IU104「簽核明細列表」。
 
 2026-12-03 復刻進度：ISU IU101「簽核群組資料」已核對 inline Form／Def、`wsISSUE`、`clsIssue`／`clsBasis_UPD` 與 Issue Job／Issue State consumer；完成主檔查詢、Add／Edit／Copy、DataStamp、多選逐筆 Delete／流程引用保護及 Group-User 雙清單成員維護 Vue DEV。repo 缺 `TBLISUISSUEGROUPBASIS` Oracle DDL／metadata，桌機無可用受保護 Oracle profile，未猜 DDL；共享 `TBLUSRUSERGROUP` 沿用 repo 既有 DDL／CREATE-only reference，未連 PostgreSQL／未做正式 API/schema。規格交接 Copy 與成員 Replace 的非原子風險、代理人列重建及 live catalog 核對。詳 [IU101 規格](modules/ISU/簽核群組資料_IU101.md)。IU102 已完成，下一項 ISU IU103「簽核流程對應」。
 
