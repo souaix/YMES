@@ -734,7 +734,7 @@ WinForms 的 MDI_Panel.funGenerateMainMenu 以 ModuleNo + Module 作為第一層
 | WIP STATE | 產品作業站現況查詢 | 現況 | frmWIPStateReport | RT_WIPStateReport.dll | RT304 | 0 |
 | YIELD REPORT | 產品作業站良率查詢 | 在製品 | frmYieldReport | RT_YieldReport.dll | RT401 | 0 |
 
-公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」、RT707「訂閱管理」、RT708「報表索引」、RT902「工單作業站資源檢視」、RT903「產品作業站資源檢視」、AT101「排程設定」、AT102「排程歷史紀錄查詢」及 ATB01「B2B排程設定」均已完成來源核對、Vue DEV 互動、規格及家用端 handoff。RT706／RT902／RT903 共用 RPT 設定／查詢紀錄、RT707 訂閱表、RT708 三張索引表同版 Oracle DDL／metadata 缺件；RT902／RT903 專屬 ReportBasis／ScriptCondition／ReportScript／直接表設定列，以及 AT101 的 TBLMESAUTORUNJOB／TBLMESAUTORUNQUEUE、AT102 的 TBLMESAutoRunLog、ATB01 的 TBL_BB2BSCHEDULEJOB／TBL_BB2BSCHEDULEQUEUE DDL／metadata 也缺件；桌機受保護 profile 不可用，未猜 CREATE。RT904–RT906 已完成；下一項 ATB02「B2B排程歷史紀錄查詢」。
+公司端復刻進度（2026-12-02）：RT706「描述語言報表查詢」、RT707「訂閱管理」、RT708「報表索引」、RT902「工單作業站資源檢視」、RT903「產品作業站資源檢視」、AT101「排程設定」、AT102「排程歷史紀錄查詢」、ATB01「B2B排程設定」及 ATB02「B2B排程歷史紀錄查詢」均已完成來源核對、Vue DEV 互動、規格及家用端 handoff。RT706／RT902／RT903 共用 RPT 設定／查詢紀錄、RT707 訂閱表、RT708 三張索引表同版 Oracle DDL／metadata 缺件；RT902／RT903 專屬 ReportBasis／ScriptCondition／ReportScript／直接表設定列，以及 AT101 的 TBLMESAUTORUNJOB／TBLMESAUTORUNQUEUE、AT102 的 TBLMESAutoRunLog、ATB01 的 TBL_BB2BSCHEDULEJOB／TBL_BB2BSCHEDULEQUEUE、ATB02 的 TBL_BB2BTransactionLog／TBL_BB2BTransactionDataLog DDL／metadata 也缺件；桌機受保護 profile 不可用，未猜 CREATE。RT904–RT906 已完成；接著依 FunctionKey 清冊盤點下一個未完成項目。
 
 ### IEW — 預警管理（順序 16）
 
