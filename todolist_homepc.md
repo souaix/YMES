@@ -3612,6 +3612,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC104 Wafer 抽樣計劃（公司端 2026-11-17 交接）
 
+- [x] 修正保存後篩選不到新 PlanNo 時錯誤切換到其他資料、重查失敗與結果不明可能直接重送，以及舊 context 401 跳轉；隔離 app-browser 以假 API 驗 QA-PLAN 篩選後複製 QA-NEW 僅 POST、隱藏後關窗不送錯誤 PUT、既有計畫 PUT 後 GET 失敗、提交後斷線、409 與重查。單元件 vue-tsc 與獨立複審通過；舊 context 401 尚未 browser 動態注入，正式 API／DB 與 server 冪等尚未驗收。
+
 - [x] 本機修復 `QcSamplingPlanWaferMaster.vue` 開啟修改／複製及 Apply 後對 reactive row 的 DataCloneError，以純量 row 快照保留獨立來源。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-PLAN 修改與 12／13 連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5189 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC104 模組](docs/modules/QC/Wafer抽樣計劃.md)。
 
 - [ ] 閱讀 `docs/modules/QC/Wafer抽樣計劃.md`、本檔 QC104 區段、公司端 QC104 區段與 `docs/DATABASE_CONNECTION.md`。

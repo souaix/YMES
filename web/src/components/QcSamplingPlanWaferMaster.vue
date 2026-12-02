@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type FormMode = 'add' | 'edit' | 'copy' | 'view' | null
@@ -66,6 +66,11 @@ const activeKey = ref('')
 const selectedKeys = ref<string[]>([])
 const loading = ref(false)
 const saving = ref(false)
+const formLoading = ref(false)
+const detailsReady = ref(false)
+const needsRefresh = ref(false)
+let contextEpoch = 0
+let formEpoch = 0
 const error = ref('')
 const notice = ref('')
 const formMode = ref<FormMode>(null)
@@ -104,18 +109,25 @@ function apiUrl(path: string): string {
   if (!base) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(base.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+class MutationOutcomeUnknown extends Error {}
+async function request<T>(path: string, init: RequestInit = {}, protectMutation = false): Promise<T> {
+  const epoch = contextEpoch
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-  const response = await fetch(apiUrl(path), { credentials: 'include', ...init, headers })
-  if (response.status === 401) { window.location.assign(appBase + '/'); throw new Error('登入狀態已逾期，請重新登入。') }
+  const url = apiUrl(path)
+  let response: Response
+  try { response = await fetch(url, { credentials: 'include', ...init, headers }) }
+  catch (reason) { if (protectMutation) throw new MutationOutcomeUnknown('儲存結果未確認。'); throw reason }
+  if (response.status === 401) { if (epoch === contextEpoch) window.location.assign(appBase + '/'); throw new Error('登入狀態已逾期，請重新登入。') }
   if (!response.ok) {
+    if (protectMutation && (response.status >= 500 || response.status === 408)) throw new MutationOutcomeUnknown('儲存結果未確認。')
     const problem = await response.json().catch(() => null) as { title?: string; detail?: string; message?: string } | null
     if (response.status === 404) throw new Error('QC104 API 尚未建立；請依 todolist_homepc.md 完成資料表與 API。')
     throw new Error(problem?.detail || problem?.message || problem?.title || `API 回應錯誤（${response.status}）。`)
   }
   if (response.status === 204) return undefined as T
-  return await response.json() as T
+  try { return await response.json() as T }
+  catch (reason) { if (protectMutation) throw new MutationOutcomeUnknown('儲存結果未確認。'); throw reason }
 }
 const visibleRows = computed(() => {
   const query = appliedSearchValue.value.trim().toUpperCase()
@@ -137,9 +149,11 @@ const visibleAqlValues = computed(() => form.value.aql && !aqlOptions.value.aqlV
 
 async function load(): Promise<void> {
   if (isMock.value) { rows.value = clone(readStore().rows); return }
+  const epoch = contextEpoch
   const query = new URLSearchParams()
   if (appliedSearchValue.value) { query.set('searchFieldName', 'PlanNo'); query.set('searchFieldValue', appliedSearchValue.value) }
-  rows.value = await request<PlanRow[]>('api/qc/sampling-plans/wafer' + (query.toString() ? '?' + query.toString() : ''))
+  const loaded = await request<PlanRow[]>('api/qc/sampling-plans/wafer' + (query.toString() ? '?' + query.toString() : ''))
+  if (epoch === contextEpoch) rows.value = loaded
 }
 function setActive(prefer = ''): void {
   const row = visibleRows.value.find(item => keyOf(item) === prefer) ?? visibleRows.value[0]
@@ -147,9 +161,12 @@ function setActive(prefer = ''): void {
 }
 async function refresh(prefer = ''): Promise<void> { await load(); setActive(prefer) }
 async function query(): Promise<void> {
+  if (formMode.value || saving.value || loading.value) return
+  const epoch = contextEpoch
   appliedSearchValue.value = searchValue.value.trim(); loading.value = true; error.value = ''; notice.value = ''
-  try { await load(); setActive() } catch (reason) { error.value = reason instanceof Error ? reason.message : '查詢 Wafer 抽樣計劃失敗。' }
-  finally { loading.value = false }
+  try { await load(); if (epoch === contextEpoch) { setActive(); needsRefresh.value = false } }
+  catch (reason) { if (epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '查詢 Wafer 抽樣計劃失敗。' }
+  finally { if (epoch === contextEpoch) loading.value = false }
 }
 function changeState(value: IssueState): void { state.value = value; notice.value = ''; setActive() }
 function selectRow(row: PlanRow): void { activeKey.value = keyOf(row); selectedKeys.value = [activeKey.value] }
@@ -170,12 +187,14 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(date).replaceAll('-', '/')
 }
 async function loadAqlOptions(): Promise<void> {
+  const epoch = contextEpoch
+  const currentForm = formEpoch
   if (isMock.value) {
     aqlOptions.value = { aqlTypes: ['105E-NORMAL', '105E-TIGHTENED', 'GB2828-NORMAL', 'GB2828-TIGHTENED'], qcLevels: ['S-1', 'S-2', 'S-3', 'I', 'II', 'III'], aqlValues: ['0.010', '0.025', '0.040', '0.065', '0.10', '0.15', '0.25', '0.40', '0.65', '1.0', '1.5', '2.5', '4.0'] }
     return
   }
-  try { aqlOptions.value = await request('api/qc/sampling-plans/wafer/aql-options') }
-  catch (reason) { formError.value = reason instanceof Error ? reason.message : '載入 AQL 選項失敗。' }
+  try { const options = await request<typeof aqlOptions.value>('api/qc/sampling-plans/wafer/aql-options'); if (epoch === contextEpoch && currentForm === formEpoch) aqlOptions.value = options }
+  catch (reason) { if (epoch === contextEpoch && currentForm === formEpoch) formError.value = reason instanceof Error ? reason.message : '載入 AQL 選項失敗。' }
 }
 function onSampleTypeChange(): void {
   form.value.sampleRate = ''
@@ -189,6 +208,9 @@ function onSampleTypeChange(): void {
   if (isAql.value) void loadAqlOptions()
 }
 async function openForm(mode: Exclude<FormMode, null>, row: PlanRow | null = null): Promise<void> {
+  if (formMode.value || saving.value || needsRefresh.value || loading.value) return
+  const epoch = contextEpoch
+  const currentForm = ++formEpoch
   source.value = row ? { ...row } : null
   form.value = row ? {
     planNo: mode === 'copy' ? '' : row.planNo, sampleType: row.sampleType, sampleRate: String(row.sampleRate ?? 0),
@@ -201,21 +223,34 @@ async function openForm(mode: Exclude<FormMode, null>, row: PlanRow | null = nul
   revisedAt.value = mode === 'edit' ? nowIso() : (row?.reviseDate ?? '')
   ranges.value = []; areas.value = []; rangeDraft.value = { lowerLimit: '', upperLimit: '', sampleNum: '' }; areaDraft.value = { area: '', areaNo: '', enhance: false }
   formMode.value = mode; formError.value = ''; dirty.value = false
-  if (isAql.value) await loadAqlOptions()
-  if (row) {
-    try {
+  detailsReady.value = !row
+  formLoading.value = true
+  try {
+    if (isAql.value) await loadAqlOptions()
+    if (currentForm !== formEpoch || epoch !== contextEpoch) return
+    if (row) {
       if (isMock.value) {
         const data = readStore(); ranges.value = clone(data.ranges[row.planNo] ?? []); areas.value = clone(data.areas[row.planNo] ?? [])
       } else {
         const details = await request<{ ranges: RangeRow[]; areas: AreaRow[] }>('api/qc/sampling-plans/wafer/' + encodeURIComponent(row.planNo) + '/details')
-        ranges.value = details.ranges ?? []; areas.value = details.areas ?? []
+        if (currentForm === formEpoch && epoch === contextEpoch) { ranges.value = details.ranges ?? []; areas.value = details.areas ?? [] }
       }
-    } catch (reason) { formError.value = reason instanceof Error ? reason.message : '載入區間/區域資料失敗。' }
+      if (currentForm === formEpoch && epoch === contextEpoch) detailsReady.value = true
+    }
+  } catch (reason) {
+    if (currentForm === formEpoch && epoch === contextEpoch) formError.value = reason instanceof Error ? reason.message : '載入區間/區域資料失敗。'
+  } finally {
+    if (currentForm === formEpoch) formLoading.value = false
   }
 }
-function closeForm(): void {
-  if (dirty.value && !window.confirm('資料尚未套用，確定關閉？')) return
+function dismissForm(): void {
+  formEpoch++; formLoading.value = false; detailsReady.value = false
   formMode.value = null; source.value = null; formError.value = ''; dirty.value = false; ranges.value = []; areas.value = []
+}
+function closeForm(): void {
+  if (saving.value) return
+  if (dirty.value && !window.confirm('資料尚未套用，確定關閉？')) return
+  dismissForm()
 }
 function markDirty(): void { dirty.value = true; formError.value = '' }
 function numberValue(value: string): number | null {
@@ -274,6 +309,8 @@ function addArea(): void {
 }
 function removeAreas(): void { areas.value = areas.value.filter(row => !row._selected); markDirty() }
 async function save(keepOpen: boolean): Promise<void> {
+  if (saving.value || formLoading.value || needsRefresh.value) return
+  if (!detailsReady.value) { formError.value = '明細尚未成功載入，請關閉後重新開啟。'; return }
   formError.value = validate()
   if (formError.value || !formMode.value || formMode.value === 'view') return
   const mode = formMode.value; const original = source.value
@@ -294,7 +331,13 @@ async function save(keepOpen: boolean): Promise<void> {
     ranges: record.sampleType === 3 ? ranges.value.map(({ lowerLimit, upperLimit, sampleNum }) => ({ lowerLimit, upperLimit, sampleNum })) : [],
     areas: areas.value.map(({ area, areaType, areaNo }) => ({ area, areaType, areaNo })),
   }
+  if (mode === 'edit' && (!original || original.planNo !== record.planNo)) {
+    formError.value = '原始 PlanNo 與編輯目標不一致，請重新查詢後操作。'
+    return
+  }
+  const epoch = contextEpoch
   saving.value = true
+  let written = false
   try {
     if (isMock.value) {
       const data = readStore()
@@ -307,15 +350,35 @@ async function save(keepOpen: boolean): Promise<void> {
     } else if (mode === 'edit' && original) {
       const query = new URLSearchParams({ issueState: String(original.issueState), dataStampIsNull: original.dataStamp === null ? 'true' : 'false' })
       if (original.dataStamp !== null) query.set('dataStamp', String(original.dataStamp))
-      await request('api/qc/sampling-plans/wafer/' + encodeURIComponent(original.planNo) + '?' + query.toString(), { method: 'PUT', body: JSON.stringify(payload) })
-    } else await request('api/qc/sampling-plans/wafer', { method: 'POST', body: JSON.stringify({ planNo: record.planNo, ...payload }) })
-    await refresh(keyOf(record)); dirty.value = false
+      await request('api/qc/sampling-plans/wafer/' + encodeURIComponent(original.planNo) + '?' + query.toString(), { method: 'PUT', body: JSON.stringify(payload) }, true)
+    } else await request('api/qc/sampling-plans/wafer', { method: 'POST', body: JSON.stringify({ planNo: record.planNo, ...payload }) }, true)
+    if (epoch !== contextEpoch) return
+    written = true
+    await load()
+    if (epoch !== contextEpoch) return
+    const matches = visibleRows.value.filter(row => row.planNo === record.planNo)
+    const sameCanonicalKey = rows.value.filter(row => keyOf(row) === keyOf(record))
+    const saved = matches.length === 1 && sameCanonicalKey.length === 1 ? matches[0] : null
+    activeKey.value = saved ? keyOf(saved) : ''
+    selectedKeys.value = saved ? [keyOf(saved)] : []
+    dirty.value = false
+    if (!saved) {
+      dismissForm()
+      notice.value = '資料已儲存，但目前查詢結果無法唯一確認該筆資料；請重新查詢。'
+      return
+    }
     if (keepOpen) {
-      formMode.value = 'edit'; source.value = activeRow.value ? { ...activeRow.value } : null
-      if (activeRow.value) { revisedBy.value = activeRow.value.reviser ?? ''; revisedAt.value = activeRow.value.reviseDate ?? '' }
+      formMode.value = 'edit'; source.value = { ...saved }
+      revisedBy.value = saved.reviser ?? ''; revisedAt.value = saved.reviseDate ?? ''
       notice.value = '資料已套用。'
-    } else closeForm()
-  } catch (reason) { formError.value = reason instanceof Error ? reason.message : '儲存 Wafer 抽樣計劃失敗。' }
+    } else dismissForm()
+  } catch (reason) {
+    if (epoch !== contextEpoch) return
+    if (written || reason instanceof MutationOutcomeUnknown) {
+      dismissForm(); rows.value = []; activeKey.value = ''; selectedKeys.value = []; needsRefresh.value = true; notice.value = ''
+      error.value = written ? '資料已儲存，但重新載入失敗。請重新查詢確認後再操作。' : '儲存結果未確認，資料可能已寫入。請重新查詢確認後再操作。'
+    } else formError.value = reason instanceof Error ? reason.message : '儲存 Wafer 抽樣計劃失敗。'
+  }
   finally { saving.value = false }
 }
 async function removeSelected(): Promise<void> {
@@ -361,19 +424,25 @@ async function approveSelected(): Promise<void> {
   finally { loading.value = false }
 }
 function closePage(): void { emit('close') }
-onMounted(async () => { loading.value = true; try { await load(); setActive() } catch (reason) { error.value = reason instanceof Error ? reason.message : '載入 Wafer 抽樣計劃失敗。' } finally { loading.value = false } })
+watch([() => props.apiBaseUrl, () => props.currentUserNo, isMock], () => {
+  contextEpoch++
+  dismissForm(); rows.value = []; activeKey.value = ''; selectedKeys.value = []; needsRefresh.value = true
+  loading.value = false; notice.value = ''; error.value = '環境或使用者已變更，請重新查詢。'
+}, { flush: 'sync' })
+onBeforeUnmount(() => { contextEpoch++ })
+onMounted(async () => { const epoch = contextEpoch; loading.value = true; try { await load(); if (epoch === contextEpoch) setActive() } catch (reason) { if (epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '載入 Wafer 抽樣計劃失敗。' } finally { if (epoch === contextEpoch) loading.value = false } })
 </script>
 
 <template>
   <section class="wafer-plan-page">
-    <header class="page-title"><h1>Wafer Sampling Plan</h1><span v-if="isMock" class="preview-tag">DEV 假資料</span></header>
-    <div class="search-bar">
+    <header class="page-title" :inert="Boolean(formMode)"><h1>Wafer Sampling Plan</h1><span v-if="isMock" class="preview-tag">DEV 假資料</span></header>
+    <div class="search-bar" :inert="Boolean(formMode) || saving">
       <label v-for="option in stateOptions" :key="option.value"><input type="radio" :checked="state === option.value" @change="changeState(option.value)">{{ option.label }}</label>
       <label class="search-field"><span>Plan No</span><input v-model="searchValue" class="kd-field" @keydown.enter="query"></label>
       <span class="percent">%</span><button type="button" @click="query">查詢</button>
     </div>
     <p v-if="error" class="message error" role="alert">{{ error }}</p><p v-else-if="notice" class="message notice">{{ notice }}</p>
-    <div class="master-layout">
+    <div class="master-layout" :inert="Boolean(formMode) || saving || needsRefresh">
       <div class="grid-frame">
         <table class="plan-grid"><thead><tr>
           <th class="selector"><input type="checkbox" :checked="visibleRows.length > 0 && selectedRows.length === visibleRows.length" aria-label="選取全部" @change="selectVisible"></th>
@@ -402,7 +471,7 @@ onMounted(async () => { loading.value = true; try { await load(); setActive() } 
     <div v-if="formMode" class="backdrop" @click.self="closeForm">
       <section class="dialog" role="dialog" aria-modal="true" :aria-label="dialogTitle">
         <header class="dialog-title"><h2>{{ dialogTitle }}</h2><button type="button" class="x-button" aria-label="關閉" @click="closeForm">×</button></header>
-        <form class="dialog-body" @submit.prevent="save(false)">
+        <form class="dialog-body" :inert="saving || formLoading" @submit.prevent="save(false)">
           <fieldset class="sampling-plan-group"><legend>Sampling Plan</legend>
             <label class="field-row"><span>Plan No</span><input v-model="form.planNo" class="kd-field" maxlength="25" :readonly="isReadOnly || formMode === 'edit'" @blur="form.planNo = form.planNo.toUpperCase()" @input="markDirty"></label>
             <div class="sample-types"><span class="field-label">Sample Type</span><div class="radio-list">
@@ -437,7 +506,7 @@ onMounted(async () => { loading.value = true; try { await load(); setActive() } 
           </fieldset>
           <fieldset class="audit-group"><legend>Basis Data</legend><label><span>Creator</span><input :value="createdBy" readonly></label><label><span>Create Date</span><input :value="formatDate(createdAt)" readonly></label><label><span>Reviser</span><input :value="revisedBy" readonly></label><label><span>Revise Date</span><input :value="formatDate(revisedAt)" readonly></label></fieldset>
           <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
-          <div class="dialog-actions"><button v-if="!isReadOnly" class="primary" type="submit" :disabled="saving">Confirm</button><button type="button" @click="closeForm">Close</button><button v-if="!isReadOnly" type="button" :disabled="saving || !dirty" @click="save(true)">Apply</button></div>
+          <div class="dialog-actions"><button v-if="!isReadOnly" class="primary" type="submit" :disabled="saving">Confirm</button><button type="button" :disabled="saving" @click="closeForm">Close</button><button v-if="!isReadOnly" type="button" :disabled="saving || !dirty" @click="save(true)">Apply</button></div>
         </form>
       </section>
     </div>
