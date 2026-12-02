@@ -24,6 +24,8 @@
 - [x] 公司端已交付 Vue DEV 與來源/API/schema handoff；未連 PostgreSQL／未做正式 API。公司端現接續 SYS SS306「元件屬性設定」。
 
 ## HOME SYS SS303 訂單屬性設定 handoff（2026-12-02）
+- [x] 0149 forward SHA-256 `57bd644317db792982cf299a5f6d5c940723c13cff49017a8e7c9a5cb3794919` 已在本機隔離 PostgreSQL 14.25 完成六項驗證；測試叢集、資料與臨時憑證已清除，15531 無 listener，詳 SS303 模組。
+- [x] 0149 已正式建立 `"YMES".tbloerobasis`（12 欄）及 `"YMES".tbloeroproperty`（4 欄），事後 catalog 檢查通過、app 無 SELECT、四容器 ID／健康不變；備份 `/opt/ymes/backups/ymes-before-ss303-0149-jtwuzHpt.dump` SHA-256 `665622b7aef07c408174f02032d14fe48143ca9c8679dbcf6b731b1fc12d200c` 已完整讀取／hash 驗證，尚未還原演練。正式 API 未開通；兩表完整 BYTE／CHAR、來源字元集、部署版本及 trigger／index 等仍待核實，回滾禁止自動刪表。
 - [ ] Pull 最新 `main`，閱讀 [SS303 規格](docs/modules/SYS/訂單屬性設定_SS303.md)。公司端已核對 Form／Service／Core／訂單建立 runtime 並交 DEV；公司未連 PostgreSQL、未實作正式 API/schema。
 - [ ] 唯讀盤點所有 PostgreSQL schema／migration／catalog 及 `ymes_app` 權限：確認 `tblsysropropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；不得用 first-phase 推測草稿重建或補欄。
 - [ ] 取得部署同版 MESTEST `TBLSYSROPROPERTYBASIS` 原生 DDL／dictionary metadata 與正式 `TBLSYSVALUELIST` 顯示列／翻譯；目前 repo 沒可信 snapshot，桌機的受保護 Oracle profile 不存在，未 live 查 Oracle。也請確認 `TBLOEROPROPERTY`、`TBLOEROBASIS` metadata 與 runtime 實際欄位 allowlist。

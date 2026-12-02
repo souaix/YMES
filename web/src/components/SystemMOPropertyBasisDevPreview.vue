@@ -57,13 +57,17 @@ const focusedPropertyNo = ref<string | null>('DEV_MO_CLASS')
 const notice = ref('合成 DEV 假資料；查詢、CRUD、刪除與簽核只在本頁記憶體模擬。')
 const audit = ref<string[]>(['DEV fixture 載入；未呼叫 Service、資料庫或 Issue Management。'])
 const visibleRows = computed(() => rows.value.filter((row) => row.issueState === stateFilter.value && row.propertyNo.toUpperCase().includes(searchPropertyNo.value.trim().toUpperCase())))
-const focusedRow = computed(() => rows.value.find((row) => row.propertyNo === focusedPropertyNo.value))
-const selectedRows = computed(() => selectedPropertyNos.value.map((no) => rows.value.find((row) => row.propertyNo === no)).filter((row): row is PropertyRow => Boolean(row)))
+const selectedRows = computed(() => selectedPropertyNos.value.map((no) => visibleRows.value.find((row) => row.propertyNo === no)).filter((row): row is PropertyRow => Boolean(row)))
+const focusedRow = computed(() => selectedRows.value.length === 1 ? selectedRows.value[0] : undefined)
 const stateCounts = computed(() => Object.fromEntries(stateOptions.map((state) => [state.value, rows.value.filter((row) => row.issueState === state.value).length])) as Record<IssueState, number>)
 
 const modalOpen = ref(false)
+const confirmAction = ref<'delete' | 'approve' | null>(null)
+const confirmTargets = ref<PropertyRow[]>([])
 const formMode = ref<'add' | 'edit' | 'copy'>('add')
 const editingPropertyNo = ref<string | null>(null)
+const sourceNo = ref<string | null>(null)
+const sourceSnapshot = ref('')
 const formError = ref('')
 const formSaved = ref(false)
 const form = reactive<PropertyForm>(emptyForm())
@@ -80,8 +84,12 @@ function resetFixture(): void {
   selectedPropertyNos.value = ['DEV_MO_CLASS']
   focusedPropertyNo.value = 'DEV_MO_CLASS'
   modalOpen.value = false
+  confirmAction.value = null
+  confirmTargets.value = []
   formMode.value = 'add'
   editingPropertyNo.value = null
+  sourceNo.value = null
+  sourceSnapshot.value = ''
   formError.value = ''
   formSaved.value = false
   Object.assign(form, emptyForm())
@@ -90,27 +98,39 @@ function resetFixture(): void {
 }
 function stateLabel(state: IssueState): string { return stateNames[state] }
 function optionLabel(options: Array<{ value: number; label: string }>, value: number): string { return options.find((option) => option.value === value)?.label ?? String(value) }
-function selectRow(row: PropertyRow): void { focusedPropertyNo.value = row.propertyNo }
+watch(visibleRows, (visible) => {
+  const valid = new Set(visible.map((row) => row.propertyNo))
+  selectedPropertyNos.value = selectedPropertyNos.value.filter((no) => valid.has(no))
+  focusedPropertyNo.value = selectedPropertyNos.value.length === 1 ? selectedPropertyNos.value[0]! : null
+}, { flush: 'sync' })
+function selectRow(row: PropertyRow): void {
+  if (modalOpen.value || confirmAction.value) return
+  selectedPropertyNos.value = [row.propertyNo]; focusedPropertyNo.value = row.propertyNo
+}
 function toggleSelection(propertyNo: string, event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
   if (!(target instanceof HTMLInputElement)) return
   selectedPropertyNos.value = target.checked ? [...new Set([...selectedPropertyNos.value, propertyNo])] : selectedPropertyNos.value.filter((no) => no !== propertyNo)
-  focusedPropertyNo.value = propertyNo
+  focusedPropertyNo.value = selectedPropertyNos.value.length === 1 ? selectedPropertyNos.value[0]! : null
 }
 function selectAllVisible(event: Event): void {
+  if (modalOpen.value || confirmAction.value) return
   const target = event.target
-  if (target instanceof HTMLInputElement) selectedPropertyNos.value = target.checked ? visibleRows.value.map((row) => row.propertyNo) : []
-}
-function actionTargets(): PropertyRow[] {
-  const keys = selectedPropertyNos.value.length ? [...selectedPropertyNos.value] : focusedRow.value ? [focusedRow.value.propertyNo] : []
-  if (focusedRow.value && !keys.includes(focusedRow.value.propertyNo)) keys.unshift(focusedRow.value.propertyNo)
-  return keys.map((key) => rows.value.find((row) => row.propertyNo === key)).filter((row): row is PropertyRow => Boolean(row))
+  if (target instanceof HTMLInputElement) {
+    selectedPropertyNos.value = target.checked ? visibleRows.value.map((row) => row.propertyNo) : []
+    focusedPropertyNo.value = selectedPropertyNos.value.length === 1 ? selectedPropertyNos.value[0]! : null
+  }
 }
 function openForm(mode: 'add' | 'edit' | 'copy', row?: PropertyRow): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value) return
   if (mode !== 'add' && !row) return
+  if (mode !== 'add' && (!focusedRow.value || focusedRow.value.propertyNo !== row?.propertyNo)) return
   if (mode === 'edit' && row?.issueState !== 0) { notice.value = '只有 Unfrozen 工單屬性可以修改。'; return }
   formMode.value = mode
   editingPropertyNo.value = mode === 'edit' ? row?.propertyNo ?? null : null
+  sourceNo.value = mode !== 'add' ? row?.propertyNo ?? null : null
+  sourceSnapshot.value = mode !== 'add' && row ? JSON.stringify(row) : ''
   formError.value = ''
   formSaved.value = false
   Object.assign(form, emptyForm())
@@ -144,6 +164,14 @@ function validateForm(): string {
   return ''
 }
 function saveForm(keepOpen: boolean): void {
+  if (!usesDevelopmentPreview.value || !modalOpen.value || confirmAction.value) return
+  if (formMode.value !== 'add') {
+    const source = focusedRow.value
+    if (!source || source.propertyNo !== sourceNo.value || JSON.stringify(source) !== sourceSnapshot.value) {
+      modalOpen.value = false; notice.value = '來源屬性或選取已變更，請重新選取。'; return
+    }
+  }
+  if (formMode.value === 'edit' && form.propertyNo.trim() !== editingPropertyNo.value) { formError.value = '修改時不可變更 PropertyNo。'; return }
   formError.value = validateForm()
   if (formError.value) return
   const now = `${fixtureDay} 09:00:00`
@@ -152,28 +180,44 @@ function saveForm(keepOpen: boolean): void {
     const row = rows.value.find((item) => item.propertyNo === editingPropertyNo.value)
     if (!row || row.issueState !== 0) { formError.value = '資料狀態已變更，請重新載入後再編輯。'; return }
     Object.assign(row, { ...form, propertyNo: editingPropertyNo.value, tableName: form.tableType === 0 ? '' : form.tableName.trim(), fieldName: form.tableType === 0 ? '' : form.fieldName.trim(), reviser: currentUser.value, reviseDate: now, dataStamp: row.dataStamp + 1 })
+    sourceSnapshot.value = JSON.stringify(row)
     audit.value.unshift(`${row.propertyNo} 模擬 Edit；DataStamp → ${row.dataStamp}。`)
   } else {
     const row: PropertyRow = { ...form, propertyNo, propertyName: form.propertyName.trim(), tableName: form.tableType === 0 ? '' : form.tableName.trim(), fieldName: form.tableType === 0 ? '' : form.fieldName.trim(), issueState: 0, creator: currentUser.value, createDate: now, reviser: currentUser.value, reviseDate: now, dataStamp: 0, hasApprovalDetail: false }
     rows.value.unshift(row)
+    audit.value.unshift(`${propertyNo} 模擬 ${formMode.value === 'copy' ? 'Copy' : 'Add'}；新資料 IssueState=Unfrozen。`)
+    stateFilter.value = 0
+    if (!visibleRows.value.some((item) => item.propertyNo === propertyNo)) {
+      selectedPropertyNos.value = []; focusedPropertyNo.value = null; modalOpen.value = false
+      notice.value = '已保存合成資料；新屬性不符合目前篩選。'; return
+    }
     selectedPropertyNos.value = [propertyNo]
     focusedPropertyNo.value = propertyNo
-    stateFilter.value = 0
-    audit.value.unshift(`${propertyNo} 模擬 ${formMode.value === 'copy' ? 'Copy' : 'Add'}；新資料 IssueState=Unfrozen。`)
   }
   notice.value = `${propertyNo} 已在瀏覽器記憶體中${formMode.value === 'edit' ? '更新' : '新增'}。`
   formSaved.value = true
   if (keepOpen) {
-    if (formMode.value !== 'edit') { Object.assign(form, emptyForm()); formMode.value = 'add' }
+    if (formMode.value !== 'edit') { Object.assign(form, emptyForm()); formMode.value = 'add'; sourceNo.value = null; sourceSnapshot.value = '' }
   } else modalOpen.value = false
 }
-function deleteSelected(): void {
-  const targets = actionTargets()
-  if (!targets.length) { notice.value = '請先選取要刪除的資料。'; return }
-  if (!window.confirm(`確定依序刪除 ${targets.length} 筆合成資料？遇到不可刪狀態時會停止，已完成項目保留。`)) return
+function requestConfirmation(action: 'delete' | 'approve'): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || confirmAction.value || !selectedRows.value.length) return
+  confirmTargets.value = cloneRows(selectedRows.value); confirmAction.value = action
+}
+function runConfirmation(): void {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !confirmAction.value) return
+  const action = confirmAction.value; const targets = confirmTargets.value
+  const same = targets.length === selectedRows.value.length && targets.every((snapshot, index) => JSON.stringify(snapshot) === JSON.stringify(selectedRows.value[index]))
+  confirmAction.value = null; confirmTargets.value = []
+  if (!same) { notice.value = '選取或屬性資料已變更，請重新確認。'; return }
+  if (action === 'delete') deleteSelected(targets); else approveSelected(targets)
+}
+function deleteSelected(targets: PropertyRow[]): void {
   let changed = false
   let stopped = false
-  for (const row of targets) {
+  for (const snapshot of targets) {
+    const row = rows.value.find((item) => item.propertyNo === snapshot.propertyNo)
+    if (!row) { notice.value = `${snapshot.propertyNo} 已不存在；逐筆處理已停止。`; stopped = true; break }
     if (row.issueState === 0 || row.issueState === -1) {
       rows.value = rows.value.filter((item) => item.propertyNo !== row.propertyNo)
       audit.value.unshift(`${row.propertyNo} 模擬實體刪除。`)
@@ -195,13 +239,12 @@ function deleteSelected(): void {
   focusedPropertyNo.value = null
   if (changed && !stopped) notice.value = `完成 ${targets.length} 筆合成刪除操作。`
 }
-function approveSelected(): void {
-  const targets = actionTargets()
-  if (!targets.length) { notice.value = '請先選取要核准的資料。'; return }
-  if (!window.confirm(`確定依序核准 ${targets.length} 筆合成資料？`)) return
+function approveSelected(targets: PropertyRow[]): void {
   let changed = false
   let stopped = false
-  for (const row of targets) {
+  for (const snapshot of targets) {
+    const row = rows.value.find((item) => item.propertyNo === snapshot.propertyNo)
+    if (!row) { notice.value = `${snapshot.propertyNo} 已不存在；逐筆處理已停止。`; stopped = true; break }
     if (row.issueState !== 0) {
       notice.value = `${row.propertyNo} 不是 Unfrozen；來源流程逐筆停止。`
       stopped = true
@@ -232,6 +275,7 @@ function approveSelected(): void {
   <div class="mo-property-page">
     <div v-if="!usesDevelopmentPreview" class="preview-off">此模組只提供 DEV 假資料預覽。</div>
     <template v-else>
+      <div :inert="modalOpen || confirmAction !== null">
       <header class="page-head">
         <div><div class="eyebrow">SYS · SS304 · MO PROPERTY BASIS</div><h1>工單屬性設定</h1><p>維護工單屬性定義，模擬 System Table 與外部欄位的轉換設定。</p></div>
         <div class="head-actions"><span class="dev-badge">DEV 假資料</span><button class="btn ghost" @click="emit('close')">返回</button></div>
@@ -248,16 +292,16 @@ function approveSelected(): void {
           <button class="btn primary" @click="openForm('add')">＋ 新增</button>
           <button class="btn" :disabled="!focusedRow || focusedRow.issueState !== 0" @click="openForm('edit', focusedRow)">編輯</button>
           <button class="btn" :disabled="!focusedRow" @click="openForm('copy', focusedRow)">複製</button>
-          <button class="btn" :disabled="!actionTargets().length" @click="deleteSelected">刪除<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
-          <button class="btn approve" :disabled="!actionTargets().length" @click="approveSelected">核准<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
+          <button class="btn" :disabled="!selectedRows.length" @click="requestConfirmation('delete')">刪除<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
+          <button class="btn approve" :disabled="!selectedRows.length" @click="requestConfirmation('approve')">核准<span v-if="selectedRows.length" class="action-count">{{ selectedRows.length }}</span></button>
         </div>
       </section>
       <div class="table-wrap">
         <table>
-          <thead><tr><th class="check-col"><input type="checkbox" :checked="visibleRows.length > 0 && visibleRows.every((row) => selectedPropertyNos.includes(row.propertyNo))" @change="selectAllVisible" /></th><th>Property No</th><th>Property Name</th><th>Data Type</th><th>Transfer</th><th>Update</th><th>Table Type</th><th>Controlled</th><th>Table / Field</th><th>Description</th><th>Creator / Create Date</th><th>Reviser / Revise Date</th></tr></thead>
+          <thead><tr><th class="check-col"><input type="checkbox" :checked="visibleRows.length > 0 && visibleRows.every((row) => selectedPropertyNos.includes(row.propertyNo))" aria-label="全選可見項目" @change="selectAllVisible" /></th><th>Property No</th><th>Property Name</th><th>Data Type</th><th>Transfer</th><th>Update</th><th>Table Type</th><th>Controlled</th><th>Table / Field</th><th>Description</th><th>Creator / Create Date</th><th>Reviser / Revise Date</th></tr></thead>
           <tbody>
             <tr v-for="row in visibleRows" :key="row.propertyNo" :class="{ focused: focusedPropertyNo === row.propertyNo }" @click="selectRow(row)">
-              <td class="check-col" @click.stop><input type="checkbox" :checked="selectedPropertyNos.includes(row.propertyNo)" @change="toggleSelection(row.propertyNo, $event)" /></td>
+              <td class="check-col" @click.stop><input type="checkbox" :checked="selectedPropertyNos.includes(row.propertyNo)" :aria-label="`選取 ${row.propertyNo}`" @change="toggleSelection(row.propertyNo, $event)" /></td>
               <td class="mono strong">{{ row.propertyNo }}</td><td>{{ row.propertyName }}</td><td><span class="code-tag">{{ row.dataType }} · {{ optionLabel(dataTypeOptions, row.dataType) }}</span></td><td>{{ row.transferType }} · {{ optionLabel(transferTypeOptions, row.transferType) }}</td><td>{{ row.updateType }} · {{ optionLabel(updateTypeOptions, row.updateType) }}</td><td>{{ row.tableType }} · {{ row.tableType === 0 ? 'System Table' : 'Other Table' }}</td><td>{{ row.controlled }} · {{ optionLabel(controlledOptions, row.controlled) }}</td><td class="mono small">{{ row.tableName || '—' }}<span v-if="row.fieldName"> / {{ row.fieldName }}</span><small v-if="row.tableType === 1">DEV 合成欄位</small></td><td class="description">{{ row.description || '—' }}</td><td>{{ row.creator }}<small>{{ row.createDate }}</small></td><td>{{ row.reviser }}<small>{{ row.reviseDate }}</small></td>
             </tr>
             <tr v-if="!visibleRows.length"><td colspan="12" class="empty">此狀態沒有符合 PropertyNo 的資料。</td></tr>
@@ -269,6 +313,7 @@ function approveSelected(): void {
         <article class="info-card"><div class="card-title"><div><span class="eyebrow">RUNTIME BEHAVIOR</span><h2>工單建立與下線屬性處理</h2></div><span class="mini-icon">↳</span></div><div class="behavior-row"><span class="step-no">01</span><p><b>接收屬性</b><br />OE 屬性表單將輸入值寫到 `tblOEMOProperty_Recive`。</p></div><div class="behavior-row"><span class="step-no">02</span><p><b>System Table</b><br />工單建立讀取接收值並依 TransferType 轉換，寫入 `tblOEMOProperty`。</p></div><div class="behavior-row"><span class="step-no">03</span><p><b>Other Table</b><br />建立時暫不更新；MOState=3 下線才明確處理 `tblOEMOBasis`，含 DateTime／空值覆寫或 Numeric 累加。</p></div><div class="inline-caution">表名與欄名是舊系統 metadata。Web 正式版需由伺服器端固定 allowlist 驗證，不能執行前端送來的任意識別字。</div></article>
         <article class="info-card audit-card"><div class="card-title"><div><span class="eyebrow">DEV ACTIVITY</span><h2>本頁操作記錄</h2></div><span class="mini-icon">◷</span></div><div v-for="(item, index) in audit.slice(0, 6)" :key="`${item}-${index}`" class="audit-row"><span class="audit-dot"></span><span>{{ item }}</span></div></article>
       </section>
+      </div>
       <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
         <section class="form-modal" role="dialog" aria-modal="true" aria-labelledby="property-form-title">
           <header class="modal-head"><div><span class="eyebrow">{{ formMode === 'edit' ? 'EDIT PROPERTY' : formMode === 'copy' ? 'COPY PROPERTY' : 'NEW PROPERTY' }}</span><h2 id="property-form-title">{{ formMode === 'edit' ? '編輯工單屬性' : formMode === 'copy' ? '複製工單屬性' : '新增工單屬性' }}</h2></div><button class="close-btn" aria-label="關閉" @click="modalOpen = false">×</button></header>
@@ -289,6 +334,13 @@ function approveSelected(): void {
             <p class="source-note">選項來自 Service 的代碼驗證與 Form 註解；TBLSYSVALUELIST 的正式顯示文字未在 repo。</p>
           </div>
           <footer class="modal-actions"><button class="btn ghost" @click="modalOpen = false">取消</button><button class="btn" @click="saveForm(true)">Apply</button><button class="btn primary" @click="saveForm(false)">Confirm</button></footer>
+        </section>
+      </div>
+      <div v-if="confirmAction" class="modal-backdrop">
+        <section class="form-modal" role="dialog" aria-modal="true" :aria-label="confirmAction === 'delete' ? '確認刪除或退役' : '確認核准'">
+          <header class="modal-head"><h2>{{ confirmAction === 'delete' ? '確認刪除／退役' : '確認核准' }}</h2></header>
+          <div class="form-body"><p>依下列選取順序逐筆處理，遇錯即停止：</p><ol><li v-for="target in confirmTargets" :key="target.propertyNo">{{ target.propertyNo }} · {{ target.propertyName }} · {{ stateLabel(target.issueState) }}</li></ol></div>
+          <footer class="modal-actions"><button class="btn ghost" @click="confirmAction = null; confirmTargets = []">取消</button><button class="btn primary" @click="runConfirmation">確認</button></footer>
         </section>
       </div>
     </template>
