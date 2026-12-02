@@ -4619,3 +4619,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 ## 2026-12-02 EP301 載具分類來源 metadata 待補
 
 - [ ] `TBLEQPCARRIERCATEGORY` 已有原生 Oracle DDL／PK 與已交 CREATE-only，不需重交。請以同版 Oracle 唯讀 dictionary 補 trigger 清單及定義（若無請提供零筆證據），各 VARCHAR2 欄位 CHAR_USED／CHAR_LENGTH／DATA_LENGTH 和來源字元集，確認與部署版相同；僅結構 metadata，不提供業務資料。家用端 0156 空表候選尚待審／隔離測試，詳 [EP301 模組](docs/modules/EQP/載具/載具分類資料.md)。
+
+## 2026-12-02 SYS SS503 原生來源補件
+
+- [ ] 家用端 PPK 只讀 catalog 已確認 `TBLSYSISSUECONTROLFORM` 在 YMES 全 schema 無同名／去底線別名 relation，repo 亦無可信 DDL；未讀取業務列。請提供部署同版 Oracle 原生 DDL 與 dictionary：完整欄位型別、長度及 BYTE／CHAR／字元集、nullable／default、PK／UK／FK、完整索引及 trigger（無者提供零筆證據）。請確認實際欄名是 `Control`、`ControlName` 或兩者，以及新增／整份替換／刪除跨多次服務呼叫的交易原子性、部分失敗處理和授權規則。資料未齊前不得猜建 schema。
