@@ -34,7 +34,9 @@ interface GroupDraft {
   memberNos: string[]
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const stateOptions: { value: IssueState; label: string }[] = [
   { value: 0, label: 'Unfrozen' },
@@ -101,6 +103,7 @@ const records = ref<GroupRecord[]>([
     groupPrivileges: [], waitPrivileges: [],
   },
 ])
+const seedRecords: GroupRecord[] = JSON.parse(JSON.stringify(records.value))
 
 const activeState = ref<IssueState>(0)
 const keyword = ref('')
@@ -127,11 +130,12 @@ const waitPermissionOpen = ref(false)
 const waitPermissionDraft = ref<string[]>([])
 const deleteOpen = ref(false)
 const approveOpen = ref(false)
+type TargetSnapshot = { groupNo: string; issueState: IssueState; dataStamp: number }
+const modalTargets = ref<TargetSnapshot[]>([])
 
 const simulatedActor = { userNo: 'DEV.ADMIN', userLevel: 0 as UserLevel }
 const eligibleMembers = computed(() => users.filter((user) => user.userLevel !== 0 && user.userLevel !== 3))
 const eligibleLeaders = computed(() => users.filter((user) => user.userLevel === 0 || user.userLevel === 1))
-const selectedGroup = computed(() => records.value.find((group) => group.groupNo === selectedGroupNo.value) ?? null)
 const counts = computed(() => Object.fromEntries(stateOptions.map((option) => [
   option.value, records.value.filter((group) => group.issueState === option.value).length,
 ])) as Record<IssueState, number>)
@@ -141,6 +145,8 @@ const visibleGroups = computed(() => {
     && (!query || group.groupNo.toLocaleLowerCase().includes(query)))
     .sort((a, b) => a.groupNo.localeCompare(b.groupNo))
 })
+const selectedGroup = computed(() => visibleGroups.value.find((group) => group.groupNo === selectedGroupNo.value) ?? null)
+const modalOpen = computed(() => editorOpen.value || memberEditorOpen.value || permissionOpen.value || waitPermissionOpen.value || deleteOpen.value || approveOpen.value)
 const editorTitle = computed(() => ({ add: '新增群組', edit: '修改群組', copy: '複製群組' })[editorMode.value])
 const selectedTargetGroupNos = computed(() => checkedGroupNos.value.length
   ? checkedGroupNos.value.filter((groupNo) => visibleGroups.value.some((group) => group.groupNo === groupNo))
@@ -156,12 +162,49 @@ const editorAssignedUsers = computed(() => eligibleMembers.value.filter((user) =
 const allVisibleChecked = computed(() => visibleGroups.value.length > 0
   && visibleGroups.value.every((group) => checkedGroupNos.value.includes(group.groupNo)))
 
-watch([activeState, keyword], () => {
-  if (!visibleGroups.value.some((group) => group.groupNo === selectedGroupNo.value)) {
-    selectedGroupNo.value = visibleGroups.value[0]?.groupNo ?? ''
+watch([editorAvailableUsers, editorAssignedUsers], () => {
+  const available = new Set(editorAvailableUsers.value.map((user) => user.userNo))
+  const assigned = new Set(editorAssignedUsers.value.map((user) => user.userNo))
+  editorAvailableSelection.value = editorAvailableSelection.value.filter((no) => available.has(no))
+  editorAssignedSelection.value = editorAssignedSelection.value.filter((no) => assigned.has(no))
+}, { flush: 'sync' })
+watch([availableUsers, assignedUsers], () => {
+  const available = new Set(availableUsers.value.map((user) => user.userNo))
+  const assigned = new Set(assignedUsers.value.map((user) => user.userNo))
+  availableSelection.value = availableSelection.value.filter((no) => available.has(no))
+  assignedSelection.value = assignedSelection.value.filter((no) => assigned.has(no))
+}, { flush: 'sync' })
+
+watch([visibleGroups, selectedGroupNo], () => {
+  if (!visibleGroups.value.some((group) => group.groupNo === selectedGroupNo.value)) selectedGroupNo.value = ''
+  const visibleChecked = checkedGroupNos.value.filter((groupNo) => visibleGroups.value.some((group) => group.groupNo === groupNo))
+  if (visibleChecked.length !== checkedGroupNos.value.length) checkedGroupNos.value = visibleChecked
+}, { flush: 'sync' })
+
+function snapshot(group: GroupRecord): TargetSnapshot { return { groupNo: group.groupNo, issueState: group.issueState, dataStamp: group.dataStamp } }
+function currentModalTargets(): GroupRecord[] | null {
+  if (!usesDevelopmentPreview.value || !modalTargets.value.length) return null
+  const actual = selectedTargetGroupNos.value.slice().sort()
+  const expected = modalTargets.value.map((target) => target.groupNo).sort()
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) return null
+  const groups = modalTargets.value.map((target) => visibleGroups.value.find((group) => group.groupNo === target.groupNo && group.issueState === target.issueState && group.dataStamp === target.dataStamp))
+  return groups.every(Boolean) ? groups as GroupRecord[] : null
+}
+function currentSingleTarget(): GroupRecord | null {
+  const target = modalTargets.value[0]
+  const group = selectedGroup.value
+  return usesDevelopmentPreview.value && modalTargets.value.length === 1 && target && group && group.groupNo === target.groupNo && group.issueState === target.issueState && group.dataStamp === target.dataStamp ? group : null
+}
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    editorOpen.value = false; memberEditorOpen.value = false; permissionOpen.value = false; waitPermissionOpen.value = false; deleteOpen.value = false; approveOpen.value = false
+    modalTargets.value = []; activeState.value = 0; keyword.value = ''; records.value = JSON.parse(JSON.stringify(seedRecords)); selectedGroupNo.value = 'DEV-QUALITY'; checkedGroupNos.value = []
+    editorMode.value = 'add'; editorTab.value = 'basis'; editorError.value = ''; Object.assign(editor, emptyDraft())
+    editorMemberSearch.value = ''; editorAvailableSelection.value = []; editorAssignedSelection.value = []; memberSearch.value = ''; memberSearchAssigned.value = ''
+    assignedDraft.value = []; availableSelection.value = []; assignedSelection.value = []; permissionDraft.value = []; waitPermissionDraft.value = []
+    pageMessage.value = '資料來自本機 DEV 合成範例；變更只保留於目前頁面的記憶體。'
   }
-  checkedGroupNos.value = checkedGroupNos.value.filter((groupNo) => visibleGroups.value.some((group) => group.groupNo === groupNo))
-})
+}, { flush: 'sync' })
 
 function stateLabel(state: IssueState) {
   return stateOptions.find((option) => option.value === state)?.label ?? String(state)
@@ -172,16 +215,19 @@ function userName(userNo: string) {
 }
 
 function selectGroup(group: GroupRecord) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   selectedGroupNo.value = group.groupNo
 }
 
 function toggleGroupCheck(groupNo: string) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   checkedGroupNos.value = checkedGroupNos.value.includes(groupNo)
     ? checkedGroupNos.value.filter((value) => value !== groupNo)
     : [...checkedGroupNos.value, groupNo]
 }
 
 function toggleVisibleChecks() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   checkedGroupNos.value = allVisibleChecked.value ? [] : visibleGroups.value.map((group) => group.groupNo)
 }
 
@@ -190,6 +236,7 @@ function emptyDraft(): GroupDraft {
 }
 
 function beginEditor(mode: EditorMode) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   const source = selectedGroup.value
   if ((mode === 'edit' || mode === 'copy') && !source) return
   if (mode === 'edit' && source?.issueState !== 0) {
@@ -203,6 +250,7 @@ function beginEditor(mode: EditorMode) {
   editorAvailableSelection.value = []
   editorAssignedSelection.value = []
   const seed = mode === 'add' ? null : source
+  modalTargets.value = seed ? [snapshot(seed)] : []
   Object.assign(editor, emptyDraft(), seed ? {
     groupNo: mode === 'copy' ? `${seed.groupNo}-COPY` : seed.groupNo,
     groupName: seed.groupName,
@@ -228,12 +276,14 @@ function validateEditor() {
 }
 
 function saveBasis() {
+  if (!usesDevelopmentPreview.value || !editorOpen.value) return
+  if (editorMode.value !== 'add' && !currentSingleTarget()) { editorError.value = '操作目標已變更，請重新選取。'; return }
   editorError.value = validateEditor()
   if (editorError.value) return
   const groupNo = editor.groupNo.trim().toLocaleUpperCase()
   const groupName = editor.groupName.trim().toLocaleUpperCase()
   if (editorMode.value === 'edit') {
-    const group = records.value.find((item) => item.groupNo === selectedGroupNo.value)
+    const group = currentSingleTarget()
     if (!group || group.issueState !== 0) {
       editorError.value = '群組狀態已變更，請重新載入後再修改。'
       return
@@ -245,7 +295,7 @@ function saveBasis() {
     pageMessage.value = `已模擬修改 ${groupNo}（DataStamp ${group.dataStamp}）。`
     selectedGroupNo.value = groupNo
   } else {
-    const copied = editorMode.value === 'copy' ? selectedGroup.value : null
+    const copied = editorMode.value === 'copy' ? currentSingleTarget() : null
     const group: GroupRecord = {
       groupNo, groupName, groupLeader: editor.groupLeader, description: editor.description.trim(),
       issueState: 0, dataStamp: 1, creator: simulatedActor.userNo,
@@ -260,9 +310,9 @@ function saveBasis() {
       group.memberNos = [...new Set([editor.groupLeader, ...editor.memberNos])]
       if (editor.memberNos.length) group.dataStamp += 1
     }
-    selectedGroupNo.value = groupNo
     activeState.value = 0
     keyword.value = ''
+    selectedGroupNo.value = groupNo
     checkedGroupNos.value = []
     pageMessage.value = `${editorMode.value === 'copy' ? '已模擬複製' : '已模擬新增'} ${groupNo}；新群組狀態為 Unfrozen，GroupLeader 已自動加入群組。${copied && editor.memberNos.length ? ' Basis 與成員清單分兩步模擬儲存。' : ''}`
   }
@@ -270,6 +320,7 @@ function saveBasis() {
 }
 
 function openMemberEditor() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   const group = selectedGroup.value
   if (!group) return
   if (!(simulatedActor.userLevel === 0 || (simulatedActor.userLevel === 1 && group.issueState === 2 && group.groupLeader === simulatedActor.userNo))) {
@@ -277,6 +328,7 @@ function openMemberEditor() {
     return
   }
   assignedDraft.value = [...group.memberNos]
+  modalTargets.value = [snapshot(group)]
   availableSelection.value = []
   assignedSelection.value = []
   memberSearch.value = ''
@@ -285,18 +337,21 @@ function openMemberEditor() {
 }
 
 function moveEditorUsersToAssigned() {
-  editor.memberNos = [...new Set([...editor.memberNos, ...editorAvailableSelection.value])]
+  const visible = new Set(editorAvailableUsers.value.map((user) => user.userNo))
+  editor.memberNos = [...new Set([...editor.memberNos, ...editorAvailableSelection.value.filter((no) => visible.has(no))])]
   editorAvailableSelection.value = []
 }
 
 function moveEditorUsersToAvailable() {
-  editor.memberNos = editor.memberNos.filter((userNo) => !editorAssignedSelection.value.includes(userNo))
+  const visible = new Set(editorAssignedUsers.value.map((user) => user.userNo))
+  const selected = new Set(editorAssignedSelection.value.filter((no) => visible.has(no)))
+  editor.memberNos = editor.memberNos.filter((userNo) => !selected.has(userNo))
   editorAssignedSelection.value = []
 }
 
 function saveEditorMembers() {
-  const group = records.value.find((item) => item.groupNo === selectedGroupNo.value)
-  if (!group || editorMode.value !== 'edit') return
+  const group = currentSingleTarget()
+  if (!editorOpen.value || !group || editorMode.value !== 'edit') { editorError.value = '操作目標已變更，請重新選取。'; return }
   if (group.issueState !== 0) {
     editorError.value = '僅 Unfrozen 群組可修改成員。'
     return
@@ -308,18 +363,21 @@ function saveEditorMembers() {
 }
 
 function moveSelectedToAssigned() {
-  assignedDraft.value = [...new Set([...assignedDraft.value, ...availableSelection.value])]
+  const visible = new Set(availableUsers.value.map((user) => user.userNo))
+  assignedDraft.value = [...new Set([...assignedDraft.value, ...availableSelection.value.filter((no) => visible.has(no))])]
   availableSelection.value = []
 }
 
 function moveSelectedToAvailable() {
-  assignedDraft.value = assignedDraft.value.filter((userNo) => !assignedSelection.value.includes(userNo))
+  const visible = new Set(assignedUsers.value.map((user) => user.userNo))
+  const selected = new Set(assignedSelection.value.filter((no) => visible.has(no)))
+  assignedDraft.value = assignedDraft.value.filter((userNo) => !selected.has(userNo))
   assignedSelection.value = []
 }
 
 function saveMembers() {
-  const group = selectedGroup.value
-  if (!group) return
+  const group = currentSingleTarget()
+  if (!memberEditorOpen.value || !group) { pageMessage.value = '操作目標已變更，請重新選取。'; memberEditorOpen.value = false; return }
   group.memberNos = [...new Set([group.groupLeader, ...assignedDraft.value])]
   group.dataStamp += 1
   pageMessage.value = `已模擬替換 ${group.groupNo} 的成員清單（DataStamp ${group.dataStamp}）。`
@@ -327,22 +385,27 @@ function saveMembers() {
 }
 
 function openGroupPrivileges() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedGroup.value || activeState.value !== 2 || simulatedActor.userLevel !== 0) return
   permissionDraft.value = [...selectedGroup.value.groupPrivileges]
+  modalTargets.value = [snapshot(selectedGroup.value)]
   permissionOpen.value = true
 }
 
 function saveGroupPrivileges() {
-  if (!selectedGroup.value) return
-  selectedGroup.value.groupPrivileges = [...permissionDraft.value]
-  selectedGroup.value.dataStamp += 1
-  pageMessage.value = `已模擬儲存 ${selectedGroup.value.groupNo} 的一般權限（DataStamp ${selectedGroup.value.dataStamp}）；此面板僅為 UR104 範圍的 DEV 示意。`
+  const group = currentSingleTarget()
+  if (!permissionOpen.value || !group || group.issueState !== 2 || simulatedActor.userLevel !== 0) { permissionOpen.value = false; pageMessage.value = '操作目標已變更，請重新選取。'; return }
+  group.groupPrivileges = [...permissionDraft.value]
+  group.dataStamp += 1
+  pageMessage.value = `已模擬儲存 ${group.groupNo} 的一般權限（DataStamp ${group.dataStamp}）；此面板僅為 UR104 範圍的 DEV 示意。`
   permissionOpen.value = false
 }
 
 function openWaitPrivileges() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   if (!selectedGroup.value) return
   waitPermissionDraft.value = [...selectedGroup.value.waitPrivileges]
+  modalTargets.value = [snapshot(selectedGroup.value)]
   waitPermissionOpen.value = true
 }
 
@@ -353,14 +416,16 @@ function setWaitSelection(mode: 'all' | 'none' | 'invert') {
 }
 
 function saveWaitPrivileges() {
-  if (!selectedGroup.value) return
-  selectedGroup.value.waitPrivileges = [...waitPermissionDraft.value]
-  selectedGroup.value.dataStamp += 1
-  pageMessage.value = `已模擬儲存 ${selectedGroup.value.groupNo} 的等待處置權限旗標（DataStamp ${selectedGroup.value.dataStamp}）；未連線資料庫。`
+  const group = currentSingleTarget()
+  if (!waitPermissionOpen.value || !group) { waitPermissionOpen.value = false; pageMessage.value = '操作目標已變更，請重新選取。'; return }
+  group.waitPrivileges = [...waitPermissionDraft.value]
+  group.dataStamp += 1
+  pageMessage.value = `已模擬儲存 ${group.groupNo} 的等待處置權限旗標（DataStamp ${group.dataStamp}）；未連線資料庫。`
   waitPermissionOpen.value = false
 }
 
 function openDelete() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   const targets = selectedTargetGroupNos.value.map((groupNo) => records.value.find((group) => group.groupNo === groupNo)).filter(Boolean) as GroupRecord[]
   if (!targets.length) return
   if (targets.some((group) => group.issueState === 1)) {
@@ -368,11 +433,12 @@ function openDelete() {
     return
   }
   if (targets.some((group) => group.issueState !== 0 && group.issueState !== -1 && group.issueState !== 2)) return
-  deleteOpen.value = true
+  modalTargets.value = targets.map(snapshot); deleteOpen.value = true
 }
 
 function deleteSelected() {
-  const targets = records.value.filter((group) => selectedTargetGroupNos.value.includes(group.groupNo))
+  const targets = currentModalTargets()
+  if (!deleteOpen.value || !targets) { deleteOpen.value = false; pageMessage.value = '操作目標已變更，請重新選取。'; return }
   const hardDeleteNos = targets.filter((group) => group.issueState === 0 || group.issueState === -1).map((group) => group.groupNo)
   const softDeleteNos = targets.filter((group) => group.issueState === 2).map((group) => group.groupNo)
   records.value = records.value.filter((group) => !hardDeleteNos.includes(group.groupNo))
@@ -387,16 +453,18 @@ function deleteSelected() {
 }
 
 function openApprove() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   const targets = records.value.filter((group) => selectedTargetGroupNos.value.includes(group.groupNo))
   if (!targets.length || targets.some((group) => group.issueState !== 0)) {
     pageMessage.value = '核准只接受 Unfrozen 群組。'
     return
   }
-  approveOpen.value = true
+  modalTargets.value = targets.map(snapshot); approveOpen.value = true
 }
 
 function approveSelected() {
-  const targets = records.value.filter((group) => selectedTargetGroupNos.value.includes(group.groupNo) && group.issueState === 0)
+  const targets = currentModalTargets()
+  if (!approveOpen.value || !targets || targets.some((group) => group.issueState !== 0)) { approveOpen.value = false; pageMessage.value = '操作目標已變更，請重新選取。'; return }
   for (const group of targets) {
     group.issueState = 2
     group.dataStamp += 1
@@ -415,6 +483,8 @@ function closeEditor() {
 
 <template>
   <main class="group-page">
+    <template v-if="usesDevelopmentPreview">
+    <div :inert="modalOpen">
     <header class="page-header">
       <div>
         <p class="eyebrow">USR / UR102</p>
@@ -482,6 +552,7 @@ function closeEditor() {
       <aside v-else class="detail-card empty-detail">選取群組以檢視明細。</aside>
     </section>
 
+    </div>
     <div v-if="editorOpen" class="overlay" @click.self="closeEditor">
       <section class="dialog editor-dialog" role="dialog" aria-modal="true" :aria-label="editorTitle">
         <header class="dialog-header"><div><p class="eyebrow">UR102</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header>
@@ -509,7 +580,7 @@ function closeEditor() {
 
     <div v-if="memberEditorOpen" class="overlay" @click.self="memberEditorOpen = false">
       <section class="dialog wide-dialog" role="dialog" aria-modal="true" aria-label="設定群組使用者">
-        <header class="dialog-header"><div><p class="eyebrow">{{ selectedGroup?.groupNo }}</p><h2>設定使用者</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="memberEditorOpen = false">×</button></header>
+        <header class="dialog-header"><div><p class="eyebrow">{{ modalTargets[0]?.groupNo }}</p><h2>設定使用者</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="memberEditorOpen = false">×</button></header>
         <p class="helper-copy">允許配置 UserLevel 1、2；GroupLeader 由新增流程自動納入。兩個清單支援多選，使用箭頭按鈕移動。</p>
         <div class="dual-list">
           <section><label class="list-label">未選取使用者<input v-model="memberSearch" placeholder="搜尋使用者" /></label><select v-model="availableSelection" multiple size="10"><option v-for="user in availableUsers" :key="user.userNo" :value="user.userNo">{{ user.userNo }} — {{ user.userName }}</option></select></section>
@@ -522,7 +593,7 @@ function closeEditor() {
 
     <div v-if="permissionOpen" class="overlay" @click.self="permissionOpen = false">
       <section class="dialog compact-dialog" role="dialog" aria-modal="true" aria-label="一般群組權限">
-        <header class="dialog-header"><div><p class="eyebrow">{{ selectedGroup?.groupNo }} · UR104</p><h2>設定一般權限</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="permissionOpen = false">×</button></header>
+        <header class="dialog-header"><div><p class="eyebrow">{{ modalTargets[0]?.groupNo }} · UR104</p><h2>設定一般權限</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="permissionOpen = false">×</button></header>
         <p class="helper-copy">僅 Active 群組的管理員可開啟。權限項目為示意清單，尚未對照 UR104 權限定義。</p>
         <label v-for="option in groupFunctionOptions" :key="option.key" class="check-option"><input v-model="permissionDraft" type="checkbox" :value="option.key" />{{ option.label }}</label>
         <footer class="dialog-footer"><button type="button" @click="permissionOpen = false">取消</button><button class="primary" type="button" @click="saveGroupPrivileges">儲存 DEV 權限</button></footer>
@@ -531,7 +602,7 @@ function closeEditor() {
 
     <div v-if="waitPermissionOpen" class="overlay" @click.self="waitPermissionOpen = false">
       <section class="dialog compact-dialog" role="dialog" aria-modal="true" aria-label="等待處置權限">
-        <header class="dialog-header"><div><p class="eyebrow">{{ selectedGroup?.groupNo }} · THEIL BU1</p><h2>等待處置權限</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="waitPermissionOpen = false">×</button></header>
+        <header class="dialog-header"><div><p class="eyebrow">{{ modalTargets[0]?.groupNo }} · THEIL BU1</p><h2>等待處置權限</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="waitPermissionOpen = false">×</button></header>
         <p class="helper-copy">對應 THEIL.wsUSR.LoadWaitPriv / UpdWaitPriv；DEV 使用合成 FunctionNo 欄位，不寫入資料庫。</p>
         <div class="selection-tools"><button type="button" @click="setWaitSelection('all')">全選</button><button type="button" @click="setWaitSelection('none')">全不選</button><button type="button" @click="setWaitSelection('invert')">反向選取</button></div>
         <label v-for="option in waitFunctionOptions" :key="option.key" class="check-option"><input v-model="waitPermissionDraft" type="checkbox" :value="option.key" /><span>{{ option.label }}</span><code>{{ option.key }}</code></label>
@@ -542,7 +613,7 @@ function closeEditor() {
     <div v-if="deleteOpen" class="overlay" @click.self="deleteOpen = false">
       <section class="dialog compact-dialog" role="alertdialog" aria-modal="true" aria-label="確認刪除群組">
         <header class="dialog-header"><div><p class="eyebrow">刪除確認</p><h2>確認刪除群組？</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="deleteOpen = false">×</button></header>
-        <p>選取 {{ selectedTargetGroupNos.length }} 筆。Unfrozen/Unused 會模擬實體刪除；Active 會改為 Unused。服務端會帶入 IssueState 與 DataStamp。</p>
+        <p>選取 {{ modalTargets.length }} 筆：{{ modalTargets.map((target) => target.groupNo).join('、') }}。Unfrozen/Unused 會模擬實體刪除；Active 會改為 Unused。服務端會帶入 IssueState 與 DataStamp。</p>
         <footer class="dialog-footer"><button type="button" @click="deleteOpen = false">取消</button><button class="danger" type="button" @click="deleteSelected">確認刪除</button></footer>
       </section>
     </div>
@@ -551,9 +622,12 @@ function closeEditor() {
       <section class="dialog compact-dialog" role="alertdialog" aria-modal="true" aria-label="確認核准群組">
         <header class="dialog-header"><div><p class="eyebrow">簽核模擬</p><h2>核准選取群組？</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="approveOpen = false">×</button></header>
         <p>來源使用 IssueNo「GROUP BASIS」查 IssueManagement；DEV 將直接把 Unfrozen 狀態模擬為 Active。</p>
+        <p>操作群組：{{ modalTargets.map((target) => target.groupNo).join('、') }}</p>
         <footer class="dialog-footer"><button type="button" @click="approveOpen = false">取消</button><button class="primary" type="button" @click="approveSelected">模擬核准</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

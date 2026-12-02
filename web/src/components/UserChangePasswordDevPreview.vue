@@ -1,20 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ currentUserNo?: string }>(), { currentUserNo: 'DEV.U001' })
+const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { currentUserNo: 'DEV.U001', developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
-
-// These are illustrative DEV-only rules. The original PasswordRule values must be
-// loaded and enforced by the future server implementation.
-const demoRule = {
-  minLength: 8,
-  minLetters: 1,
-  minDigits: 1,
-  forbidUserNo: true,
-  maxSameCharacter: 3,
-  minDifferentPositions: 2,
-  forbiddenStrings: ['1234', 'password'],
-}
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const oldPassword = ref('')
 const newPassword = ref('')
@@ -26,33 +15,10 @@ const message = ref('請輸入舊密碼與新密碼。DEV 預覽不會連線驗�
 const result = ref<'idle' | 'success' | 'error'>('idle')
 
 const userNo = computed(() => props.currentUserNo?.trim().toUpperCase() || 'DEV.U001')
-const letterCount = computed(() => [...newPassword.value].filter((char) => /\p{L}/u.test(char)).length)
-const digitCount = computed(() => [...newPassword.value].filter((char) => /\p{N}/u.test(char)).length)
-const maxCharacterRepeat = computed(() => {
-  const counts = new Map<string, number>()
-  for (const char of newPassword.value) counts.set(char, (counts.get(char) ?? 0) + 1)
-  return Math.max(0, ...counts.values())
-})
-const differentPositionCount = computed(() => {
-  const overlap = Math.min(oldPassword.value.length, newPassword.value.length)
-  let count = 0
-  for (let index = 0; index < overlap; index += 1) {
-    if (oldPassword.value[index] !== newPassword.value[index]) count += 1
-  }
-  return count
-})
-const forbiddenMatch = computed(() => demoRule.forbiddenStrings.find((value) => newPassword.value.toLowerCase().includes(value.toLowerCase())) ?? '')
 const checks = computed(() => [
-  { label: '已輸入舊密碼（僅 DEV 示意，不會驗證）', passed: oldPassword.value.trim().length > 0 },
-  { label: `至少 ${demoRule.minLength} 個字元`, passed: newPassword.value.length >= demoRule.minLength },
-  { label: `至少 ${demoRule.minLetters} 個英文字母`, passed: letterCount.value >= demoRule.minLetters },
-  { label: `至少 ${demoRule.minDigits} 個數字`, passed: digitCount.value >= demoRule.minDigits },
-  { label: '不可與 UserNo 相同', passed: !demoRule.forbidUserNo || newPassword.value !== userNo.value },
-  { label: `相同字元不可超過 ${demoRule.maxSameCharacter} 次`, passed: maxCharacterRepeat.value <= demoRule.maxSameCharacter },
-  { label: `與舊密碼至少有 ${demoRule.minDifferentPositions} 個不同位置`, passed: differentPositionCount.value >= demoRule.minDifferentPositions },
-  { label: '不可包含示意限制字串', passed: !forbiddenMatch.value },
-  { label: '新密碼與確認欄相同', passed: newPassword.value.trim() !== '' && newPassword.value.trim() === confirmPassword.value.trim() },
-  { label: '不超過來源 Form 的 25 字元上限', passed: newPassword.value.length <= 25 },
+  { label: '已輸入舊密碼（僅 DEV 示意，不會驗證）', passed: oldPassword.value.length > 0 },
+  { label: '新密碼為 4–128 個字元', passed: [...newPassword.value.normalize('NFC')].length >= 4 && [...newPassword.value.normalize('NFC')].length <= 128 },
+  { label: '新密碼與確認欄完全相同', passed: newPassword.value.length > 0 && newPassword.value === confirmPassword.value },
 ])
 const valid = computed(() => checks.value.every((item) => item.passed))
 
@@ -66,8 +32,12 @@ function clearFields() {
 }
 
 onBeforeUnmount(clearFields)
+watch([usesDevelopmentPreview, () => props.currentUserNo], () => {
+  clearFields(); result.value = 'idle'; message.value = '請輸入舊密碼與新密碼。DEV 預覽不會連線驗證或變更帳號密碼。'
+}, { flush: 'sync' })
 
 function submitChange() {
+  if (!usesDevelopmentPreview.value) return
   result.value = 'idle'
   if (!valid.value) {
     result.value = 'error'
@@ -89,6 +59,7 @@ function cancel() {
 
 <template>
   <main class="change-password-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div>
         <p class="eyebrow">USR / UR106</p>
@@ -105,13 +76,13 @@ function cancel() {
         <div class="card-heading"><div><p class="eyebrow">ACCOUNT SECURITY</p><h2>更新登入密碼</h2></div><span class="user-chip">{{ userNo }}</span></div>
 
         <label class="field-label" for="ur106-old-password">舊密碼</label>
-        <div class="password-input"><input id="ur106-old-password" v-model="oldPassword" :type="revealOld ? 'text' : 'password'" maxlength="128" autocomplete="off" placeholder="輸入目前密碼"><button type="button" :aria-label="revealOld ? '隱藏舊密碼' : '顯示舊密碼'" @click="revealOld = !revealOld">{{ revealOld ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-old-password" v-model="oldPassword" :type="revealOld ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="輸入目前密碼"><button type="button" :aria-label="revealOld ? '隱藏舊密碼' : '顯示舊密碼'" @click="revealOld = !revealOld">{{ revealOld ? '隱藏' : '顯示' }}</button></div>
 
         <label class="field-label" for="ur106-new-password">新密碼</label>
-        <div class="password-input"><input id="ur106-new-password" v-model="newPassword" :type="revealNew ? 'text' : 'password'" maxlength="25" autocomplete="off" placeholder="最多 25 個字元"><button type="button" :aria-label="revealNew ? '隱藏新密碼' : '顯示新密碼'" @click="revealNew = !revealNew">{{ revealNew ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-new-password" v-model="newPassword" :type="revealNew ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="4–128 個字元"><button type="button" :aria-label="revealNew ? '隱藏新密碼' : '顯示新密碼'" @click="revealNew = !revealNew">{{ revealNew ? '隱藏' : '顯示' }}</button></div>
 
         <label class="field-label" for="ur106-confirm-password">確認新密碼</label>
-        <div class="password-input"><input id="ur106-confirm-password" v-model="confirmPassword" :type="revealConfirm ? 'text' : 'password'" maxlength="25" autocomplete="off" placeholder="再次輸入新密碼"><button type="button" :aria-label="revealConfirm ? '隱藏確認密碼' : '顯示確認密碼'" @click="revealConfirm = !revealConfirm">{{ revealConfirm ? '隱藏' : '顯示' }}</button></div>
+        <div class="password-input"><input id="ur106-confirm-password" v-model="confirmPassword" :type="revealConfirm ? 'text' : 'password'" maxlength="256" autocomplete="off" placeholder="再次輸入新密碼"><button type="button" :aria-label="revealConfirm ? '隱藏確認密碼' : '顯示確認密碼'" @click="revealConfirm = !revealConfirm">{{ revealConfirm ? '隱藏' : '顯示' }}</button></div>
 
         <div class="form-actions"><button class="secondary-button" type="button" @click="cancel">取消</button><button class="primary-button" type="submit">模擬變更</button></div>
         <p class="page-message" :class="result" role="status">{{ message }}</p>
@@ -119,11 +90,13 @@ function cancel() {
 
       <aside class="rules-card">
         <div class="rules-heading"><div><p class="eyebrow">PASSWORD RULE</p><h2>密碼條件</h2></div><span class="demo-chip">合成示意值</span></div>
-        <p class="rules-note">原系統從 PasswordRule 參數載入條件；以下數值只供互動示範，並非正式設定。</p>
+        <p class="rules-note">以下為 DEV 預覽檢查；正式密碼規則由伺服器決定。</p>
         <ul class="check-list"><li v-for="item in checks" :key="item.label" :class="{ passed: item.passed }"><span aria-hidden="true">{{ item.passed ? '✓' : '○' }}</span>{{ item.label }}</li></ul>
         <div class="source-note"><strong>來源行為</strong><p>WinForms 以登入快取中的 gPassword 比對舊密碼；ChangePassword Service 收到的參數沒有舊密碼。本頁不模擬這項認證。</p></div>
       </aside>
     </section>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="cancel">關閉</button></section>
   </main>
 </template>
 

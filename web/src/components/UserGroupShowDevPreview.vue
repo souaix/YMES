@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type SearchMode = 'user' | 'group' | 'all'
 
@@ -23,7 +23,9 @@ interface UserGroupRow {
   agentCreateDate: string
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const users: DirectoryUser[] = [
   { userNo: 'DEV.U001', userName: '測試使用者甲' },
@@ -74,6 +76,13 @@ const userPickerOpen = ref(false)
 const groupPickerOpen = ref(false)
 const userSearch = ref('')
 const groupSearch = ref('')
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    mode.value = 'user'; selectedUserNo.value = ''; selectedGroupNo.value = ''; resultMode.value = null; results.value = []
+    highlightedUserNo.value = ''; findUserNo.value = ''; userPickerOpen.value = false; groupPickerOpen.value = false
+    userSearch.value = ''; groupSearch.value = ''; message.value = '本頁只讀取本機 DEV 合成群組成員資料，不呼叫 API 或資料庫。'
+  }
+}, { flush: 'sync' })
 
 const selectedUser = computed(() => users.find((item) => item.userNo === selectedUserNo.value) ?? null)
 const selectedGroup = computed(() => groups.find((item) => item.groupNo === selectedGroupNo.value) ?? null)
@@ -165,6 +174,7 @@ function openGroupPicker() {
 
 <template>
   <main class="group-show-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><p class="eyebrow">USR / UR105</p><h1>顯示群組使用者 <span>SHOW GROUP USER</span></h1><p class="subtitle">唯讀查詢使用者的群組歸屬，或列出群組成員</p></div>
       <button class="close-button" type="button" @click="emit('close')">關閉</button>
@@ -222,6 +232,8 @@ function openGroupPicker() {
         <div class="picker-list"><button v-for="group in filteredGroups" :key="group.groupNo" type="button" @click="loadForGroup(group.groupNo)"><strong>{{ group.groupNo }}</strong><span>{{ group.groupName }}</span><b>選取</b></button><p v-if="!filteredGroups.length" class="empty-cell">沒有符合的群組。</p></div>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

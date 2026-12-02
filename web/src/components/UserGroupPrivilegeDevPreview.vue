@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 interface GroupRow {
   groupNo: string
@@ -37,7 +37,9 @@ interface FunctionCatalogRow {
   functionName: string
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const groups: GroupRow[] = [
   { groupNo: 'DEV-ADMIN', groupName: '系統管理示例', groupLeader: 'DEV.ADMIN', creator: 'DEV.SEED', createDate: '2026/12/02 08:00', description: 'USR 權限預覽樣本' },
@@ -156,6 +158,16 @@ const controlDialogOpen = ref(false)
 const controlTarget = ref<FunctionRow | null>(null)
 const controlDraft = ref<string[]>([])
 const controlDialogDirty = ref(false)
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    for (const group of groups) savedBundles[group.groupNo] = initialBundle(group.groupNo)
+    selectedGroupNo.value = 'DEV-WIP'; draft.value = cloneBundle(savedBundles[selectedGroupNo.value]); dirty.value = false
+    activeTab.value = 'system'; moduleNo.value = 'WIP'; accessoryCategory.value = 'FIXTURE'
+    availableSearch.value = ''; grantedSearch.value = ''; selectedAvailable.value = []; selectedGranted.value = []
+    controlDialogOpen.value = false; controlTarget.value = null; controlDraft.value = []; controlDialogDirty.value = false
+    message.value = '畫面資料為本機合成範例；本頁不呼叫 API 或資料庫。'
+  }
+}, { flush: 'sync' })
 
 const modules = computed(() => [...new Set(functionCatalog.map((item) => item.moduleNo))])
 const moduleFunctions = computed(() => functionCatalog.filter((item) => item.moduleNo === moduleNo.value))
@@ -295,6 +307,7 @@ function confirmAndClose() {
 
 <template>
   <main class="group-privilege-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div>
         <p class="eyebrow">USR / UR104</p>
@@ -387,6 +400,8 @@ function confirmAndClose() {
         <footer><button type="button" @click="controlDialogOpen = false">取消</button><button class="primary" type="button" @click="saveControlEditor">確定</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type EditorMode = 'add' | 'edit' | 'copy'
 
@@ -12,7 +12,9 @@ interface ExceptionItem {
   reviseDate: string
 }
 
+const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ (event: 'close'): void }>()
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
 
 const records = ref<ExceptionItem[]>([
   { exceptionItemNo: '1', excepReason: '例行設備保養', creator: 'DEV.SEED', createDate: '2026/12/02 08:00:00', reviser: 'DEV.SEED', reviseDate: '2026/12/02 08:00:00' },
@@ -20,6 +22,7 @@ const records = ref<ExceptionItem[]>([
   { exceptionItemNo: '5', excepReason: '教育訓練', creator: 'DEV.ADMIN', createDate: '2026/12/02 08:20:00', reviser: 'DEV.ADMIN', reviseDate: '2026/12/02 08:20:00' },
   { exceptionItemNo: '9', excepReason: '廠務停電處理', creator: 'DEV.SEED', createDate: '2026/12/02 08:30:00', reviser: 'DEV.SEED', reviseDate: '2026/12/02 08:30:00' },
 ])
+const seedRecords = records.value.map((row) => ({ ...row }))
 
 const simulatedActor = 'DEV.ADMIN'
 const selectedItemNo = ref('1')
@@ -150,10 +153,19 @@ function closeEditor() {
   editorError.value = ''
   applyEnabled.value = false
 }
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    records.value = seedRecords.map((row) => ({ ...row })); selectedItemNo.value = '1'; checkedItemNos.value = []
+    editorOpen.value = false; deleteOpen.value = false; editorError.value = ''; applyEnabled.value = false
+    editorMode.value = 'add'; Object.assign(editor, emptyDraft())
+    pageMessage.value = '資料來自本機 DEV 合成範例；所有變更只保留於目前頁面記憶體。'
+  }
+}, { flush: 'sync' })
 </script>
 
 <template>
   <main class="exception-page">
+    <template v-if="usesDevelopmentPreview">
     <header class="page-header">
       <div><p class="eyebrow">USR / UR103</p><h1>除外工時項目基本資料 <span>USER EXCEPTION ITEM</span></h1><p class="subtitle">管理工時例外項目代碼與說明</p></div>
       <button class="close-button" type="button" @click="emit('close')">關閉</button>
@@ -223,6 +235,8 @@ function closeEditor() {
         <footer class="dialog-footer"><button type="button" @click="deleteOpen = false">取消</button><button class="danger" type="button" @click="deleteSelected">確認刪除</button></footer>
       </section>
     </div>
+    </template>
+    <section v-else>此功能目前僅提供開發預覽。 <button type="button" @click="emit('close')">關閉</button></section>
   </main>
 </template>
 

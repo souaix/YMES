@@ -105,12 +105,14 @@
 - [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR105「顯示群組使用者」已接續完成。
 
 ## 2026-12-02 UR103 除外工時項目基本資料公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRShiftExceptionTime`／`TBLUSROperatorLoginExcep` 在 PostgreSQL 全 schema 無同名或去底線別名 relation，非系統 schema 名稱含 `excep` 的 relation 亦無；未讀業務列、未修改遠端。請提供部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 實作或資料字典，以確認主檔真實名稱與完整 Oracle DDL／metadata（含欄位型別／長度語意、nullable／default、PK／unique／FK、index／trigger）；另提供上述兩個下游表與其他已知引用的同版 DDL／metadata，以及硬刪、歷史名稱保留／失敗交易規則。不可由 UI 猜表名。
 - [x] 核對 `frmUSRExceptionItem`／Def inline Designer、標準及 Customer `wsUSR` 的 Load/Add/Edit/Delete Service；追 `clsWorkTime` 對班別例外與操作員登入例外 `ExceptionItemNo` 的使用。
 - [x] 完成 `function:USR:USER EXCEPTIONITEM` Vue DEV 合成清單、單字元數字代碼／50 字原因、CRUD／複製／多選刪除與 Confirm／Apply 互動；不加來源沒有的 IssueState／核准流程。
 - [x] 更新 [UR103 規格與家用端 API／schema handoff](docs/modules/USR/除外工時項目基本資料_UR103.md)。基礎 `clsUSRSecurity` 實作與 ExceptionItem 主檔原生 DDL／metadata 不在可讀 source／repo references；直接表名不猜。刪除的下游使用與外鍵仍待家用端核對。
 - [x] 桌機無受保護 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check`；UR104 群組權限設定已接續完成。
 
 ## 2026-12-02 UR102 群組基本資料公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`"YMES".tblusrgroupbasis` 已存在 10 欄，owner postgres，僅 GroupNo PK index；外觀與 first-phase 推測參考檔一致，但仍無法證實符合原生版。`TBLUSRGroupPriv` 全 schema 無同名／去底線別名 relation；UserGroup／`xxtblwaitpriv` 已存在，沿用既有 source DDL／CREATE-only，不重索或重建。上述三張已存在表 `ymes_app` 無表級 CRUD 或逐欄 SELECT／INSERT／UPDATE。未讀業務列或更動遠端。請提供部署 MES 同版 `TBLUSRGroupBasis` 的 Oracle DDL／dictionary（含型別／長度語意、nullable／default、PK／unique／FK、index／trigger）；GroupPriv 的同版 DDL 沿 UR104 已列項。另確認 GroupType／AgentOf／代理人、GroupLeader 加入與跨步驟交易語意。
 - [x] 核對 THEIL BU1 `frmGroupBasis_THEIL_BU1`／Def／WaitPrivilege Form、標準 `wsUSR`／`clsUSRGroup`、THEIL `wsUSR`／`clsUSRGroup`；確認四態、GroupLeader level、DataStamp、GROUP BASIS IssueManagement 分支、刪除及成員／等待權限流程。
 - [x] 完成 `function:USR:GROUP BASIS` Vue DEV 合成清單、四態搜尋、CRUD／複製、多選核准／刪除、成員雙清單及 THEIL 等待權限面板；一般群組權限明示為 UR104 示意。
 - [x] 更新 [UR102 規格與家用端 API／schema handoff](docs/modules/USR/群組基本資料_UR102.md)。成員 `TBLUSRUSERGROUP` 與等待權限 `XX_TBLWAITPRIV` 沿用 repo 已核 source DDL／CREATE-only；`TBLUSRGroupBasis`、`TBLUSRGroupPriv` 同版原生 DDL／metadata 缺件，既有 first-phase GroupBasis 欄位標為推測，不當作 schema。

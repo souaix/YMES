@@ -79,9 +79,11 @@
 - [ ] 公司端 UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」；該功能會另行交付 Form／Service／Core 行為與 handoff。
 
 ## HOME UR106 變更密碼安全 handoff（2026-12-02）
+- [x] UR102–UR106 預覽加開發環境閘門，五元件單獨 vue-tsc／獨立靜態複審通過；UR106 隔離 app-browser 驗合成 `1234` 可通過示範、確認欄精確比對及切帳號／DEV 清空。UR103–UR105 的個別瀏覽器操作和其他選取問題仍待處理，正式 API／密碼流程未驗收。
+- [ ] 修復並隔離驗證 repo 登入／改密碼的正規化與長度不一致：`ChangePasswordAsync` 對 NFC 後密碼驗 4–128 Unicode code points；`LoginAsync` 卻在 NFC 前拒絕原始字串超過 256 UTF-16 units 或 128 code points。例 `a\u030a\u0301` 重複 128 次，NFC 後 128 code points，可通過改密碼長度但相同原始輸入登入被拒。需採一致規則並測正規化等價、原始長度邊界與現有密碼相容，先用合成資料及隔離環境，不直接修改正式登入或帳號。`ymes`／`1234` 在目前 repo 的改密碼 policy 不被長度、封鎖清單或帳號字串規則拒絕；登入另需正確 hash 與有效帳號狀態。使用者已要求不強制額外複雜度。
 - [ ] 依 [UR106 規格](docs/modules/USR/變更密碼_UR106.md) 取得部署版 `objUSRSecurity.EditUserSecurity`／登入驗證／PasswordRule source 與版本，核實 `DateFeq`、`WrongNum`、歷史密碼、`ResetPassword`、密碼儲存、交易及 session 失效語意；公司端可讀 Core 缺基礎實作。
 - [ ] 唯讀核對 live `"YMES".tblusruserbasis.password` 欄型別、現存 migration 與登入寫入／驗證路徑；UR101 家用端 metadata 記錄 `varchar(255)`。不要從舊 Oracle 50 字元限制縮短欄位、讀出密碼／hash，或直接新增／執行 CREATE-only SQL。
-- [ ] 設計登入者限定的密碼變更 API（建議 `POST /api/me/password`，目標 UserNo 取自已驗證 session）；伺服器驗證舊密碼與帳號狀態、確認已核准的雜湊／遷移政策，並伺服器端強制動態 PasswordRule。不得信任舊 WinForms `gPassword` 或 client-side 驗證／`PasswordEncoding`。
+- [ ] 設計登入者限定的密碼變更 API（建議 `POST /api/me/password`，目標 UserNo 取自已驗證 session）；伺服器驗證舊密碼與帳號狀態、確認已核准的雜湊／遷移政策。核對來源 PasswordRule，但 YMES 採使用者確認的密碼政策，不強制額外複雜度；不得信任舊 WinForms `gPassword` 或 client-side 驗證／`PasswordEncoding`。
 - [ ] 確認明文密碼只在必要的 request／驗證期間短暫處理，不寫入 log／event／telemetry；加上 rate limit、安全錯誤、稽核、成功後適當 session／refresh token 失效與前端清除。確認 ChangePassword 是否清除首次登入旗標，提供只含合成帳號的驗收案例。
 - [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
@@ -99,6 +101,7 @@
 - [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106、UR202–UR204 已交付，UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR103 除外工時項目基本資料 handoff（2026-12-02）
+- [x] PPK／SSH 唯讀盤點：`TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 兩 child 在 PostgreSQL 全 schema 無同名或去底線 relation；主表名稱仍未知，不能斷定主表不存在。未讀業務列或變更遠端；原生 DDL 及歷史刪除規則已列公司待辦。
 - [ ] 依 [UR103 規格](docs/modules/USR/除外工時項目基本資料_UR103.md) 唯讀盤點 PostgreSQL 全 schema／migration history，查找除外工時主檔與 `TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 的實際 relation、欄位／PK／FK／index／owner／權限；repo 沒有此主檔 CREATE-only，不能推測表名或欄位建 migration。
 - [ ] 取得部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 原生程式或 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata。公司端可讀樹缺基礎 Core、桌機無受保護 Oracle profile；不要因 IC variant 或 WorkTime child references 猜出主檔名。
 - [ ] 取得主檔原生 DDL 後核實單字元 numeric `ExceptionItemNo` 實際型別／PK／唯一約束、`ExcepReason` 長度、稽核欄位、default、FK／trigger；同時只讀核對 Shift／Operator exception child references 是否允許硬刪、歷史名稱是否需保留。
@@ -106,6 +109,8 @@
 - [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR102 群組基本資料 handoff（2026-12-02）
+- [x] 修正 DEV 群組隱藏選取、成員移動、確認視窗目標與背景；隔離 app-browser 驗核准後不選隱藏群組、搜尋隱藏成員不被移入、可見成員移入和切離 DEV 隱藏資料。局部 vue-tsc 與獨立靜態複審通過，正式 API／DB 尚未驗收。
+- [x] PPK／SSH 唯讀盤點：`"YMES".tblusrgroupbasis` 已存在 10 欄、PK(groupno)，`TBLUSRUSERGROUP`／`XX_TBLWAITPRIV` 亦存在；`TBLUSRGROUPPRIV` 在全 schema 未找到。app 對三張現有表無 CRUD 或欄級 SELECT／INSERT／UPDATE；未讀業務列、未改遠端。來源 DDL／權限契約待補，詳模組及公司待辦。
 - [ ] 唯讀核對 YMES live PostgreSQL 全 schema、既有 migration／DDL history、owner／權限及 `TBLUSRGroupBasis`、`TBLUSRGroupPriv`、`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 欄位／型別／defaults／PK／indexes；不要將 `mestest_first_phase_create_tables.sql` 中標為「推測」的 GroupBasis 欄位視為正式 schema。
 - [ ] 取得與部署 MES 同版的 Oracle `TBLUSRGroupBasis`、`TBLUSRGroupPriv` 原生 DDL／metadata 後，對照 [UR102 規格](docs/modules/USR/群組基本資料_UR102.md)；現桌機未能使用受保護 Oracle profile，兩表結構缺直接證據。`TBLUSRUSERGROUP` 與 `XX_TBLWAITPRIV` source DDL／CREATE-only 已有 repo references，不要重建或假設 live migration 狀態。
 - [ ] 依 UR102 handoff 實作群組清單／CRUD／複製／核准／刪除 API。編輯／核准／刪除由 server 重讀 IssueState／DataStamp；`GROUP BASIS` IssueManagement 缺 Job／Detail 直核、有流程啟動 Pending、核准 2／退回 0；Active 刪除轉 Unused，0／-1 清除關聯後刪除，Pending 拒絕。
