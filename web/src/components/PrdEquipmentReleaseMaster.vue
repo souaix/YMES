@@ -22,16 +22,17 @@ type AccessoryRelease = {
   accessoryNo: string
   issueState: number
   accLevel: number
+  accGroupNo?: string
   creator: string
   createDate: string
 }
 type EquipmentLog = EquipmentRelease & { reviser: string; reviseDate: string; state: number }
 type AccessoryLog = AccessoryRelease & { reviser: string; reviseDate: string; state: number }
 
-const props = defineProps<{ developmentPreview: boolean }>()
+const props = defineProps<{ developmentPreview: boolean; currentUserNo?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const win = globalThis.window
-const storageKey = 'ymes:dev:prd-equipment-release:v1'
+const storageKey = computed(() => 'ymes:dev:prd-equipment-release:v1:' + encodeURIComponent(props.currentUserNo?.trim() ?? ''))
 const equipmentClasses = ['DEV-FT-CLASS', 'DEV-QA-CLASS']
 const equipmentTypes = ['DEV-TESTER', 'DEV-PROBER', 'DEV-INSPECTOR']
 const accessoryTypes = ['DEV-PROBE-CARD', 'DEV-LOAD-BOARD', 'DEV-CONTACTOR']
@@ -81,7 +82,7 @@ const equipmentRows = ref<EquipmentRelease[]>([])
 const accessoryRows = ref<AccessoryRelease[]>([])
 const equipmentLogs = ref<EquipmentLog[]>([])
 const accessoryLogs = ref<AccessoryLog[]>([])
-const readOnly = computed(() => !props.developmentPreview)
+const readOnly = computed(() => !import.meta.env.DEV || !props.developmentPreview || !props.currentUserNo?.trim())
 const activeTab = ref<'current' | 'history'>('current')
 const queryDraft = ref({
   equipmentClassOn: true, equipmentClass: '', customerNoOn: true, customerNo: '', deviceNoOn: true, deviceNo: '',
@@ -100,34 +101,75 @@ const accessoryMode = ref<'add' | 'edit'>('add')
 const editingOwnerKey = ref('')
 const editingEquipmentType = ref('')
 const editingAccessoryKey = ref('')
+const editingParentKey = ref('')
+const editingSnapshot = ref('')
 const draftEquipment = ref({ equipmentClass: '', customerNo: '', deviceNo: '', opNo: '', equipmentType: '', equipmentNos: [] as string[] })
 const draftAccessory = ref({ accessoryType: '', qty: 1, assignAccessoryNo: false, accessoryNos: [] as string[], accGroupNo: '', accLevel: 0 })
 const notice = ref('')
 const error = ref('')
+let storageSnapshot: string | null = null
+let storageReady = false
 
 function loadData(): void {
   if (!win) {
     equipmentRows.value = seedEquipment(); accessoryRows.value = seedAccessories(); equipmentLogs.value = seedEquipmentLogs(); accessoryLogs.value = seedAccessoryLogs(); return
   }
   try {
-    const stored = win.localStorage.getItem(storageKey)
-    if (stored) {
+    const stored = win.localStorage.getItem(storageKey.value)
+    storageSnapshot = stored
+    if (stored !== null) {
       const parsed = JSON.parse(stored) as { equipment?: EquipmentRelease[]; accessories?: AccessoryRelease[]; equipmentLogs?: EquipmentLog[]; accessoryLogs?: AccessoryLog[] }
-      equipmentRows.value = Array.isArray(parsed.equipment) ? parsed.equipment : seedEquipment()
-      accessoryRows.value = Array.isArray(parsed.accessories) ? parsed.accessories : seedAccessories()
-      equipmentLogs.value = Array.isArray(parsed.equipmentLogs) ? parsed.equipmentLogs : seedEquipmentLogs()
-      accessoryLogs.value = Array.isArray(parsed.accessoryLogs) ? parsed.accessoryLogs : seedAccessoryLogs()
+      const isEquipment = (row: EquipmentRelease) => row && ['equipmentClass', 'customerNo', 'deviceNo', 'opNo', 'equipmentType', 'equipmentNo', 'creator', 'createDate'].every(key => typeof (row as unknown as Record<string, unknown>)[key] === 'string')
+      const isAccessory = (row: AccessoryRelease) => row && ['customerNo', 'deviceNo', 'opNo', 'equipmentType', 'equipmentNo', 'accessoryType', 'accessoryNo', 'creator', 'createDate'].every(key => typeof (row as unknown as Record<string, unknown>)[key] === 'string') && [row.qty, row.issueState, row.accLevel].every(value => typeof value === 'number' && Number.isFinite(value)) && (row.accGroupNo === undefined || typeof row.accGroupNo === 'string')
+      const isLog = (row: EquipmentLog | AccessoryLog) => typeof row.reviser === 'string' && typeof row.reviseDate === 'string' && typeof row.state === 'number' && Number.isFinite(row.state)
+      if (!parsed || !Array.isArray(parsed.equipment) || !parsed.equipment.every(isEquipment) || !Array.isArray(parsed.accessories) || !parsed.accessories.every(isAccessory) || !Array.isArray(parsed.equipmentLogs) || !parsed.equipmentLogs.every(row => isEquipment(row) && isLog(row)) || !Array.isArray(parsed.accessoryLogs) || !parsed.accessoryLogs.every(row => isAccessory(row) && isLog(row))) throw new Error('Invalid DEV fixture')
+      equipmentRows.value = parsed.equipment
+      accessoryRows.value = parsed.accessories
+      equipmentLogs.value = parsed.equipmentLogs
+      accessoryLogs.value = parsed.accessoryLogs
+      storageReady = true
       return
     }
-  } catch { /* Replace an invalid DEV fixture with safe in-memory samples. */ }
+  } catch { equipmentRows.value = []; accessoryRows.value = []; equipmentLogs.value = []; accessoryLogs.value = []; error.value = '無法讀取 DEV 假資料，請重新整理。'; return }
   equipmentRows.value = seedEquipment(); accessoryRows.value = seedAccessories(); equipmentLogs.value = seedEquipmentLogs(); accessoryLogs.value = seedAccessoryLogs()
+  storageReady = true
 }
-function persist(message: string): void {
-  if (readOnly.value) return
-  try { win?.localStorage.setItem(storageKey, JSON.stringify({ equipment: equipmentRows.value, accessories: accessoryRows.value, equipmentLogs: equipmentLogs.value, accessoryLogs: accessoryLogs.value })) } catch { /* Keep this page session usable if browser storage is unavailable. */ }
+function snapshotStore(): string {
+  return JSON.stringify({ equipment: equipmentRows.value, accessories: accessoryRows.value, equipmentLogs: equipmentLogs.value, accessoryLogs: accessoryLogs.value })
+}
+function persist(message: string, before: string): boolean {
+  if (readOnly.value) return false
+  try {
+    if (!storageReady) throw new Error('DEV 假資料尚未讀取。')
+    if (win.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('DEV 假資料已在其他頁面變更，請重新整理。')
+    const next = snapshotStore()
+    win.localStorage.setItem(storageKey.value, next)
+    storageSnapshot = next
+  }
+  catch {
+    const old = JSON.parse(before)
+    equipmentRows.value = old.equipment; accessoryRows.value = old.accessories; equipmentLogs.value = old.equipmentLogs; accessoryLogs.value = old.accessoryLogs
+    error.value = '瀏覽器儲存失敗或資料已在其他頁面變更，變更未保存；請重新整理。'; notice.value = ''
+    return false
+  }
   notice.value = message; error.value = ''
+  return true
 }
-onMounted(loadData)
+function resetContext(): void {
+  equipmentRows.value = []; accessoryRows.value = []; equipmentLogs.value = []; accessoryLogs.value = []
+  selectedTreeKey.value = ''; activeEquipmentKey.value = ''; selectedEquipmentKeys.value = []; selectedAccessoryKeys.value = []
+  equipmentDialog.value = false; accessoryDialog.value = false; accessoryFormOpen.value = false
+  editingOwnerKey.value = ''; editingEquipmentType.value = ''; editingAccessoryKey.value = ''; editingParentKey.value = ''; editingSnapshot.value = ''
+  storageSnapshot = null
+  storageReady = false
+  draftEquipment.value = { equipmentClass: '', customerNo: '', deviceNo: '', opNo: '', equipmentType: '', equipmentNos: [] }
+  draftAccessory.value = { accessoryType: '', qty: 1, assignAccessoryNo: false, accessoryNos: [], accGroupNo: '', accLevel: 0 }
+  queryDraft.value = { equipmentClassOn: true, equipmentClass: '', customerNoOn: true, customerNo: '', deviceNoOn: true, deviceNo: '', opNoOn: false, opNo: '', equipmentTypeOn: false, equipmentType: '', equipmentNoOn: false, equipmentNo: '' }
+  appliedQuery.value = { ...queryDraft.value }; activeTab.value = 'current'; notice.value = ''; error.value = ''
+  if (!readOnly.value) loadData()
+}
+watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
+onMounted(resetContext)
 
 function equipmentKey(row: EquipmentRelease): string { return [row.customerNo, row.deviceNo, row.opNo, row.equipmentType, row.equipmentNo].join('\u0000') }
 function ownerKey(row: Pick<EquipmentRelease, 'customerNo' | 'deviceNo' | 'opNo'>): string { return [row.customerNo, row.deviceNo, row.opNo].join('\u0000') }
@@ -144,7 +186,7 @@ const filteredEquipment = computed(() => equipmentRows.value.filter(row => {
 }).sort((a, b) => a.customerNo.localeCompare(b.customerNo) || a.deviceNo.localeCompare(b.deviceNo) || a.opNo.localeCompare(b.opNo) || a.equipmentNo.localeCompare(b.equipmentNo)))
 const treeKeys = computed(() => [...new Set(filteredEquipment.value.map(row => `${row.customerNo}\u0000${row.deviceNo}`))])
 const selectedTreeRows = computed(() => filteredEquipment.value.filter(row => `${row.customerNo}\u0000${row.deviceNo}` === selectedTreeKey.value))
-const activeEquipment = computed(() => filteredEquipment.value.find(row => equipmentKey(row) === activeEquipmentKey.value) ?? selectedTreeRows.value[0] ?? filteredEquipment.value[0] ?? null)
+const activeEquipment = computed(() => selectedEquipmentKeys.value.length === 1 ? selectedTreeRows.value.find(row => equipmentKey(row) === selectedEquipmentKeys.value[0]) ?? null : null)
 const accessoryDetails = computed(() => activeEquipment.value ? accessoryRows.value.filter(row => ownerKey(row) === ownerKey(activeEquipment.value!) && row.equipmentNo === activeEquipment.value!.equipmentNo && row.equipmentType === activeEquipment.value!.equipmentType) : [])
 const selectableEquipment = computed(() => equipmentChoices.filter(item => item.equipmentType === draftEquipment.value.equipmentType))
 const selectableAccessories = computed(() => accessoryChoices[draftAccessory.value.accessoryType] ?? [])
@@ -153,8 +195,9 @@ const selectedEquipmentRows = computed(() => filteredEquipment.value.filter(row 
 const selectedAccessoryRows = computed(() => accessoryDetails.value.filter(row => selectedAccessoryKeys.value.includes(accessoryKey(row))))
 watch(treeKeys, keys => { if (!keys.includes(selectedTreeKey.value)) selectedTreeKey.value = keys[0] ?? '' }, { immediate: true })
 watch(selectedTreeRows, rows => {
-  if (!rows.some(row => equipmentKey(row) === activeEquipmentKey.value)) activeEquipmentKey.value = rows[0] ? equipmentKey(rows[0]) : ''
-}, { immediate: true })
+  selectedEquipmentKeys.value = selectedEquipmentKeys.value.filter(key => rows.some(row => equipmentKey(row) === key))
+  activeEquipmentKey.value = selectedEquipmentKeys.value.length === 1 ? selectedEquipmentKeys.value[0] : ''
+}, { flush: 'sync' })
 
 function runQuery(): void {
   appliedQuery.value = { ...queryDraft.value }
@@ -162,30 +205,34 @@ function runQuery(): void {
 }
 function chooseTree(key: string): void { selectedTreeKey.value = key; activeEquipmentKey.value = ''; selectedEquipmentKeys.value = []; selectedAccessoryKeys.value = [] }
 function chooseEquipment(row: EquipmentRelease, event: MouseEvent): void {
-  const key = equipmentKey(row); activeEquipmentKey.value = key
+  if (readOnly.value || equipmentDialog.value || accessoryDialog.value || accessoryFormOpen.value) return
+  const key = equipmentKey(row)
   if (event.ctrlKey || event.metaKey) selectedEquipmentKeys.value = selectedEquipmentKeys.value.includes(key) ? selectedEquipmentKeys.value.filter(item => item !== key) : [...selectedEquipmentKeys.value, key]
   else selectedEquipmentKeys.value = [key]
+  activeEquipmentKey.value = selectedEquipmentKeys.value.length === 1 ? selectedEquipmentKeys.value[0] : ''
   selectedAccessoryKeys.value = []
 }
 function applyFilters(): void { runQuery() }
 
 function openEquipmentAdd(): void {
-  if (readOnly.value) return
+  if (readOnly.value || equipmentDialog.value || accessoryDialog.value || accessoryFormOpen.value) return
   equipmentMode.value = 'add'; editingOwnerKey.value = ''; editingEquipmentType.value = ''; error.value = ''; notice.value = ''
   draftEquipment.value = { equipmentClass: equipmentClasses[0], customerNo: activeEquipment.value?.customerNo ?? '', deviceNo: activeEquipment.value?.deviceNo ?? '', opNo: activeEquipment.value?.opNo ?? '', equipmentType: equipmentTypes[0], equipmentNos: [] }
   equipmentDialog.value = true
 }
 function openEquipmentEdit(): void {
   const row = activeEquipment.value
-  if (!row || readOnly.value) return
+  if (!row || readOnly.value || equipmentDialog.value || accessoryDialog.value || accessoryFormOpen.value) return
   equipmentMode.value = 'edit'; editingOwnerKey.value = ownerKey(row); editingEquipmentType.value = row.equipmentType; error.value = ''; notice.value = ''
   const sameOwner = equipmentRows.value.filter(item => ownerKey(item) === ownerKey(row))
+  editingSnapshot.value = JSON.stringify(sameOwner.filter(item => item.equipmentType === row.equipmentType))
   draftEquipment.value = { equipmentClass: row.equipmentClass, customerNo: row.customerNo, deviceNo: row.deviceNo, opNo: row.opNo, equipmentType: row.equipmentType, equipmentNos: sameOwner.filter(item => item.equipmentType === row.equipmentType).map(item => item.equipmentNo) }
   equipmentDialog.value = true
 }
 function toggleEquipment(no: string): void { draftEquipment.value.equipmentNos = draftEquipment.value.equipmentNos.includes(no) ? draftEquipment.value.equipmentNos.filter(item => item !== no) : [...draftEquipment.value.equipmentNos, no] }
 function saveEquipment(): void {
-  if (readOnly.value) return
+  if (readOnly.value || !equipmentDialog.value) return
+  if (equipmentMode.value === 'edit' && (!activeEquipment.value || ownerKey(activeEquipment.value) !== editingOwnerKey.value || activeEquipment.value.equipmentType !== editingEquipmentType.value || JSON.stringify(equipmentRows.value.filter(row => ownerKey(row) === editingOwnerKey.value && row.equipmentType === editingEquipmentType.value)) !== editingSnapshot.value)) { error.value = '原設備群組已變更，請重新選取。'; return }
   const d = draftEquipment.value
   if (!d.customerNo.trim() || !d.deviceNo.trim() || !d.opNo.trim()) { error.value = '請輸入 Customer、Device 與 OP。'; return }
   if (!d.equipmentClass || !d.equipmentType) { error.value = '請選擇 Equipment Class 與 Equipment Type。'; return }
@@ -193,74 +240,84 @@ function saveEquipment(): void {
   const targetOwner = [d.customerNo.trim(), d.deviceNo.trim(), d.opNo.trim()].join('\u0000')
   const duplicate = equipmentRows.value.some(row => ownerKey(row) === targetOwner && d.equipmentNos.includes(row.equipmentNo) && !(equipmentMode.value === 'edit' && ownerKey(row) === editingOwnerKey.value && row.equipmentType === editingEquipmentType.value))
   if (duplicate) { error.value = '此 Customer／Device／OP 下已有相同設備限制。'; return }
-  const now = stamp()
+  if (equipmentMode.value === 'edit' && equipmentRows.value.some(row => ownerKey(row) === editingOwnerKey.value && row.equipmentType === editingEquipmentType.value && (targetOwner !== editingOwnerKey.value || d.equipmentType !== editingEquipmentType.value || !d.equipmentNos.includes(row.equipmentNo)) && accessoryRows.value.some(item => ownerKey(item) === ownerKey(row) && item.equipmentType === row.equipmentType && item.equipmentNo === row.equipmentNo))) { error.value = '仍有配件限制的設備無法從群組移除；請先處理配件。'; return }
+  const before = snapshotStore(); const now = stamp()
   const retained = equipmentMode.value === 'edit' ? equipmentRows.value.filter(row => !(ownerKey(row) === editingOwnerKey.value && row.equipmentType === editingEquipmentType.value)) : equipmentRows.value
   const next = d.equipmentNos.map(equipmentNo => ({ equipmentClass: d.equipmentClass, customerNo: d.customerNo.trim(), deviceNo: d.deviceNo.trim(), opNo: d.opNo.trim(), equipmentType: d.equipmentType, equipmentNo, creator: 'DEV', createDate: now }))
   if (equipmentMode.value === 'add') equipmentLogs.value.unshift(...next.map(row => ({ ...row, reviser: 'DEV', reviseDate: now, state: 0 })))
   equipmentRows.value = [...retained, ...next]
+  if (!persist(equipmentMode.value === 'edit' ? 'DEV 設備限制群組已重建。' : 'DEV 設備限制假資料已新增。', before)) return
   equipmentDialog.value = false
   selectedTreeKey.value = `${d.customerNo.trim()}\u0000${d.deviceNo.trim()}`
-  activeEquipmentKey.value = next[0] ? equipmentKey(next[0]) : ''
-  persist(equipmentMode.value === 'edit' ? 'DEV 設備限制群組已重建。' : 'DEV 設備限制假資料已新增。')
+  const visible = next.find(row => selectedTreeRows.value.some(item => equipmentKey(item) === equipmentKey(row)))
+  selectedEquipmentKeys.value = visible ? [equipmentKey(visible)] : []; activeEquipmentKey.value = selectedEquipmentKeys.value[0] ?? ''
 }
 function deleteEquipment(): void {
-  const targets = selectedEquipmentRows.value.length ? selectedEquipmentRows.value : activeEquipment.value ? [activeEquipment.value] : []
-  if (readOnly.value || !targets.length) return
+  const targets = selectedEquipmentRows.value.map(row => ({ ...row }))
+  if (readOnly.value || equipmentDialog.value || accessoryDialog.value || accessoryFormOpen.value || !targets.length) return
   const keys = new Set(targets.map(equipmentKey))
-  if (!win?.confirm(`確定刪除選取的 ${targets.length} 筆設備限制？其設備配件限制也會一併移除。`)) return
-  const now = stamp()
+  if (!win?.confirm(`確定刪除以下設備限制？其配件限制也會一併移除。\n${targets.map(row => [row.customerNo, row.deviceNo, row.opNo, row.equipmentType, row.equipmentNo].join(' / ')).join('\n')}`)) return
+  if (readOnly.value || JSON.stringify(selectedEquipmentRows.value) !== JSON.stringify(targets)) { error.value = '選取資料已變更，請重新確認。'; return }
+  const before = snapshotStore(); const now = stamp()
   for (const row of targets) {
     equipmentLogs.value.unshift({ ...row, reviser: 'DEV', reviseDate: now, state: 2 })
     for (const accessory of accessoryRows.value.filter(item => ownerKey(item) === ownerKey(row) && item.equipmentType === row.equipmentType && item.equipmentNo === row.equipmentNo)) accessoryLogs.value.unshift({ ...accessory, reviser: 'DEV', reviseDate: now, state: 2 })
   }
   equipmentRows.value = equipmentRows.value.filter(row => !keys.has(equipmentKey(row)))
   accessoryRows.value = accessoryRows.value.filter(row => !targets.some(target => ownerKey(target) === ownerKey(row) && target.equipmentType === row.equipmentType && target.equipmentNo === row.equipmentNo))
+  if (!persist('DEV 設備限制與其配件限制已刪除，歷程已加入合成資料。', before)) return
   selectedEquipmentKeys.value = []; activeEquipmentKey.value = ''
-  persist('DEV 設備限制與其配件限制已刪除，歷程已加入合成資料。')
 }
 
 function openAccessoryAdd(): void {
-  if (readOnly.value || !activeEquipment.value) return
+  if (readOnly.value || !activeEquipment.value || equipmentDialog.value || accessoryFormOpen.value) return
+  editingParentKey.value = equipmentKey(activeEquipment.value); editingSnapshot.value = JSON.stringify(activeEquipment.value)
   accessoryMode.value = 'add'; editingAccessoryKey.value = ''; error.value = ''; notice.value = ''
   draftAccessory.value = { accessoryType: accessoryTypes[0], qty: 1, assignAccessoryNo: false, accessoryNos: [], accGroupNo: '', accLevel: 0 }
   accessoryDialog.value = true; accessoryFormOpen.value = true
 }
 function openAccessoryEdit(): void {
-  const row = selectedAccessoryRows.value[0] ?? accessoryDetails.value[0]
-  if (!row || readOnly.value) return
+  const row = selectedAccessoryRows.value.length === 1 ? selectedAccessoryRows.value[0] : null
+  if (!row || readOnly.value || !activeEquipment.value || equipmentDialog.value || accessoryFormOpen.value) return
+  editingParentKey.value = equipmentKey(activeEquipment.value); editingSnapshot.value = JSON.stringify([activeEquipment.value, row])
   accessoryMode.value = 'edit'; editingAccessoryKey.value = accessoryKey(row); error.value = ''; notice.value = ''
-  draftAccessory.value = { accessoryType: row.accessoryType, qty: row.qty, assignAccessoryNo: row.accessoryNo !== '*', accessoryNos: row.accessoryNo === '*' ? [] : [row.accessoryNo], accGroupNo: '', accLevel: row.accLevel }
+  draftAccessory.value = { accessoryType: row.accessoryType, qty: row.qty, assignAccessoryNo: row.accessoryNo !== '*', accessoryNos: row.accessoryNo === '*' ? [] : [row.accessoryNo], accGroupNo: row.accGroupNo ?? '', accLevel: row.accLevel }
   accessoryDialog.value = true; accessoryFormOpen.value = true
 }
 function changeAccessoryType(): void { draftAccessory.value.accessoryNos = []; draftAccessory.value.accGroupNo = '' }
 function toggleAccessoryNo(no: string): void { draftAccessory.value.accessoryNos = draftAccessory.value.accessoryNos.includes(no) ? draftAccessory.value.accessoryNos.filter(item => item !== no) : [...draftAccessory.value.accessoryNos, no] }
 function saveAccessory(): void {
   const parent = activeEquipment.value
-  if (readOnly.value || !parent) return
+  if (readOnly.value || !parent || !accessoryFormOpen.value || equipmentKey(parent) !== editingParentKey.value) return
+  const original = accessoryDetails.value.find(row => accessoryKey(row) === editingAccessoryKey.value)
+  if (JSON.stringify(accessoryMode.value === 'edit' ? [parent, original] : parent) !== editingSnapshot.value) { error.value = '原設備或配件已變更，請重新選取。'; return }
   const d = draftAccessory.value
-  if (!d.accessoryType || !Number.isFinite(d.qty) || d.qty <= 0) { error.value = '請選擇配件類型並輸入大於 0 的數量。'; return }
+  if (!d.accessoryType || !Number.isFinite(d.qty) || d.qty <= 0 || !Number.isSafeInteger(d.accLevel) || d.accLevel < 0) { error.value = '請選擇配件類型、輸入大於 0 的數量及非負整數 ACCLevel。'; return }
   if (d.assignAccessoryNo && !d.accessoryNos.length) { error.value = '請選取至少一個配件編號，或取消指定配件編號。'; return }
   const originalKey = editingAccessoryKey.value
   const nos = d.assignAccessoryNo ? [...new Set(d.accessoryNos)] : ['*']
-  const now = stamp()
-  const next = nos.map(accessoryNo => ({ customerNo: parent.customerNo, deviceNo: parent.deviceNo, opNo: parent.opNo, equipmentType: parent.equipmentType, equipmentNo: parent.equipmentNo, accessoryType: d.accessoryType, qty: d.qty, accessoryNo, issueState: accessoryMode.value === 'add' ? 2 : (accessoryDetails.value.find(row => accessoryKey(row) === originalKey)?.issueState ?? 2), accLevel: d.accLevel, creator: 'DEV', createDate: now }))
+  const before = snapshotStore(); const now = stamp()
+  const next = nos.map(accessoryNo => ({ customerNo: parent.customerNo, deviceNo: parent.deviceNo, opNo: parent.opNo, equipmentType: parent.equipmentType, equipmentNo: parent.equipmentNo, accessoryType: d.accessoryType, qty: d.qty, accessoryNo, issueState: accessoryMode.value === 'add' ? 2 : (original?.issueState ?? 2), accLevel: d.accLevel, accGroupNo: d.accGroupNo, creator: 'DEV', createDate: now }))
   const retained = accessoryMode.value === 'edit' ? accessoryRows.value.filter(row => accessoryKey(row) !== originalKey) : accessoryRows.value
+  if (next.some(row => retained.some(item => accessoryKey(item) === accessoryKey(row)))) { error.value = '配件限制已存在，請重新選擇。'; return }
   accessoryRows.value = [...retained, ...next]
+  if (!persist(accessoryMode.value === 'edit' ? 'DEV 配件限制假資料已修改。' : 'DEV 配件限制假資料已新增；IssueState 保留來源原始數值示意。', before)) return
   accessoryFormOpen.value = false
   selectedAccessoryKeys.value = []
-  persist(accessoryMode.value === 'edit' ? 'DEV 配件限制假資料已修改。' : 'DEV 配件限制假資料已新增；IssueState 保留來源原始數值示意。')
 }
 function deleteAccessory(): void {
-  const rows = selectedAccessoryRows.value
-  if (readOnly.value || !rows.length) return
-  if (!win?.confirm(`確定刪除選取的 ${rows.length} 筆配件限制？`)) return
-  const keys = new Set(rows.map(accessoryKey)); const now = stamp()
+  const rows = selectedAccessoryRows.value.map(row => ({ ...row })); const parent = activeEquipment.value ? { ...activeEquipment.value } : null
+  if (readOnly.value || !parent || equipmentDialog.value || accessoryFormOpen.value || !rows.length) return
+  if (!win?.confirm(`確定刪除以下配件限制？\n${rows.map(row => [row.equipmentNo, row.accessoryType, row.accessoryNo, row.accLevel].join(' / ')).join('\n')}`)) return
+  if (readOnly.value || JSON.stringify(activeEquipment.value) !== JSON.stringify(parent) || JSON.stringify(selectedAccessoryRows.value) !== JSON.stringify(rows)) { error.value = '選取資料已變更，請重新確認。'; return }
+  const before = snapshotStore(); const keys = new Set(rows.map(accessoryKey)); const now = stamp()
   accessoryLogs.value.unshift(...rows.map(row => ({ ...row, reviser: 'DEV', reviseDate: now, state: 2 })))
   accessoryRows.value = accessoryRows.value.filter(row => !keys.has(accessoryKey(row)))
+  if (!persist('DEV 配件限制已刪除，歷程已加入合成資料。', before)) return
   selectedAccessoryKeys.value = []
-  persist('DEV 配件限制已刪除，歷程已加入合成資料。')
 }
 function selectAccessory(row: AccessoryRelease, event: MouseEvent): void {
+  if (readOnly.value || equipmentDialog.value || accessoryFormOpen.value) return
   const key = accessoryKey(row)
   selectedAccessoryKeys.value = event.ctrlKey || event.metaKey
     ? selectedAccessoryKeys.value.includes(key) ? selectedAccessoryKeys.value.filter(item => item !== key) : [...selectedAccessoryKeys.value, key]
@@ -271,6 +328,9 @@ function closeDialogs(): void { equipmentDialog.value = false; accessoryDialog.v
 
 <template>
   <section class="pdi01-page">
+    <p v-if="readOnly" class="pdi01-banner">目前僅提供開發區預覽，正式 API 尚未接線。</p>
+    <template v-else>
+    <div :inert="equipmentDialog || accessoryDialog || accessoryFormOpen">
     <header class="pdi01-header"><div><h1>產品設備限制維護</h1><small>I_EQUIPMENT RELEASE · PDI01</small></div><button type="button" @click="emit('close')">關閉</button></header>
     <p class="pdi01-banner">{{ readOnly ? '目前僅有 DEV 示意資料；正式 API 尚未接線。' : 'DEV 假資料模式：所有變更只保存在此瀏覽器。' }}</p>
     <p v-if="notice" class="pdi01-notice">{{ notice }}</p><p v-if="error && !equipmentDialog && !accessoryDialog" class="pdi01-error">{{ error }}</p>
@@ -291,13 +351,13 @@ function closeDialogs(): void { equipmentDialog.value = false; accessoryDialog.v
         <section class="pdi01-grid-block"><header><h2>設備限制</h2><small>Ctrl 可多選；選取一列查看配件限制</small></header><div class="pdi01-table-wrap"><table><thead><tr><th>Equipment Class</th><th>Customer</th><th>Device</th><th>OP</th><th>Equipment Type</th><th>Equipment No</th><th>Creator</th><th>Create Date</th></tr></thead><tbody>
           <tr v-for="row in groupRows" :key="equipmentKey(row)" :class="{ selected: activeEquipmentKey === equipmentKey(row), checked: selectedEquipmentKeys.includes(equipmentKey(row)) }" @click="chooseEquipment(row, $event)" @dblclick="!readOnly && openEquipmentEdit()"><td>{{ row.equipmentClass }}</td><td>{{ row.customerNo }}</td><td>{{ row.deviceNo }}</td><td>{{ row.opNo }}</td><td>{{ row.equipmentType }}</td><td>{{ row.equipmentNo }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td></tr><tr v-if="!groupRows.length"><td colspan="8" class="pdi01-empty">請查詢或選擇 Customer／Device。</td></tr>
         </tbody></table></div>
-          <section class="pdi01-accessories"><header><div><h3>設備配件限制</h3><small v-if="activeEquipment">{{ activeEquipment.customerNo }} / {{ activeEquipment.deviceNo }} / {{ activeEquipment.equipmentNo }}</small></div><div class="pdi01-inline-actions"><button type="button" :disabled="readOnly || !activeEquipment" @click="openAccessoryAdd">新增配件</button><button type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="openAccessoryEdit">修改配件</button><button class="pdi01-danger" type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="deleteAccessory">刪除配件</button></div></header>
+          <section class="pdi01-accessories"><header><div><h3>設備配件限制</h3><small v-if="activeEquipment">{{ activeEquipment.customerNo }} / {{ activeEquipment.deviceNo }} / {{ activeEquipment.equipmentNo }}</small></div><div class="pdi01-inline-actions"><button type="button" :disabled="readOnly || !activeEquipment" @click="openAccessoryAdd">新增配件</button><button type="button" :disabled="readOnly || selectedAccessoryRows.length !== 1" @click="openAccessoryEdit">修改配件</button><button class="pdi01-danger" type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="deleteAccessory">刪除配件</button></div></header>
             <div class="pdi01-table-wrap pdi01-child-table"><table><thead><tr><th>Accessory Type</th><th>Qty</th><th>Accessory No</th><th>IssueState</th><th>ACCLevel*</th><th>Creator</th><th>Create Date</th></tr></thead><tbody>
               <tr v-for="row in accessoryDetails" :key="accessoryKey(row)" :class="{ checked: selectedAccessoryKeys.includes(accessoryKey(row)) }" @click="selectAccessory(row, $event)" @dblclick="!readOnly && openAccessoryEdit()"><td>{{ row.accessoryType }}</td><td>{{ row.qty }}</td><td>{{ row.accessoryNo === '*' ? '全部配件 (*)' : row.accessoryNo }}</td><td>{{ row.issueState }}</td><td>{{ row.accLevel }}</td><td>{{ row.creator }}</td><td>{{ row.createDate }}</td></tr><tr v-if="!accessoryDetails.length"><td colspan="7" class="pdi01-empty">此設備尚無 DEV 配件限制。</td></tr>
             </tbody></table></div><small class="pdi01-muted">* ACCLevel 僅為 Core DLL 相容欄位示意；正式欄位是否存在依資料庫版本而定。</small>
           </section>
         </section>
-        <aside class="pdi01-actions"><button class="pdi01-primary" type="button" :disabled="readOnly" @click="openEquipmentAdd">新增限制</button><button type="button" :disabled="readOnly || !activeEquipment" @click="openEquipmentEdit">修改限制</button><button class="pdi01-danger" type="button" :disabled="readOnly || (!selectedEquipmentRows.length && !activeEquipment)" @click="deleteEquipment">刪除／取消</button><button type="button" :disabled="!activeEquipment" @click="accessoryDialog = true">配件 Release</button></aside>
+        <aside class="pdi01-actions"><button class="pdi01-primary" type="button" :disabled="readOnly" @click="openEquipmentAdd">新增限制</button><button type="button" :disabled="readOnly || !activeEquipment" @click="openEquipmentEdit">修改限制</button><button class="pdi01-danger" type="button" :disabled="readOnly || !selectedEquipmentRows.length" @click="deleteEquipment">刪除／取消</button><button type="button" :disabled="!activeEquipment" @click="accessoryDialog = true">配件 Release</button></aside>
       </div>
     </template>
 
@@ -308,14 +368,16 @@ function closeDialogs(): void { equipmentDialog.value = false; accessoryDialog.v
       <div class="pdi01-table-wrap"><table><thead><tr><th>客戶</th><th>Device</th><th>OP</th><th>Equipment</th><th>Accessory Type</th><th>Qty</th><th>Accessory No</th><th>IssueState</th><th>Reviser</th><th>Revise Date</th><th>State</th></tr></thead><tbody><tr v-for="(row, index) in accessoryLogs" :key="`${accessoryKey(row)}-${row.reviseDate}-${index}`"><td>{{ row.customerNo }}</td><td>{{ row.deviceNo }}</td><td>{{ row.opNo }}</td><td>{{ row.equipmentNo }}</td><td>{{ row.accessoryType }}</td><td>{{ row.qty }}</td><td>{{ row.accessoryNo }}</td><td>{{ row.issueState }}</td><td>{{ row.reviser }}</td><td>{{ row.reviseDate }}</td><td>{{ row.state }}</td></tr><tr v-if="!accessoryLogs.length"><td colspan="11" class="pdi01-empty">沒有配件異動歷程。</td></tr></tbody></table></div>
     </section>
 
+    </div>
     <div v-if="equipmentDialog" class="pdi01-backdrop" @click.self="closeDialogs"><section class="pdi01-dialog" role="dialog" aria-modal="true" aria-label="設備限制編輯"><header><h2>{{ equipmentMode === 'add' ? '新增設備限制' : '修改設備限制' }}</h2><button type="button" @click="closeDialogs">×</button></header>
       <div class="pdi01-fields"><label>Equipment Class<select v-model="draftEquipment.equipmentClass"><option value="">請選擇</option><option v-for="item in equipmentClasses" :key="item">{{ item }}</option></select></label><label>Customer No<input v-model.trim="draftEquipment.customerNo"></label><label>Device No<input v-model.trim="draftEquipment.deviceNo"></label><label>OP No<input v-model.trim="draftEquipment.opNo"></label><label>Equipment Type<select v-model="draftEquipment.equipmentType" @change="draftEquipment.equipmentNos = []"><option value="">請選擇</option><option v-for="item in equipmentTypes" :key="item">{{ item }}</option></select></label></div>
       <h3>選取設備（可多選）</h3><div class="pdi01-options"><label v-for="item in selectableEquipment" :key="item.equipmentNo"><input v-model="draftEquipment.equipmentNos" type="checkbox" :value="item.equipmentNo"><span>{{ item.equipmentNo }}</span></label><p v-if="!draftEquipment.equipmentType" class="pdi01-empty">請先選取 Equipment Type。</p><p v-else-if="!selectableEquipment.length" class="pdi01-empty">沒有此類 DEV 設備。</p></div><p v-if="error" class="pdi01-error">{{ error }}</p><footer><button type="button" @click="closeDialogs">取消</button><button class="pdi01-primary" type="button" @click="saveEquipment">確認</button></footer>
     </section></div>
 
-    <div v-if="accessoryDialog" class="pdi01-backdrop" @click.self="closeDialogs"><section class="pdi01-dialog pdi01-accessory-dialog" role="dialog" aria-modal="true" aria-label="設備配件 Release"><header><h2>設備配件 Release</h2><button type="button" @click="closeDialogs">×</button></header>
+    <div v-if="accessoryDialog" class="pdi01-backdrop" :inert="accessoryFormOpen" @click.self="closeDialogs"><section class="pdi01-dialog pdi01-accessory-dialog" role="dialog" aria-modal="true" aria-label="設備配件 Release"><header><h2>設備配件 Release</h2><button type="button" @click="closeDialogs">×</button></header>
+      <p v-if="error && !accessoryFormOpen" class="pdi01-error">{{ error }}</p>
       <p v-if="activeEquipment" class="pdi01-banner">{{ activeEquipment.customerNo }} / {{ activeEquipment.deviceNo }} / {{ activeEquipment.opNo }} / {{ activeEquipment.equipmentType }} / {{ activeEquipment.equipmentNo }}</p>
-      <div class="pdi01-inline-actions pdi01-accessory-toolbar"><button class="pdi01-primary" type="button" :disabled="readOnly" @click="openAccessoryAdd">新增</button><button type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="openAccessoryEdit">修改</button><button class="pdi01-danger" type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="deleteAccessory">刪除</button></div>
+      <div class="pdi01-inline-actions pdi01-accessory-toolbar"><button class="pdi01-primary" type="button" :disabled="readOnly" @click="openAccessoryAdd">新增</button><button type="button" :disabled="readOnly || selectedAccessoryRows.length !== 1" @click="openAccessoryEdit">修改</button><button class="pdi01-danger" type="button" :disabled="readOnly || !selectedAccessoryRows.length" @click="deleteAccessory">刪除</button></div>
       <div class="pdi01-table-wrap"><table><thead><tr><th>Accessory Type</th><th>Qty</th><th>Accessory No</th><th>IssueState</th><th>ACCLevel</th></tr></thead><tbody><tr v-for="row in accessoryDetails" :key="accessoryKey(row)" :class="{ checked: selectedAccessoryKeys.includes(accessoryKey(row)) }" @click="selectAccessory(row, $event)" @dblclick="!readOnly && openAccessoryEdit()"><td>{{ row.accessoryType }}</td><td>{{ row.qty }}</td><td>{{ row.accessoryNo }}</td><td>{{ row.issueState }}</td><td>{{ row.accLevel }}</td></tr><tr v-if="!accessoryDetails.length"><td colspan="5" class="pdi01-empty">尚無配件 Release。</td></tr></tbody></table></div>
       <p class="pdi01-muted">正式簽核由既有 Issue workflow 處理；此 DEV 畫面只顯示 IssueState 數值。</p>
     </section></div>
@@ -326,6 +388,7 @@ function closeDialogs(): void { equipmentDialog.value = false; accessoryDialog.v
       <div class="pdi01-options"><label v-for="item in selectableAccessories" :key="item"><input type="checkbox" :checked="draftAccessory.accessoryNos.includes(item)" :disabled="!draftAccessory.assignAccessoryNo" @change="toggleAccessoryNo(item)"><span>{{ item }}</span></label><p v-if="draftAccessory.assignAccessoryNo && !selectableAccessories.length" class="pdi01-empty">目前類型沒有 DEV 配件編號。</p><p v-if="!draftAccessory.assignAccessoryNo" class="pdi01-empty">未指定配件編號時以 * 作為全部配件示意。</p></div>
       <p v-if="error" class="pdi01-error">{{ error }}</p><footer><button type="button" @click="accessoryFormOpen = false">取消</button><button class="pdi01-primary" type="button" @click="saveAccessory">確認</button></footer>
     </section></div>
+    </template>
   </section>
 </template>
 

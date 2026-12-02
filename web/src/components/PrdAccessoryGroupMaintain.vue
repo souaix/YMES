@@ -20,7 +20,7 @@ type Substitution = {
 }
 type AccessoryOption = { accessoryNo: string; description: string }
 
-const props = defineProps<{ developmentPreview: boolean }>()
+const props = defineProps<{ developmentPreview: boolean; currentUserNo: string }>()
 const emit = defineEmits<{ close: [] }>()
 const win = globalThis.window
 const storageKey = 'ymes:dev:prd-accessory-group-maintain:v1'
@@ -67,6 +67,7 @@ const groups = ref<GroupRelation[]>([])
 const substitutions = ref<Substitution[]>([])
 const queryDraft = ref({ accGroupNo: '', accessoryType: '', subAccessoryType: '', accessoryCategory: '' })
 const appliedQuery = ref({ ...queryDraft.value })
+const queryDirty = computed(() => JSON.stringify(queryDraft.value) !== JSON.stringify(appliedQuery.value))
 const selectedGroupNo = ref('')
 const selectedRelationKeys = ref<string[]>([])
 const lastSelectedKey = ref('')
@@ -81,29 +82,51 @@ const draftSubTypes = ref<string[]>([])
 const selectedSubTypes = ref<string[]>([])
 const error = ref('')
 const notice = ref('')
+watch(queryDraft, () => { selectedGroupNo.value = ''; selectedRelationKeys.value = []; lastSelectedKey.value = '' }, { deep: true, flush: 'sync' })
+let storageSnapshot: string | null = null
+let sourceSnapshot = ''
+let contextEpoch = 0
 
-const readOnly = computed(() => !props.developmentPreview)
+const readOnly = computed(() => !import.meta.env.DEV || !props.developmentPreview || !props.currentUserNo?.trim())
 function loadData(): void {
+  if (readOnly.value) { groups.value = []; substitutions.value = []; storageSnapshot = null; return }
   if (!win) { groups.value = seedGroups(); substitutions.value = seedSubstitutions(); return }
   try {
     const stored = win.localStorage.getItem(storageKey)
+    storageSnapshot = stored
     if (stored) {
       const parsed = JSON.parse(stored) as { groups?: GroupRelation[]; substitutions?: Substitution[] }
       groups.value = Array.isArray(parsed.groups) ? parsed.groups : seedGroups()
       substitutions.value = Array.isArray(parsed.substitutions) ? parsed.substitutions : seedSubstitutions()
       return
     }
-  } catch { /* Invalid DEV fixture is replaced with the safe in-memory seed. */ }
+  } catch { groups.value = []; substitutions.value = []; error.value = '無法讀取 DEV 假資料，請重新整理。'; return }
   groups.value = seedGroups()
   substitutions.value = seedSubstitutions()
 }
-function persist(message: string): void {
-  if (readOnly.value) return
-  try { win?.localStorage.setItem(storageKey, JSON.stringify({ groups: groups.value, substitutions: substitutions.value })) } catch { /* Keep the edit usable for this page session. */ }
+function persist(nextGroups: GroupRelation[], nextSubstitutions: Substitution[], message: string): boolean {
+  if (readOnly.value) return false
+  try {
+    if (win.localStorage.getItem(storageKey) !== storageSnapshot) { error.value = 'DEV 假資料已變更，請重新整理後再操作。'; return false }
+    const next = JSON.stringify({ groups: nextGroups, substitutions: nextSubstitutions })
+    win.localStorage.setItem(storageKey, next)
+    storageSnapshot = next
+  } catch { error.value = '無法儲存 DEV 假資料，請檢查瀏覽器儲存空間。'; return false }
+  groups.value = nextGroups
+  substitutions.value = nextSubstitutions
   notice.value = message
   error.value = ''
+  return true
 }
 onMounted(loadData)
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  contextEpoch++
+  modal.value = null; substitutionOpen.value = false; sourceSnapshot = ''
+  selectedGroupNo.value = ''; selectedRelationKeys.value = []; lastSelectedKey.value = ''
+  queryDraft.value = { accGroupNo: '', accessoryType: '', subAccessoryType: '', accessoryCategory: '' }
+  appliedQuery.value = { ...queryDraft.value }; error.value = ''; notice.value = ''
+  loadData()
+}, { flush: 'sync' })
 
 function keyOf(row: GroupRelation): string { return `${row.accGroupNo}\u0000${row.accessoryType}\u0000${row.accessoryNo}` }
 const filteredRows = computed(() => groups.value.filter(row => {
@@ -116,31 +139,37 @@ const filteredRows = computed(() => groups.value.filter(row => {
 }).sort((a, b) => a.accGroupNo.localeCompare(b.accGroupNo) || a.accessoryType.localeCompare(b.accessoryType) || a.accessoryNo.localeCompare(b.accessoryNo)))
 const groupNos = computed(() => [...new Set(filteredRows.value.map(row => row.accGroupNo))])
 watch(groupNos, rows => {
-  if (!rows.includes(selectedGroupNo.value)) selectedGroupNo.value = rows[0] ?? ''
+  if (!rows.includes(selectedGroupNo.value)) { selectedGroupNo.value = ''; selectedRelationKeys.value = []; lastSelectedKey.value = '' }
 }, { immediate: true })
 const detailRows = computed(() => filteredRows.value.filter(row => row.accGroupNo === selectedGroupNo.value))
-const activeRelation = computed(() => detailRows.value.find(row => selectedRelationKeys.value.includes(keyOf(row))) ?? detailRows.value[0] ?? null)
+const activeRelation = computed(() => !queryDirty.value && selectedRelationKeys.value.length === 1 ? detailRows.value.find(row => selectedRelationKeys.value[0] === keyOf(row)) ?? null : null)
 const relatedSubstitutions = computed(() => substitutions.value.filter(row => row.accGroupNo === selectedGroupNo.value && (!activeRelation.value || row.accessoryType === activeRelation.value.accessoryType)))
 const selectedGroupNos = computed(() => {
+  if (queryDirty.value || !groupNos.value.includes(selectedGroupNo.value)) return []
   const chosen = detailRows.value.filter(row => selectedRelationKeys.value.includes(keyOf(row))).map(row => row.accGroupNo)
   return [...new Set(chosen.length ? chosen : selectedGroupNo.value ? [selectedGroupNo.value] : [])]
 })
 const selectableAccessories = computed(() => accessoryOptions[draftType.value] ?? [])
 const categoryOptions = computed(() => [...new Set(typeOptions.map(item => item.accessoryCategory))])
-const availableSubTypes = computed(() => substituteOptions.filter(item => item !== draftType.value))
-const groupHasExplicitAccessories = computed(() => detailRows.value.some(row => row.accessoryNo !== '*'))
+const availableSubTypes = computed(() => [...new Set([...substituteOptions, ...relatedSubstitutions.value.map(row => row.subAccessoryType)])].filter(item => item !== activeRelation.value?.accessoryType))
+const groupHasExplicitAccessories = computed(() => groups.value.some(row => row.accGroupNo === selectedGroupNo.value && row.accessoryNo !== '*'))
+function snapshotGroup(groupNo: string): string { return JSON.stringify({ groups: groups.value.filter(row => row.accGroupNo === groupNo), substitutions: substitutions.value.filter(row => row.accGroupNo === groupNo) }) }
 
 function runQuery(): void {
+  if (modal.value || substitutionOpen.value || readOnly.value) return
   appliedQuery.value = { ...queryDraft.value }
   selectedRelationKeys.value = []
+  lastSelectedKey.value = ''
   notice.value = ''
 }
 function selectGroup(groupNo: string): void {
+  if (queryDirty.value || modal.value || substitutionOpen.value) return
   selectedGroupNo.value = groupNo
   selectedRelationKeys.value = []
   lastSelectedKey.value = ''
 }
 function selectRelation(row: GroupRelation, event: MouseEvent): void {
+  if (queryDirty.value || modal.value || substitutionOpen.value) return
   const key = keyOf(row)
   if (event.ctrlKey || event.metaKey) {
     selectedRelationKeys.value = selectedRelationKeys.value.includes(key)
@@ -155,22 +184,24 @@ function selectRelation(row: GroupRelation, event: MouseEvent): void {
   lastSelectedKey.value = key
 }
 function openAdd(): void {
-  if (readOnly.value) return
+  if (readOnly.value || modal.value || substitutionOpen.value) return
   error.value = ''; notice.value = ''; modal.value = 'add'
   draftGroupNo.value = `DEV-AG-FT-${String(groups.value.length + 1).padStart(3, '0')}`
   draftType.value = ''; draftCategory.value = ''; draftAccessoryNos.value = []; draftAllAccessories.value = false
 }
 function openEdit(): void {
   const row = activeRelation.value
-  if (!row || readOnly.value) return
+  if (!row || readOnly.value || modal.value || substitutionOpen.value) return
+  sourceSnapshot = snapshotGroup(row.accGroupNo)
   error.value = ''; notice.value = ''; modal.value = 'edit'
   draftGroupNo.value = row.accGroupNo; draftType.value = row.accessoryType; draftCategory.value = row.accessoryCategory
-  draftAllAccessories.value = detailRows.value.filter(item => item.accessoryType === row.accessoryType).some(item => item.accessoryNo === '*')
-  draftAccessoryNos.value = draftAllAccessories.value ? [] : detailRows.value.filter(item => item.accessoryType === row.accessoryType && item.accessoryNo !== '*').map(item => item.accessoryNo)
+  draftAllAccessories.value = groups.value.filter(item => item.accGroupNo === row.accGroupNo && item.accessoryType === row.accessoryType).some(item => item.accessoryNo === '*')
+  draftAccessoryNos.value = draftAllAccessories.value ? [] : groups.value.filter(item => item.accGroupNo === row.accGroupNo && item.accessoryType === row.accessoryType && item.accessoryNo !== '*').map(item => item.accessoryNo)
 }
 function openCopy(): void {
   const source = selectedGroupNo.value
-  if (!source || readOnly.value) return
+  if (!source || queryDirty.value || !groupNos.value.includes(source) || readOnly.value || modal.value || substitutionOpen.value) return
+  sourceSnapshot = snapshotGroup(source)
   error.value = ''; notice.value = ''; modal.value = 'copy'
   const sourceRow = groups.value.find(row => row.accGroupNo === source)
   const sourceRows = groups.value.filter(row => row.accGroupNo === source)
@@ -194,10 +225,11 @@ function toggleAccessory(no: string): void {
     ? draftAccessoryNos.value.filter(item => item !== no) : [...draftAccessoryNos.value, no]
 }
 function saveDefinition(): void {
-  if (readOnly.value) return
+  if (readOnly.value || !modal.value) return
+  if (modal.value !== 'add' && (!selectedGroupNo.value || snapshotGroup(selectedGroupNo.value) !== sourceSnapshot)) { error.value = '來源群組已變更，請重新選取後再操作。'; return }
   if (!draftGroupNo.value.trim()) { error.value = '請輸入配件群組編號。'; return }
-  if (!draftType.value || !draftCategory.value) { error.value = '請選擇配件類別與配件類型。'; return }
-  if (!draftAllAccessories.value && !draftAccessoryNos.value.length) { error.value = '請指定至少一個配件，或選擇全部配件 (*)。'; return }
+  if (modal.value !== 'copy' && (!draftType.value || !draftCategory.value)) { error.value = '請選擇配件類別與配件類型。'; return }
+  if (modal.value !== 'copy' && !draftAllAccessories.value && !draftAccessoryNos.value.length) { error.value = '請指定至少一個配件，或選擇全部配件 (*)。'; return }
   if (modal.value !== 'edit' && groups.value.some(row => row.accGroupNo === draftGroupNo.value.trim())) { error.value = '此配件群組編號已存在。'; return }
   const mode = modal.value
   let base = groups.value
@@ -207,53 +239,63 @@ function saveDefinition(): void {
   const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ')
   const newRows: GroupRelation[] = (mode === 'copy' && sourceRows.length
     ? sourceRows.map(row => ({ ...row, accGroupNo: draftGroupNo.value.trim(), issueState: 0, creator: 'DEV', createDate: stamp }))
-    : numbers.map(accessoryNo => ({ accGroupNo: draftGroupNo.value.trim(), accessoryCategory: draftCategory.value, accessoryType: draftType.value, accessoryNo, qty: 1, issueState: 0, creator: 'DEV', createDate: stamp })))
-  groups.value = [...base, ...newRows]
-  selectedGroupNo.value = draftGroupNo.value.trim()
+    : numbers.map(accessoryNo => {
+      const existing = mode === 'edit' ? groups.value.find(row => row.accGroupNo === draftGroupNo.value.trim() && row.accessoryType === draftType.value && row.accessoryNo === accessoryNo) : undefined
+      return existing ? { ...existing } : { accGroupNo: draftGroupNo.value.trim(), accessoryCategory: draftCategory.value, accessoryType: draftType.value, accessoryNo, qty: 1, issueState: 0, creator: 'DEV', createDate: stamp }
+    }))
+  if (mode === 'edit' && [...base, ...newRows].some(row => row.accGroupNo === draftGroupNo.value.trim() && row.accessoryNo !== '*') && substitutions.value.some(row => row.accGroupNo === draftGroupNo.value.trim())) {
+    error.value = '此群組仍有替代配件，請先移除替代配件後再指定配件編號。'
+    return
+  }
+  if (!persist([...base, ...newRows], substitutions.value, mode === 'copy' ? 'DEV 配件群組副本已建立。' : 'DEV 配件群組假資料已儲存。')) return
+  selectedGroupNo.value = groupNos.value.includes(draftGroupNo.value.trim()) ? draftGroupNo.value.trim() : ''
   selectedRelationKeys.value = []
   modal.value = null
-  persist(mode === 'copy' ? 'DEV 配件群組副本已建立。' : 'DEV 配件群組假資料已儲存。')
 }
 function deleteSelected(): void {
-  if (readOnly.value || !selectedGroupNos.value.length) return
-  const names = selectedGroupNos.value
+  if (readOnly.value || modal.value || substitutionOpen.value || !selectedGroupNos.value.length) return
+  const epoch = contextEpoch, names = [...selectedGroupNos.value]
+  if (substitutions.value.some(row => names.includes(row.accGroupNo))) { error.value = '此群組仍有替代配件，請先移除替代配件後再刪除群組。'; return }
+  const snapshot = names.map(snapshotGroup)
   const uses = releaseUsage.filter(item => names.includes(item.accGroupNo))
   const usageText = uses.length ? `\n此群組仍被配件 Release 使用：${uses.map(item => `${item.deviceNo} / ${item.customerNo}`).join('、')}。` : ''
   if (!win?.confirm(`確定刪除 ${names.join('、')} 的群組配件關聯？${usageText}`)) return
-  groups.value = groups.value.filter(row => !names.includes(row.accGroupNo))
+  if (readOnly.value || epoch !== contextEpoch || names.some((name, index) => snapshotGroup(name) !== snapshot[index])) { error.value = '群組資料已變更，請重新確認。'; return }
+  if (!persist(groups.value.filter(row => !names.includes(row.accGroupNo)), substitutions.value, 'DEV 群組配件關聯已刪除。')) return
   selectedRelationKeys.value = []
-  persist('DEV 群組配件關聯已刪除。')
 }
 function approveSelected(): void {
-  if (readOnly.value || !selectedGroupNos.value.length) return
-  if (!win?.confirm(`以 DEV 假資料模擬核准 ${selectedGroupNos.value.join('、')}？`)) return
-  const selected = new Set(selectedGroupNos.value)
-  groups.value = groups.value.map(row => selected.has(row.accGroupNo) ? { ...row, issueState: 1 } : row)
-  persist('DEV 核准狀態已模擬更新；未送出正式簽核。')
+  if (readOnly.value || modal.value || substitutionOpen.value || !selectedGroupNos.value.length) return
+  const epoch = contextEpoch, names = [...selectedGroupNos.value], snapshot = names.map(snapshotGroup)
+  if (!win?.confirm(`以 DEV 假資料模擬核准 ${names.join('、')}？`)) return
+  if (readOnly.value || epoch !== contextEpoch || names.some((name, index) => snapshotGroup(name) !== snapshot[index])) { error.value = '群組資料已變更，請重新確認。'; return }
+  const selected = new Set(names)
+  persist(groups.value.map(row => selected.has(row.accGroupNo) ? { ...row, issueState: 1 } : row), substitutions.value, 'DEV 核准狀態已模擬更新；未送出正式簽核。')
 }
 function openSubstitution(): void {
-  if (readOnly.value || !selectedGroupNo.value) return
+  if (readOnly.value || modal.value || substitutionOpen.value || !activeRelation.value) return
   if (groupHasExplicitAccessories.value) { error.value = '此群組已明確指定配件編號，來源不允許設定替代配件。'; return }
   error.value = ''; notice.value = ''; substitutionOpen.value = true
+  sourceSnapshot = snapshotGroup(selectedGroupNo.value)
   draftSubTypes.value = relatedSubstitutions.value.map(row => row.subAccessoryType)
   selectedSubTypes.value = []
 }
 function saveSubstitution(): void {
-  if (readOnly.value || !activeRelation.value) return
+  if (readOnly.value || !substitutionOpen.value || !activeRelation.value) return
+  if (snapshotGroup(selectedGroupNo.value) !== sourceSnapshot || groupHasExplicitAccessories.value) { error.value = '來源群組已變更，請重新選取。'; return }
   const selected = new Set(draftSubTypes.value)
-  substitutions.value = substitutions.value.filter(row => !(row.accGroupNo === selectedGroupNo.value && row.accessoryType === activeRelation.value?.accessoryType))
+  const next = substitutions.value.filter(row => !(row.accGroupNo === selectedGroupNo.value && row.accessoryType === activeRelation.value?.accessoryType))
   const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ')
-  substitutions.value.push(...[...selected].map(subAccessoryType => ({ accGroupNo: selectedGroupNo.value, accessoryType: activeRelation.value!.accessoryType, subAccessoryType, creator: 'DEV', createDate: stamp })))
+  next.push(...[...selected].map(subAccessoryType => ({ accGroupNo: selectedGroupNo.value, accessoryType: activeRelation.value!.accessoryType, subAccessoryType, creator: 'DEV', createDate: stamp })))
+  if (!persist(groups.value, next, 'DEV 替代配件假資料已儲存。')) return
   substitutionOpen.value = false
-  persist('DEV 替代配件假資料已儲存。')
 }
 function deleteSubstitution(): void {
-  if (readOnly.value || !selectedSubTypes.value.length || !activeRelation.value) return
+  if (readOnly.value || !substitutionOpen.value || !selectedSubTypes.value.length || !activeRelation.value) return
   if (!win?.confirm(`確定移除替代類型：${selectedSubTypes.value.join('、')}？`)) return
   const remove = new Set(selectedSubTypes.value)
-  substitutions.value = substitutions.value.filter(row => !(row.accGroupNo === selectedGroupNo.value && row.accessoryType === activeRelation.value?.accessoryType && remove.has(row.subAccessoryType)))
+  if (!persist(groups.value, substitutions.value.filter(row => !(row.accGroupNo === selectedGroupNo.value && row.accessoryType === activeRelation.value?.accessoryType && remove.has(row.subAccessoryType))), 'DEV 替代配件關聯已移除。')) return
   selectedSubTypes.value = []
-  persist('DEV 替代配件關聯已移除。')
 }
 function statusLabel(value: number): string { return value === 1 ? '已核准（DEV）' : '待核准（DEV）' }
 function closeModal(): void { modal.value = null; error.value = '' }
@@ -262,8 +304,9 @@ function closeModal(): void { modal.value = null; error.value = '' }
 <template>
   <section class="pdi03-page">
     <header class="pdi03-header"><div><h1>配件群組維護作業</h1><small>I_ACCGROUPMAINTAIN · PDI03</small></div><button type="button" @click="emit('close')">關閉</button></header>
-    <p class="pdi03-banner">{{ readOnly ? '目前僅有 DEV 示意資料；正式 API 尚未接線。' : 'DEV 假資料模式：所有變更只保存在此瀏覽器。' }}</p>
+    <p class="pdi03-banner">{{ readOnly ? '正式 API 尚未接線。' : 'DEV 假資料模式：所有變更只保存在此瀏覽器。' }}</p>
     <p v-if="notice" class="pdi03-notice">{{ notice }}</p><p v-if="error && !modal && !substitutionOpen" class="pdi03-error">{{ error }}</p>
+    <div v-if="!readOnly" :inert="Boolean(modal || substitutionOpen)">
     <section class="pdi03-query">
       <label>配件群組<input v-model.trim="queryDraft.accGroupNo" placeholder="群組編號包含"></label>
       <label>配件類型<select v-model="queryDraft.accessoryType"><option value="">全部</option><option v-for="item in typeOptions" :key="item.accessoryType" :value="item.accessoryType">{{ item.accessoryType }}</option></select></label>
@@ -272,7 +315,7 @@ function closeModal(): void { modal.value = null; error.value = '' }
       <button class="pdi03-primary" type="button" @click="runQuery">查詢</button>
     </section>
     <div class="pdi03-layout">
-      <aside class="pdi03-tree"><h2>配件群組</h2><button v-for="groupNo in groupNos" :key="groupNo" type="button" :class="{ active: selectedGroupNo === groupNo }" @click="selectGroup(groupNo)">{{ groupNo }}<small>{{ filteredRows.filter(row => row.accGroupNo === groupNo).length }} 筆關聯</small></button><p v-if="!groupNos.length" class="pdi03-empty">沒有符合的群組</p></aside>
+      <aside class="pdi03-tree"><h2>配件群組</h2><button v-for="groupNo in groupNos" :key="groupNo" type="button" :disabled="queryDirty" :class="{ active: selectedGroupNo === groupNo }" @click="selectGroup(groupNo)">{{ groupNo }}<small>{{ filteredRows.filter(row => row.accGroupNo === groupNo).length }} 筆關聯</small></button><p v-if="!groupNos.length" class="pdi03-empty">沒有符合的群組</p></aside>
       <section class="pdi03-main">
         <div class="pdi03-grid-title"><h2>配件關聯明細 <span v-if="selectedGroupNo">／ {{ selectedGroupNo }}</span></h2><small>Ctrl／Shift 可多選</small></div>
         <div class="pdi03-table-wrap"><table><thead><tr><th>配件分類</th><th>配件類型</th><th>配件編號</th><th>數量</th><th>簽核狀態</th><th>建立者</th><th>建立時間</th></tr></thead><tbody>
@@ -284,16 +327,18 @@ function closeModal(): void { modal.value = null; error.value = '' }
       <aside class="pdi03-actions">
         <button class="pdi03-primary" type="button" :disabled="readOnly" @click="openAdd">新增 (&amp;A)</button>
         <button type="button" :disabled="readOnly || !activeRelation" @click="openEdit">修改 (&amp;E)</button>
-        <button type="button" :disabled="readOnly || !selectedGroupNo" @click="openCopy">複製 (&amp;C)</button>
+        <button type="button" :disabled="readOnly || !selectedGroupNos.length" @click="openCopy">複製 (&amp;C)</button>
         <button type="button" :disabled="readOnly || !selectedGroupNos.length" @click="approveSelected">核准</button>
-        <button type="button" :disabled="readOnly || !selectedGroupNo" @click="openSubstitution">替代配件</button>
+        <button type="button" :disabled="readOnly || !activeRelation" @click="openSubstitution">替代配件</button>
         <button class="pdi03-danger" type="button" :disabled="readOnly || !selectedGroupNos.length" @click="deleteSelected">刪除 (&amp;D)</button>
       </aside>
     </div>
 
+    </div>
     <div v-if="modal" class="pdi03-backdrop" @click.self="closeModal">
       <section class="pdi03-dialog" role="dialog" aria-modal="true" aria-label="配件群組編輯">
         <header><h2>{{ modal === 'add' ? '新增配件群組' : modal === 'edit' ? '修改配件群組' : '複製配件群組' }}</h2><button type="button" @click="closeModal">×</button></header>
+        <p v-if="modal === 'copy'" class="pdi03-banner">將複製來源群組所有配件關聯，共 {{ groups.filter(row => row.accGroupNo === selectedGroupNo).length }} 筆；替代配件關聯不在此 DEV 複製範圍。下方只顯示第一個類型。</p>
         <div class="pdi03-fields"><label>配件群組編號<input v-model.trim="draftGroupNo" :readonly="modal === 'edit'"></label><label>配件分類<select v-model="draftCategory" :disabled="modal !== 'add'" @change="changeCategory"><option value="">請選擇</option><option v-for="item in categoryOptions" :key="item" :value="item">{{ item }}</option></select></label><label>配件類型<select v-model="draftType" :disabled="modal !== 'add'" @change="changeType"><option value="">請選擇</option><option v-for="item in typeOptions.filter(row => !draftCategory || row.accessoryCategory === draftCategory)" :key="item.accessoryType" :value="item.accessoryType">{{ item.accessoryType }}</option></select></label></div>
         <div class="pdi03-choice"><label><input v-model="draftAllAccessories" type="checkbox" :disabled="modal === 'copy'" @change="draftAccessoryNos = []"> 使用全部配件 (*)</label><small>取消勾選後可逐項指定配件編號。</small></div>
         <div class="pdi03-options"><label v-for="item in selectableAccessories" :key="item.accessoryNo"><input type="checkbox" :checked="draftAccessoryNos.includes(item.accessoryNo)" :disabled="draftAllAccessories || modal === 'copy'" @change="toggleAccessory(item.accessoryNo)"><span>{{ item.accessoryNo }}</span><small>{{ item.description }}</small></label><p v-if="draftType && !selectableAccessories.length" class="pdi03-empty">沒有 DEV 配件選項</p><p v-if="!draftType" class="pdi03-empty">請先選擇配件類型。</p></div>
@@ -306,6 +351,7 @@ function closeModal(): void { modal.value = null; error.value = '' }
         <header><h2>替代配件類型 — {{ selectedGroupNo }}</h2><button type="button" @click="substitutionOpen = false">×</button></header>
         <p class="pdi03-banner">來源限制：群組已明確指定配件編號時不可設定替代配件。</p>
         <div class="pdi03-options"><label v-for="item in availableSubTypes" :key="item"><input v-model="draftSubTypes" type="checkbox" :value="item"><span>{{ item }}</span></label></div>
+        <p v-if="error" class="pdi03-error">{{ error }}</p>
         <footer><button type="button" @click="substitutionOpen = false">取消</button><button class="pdi03-primary" type="button" @click="saveSubstitution">確認</button></footer>
       </section>
     </div>

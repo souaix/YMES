@@ -1,5 +1,7 @@
 # PDI03 配件群組維護作業
 
+- 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 的同名或去底線等價 relation/type；repo 尚無三表可信 DDL，須公司補同版來源，不可依 IL 欄位推建。`"YMES".tbleqpaccessorycategory`、`tbleqpaccessorytype`、`tbleqpaccessorybasis` 均已存在、owner postgres、`ymes_app` 表 SELECT 均為 false；三者 Oracle source DDL／PG reference 已在 repo，前兩者分別有 0162／0158 migration，切勿重建或重索已交 DDL。正式讀取仍須先核實 Function／資料範圍權限；未讀業務列、未修改遠端。
+
 ## 功能與入口
 
 - 功能代碼：`I_ACCGROUPMAINTAIN`；清冊模組：產品資料／封測行業設定；`FunctionKey=PDI03`；主物件目錄記錄 `issuetable=tblPRDAccessoryGroup`、`issueoption=1`。
@@ -67,3 +69,11 @@ Repo 搜尋只有功能選單 seed 提及 `tblPRDAccessoryGroup`；沒有 `tblPR
 6. 替代關聯 API 支援多筆新增／指定刪除，限制只適用於全配件群組，並在 server 端再驗證群組內容及重複項。
 
 公司端未連 PostgreSQL、未建立 schema／migration、未實作正式 API 或部署。完成靜態檢閱與 `git diff --check`；未執行 build、test 或 browser。
+
+## 家用端 DEV 安全修正與隔離測試（2026-12-03）
+
+元件 SHA-256 `b487ecee6b03591ebf857a58e9eed522b6bf2dd6d81e1223007ecb3c6fbcdd59`，App 已傳入登入者識別。預覽限定在 DEV 建置及有登入者時顯示；切換身分或環境會關閉視窗並清除查詢及選取。明細修改與替代配件設定須明確選取一筆，查詢草稿變動清掉舊選取；群組操作以可見樹狀群組為對象。儲存先核對原 DEV 資料並成功寫入 localStorage，才更新畫面；編輯／複製及確認操作核對來源快照。複製畫面標示整個群組的關聯筆數，DEV 版不複製替代關聯；既有明細的數量、建立者和狀態不因未變更的編輯而重設。
+
+DEV 保守規則：群組仍有替代配件時，禁止改成指定配件或直接刪除群組，須先移除替代關聯；此為避免示意資料不一致，原生刪除與交易規則仍待來源核實。localStorage 為同瀏覽器共用假資料，切換帳號清畫面狀態但不隔離資料；先檢查再寫入並非跨分頁原子交易。
+
+單元件 vue-tsc、單元件 Vite production build 及獨立靜態複審通過；這不等於完整 App 的建置或正式功能驗證。隔離 app-browser 以真 Vue 元件、合成資料及封鎖 API 實測：選取 002 明細後 Ctrl 取消，修改停用；001 有替代關聯時刪除群組或改成指定配件均提示先移除；開窗切換 QA 身分會關窗；模擬 storage 寫入失敗顯示未保存；非 DEV 僅顯示 API 未接線；移除 001 的替代關聯後可複製整個群組並看到新群組。測試資料已重置；正式 API、權限、跨分頁競態及其他 CRUD 分支未在此測試。

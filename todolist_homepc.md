@@ -15,6 +15,8 @@
 - [x] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。原定下一項 `PD_BATCHMODIFYAREA` 已完成公司端 handoff；接續項目為 `PDCUSTOMERDEVICE`。
 
 ## HOME PDI01 產品設備限制維護 handoff（2026-12-03）
+- [x] DEV 設備選取、配件父列與身分／環境清場、儲存錯誤及合成 Accessory Group No 保存已補強；局部型檢、獨立複審和指定隔離 app-browser 情境通過，測試版別及限制見 PDI01 模組。正式 API／來源 schema 尚未驗證，未部署。
+- [x] 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog` 的同名或去底線等價 relation/type；repo 尚無四表可信 DDL，不能憑 IL 欄位建立。因 Release 表不存在，`ACCLevel` 實際型別／預設不能從家用端推定，須公司提供同版原生 DDL／metadata 及交易語意。未讀業務列、未修改遠端；正式 API／權限仍未完成。
 - [x] 公司端完成 [PDI01 規格](docs/modules/PRD/產品設備限制維護_PDI01.md)及 Vue DEV 假資料頁；反射部署 UI／Service／Core DLL 與 Core IL。Form `.vb/.cs` 原始碼未找到，UI 部分方法本文受 `COM_Search` 相依組件限制，缺漏已列明。
 - [ ] 先取得同版 Oracle 原生 DDL／完整 metadata：`tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog`。桌機無受保護 Oracle profile，未猜 CREATE。
 - [ ] 唯讀核對 YMES live schema／migrations／writers／constraints／indexes／triggers；確認設備限制鍵、ACCLevel optional column、IssueState 值、`*`、Qty／AccGroupNo 及 log State 對照。
@@ -23,6 +25,8 @@
 - [ ] 公司端未連 PostgreSQL、未做正式 API/schema；正式 schema／API／migration／部署／驗收由家用端負責。其後 GBOM 匯出 DEV handoff 已完成，詳本檔上方。
 
 ## HOME PDI03 配件群組維護作業 handoff（2026-12-03）
+- [x] DEV 元件已補登入身分／環境切換清場、明確選取、storage 寫入失敗防護、群組快照及替代關聯一致性；局部型檢、單元件 production build、獨立複審與指定隔離 app-browser 情境通過，詳細版別及未驗範圍見 PDI03 模組。僅合成資料，未部署正式功能。
+- [x] 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 的同名或去底線等價 relation/type；repo 尚無三表可信 DDL，須公司補同版來源，不可依 IL 欄位推建。`"YMES".tbleqpaccessorycategory`、`tbleqpaccessorytype`、`tbleqpaccessorybasis` 均已存在、owner postgres、`ymes_app` 表 SELECT 均為 false；三者 Oracle source DDL／PG reference 已在 repo，前兩者分別有 0162／0158 migration，切勿重建或重索已交 DDL。正式讀取仍須先核實 Function／資料範圍權限；未讀業務列、未修改遠端。
 - [x] 公司端完成 [PDI03 規格](docs/modules/PRD/配件群組維護作業_PDI03.md)及 Vue DEV 假資料頁；以 32 位元 PowerShell 5.1 反射部署 UI／Service／Core DLL 與 IL SQL 字串。原始 Form／Designer `.vb/.cs` 未找到，規格已區分 binary evidence 與缺失來源。
 - [ ] 先取得可信同版 Oracle DDL／metadata：`tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 與 EQP 分類／類型／配件 lookup。公司桌機沒有受保護 Oracle profile；不得由 INSERT／SELECT 欄位推測 PostgreSQL CREATE。
 - [ ] 唯讀核對 YMES live schema、migrations、writers、PK／unique／FK／indexes／triggers；確認群組識別鍵、`AccessoryNo='*'`、Qty／Category 欄位、替代配件去重及既有 Release 參照。
@@ -4736,6 +4740,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] Production API 完成後，公司電腦將 OP 子功能 DEV 假資料畫面接到正式 API 契約並回寫規格；Production 不可使用 localStorage Fake provider。
 
 ## EP202 配件類別資料（公司端 2026-11-16 已交接）
+
+- [x] 2026-12-03 遠端以 0174 建立共用 `"YMES".tbleqpaccessoryproperty` 12 欄空表（accessory／propertyno／accessoryversion PK），postcheck 通過，未授 app 表權限、四服務狀態不變；備份 SHA、未還原限制及來源待核事項見 [EP202 模組](docs/modules/EQP/配件/配件類別資料.md)。正式 API、Function／資料授權與交易仍待完成，不可將建表視為功能完成。
 
 公司端已依 docs/modules/EQP/配件/配件類別資料.md 完成 Vue Development 假資料頁，並直連 Oracle 查得下列來源表 DDL。請先 pull，再比對 YMES 實際 schema；只有缺表才新增 forward migration，不直接執行 Oracle 原始 DDL。
 

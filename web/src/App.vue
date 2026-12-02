@@ -5310,12 +5310,14 @@ async function signOut(): Promise<void> {
           v-else-if="isAccessoryGroupMaintainPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <PrdEquipmentReleaseMaster
           v-else-if="isProductEquipmentReleasePage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <CpWaferShipReportMaster

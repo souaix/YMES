@@ -1,5 +1,7 @@
 # PDI01 產品設備限制維護
 
+- 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog` 的同名或去底線等價 relation/type；repo 尚無四表可信 DDL，不能憑 IL 欄位建立。因 Release 表不存在，`ACCLevel` 實際型別／預設不能從家用端推定，須公司提供同版原生 DDL／metadata 及交易語意。未讀業務列、未修改遠端；正式 API／權限仍未完成。
+
 ## 功能與入口
 
 - 功能代碼：`I_EQUIPMENT RELEASE`；FunctionKey=`PDI01`；清冊 Form=`frmPRDEquipmentRelease`；主表目錄指向 `tblPRDEquipmentRelease`。
@@ -81,3 +83,11 @@ Repo 只有選單目錄引用主表名稱，沒有上述四表的可信 Oracle C
 6. 確認 Core CopyAccessoryRelease 的呼叫入口；若保留，需原子覆寫／回滾、明確來源與目標權限、預覽受影響既有資料及稽核。
 
 公司端未連 YMES PostgreSQL、未建 schema／migration、未實作正式 API／部署。完成靜態檢閱與 `git diff --check`；未執行 build、test 或 browser。
+
+## 家用端 DEV 操作安全與隔離驗證（2026-12-03）
+
+- DEV 元件 `PrdEquipmentReleaseMaster.vue` 最終 SHA-256 `3b23e2d449ff055902fabeed3e4dc4d84e7becf1594cedce15c704e08ec8f430`；App 傳入目前使用者。僅本機開發 build、選開發區且使用者非空時提供合成畫面；切離或換使用者同步清除畫面、草稿與視窗。合成 localStorage 依使用者分開，未使用正式 API／資料庫。
+- 單列操作以唯一可見勾選設備為作用對象；多選僅供批次刪除，確認內容列出具體設備。群組及配件編輯保留來源／父列快照並檢查，開窗時背景不可操作；若設備仍有配件，DEV 不允許藉編輯移除該設備。此保守規則與合成 key 並非正式交易或資料庫主鍵的證明。
+- DEV 配件欄位 `accGroupNo` 可保存、重開；不同配件資料不允許合成 key 重複。storage 寫入失敗會還原畫面資料並顯示錯誤；讀取失敗或資料結構損壞不覆寫，保存前比對既有值。讀取及寫入間的比對並非跨分頁原子鎖，不能保證同時操作不互相覆蓋。
+- 局部 `vue-tsc` 通過。禁 API、合成資料的 app-browser 驗證：原版重現 Ctrl 取消第二列後作用列仍為第二列，以及 Group No 保存後遺失；`8a0e8d66…` 驗證取消第二列後指回第一列、Group No 保存重開、切換身分清選取及關窗、storage 失敗提示；`546c48cc…` 驗證非 DEV 提示、多選禁用單筆操作、刪除確認列出兩個目標並取消、配件窗開啟時背景不在可操作樹、storage 失敗未保存；最終 `3b23e2d4…` 再驗非 DEV 提示、選取回第一列、Group No 保存重開與換身分關窗清選取。以上是各版本指定案例，非完整操作或跨分頁並發驗證。
+- 正式表 schema、FunctionKey／資料範圍授權、交易原子性、簽核及 API 尚未完成或驗收；不可因 DEV 測試通過而視為可正式使用。
