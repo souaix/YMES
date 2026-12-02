@@ -4,6 +4,10 @@
 
 ## 目前接續點（2026-12-02）
 
+**SYS SS202「MES參數」公司端交付完成**：已核對主 Form／Def、SPC SQLCMDMap／Def、Standard `wsSYS` 與 `clsSYSMesParameter`；Vue DEV／來源規格／家用端 API handoff 見 [SS202 規格](modules/SYS/MES參數_SS202.md)。沿用 repo 已存 `TBLSYSMESPARAMETER` MESTEST DDL 與 YMES CREATE-only reference；SQLCMD／mapping 表 DDL 不在 repo。桌機保護的 Oracle profile attachment 不存在，本輪未 live 查 MESTEST；DEV 不執行 SQL，未連 PostgreSQL／未做正式 API/schema。下一項 SYS SS203「外部系統整合設定」。
+
+以下為先前 checkpoint 歷史記錄；上方為目前接續點。
+
 **SYS SS102「系統功能」公司端交付完成**：標準 Form／Def、Customer／Standard Service wrapper、Standard Core、選單隱藏搬移與排序流程已核對；Vue DEV、DDL 比對與家用端 handoff 見 [SS102 規格](modules/SYS/系統功能_SS102.md)。既有 Oracle source DDL／YMES CREATE-only ref 可用，但桌機無本輪 Oracle profile，未 live 查 MESTEST；未連 PostgreSQL／未做正式 API。當時下一項 SYS SS103「系統資料表」（現已完成），接續 SS104。
 
 **SYS SS201「系統參數」公司端交付完成**：核對 inline frmSYSParameterBasis、Standard wsSYS parameter batch／SMTP／SMS test methods 與 clsSYSParameter；Vue DEV／家用端 handoff 見 [SS201 規格](modules/SYS/系統參數_SS201.md)。本機已知 Oracle attachment paths 不存在，tblSYSParameter 無可信 DDL／CREATE-only，未 live 查 MESTEST／未猜 CREATE。DEV 不讀機敏密碼、不連資料庫或送郵件／簡訊；未連 PostgreSQL／未做正式 API/schema。舊 batch 以 ParameterNo 刪除再插入，PasswordRule 另呼叫 Del 後再 Upd，交易／唯一鍵及 server-side 授權待家用端核實。下一項 SYS SS202「MES參數」。
@@ -30,7 +34,7 @@
 
 2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202–UR204 已接續完成；UR301 已完成，UR302 已完成，UR303 已完成，下一項 UR304「代理人查詢」。
 
-最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201 已完成公司端 Vue DEV／來源規格／家用端 handoff。USR 多個 Core 實作與部分 DDL 缺件，詳各模組文件；SS103–SS105、SS201 資料表缺可信 DDL，SS104 的 first-phase 草稿欄位為推測，桌機無受保護 Oracle profile、未 live 查 MESTEST。公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS202「MES參數」。
+最新狀態：IEW IW101–IW105、USR UR101–UR106／UR201–UR204／UR301–UR304 與 SYS SS101–SS105、SS201–SS202 已完成公司端 Vue DEV／來源規格／家用端 handoff。USR 多個 Core 實作與部分 DDL 缺件，詳各模組文件；SS103–SS105、SS201 資料表缺可信 DDL，SS202 主表沿用 repo DDL／CREATE-only ref、其 SQLCMD mapping 表 DDL 缺件；SS104 的 first-phase 草稿欄位為推測。桌機無受保護 Oracle profile、未 live 查 MESTEST。公司端未連 PostgreSQL／做正式 API／migration。下一個未完成 FunctionKey 為 SYS SS203「外部系統整合設定」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 

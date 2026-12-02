@@ -212,6 +212,7 @@ import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
 import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
 import SystemObjectFileFormDevPreview from './components/SystemObjectFileFormDevPreview.vue'
 import SystemParameterBasisDevPreview from './components/SystemParameterBasisDevPreview.vue'
+import MesParameterDevPreview from './components/MesParameterDevPreview.vue'
 import RptLotResourceShare from './components/RptLotResourceShare.vue'
 import EmsEquipmentReasonBasis from './components/EmsEquipmentReasonBasis.vue'
 import WipLotOperatorClockIn from './components/WipLotOperatorClockIn.vue'
@@ -2048,6 +2049,7 @@ const isSs103SystemTablePage = computed(() => activeMasterKey.value === 'functio
 const isSs104SystemFlowPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FLOW')
 const isSs105SystemObjectFileFormPage = computed(() => activeMasterKey.value === 'function:SYS:SYS OBJECT FILE FORM')
 const isSs201SystemParameterPage = computed(() => activeMasterKey.value === 'function:SYS:SYS PARAMETER')
+const isSs202MesParameterPage = computed(() => activeMasterKey.value === 'function:SYS:MES PARAMETER')
 const isRt601ContMaterialByLotPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY LOT')
 const isRt602MaterialUsageByMaterialPage = computed(() => activeMasterKey.value === 'function:RPT:MATERIAL QUERY BY MATERIAL')
 const isRt603ContMaterialByComponentPage = computed(() => activeMasterKey.value === 'function:RPT:COMP MATERIAL BY COMPONENT')
@@ -4982,6 +4984,7 @@ async function signOut(): Promise<void> {
         <SystemFlowDevPreview v-else-if="isSs104SystemFlowPage" class="framework-content" @close="navigateHome" />
         <SystemObjectFileFormDevPreview v-else-if="isSs105SystemObjectFileFormPage" class="framework-content" @close="navigateHome" />
         <SystemParameterBasisDevPreview v-else-if="isSs201SystemParameterPage" class="framework-content" @close="navigateHome" />
+        <MesParameterDevPreview v-else-if="isSs202MesParameterPage" class="framework-content" @close="navigateHome" />
         <RptErfPareto v-else-if="isRt415ErfParetoPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptEqpOeeSummary v-else-if="isRt416EqpOeeSummaryPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptLotReleaseLog v-else-if="isRt417LotReleaseLogPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />

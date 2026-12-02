@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME SYS SS202 MES參數 handoff（2026-12-02）
+- [ ] Pull 最新 `main`，閱讀 [SS202 規格](docs/modules/SYS/MES參數_SS202.md) 與既有 QC 因子維護 DDL refs。唯讀盤點所有 PostgreSQL schema／migration，確認 `tblsysmesparameter` 及 `tblsysmesparametersqlcmd`／`tblsysmesparametersqlcmdmap` 的實際存在狀態、版本、欄位、PK／index／constraint／trigger、owner 與 `ymes_app` 權限；不重建或重置已存在資料。
+- [ ] 主表 Oracle DDL 與 CREATE-only ref 已在 repo 的 `mestest_qc_factor_maintain_source_ddl.sql`／`mestest_qc_factor_maintain_create.sql`；先與部署 schema 比對。SQLCMD／mapping 表缺可信原生 DDL／metadata，取得同版受保護 Oracle dictionary／DDL 或 catalog 證據前，不依 Core SQL 猜 schema、PK 或 CREATE。
+- [ ] API 將參數 CRUD、狀態／簽核、SQLCMD 目錄及有序 mapping 的授權與交易邊界分清；actor／Creator／Reviser、Issue Job／核准狀態由 server session／簽核服務決定，DataStamp CAS，批次更新不可半套成功。核實舊版 Delete／Active 退役／Pending 跳過與多筆部分成功規則。
+- [ ] 舊 Core 直接把 TableName／FieldName／Condition／FunctionName／SQLCMD 拼入 SQL。正式 API 不可接受 client-supplied where／任意 SQL 或保留可執行任意 SQL 的 Test endpoint；改用 server-managed 查詢模板及物件／欄位 allowlist、參數化輸入、最小唯讀權限、結果欄位／列數上限、timeout、授權與 audit。確認 SPC ShowName 與各 consumer 合約。
+- [x] 公司端完成 WinForms／Service／Core 規格及 Vue DEV mock，DEV 不呼叫 Service／SQL；未連 PostgreSQL／未做正式 API/schema/migration/deploy。公司端下一項 SYS SS203「外部系統整合設定」。
+
 ## HOME SYS SS201 系統參數 handoff（2026-12-02）
 - [ ] Pull 最新 main，閱讀 [SS201 規格](docs/modules/SYS/系統參數_SS201.md)。唯讀盤點 YMES 所有 schema／migration／catalog，確認 tblsysparameter 是否存在、用途、欄位型別／NULL／default、ParameterNo 唯一性、PK／index、owner、ymes_app 權限與實際設定 consumer。
 - [ ] repo 無可信同版 Oracle DDL／metadata，桌機 attachment 設定不存在且未查 MESTEST；若 live YMES 缺表，先取得部署同版 Oracle DDL／dictionary metadata，不可依 Core DML 推完整 schema 或直接執行 CREATE-only。
