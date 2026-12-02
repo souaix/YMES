@@ -10,12 +10,18 @@
 
 
 ## 2026-12-02 RT903 產品作業站資源檢視公司端交付
+
+- [ ] 家用端已唯讀確認 RT706 共用七個報表設定／稽核表正式 PG 全 schema 均缺；其同版 DDL／metadata 沿 RT706／RT102 共用待辦，不重複索取。
+- [ ] 請提供可交付的去識別 `PRODUCT OPRESOURCE QUERY` ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition、ReportMode／DataSource／Chart、原始 ReportScript 與 Function／資料 ACL；說明實際來源表、join／欄位、排序、lookup、可見範圍及合成邊界。若無法取得則標明缺口；勿提供業務列或憑證。
 - [x] 核對 RT903 是選單清冊未掛 MenuItem 的 `PRODUCT OPRESOURCE QUERY` FunctionNo，`RT_Script.dll` 啟動共用 `frmRPT_Script`；確認固定 ReportId、ReportType 2、條件驗證、Query DataSet／Chart／QueryLog 共用行為，以及 `wsRPT`、`wsReportEngine`、`clsRPTBasis`、`clsReportServer` 路徑。
 - [x] 完成 RT708 DEV 索引的固定 RT903 快捷；共用 Script Report 頁由 URL 固定帶 `PRODUCT OPRESOURCE QUERY`，載入明確標示的合成條件及結果，支援查詢篩選與 CSV。未把未知設定或合成欄位當作實際 RT903 契約。詳 [RT903 規格與家用端 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md)。
 - [x] repo 沒有 RT903 ReportBasis／ScriptCondition／原始 ReportScript／資料來源設定列，故實際查詢條件、欄位、直接表及 DDL 均無法確認；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱與 `git diff --check`。
 - [x] RT903 公司端交付完成；RT904–RT906 已有規格與 DEV，下一項 AT101「排程設定」已找到原始 Form／Designer，接續核對 Service／Core。
 
 ## 2026-12-02 RT902 工單作業站資源檢視公司端交付
+
+- [ ] 家用端已唯讀確認 RT706 共用七個報表設定／稽核表正式 PG 全 schema 均缺；其同版 DDL／metadata 沿 RT706／RT102 共用待辦，不重複索取。
+- [ ] 請提供可交付的去識別 `MO OPRESOURCE QUERY` ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition、ReportMode／DataSource／Chart、原始 ReportScript 與 Function／資料 ACL；說明實際來源表、join／欄位、排序、lookup、可見範圍及合成邊界。若無法取得則標明缺口；勿提供業務列或憑證。
 - [x] 核對 RT902 是選單清冊未掛 MenuItem 的 `MO OPRESOURCE QUERY` FunctionNo，`RT_Script.dll` 啟動共用 `frmRPT_Script`；確認 `ReportId=FunctionNo`、ReportType 2、條件驗證、Query DataSet／Chart／QueryLog 共用行為，以及 `wsRPT`、`wsReportEngine`、`clsRPTBasis`、`clsReportServer` 路徑。
 - [x] 完成 RT708 DEV 索引的固定 RT902 快捷；共用 Script Report 頁由 URL 固定帶 `MO OPRESOURCE QUERY`，載入清楚標示的合成條件及結果，支援查詢篩選與 CSV。未把未知設定或合成欄位當作實際 RT902 契約。詳 [RT902 規格與家用端 handoff](docs/modules/RPT/工單作業站資源檢視_RT902.md)。
 - [x] repo 沒有 RT902 ReportBasis／ScriptCondition／原始 ReportScript／資料來源設定列，故實際查詢條件、欄位、直接表及 DDL 均無法確認；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 DDL。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。
@@ -26,6 +32,9 @@
 - [ ] `TBLWIPLOTPROPERTY_TEMP` 的 DDL、四欄與 PK 已交付，勿重交 DDL；無額外索引／FK／trigger 為歷史交接說法，repo 尚未定位 WP102 專屬原始 dictionary 結果。請唯讀提供原始 constraints／indexes／index columns／triggers metadata（含明確零筆結果），以及同源同版 Oracle 版本、`NLS_NCHAR_CHARACTERSET`、四欄 `DATA_TYPE`／`CHAR_LENGTH`／`CHAR_USED`／`DATA_LENGTH` 與來源鍵值 collation／比較設定，核對 2026-11-19 抽取與現存版本的關係。
 - [ ] 以去識別合成字元釐清 NVARCHAR2 欄位長度上限包含 BMP 與 supplementary（surrogate pair）的 assignment 邊界、空字串／NULL、PK 比較與大小寫；純 SELECT CAST 只能作參考，若需要欄位寫入行為應使用獨立獲准 QA，勿讀寫正式業務列。家用端候選以官方文件推導並在隔離 PG 測試，尚未正式套用。
 ## 2026-12-02 RT708 報表索引公司端交付
+
+- [ ] 家用 PPK／SSH 唯讀確認三張 `TBLRPTREPORTMAP`／`_TARGET`／`_METHOD` 在正式 PostgreSQL 全 schema 無同名或去底線別名；公司請提供同版 MESTEST 原始 DDL、欄位型別／長度語意／nullable／default、PK／unique／FK／index／trigger dictionary 及來源版本。請提供去識別 Target／Method／Map 分類、排序、孤兒 FunctionNo、翻譯與功能權限合成案例；不提供憑證或業務列。
+- [ ] `"YMES".tblsysfunction`／`tblsysmenuitem`／`tblusruserbasis` 存在且 app 有表 SELECT，`tblusrusergroup` 存在但 app 無表 SELECT；這些不是 RT708 專屬缺表，不重交 DDL。請補原生 `LoadUserPriv` 與 FunctionNo／資料可見範圍規則，家用再判定實際授權。
 - [x] 核對 `frmReportMap`／Designer、`wsRPT.LoadReportMap*` 與 `clsRPTBasis.LoadReportMap*`；確認 Target／Method／Map 三份清單、`AnalysisOrder` 矩陣、主方法合併列與 `LoadUserPriv` FunctionNo 啟動路徑。
 - [x] 完成 `/YMES/RPT/ReportMap` DEV 合成矩陣、搜尋及已登錄 YMES 頁面路由互動；資料明示為合成分類、不代替實際 Oracle 索引或 ACL。新增 fallback 報表引擎節點。詳 [RT708 規格與家用端 handoff](docs/modules/RPT/報表索引_RT708.md)。
 - [x] `TBLRPTREPORTMAP`、`TBLRPTREPORTMAP_TARGET`、`TBLRPTREPORTMAP_METHOD` 同版 Oracle DDL／metadata 與實際分類列未在可信 refs 找到；桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。未連 PostgreSQL、未做正式 API/schema、未部署、未 build／test／browser；已靜態檢閱及 `git diff --check`。

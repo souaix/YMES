@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME RT708／RT902／RT903 來源盤點（2026-12-02）
+
+- [x] PPK 唯讀 catalog：RT708 三張 ReportMap、Target、Method 表及 RT902／903 共用 RT706 七張報表設定／稽核表全 schema 無同名或去底線別名；SYSFunction、SYSMenuItem、USRUserBasis 存在且 app 有 SELECT，USRUserGroup 存在但 app 無 SELECT。未讀業務列或變更遠端，詳各模組。
+- [ ] RT708 DDL、Function ACL 及 RT902／903 實際 Script、設定及資料範圍沿公司端待辦補件，勿用 DEV 假資料推定正式資料表或授權。
+- [ ] RT706／RT902／RT903 共用路徑切換 query 的畫面重建修正在候選分支 `codex/rt706-route-qa-20261202`；實際 App 隔離 app-browser 已驗 RT902／RT903 到一般 RT706 的選單切換、相鄰歷史前進／後退及查詢結果清空。仍需補 TargetID／TargetChartID、RT902 與 RT903 直接相鄰 query 切換及完整 build，再合併部署。
+
 ## HOME RT903 產品作業站資源檢視 handoff（2026-12-02）
 - [ ] 按 [RT903 規格與 handoff](docs/modules/RPT/產品作業站資源檢視_RT903.md) 唯讀核 PostgreSQL 全部 schema、migration、owner 與 `ymes_app` 權限；RT706 共用 ReportBasis／ScriptCondition／ReportPrinciple／VisibleField／TableCondition／ChartSetting／QueryLog 設定表 DDL 缺件沿既有待辦一次處理，不讀業務列或猜表。
 - [ ] 提供去識別 MESTEST ReportBasis（固定 `ReportId=PRODUCT OPRESOURCE QUERY`）、ScriptCondition、ReportPrinciple、VisibleField、TableCondition、ReportMode／DataSource／Chart 設定及原始 ReportScript。查明實際產品作業站資源來源、join、欄位、排序、lookup、列級範圍及運算結果後，再映射 PostgreSQL 並補可信 CREATE-only refs；目前 repo 只有 FunctionNo seed，沒有 RT903 報表設定列。
@@ -29,6 +35,7 @@
 ## HOME RT707 訂閱管理 API／schema handoff（2026-12-02）
 
 - [ ] 家用候選分支 `codex/rt707-entry-qa-20261202` 含 RT707 隱藏選取、數值／日期驗證與單次入口防護。早期版本的隔離 app-browser 操作通過，但加入 TTL／payload 檢核後最終版及實際 App 頁面尚未完成瀏覽器複驗：瀏覽器 service_info 逾時，5245 QA host 另曾有 pre-transform 路徑問題。最終六元件 vue-tsc 通過，完整 App vue-tsc 長時間未完成而中止，較早 production build 成功但不是最終版；重新啟動並驗實際 App、重跑完整檢查後才合併部署。詳 RT707 模組候選分支的維護紀錄。
+- [ ] RT707 DEV 候選的相對日期空天數、月／年區間結束時間清空與編輯中切換使用者的 draft 失效需補驗及修正；確認前不合併候選至 main，也不部署正式站。
 - [x] PPK／SSH 唯讀確認三張訂閱表與共用 ReportBasis／ScriptCondition 全 schema 無同名或去底線別名 relation；owner／app SELECT／欄位／索引不適用。共用 `"YMES".tblusruserbasis` 存在、app 有 SELECT，userno／emailaddress 欄亦可讀；未讀業務列或修改正式庫。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
 - [ ] 三張訂閱表結構沿公司端 RT102 共用 DDL 待辦、ReportBasis／ScriptCondition 沿 RT102／RT706，不重複索取。待來源及 owner/排程契約確認後才規劃 migration／API，不以合成樣本猜表。
 
