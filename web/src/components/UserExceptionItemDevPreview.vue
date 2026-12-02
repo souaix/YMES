@@ -32,36 +32,55 @@ const editorMode = ref<EditorMode>('add')
 const editorError = ref('')
 const applyEnabled = ref(false)
 const deleteOpen = ref(false)
+const editorTarget = ref<ExceptionItem | null>(null)
+const deleteTargets = ref<ExceptionItem[]>([])
 const pageMessage = ref('資料來自本機 DEV 合成範例；所有變更只保留於目前頁面記憶體。')
 const editor = reactive<ExceptionItem>({
   exceptionItemNo: '', excepReason: '', creator: simulatedActor, createDate: '', reviser: simulatedActor, reviseDate: '',
 })
 
 const visibleRecords = computed(() => [...records.value].sort((a, b) => a.exceptionItemNo.localeCompare(b.exceptionItemNo)))
-const selectedItem = computed(() => records.value.find((record) => record.exceptionItemNo === selectedItemNo.value) ?? null)
+const selectedItem = computed(() => visibleRecords.value.find((record) => record.exceptionItemNo === selectedItemNo.value) ?? null)
 const selectedTargetNos = computed(() => checkedItemNos.value.length
   ? checkedItemNos.value.filter((no) => visibleRecords.value.some((record) => record.exceptionItemNo === no))
   : (selectedItem.value ? [selectedItem.value.exceptionItemNo] : []))
 const allVisibleChecked = computed(() => visibleRecords.value.length > 0
   && visibleRecords.value.every((record) => checkedItemNos.value.includes(record.exceptionItemNo)))
 const editorTitle = computed(() => ({ add: '新增除外工時項目', edit: '修改除外工時項目', copy: '複製除外工時項目' })[editorMode.value])
+const modalOpen = computed(() => editorOpen.value || deleteOpen.value)
+const singleTarget = computed(() => checkedItemNos.value.length > 1 ? null
+  : checkedItemNos.value.length === 1 ? visibleRecords.value.find((record) => record.exceptionItemNo === checkedItemNos.value[0]) ?? null
+    : selectedItem.value)
+const sameSnapshot = (left: ExceptionItem, right: ExceptionItem) => left.exceptionItemNo === right.exceptionItemNo && left.excepReason === right.excepReason && left.creator === right.creator && left.createDate === right.createDate && left.reviser === right.reviser && left.reviseDate === right.reviseDate
+
+watch(visibleRecords, (visible) => {
+  const ids = new Set(visible.map((record) => record.exceptionItemNo))
+  if (!ids.has(selectedItemNo.value)) selectedItemNo.value = ''
+  checkedItemNos.value = checkedItemNos.value.filter((no) => ids.has(no))
+}, { flush: 'sync' })
 
 function nowText() {
   return new Date().toLocaleString('zh-TW', { hour12: false })
 }
 
 function selectRecord(record: ExceptionItem) {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
+  checkedItemNos.value = []
   selectedItemNo.value = record.exceptionItemNo
 }
 
 function toggleChecked(exceptionItemNo: string) {
+  if (!usesDevelopmentPreview.value || modalOpen.value || !visibleRecords.value.some((item) => item.exceptionItemNo === exceptionItemNo)) return
   checkedItemNos.value = checkedItemNos.value.includes(exceptionItemNo)
     ? checkedItemNos.value.filter((no) => no !== exceptionItemNo)
     : [...checkedItemNos.value, exceptionItemNo]
+  selectedItemNo.value = checkedItemNos.value.at(-1) ?? ''
 }
 
 function toggleAllVisible() {
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
   checkedItemNos.value = allVisibleChecked.value ? [] : visibleRecords.value.map((record) => record.exceptionItemNo)
+  selectedItemNo.value = checkedItemNos.value.length === 1 ? checkedItemNos.value[0] : ''
 }
 
 function emptyDraft(): ExceptionItem {
@@ -70,9 +89,11 @@ function emptyDraft(): ExceptionItem {
 }
 
 function beginEditor(mode: EditorMode) {
-  const source = mode === 'add' ? null : selectedItem.value
+  if (!usesDevelopmentPreview.value || modalOpen.value) return
+  const source = mode === 'add' ? null : singleTarget.value
   if ((mode === 'edit' || mode === 'copy') && !source) return
   editorMode.value = mode
+  editorTarget.value = source ? { ...source } : null
   editorError.value = ''
   applyEnabled.value = false
   Object.assign(editor, emptyDraft(), source ? {
@@ -104,6 +125,10 @@ function validateEditor() {
 }
 
 function saveDefinition(closeAfterSave: boolean) {
+  if (!usesDevelopmentPreview.value || !editorOpen.value) return
+  if (editorMode.value !== 'add' && (!editorTarget.value || !singleTarget.value || !sameSnapshot(editorTarget.value, singleTarget.value))) {
+    editorError.value = '操作目標已變更，請重新選取。'; return
+  }
   editorError.value = validateEditor()
   if (editorError.value) return
   const exceptionItemNo = editor.exceptionItemNo.trim()
@@ -111,7 +136,7 @@ function saveDefinition(closeAfterSave: boolean) {
   const timestamp = nowText()
 
   if (editorMode.value === 'edit') {
-    const record = records.value.find((item) => item.exceptionItemNo === selectedItemNo.value)
+    const record = visibleRecords.value.find((item) => item.exceptionItemNo === editorTarget.value?.exceptionItemNo)
     if (!record) {
       editorError.value = '找不到目前選取項目，請重新載入。'
       return
@@ -131,25 +156,38 @@ function saveDefinition(closeAfterSave: boolean) {
 
   selectedItemNo.value = exceptionItemNo
   checkedItemNos.value = []
+  const saved = visibleRecords.value.find((record) => record.exceptionItemNo === exceptionItemNo)
+  editorTarget.value = saved ? { ...saved } : null
+  if (!closeAfterSave) editorMode.value = 'edit'
   applyEnabled.value = false
-  if (closeAfterSave) editorOpen.value = false
+  if (closeAfterSave) closeEditor()
 }
 
 function openDelete() {
-  if (selectedTargetNos.value.length) deleteOpen.value = true
+  if (!usesDevelopmentPreview.value || modalOpen.value || !selectedTargetNos.value.length) return
+  deleteTargets.value = visibleRecords.value.filter((row) => selectedTargetNos.value.includes(row.exceptionItemNo)).map((row) => ({ ...row }))
+  if (deleteTargets.value.length) deleteOpen.value = true
 }
 
 function deleteSelected() {
-  const deleting = [...selectedTargetNos.value]
+  if (!usesDevelopmentPreview.value || !deleteOpen.value || !deleteTargets.value.length) return
+  const expected = deleteTargets.value.map((row) => row.exceptionItemNo).sort()
+  const selected = [...selectedTargetNos.value].sort()
+  if (JSON.stringify(expected) !== JSON.stringify(selected) || deleteTargets.value.some((snapshot) => !visibleRecords.value.some((row) => sameSnapshot(row, snapshot)))) {
+    deleteOpen.value = false; deleteTargets.value = []; pageMessage.value = '操作目標已變更，請重新選取。'; return
+  }
+  const deleting = expected
   records.value = records.value.filter((record) => !deleting.includes(record.exceptionItemNo))
   checkedItemNos.value = []
-  selectedItemNo.value = visibleRecords.value[0]?.exceptionItemNo ?? ''
+  selectedItemNo.value = ''
   pageMessage.value = `已模擬刪除 ${deleting.length} 筆除外工時項目。來源 Form 逐筆呼叫刪除服務，遇首筆失敗即停止；本 DEV 樣例不連正式資料。`
   deleteOpen.value = false
+  deleteTargets.value = []
 }
 
 function closeEditor() {
   editorOpen.value = false
+  editorTarget.value = null
   editorError.value = ''
   applyEnabled.value = false
 }
@@ -157,6 +195,7 @@ watch(usesDevelopmentPreview, (enabled) => {
   if (!enabled) {
     records.value = seedRecords.map((row) => ({ ...row })); selectedItemNo.value = '1'; checkedItemNos.value = []
     editorOpen.value = false; deleteOpen.value = false; editorError.value = ''; applyEnabled.value = false
+    editorTarget.value = null; deleteTargets.value = []
     editorMode.value = 'add'; Object.assign(editor, emptyDraft())
     pageMessage.value = '資料來自本機 DEV 合成範例；所有變更只保留於目前頁面記憶體。'
   }
@@ -166,6 +205,7 @@ watch(usesDevelopmentPreview, (enabled) => {
 <template>
   <main class="exception-page">
     <template v-if="usesDevelopmentPreview">
+    <div :inert="modalOpen">
     <header class="page-header">
       <div><p class="eyebrow">USR / UR103</p><h1>除外工時項目基本資料 <span>USER EXCEPTION ITEM</span></h1><p class="subtitle">管理工時例外項目代碼與說明</p></div>
       <button class="close-button" type="button" @click="emit('close')">關閉</button>
@@ -177,8 +217,8 @@ watch(usesDevelopmentPreview, (enabled) => {
       <p class="list-caption">除外工時代碼定義</p>
       <div class="toolbar-actions">
         <button class="primary" type="button" @click="beginEditor('add')">新增</button>
-        <button type="button" :disabled="!selectedItem" @click="beginEditor('edit')">修改</button>
-        <button type="button" :disabled="!selectedItem" @click="beginEditor('copy')">複製</button>
+        <button type="button" :disabled="!singleTarget" @click="beginEditor('edit')">修改</button>
+        <button type="button" :disabled="!singleTarget" @click="beginEditor('copy')">複製</button>
         <button class="danger" type="button" :disabled="!selectedTargetNos.length" @click="openDelete">刪除</button>
       </div>
     </section>
@@ -215,6 +255,7 @@ watch(usesDevelopmentPreview, (enabled) => {
       <aside v-else class="detail-card empty-detail">選取項目以檢視明細。</aside>
     </section>
 
+    </div>
     <div v-if="editorOpen" class="overlay" @click.self="closeEditor">
       <section class="dialog" role="dialog" aria-modal="true" :aria-label="editorTitle">
         <header class="dialog-header"><div><p class="eyebrow">UR103</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header>
@@ -231,7 +272,7 @@ watch(usesDevelopmentPreview, (enabled) => {
     <div v-if="deleteOpen" class="overlay" @click.self="deleteOpen = false">
       <section class="dialog compact-dialog" role="alertdialog" aria-modal="true" aria-label="確認刪除除外工時項目">
         <header class="dialog-header"><div><p class="eyebrow">刪除確認</p><h2>刪除選取項目？</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="deleteOpen = false">×</button></header>
-        <p>選取 {{ selectedTargetNos.length }} 筆。來源會逐筆呼叫刪除 Service，第一筆失敗後停止；已成功的項目不會回復。</p>
+        <p>選取 {{ deleteTargets.length }} 筆：{{ deleteTargets.map((row) => `${row.exceptionItemNo} ${row.excepReason}`).join('、') }}。來源會逐筆呼叫刪除 Service，第一筆失敗後停止；已成功的項目不會回復。</p>
         <footer class="dialog-footer"><button type="button" @click="deleteOpen = false">取消</button><button class="danger" type="button" @click="deleteSelected">確認刪除</button></footer>
       </section>
     </div>

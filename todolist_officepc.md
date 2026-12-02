@@ -98,12 +98,14 @@
 - [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未使用 Oracle；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR202「班別基本資料」已接續完成。
 
 ## 2026-12-02 UR105 顯示群組使用者公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`YMES.tblusrusergroup`、`tblusrgroupbasis`、`tblusruserbasis` 已存在，owner postgres，分別 6／10／21 欄且各只有 PK 索引；app 對前兩表無 table SELECT 或 column SELECT，UserBasis 有 table SELECT；未讀帳號／群組業務列、未改遠端。已存在的 UserGroup 不重索 DDL 或重建；GroupBasis 原生 DDL 沿 UR102。請補部署版 `objUSRSecurity.LoadUserGroup` 實作／去識別 SQL，核實 UserName join、三種查詢範圍及 AgentOf／日期語意，並確認可查 All／跨群組的 Function 與資料範圍授權；不得以另一 `clsUSRGroup.LoadUserGroup` 推代。
 - [x] 核對 `frmUserGroupShow`／inline Designer、標準／Customer `wsUSR.LoadUserGroup` 與 `clsUSRGroup.LoadUserGroup`；確認 UserNo、GroupNo、All 三種唯讀查詢、七個 Grid 欄位、GroupType 0–6 對照、UserNo Find 定位及隱藏 Print。
 - [x] 完成 `function:USR:SHOW GROUP USER` Vue DEV 假資料查詢、使用者／群組選擇、全體成員、GroupType 顯示與 UserNo 定位，不提供編輯功能。
 - [x] 更新 [UR105 規格與家用端 API／schema handoff](docs/modules/USR/顯示群組使用者_UR105.md)、清冊與規格索引。`TBLUSRUSERGROUP` source DDL／CREATE-only 已存在；Form 委派的 `objUSRSecurity.LoadUserGroup` 缺可讀 Core source，家用端先前 metadata 顯示 `ymes_app` 無 table-level SELECT。
 - [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR106「變更密碼」已接續完成。
 
 ## 2026-12-02 UR104 群組權限設定公司端交付
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRGroupPriv`／`TBLUSRGroupPrivControl`／`TBLUSRGroupPriv_Class` 全 schema 均無同名或去底線別名 relation，repo 無這三表同版來源 DDL；請提供部署版 Oracle DDL／dictionary（欄位、長度語意、default、PK／unique／FK／index／trigger／稽核欄）。`tblusrgroupbasis` 已存在但 app 無 SELECT，原生 DDL 沿 UR102；Function／Module／OP／ProductionSegment 與候選 AccessoryState 已存在，app 有 SELECT，僅確認部分欄位未認定語意 parity。候選 `TBLSYSFUNCTIONCONTROL`／`TBLEQPACCESSORYCATEGORY` 同名／去底線 relation 均缺，Category 既有 source DDL 沿 EP201 不重索；請確認該頁控制項與模治具類別／狀態 lookup 的實際 Core SQL／relation、Group PrivType 11 `NotSelected` 與未傳／空集合語意、替換 transaction／授權及停用清理規則。未讀業務列、未改遠端。
 - [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
 - [x] 完成 `function:USR:GROUP PRIVILEGE` Vue DEV 合成群組、四類權限雙清單、搜尋、加入／移除、ControlPriv／控制項設定、Apply／Confirm／還原。
 - [x] 更新 [UR104 規格與家用端 API／schema handoff](docs/modules/USR/群組權限設定_UR104.md)、清冊與規格索引。`TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class` 原生同版 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜 CREATE-only。家用端核 live PG、Oracle DDL、權限及完整替換 transaction。
