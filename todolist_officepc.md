@@ -1,5 +1,9 @@
 # 公司端待辦
 
+## 2026-12-03 EP201 配件分類來源補查
+
+- [ ] `MESTEST.TBLEQPACCESSORYCATEGORY` 已有 `mestest_accessory_type_dependencies_source_ddl.sql` 原生 GET_DDL，不需重取同一 CREATE。請以部署同版 Oracle 唯讀 metadata 補齊完整 trigger／額外索引清單與索引鍵序（含無項目及查詢範圍、有則附定義及狀態）、各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 與來源字元集；只查 schema metadata，不讀業務列，不執行 Oracle DDL／DML。
+
 ## 2026-12-03 作業站 Business Rule 來源補查
 
 - [ ] `MESTEST.TBLOPBUSINESSRULERELATION` 已有 `database/reference/mestest_operation_and_system_source_ddl.sql` 的 GET_DDL（5 欄／四欄 PK），不需重取同一 CREATE。請以部署同版 Oracle 唯讀字典補完整 trigger、constraint／unique／FK、索引及鍵序清單（含無項目與查詢範圍），並確認各 VARCHAR2 欄位 BYTE／CHAR、char length／data length 及來源資料庫字元集；只查 metadata，不讀業務列、不執行 Oracle DDL／DML。

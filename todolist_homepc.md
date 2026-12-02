@@ -4605,6 +4605,8 @@ API 路徑與 DTO 詳見 docs/modules/EQP/配件/配件類別資料.md；目前 
 
 ### 家用端待辦
 
+EP201 更新（2026-12-03）：家用端以 0162 在遠端建立空 `YMES.tbleqpaccessorycategory`，8 欄、單欄 PK，postverify 通過且四服務身分一致；app 未授本表權限。備份與來源缺證見 [配件分類模組](docs/modules/EQP/配件/配件分類資料.md)，不得重跑 0162。EP201／EP204 正式 API、其他相依及來源 trigger／額外索引／BYTE-CHAR 待辦仍保留。
+
 1. 逐欄比對三張表的欄位型別、NULL/default、PK、索引與既有 migration。TBLEQPACCCATEGORYSTATEBASIS 的 PK 為 AccessoryCategory/AccessoryState/OperationName；DATASTAMP default 0 但可 NULL。TBLEQPACCSTATEBASIS 的 STATETYPE default 1 且 NOT NULL；DATASTAMP default 0 但可 NULL。沒有額外 Oracle FK/index。
 2. 若缺表，新增可重複/版本化 migration，套用前按既有部署慣例備份；授予 ymes_app 最小必要 CRUD 權限。不要直接改動已部署資料。
 3. 建立 EP201 API：GET/POST/PUT accessory-categories、POST approve/delete/import。對齊規格中的 0/1/2/-1 狀態、DataStamp、簽核 Job/Detail 流程；狀態 0/-1 物理刪除、2 改為 -1、1 拒絕。來源刪主分類不會 cascade 狀態子列，API 保留此行為。
