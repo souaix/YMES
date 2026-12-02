@@ -1,6 +1,9 @@
 # 公司端待辦
 
 ## 2026-12-02 IW104 查詢警示執行記錄公司端交付
+- [ ] 家用端 2026-12-02 以 PPK／SSH 唯讀核對 PostgreSQL 全 schema，`TBLIEWAUTORUNLOG`、`TBLIEWAUTORUNSTATE` 與事件名稱 lookup `TBLIEWALERTEVENTBASIS` 小寫去底線均無相符 relation；owner／app SELECT／欄位／索引不適用；repo migrations／reference 無兩張 AutoRun 表名稱。未讀業務列或修改遠端。事件主檔 DDL 沿 IW101 待辦不重索。
+- [ ] 請提供同源同版 Oracle `TBLIEWAUTORUNLOG`／`TBLIEWAUTORUNSTATE` 原生 `DBMS_METADATA` DDL、owner／名稱／版本、逐欄型別／長度語意（`CHAR_USED`／`CHAR_LENGTH`／`DATA_LENGTH`）、precision／scale、nullable／default、時間型別／精度／時區與 LOB，及 PK／unique／FK、完整索引欄位和 trigger dictionary；沒有項目請附零筆證據。不需業務列、憑證或真實警示內容。
+- [ ] 請用去識別合成案例釐清 InformationID／AlertEventID／LogID 複合定位與唯一鍵、Log／State 關聯及清理／保留、IW104 Function 與資料範圍／匯出權限、暫停／繼續／手動或自動關閉的交易／並發／重送，以及手動秒與自動分鐘的 RunTime 差異和正式單位、ReturnMsg 敏感欄位遮罩及時間邊界。
 - [x] 核對 `frmAlertExecutionLog`／Designer、`wsIEW.Load/EditAlertExecutionLog`、`clsIEW.Load/EditAlertExecutionLog`、`IEWService` 建立／更新／自動關閉流程；完成 Vue DEV 查詢、暫停／繼續／手動關閉、CSV 匯出。
 - [x] `TBLIEWAutoRunLog`／`TBLIEWAutoRunState` 同版 DDL／metadata 不在 repo；桌機受保護 Oracle profile 不存在，未查 Oracle／猜 CREATE-only。記錄舊服務忽略 Form 傳送的 AlertCreator、狀態檢查只在 Form、Runtime 自動關閉分鐘／手動關閉秒差異。
 - [x] 未連 PostgreSQL、未實作正式 API/schema、未部署、未 build／test／browser；完成靜態檢閱與 `git diff --check`。詳 [IW104 規格與家用端 handoff](docs/modules/IEW/查詢警示執行記錄_IW104.md)。下一項依 IEW FunctionKey 為 IW105「查詢警示通知記錄」。

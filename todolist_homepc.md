@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME IW104 查詢警示執行記錄 handoff（2026-12-02）
+- [x] IW104 DEV 修正日期驗證、舊查詢狀態、確認視窗及操作目標與 DEV 預覽重設；isolated app-browser 驗未勾日期查詢、日期空值／反序、條件變更停止操作與匯出、同 InformationID 不同記錄的繼續／暫停／手動關閉、確認窗背景隔離及開發預覽重設。單元件 vue-tsc 與獨立靜態複審通過；僅合成資料，正式 API、Worker 與部署未驗收。
+- [x] PPK／SSH 唯讀盤點 PostgreSQL 全 schema：`TBLIEWAUTORUNLOG`、`TBLIEWAUTORUNSTATE` 與事件 lookup 表均未找到；repo migration／reference 無兩張 AutoRun 表 DDL。未讀業務列或修改遠端；缺件及狀態交易／時間單位等規則已寫入公司待辦。
 - [ ] 唯讀盤點 PostgreSQL catalog／migration／API，取得 `TBLIEWAutoRunLog`、`TBLIEWAutoRunState` 同版 Oracle 原生 DDL／metadata 前，不猜 schema／migration；依 [IW104 規格](docs/modules/IEW/查詢警示執行記錄_IW104.md)核對欄位、鍵、FK、索引及保留政策。
 - [ ] 查詢 API 參數化、allowlist、分頁／日期跨度／timeout；修正舊版 Form 附加 AlertCreator 但 Service/Core 忽略造成的非管理者資料範圍缺口，由登入態強制權限。
 - [ ] 狀態 API 在服務端原子驗證 0→1 暫停、1→0 繼續、0／1→2 手動關閉及角色權限；手動關閉交易清除現況列，處理 worker 自動關閉競態、重複操作及審計。

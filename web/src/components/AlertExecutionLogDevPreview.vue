@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type ExecutionState = 'SUCCESS' | 'FAIL'
 type AlertEventStatus = 0 | 1 | 2 | 3
 type ExecutionLog = {
+  fixtureId: string
   informationId: string
   logId: string
   alertEventId: string
@@ -30,6 +31,7 @@ type QuerySnapshot = {
   toTime: string
 }
 type PendingAction = 'close' | 'pause' | 'resume'
+type PendingConfirmation = { action: PendingAction; fixtureId: string; informationId: string; alertEventId: string; logId: string; status: AlertEventStatus }
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
@@ -45,7 +47,11 @@ function formatLocalText(value: Date) {
 }
 const now = new Date()
 const oneMonthAgo = new Date(now)
+const originalDay = oneMonthAgo.getDate()
+oneMonthAgo.setDate(1)
 oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1)
+const lastDayOfPreviousMonth = new Date(oneMonthAgo.getFullYear(), oneMonthAgo.getMonth() + 1, 0).getDate()
+oneMonthAgo.setDate(Math.min(originalDay, lastDayOfPreviousMonth))
 oneMonthAgo.setHours(0, 0, 0, 0)
 const fromTime = ref(formatLocalInput(oneMonthAgo))
 const toTime = ref(formatLocalInput(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59)))
@@ -57,10 +63,10 @@ const executeState = ref('')
 const alertEventStatus = ref('')
 const closeOperator = ref('')
 const querySnapshot = ref<QuerySnapshot | null>(null)
-const selectedInformationId = ref('')
+const selectedFixtureId = ref('')
 const feedback = ref('')
 const validationError = ref('')
-const pendingAction = ref<PendingAction | null>(null)
+const pendingAction = ref<PendingConfirmation | null>(null)
 
 const eventNames = ['設備停機時間超過', '未結案 ERF 提醒', '配件狀態異常', '工單進度警示']
 const executeStateOptions: { value: ExecutionState; label: string }[] = [
@@ -75,11 +81,12 @@ const statusOptions: { value: AlertEventStatus; label: string }[] = [
 ]
 const fixtureDay = formatLocalText(now).slice(0, 10)
 const fixtures = ref<ExecutionLog[]>([
-  { informationId: 'INFO-0008', logId: 'RUN-20261202-0008', alertEventId: 'EVT-0001', alertEventName: '設備停機時間超過', executeState: 'SUCCESS', alertEventStatus: 0, startTime: `${fixtureDay} 16:12:00`, endTime: '', runTime: null, returnMsg: '警示通知執行中；已通知 EQP-ENG。', closeOperator: '', alertCreator: 'DEV-1001', hasActiveState: true },
-  { informationId: 'INFO-0007', logId: 'RUN-20261202-0007', alertEventId: 'EVT-0002', alertEventName: '未結案 ERF 提醒', executeState: 'FAIL', alertEventStatus: 1, startTime: `${fixtureDay} 15:25:00`, endTime: '', runTime: null, returnMsg: 'DEV 合成錯誤：通知通道逾時，等待管理者恢復。', closeOperator: '', alertCreator: 'DEV-2044', hasActiveState: true },
-  { informationId: 'INFO-0006', logId: 'RUN-20261202-0006', alertEventId: 'EVT-0003', alertEventName: '配件狀態異常', executeState: 'SUCCESS', alertEventStatus: 2, startTime: `${fixtureDay} 13:10:00`, endTime: `${fixtureDay} 13:45:20`, runTime: 2120, returnMsg: '警示已手動關閉。', closeOperator: 'DEV-1001', alertCreator: 'DEV-1001', hasActiveState: false },
-  { informationId: 'INFO-0005', logId: 'RUN-20261202-0005', alertEventId: 'EVT-0001', alertEventName: '設備停機時間超過', executeState: 'SUCCESS', alertEventStatus: 3, startTime: `${fixtureDay} 11:20:00`, endTime: `${fixtureDay} 11:45:00`, runTime: 25, returnMsg: '條件不再符合，循環分級警示自動關閉。', closeOperator: 'IMES', alertCreator: 'DEV-2044', hasActiveState: false },
-  { informationId: 'INFO-0004', logId: 'RUN-20261202-0004', alertEventId: 'EVT-0004', alertEventName: '工單進度警示', executeState: 'FAIL', alertEventStatus: 2, startTime: `${fixtureDay} 09:05:00`, endTime: `${fixtureDay} 09:22:16`, runTime: 1036, returnMsg: 'DEV 合成錯誤：查詢來源暫時無法使用。', closeOperator: 'DEV-1001', alertCreator: 'DEV-1001', hasActiveState: false },
+  { fixtureId: 'fixture-duplicate', informationId: 'INFO-0008', logId: 'RUN-DUPLICATE-0008', alertEventId: 'EVT-DUPLICATE', alertEventName: '設備停機時間超過', executeState: 'FAIL', alertEventStatus: 1, startTime: `${fixtureDay} 17:12:00`, endTime: '', runTime: null, returnMsg: 'DEV 合成：相同 InformationID 的另一筆記錄，用於辨識選取目標。', closeOperator: '', alertCreator: 'DEV-1001', hasActiveState: true },
+  { fixtureId: 'fixture-0008', informationId: 'INFO-0008', logId: 'RUN-20261202-0008', alertEventId: 'EVT-0001', alertEventName: '設備停機時間超過', executeState: 'SUCCESS', alertEventStatus: 0, startTime: `${fixtureDay} 16:12:00`, endTime: '', runTime: null, returnMsg: '警示通知執行中；已通知 EQP-ENG。', closeOperator: '', alertCreator: 'DEV-1001', hasActiveState: true },
+  { fixtureId: 'fixture-0007', informationId: 'INFO-0007', logId: 'RUN-20261202-0007', alertEventId: 'EVT-0002', alertEventName: '未結案 ERF 提醒', executeState: 'FAIL', alertEventStatus: 1, startTime: `${fixtureDay} 15:25:00`, endTime: '', runTime: null, returnMsg: 'DEV 合成錯誤：通知通道逾時，等待管理者恢復。', closeOperator: '', alertCreator: 'DEV-2044', hasActiveState: true },
+  { fixtureId: 'fixture-0006', informationId: 'INFO-0006', logId: 'RUN-20261202-0006', alertEventId: 'EVT-0003', alertEventName: '配件狀態異常', executeState: 'SUCCESS', alertEventStatus: 2, startTime: `${fixtureDay} 13:10:00`, endTime: `${fixtureDay} 13:45:20`, runTime: 2120, returnMsg: '警示已手動關閉。', closeOperator: 'DEV-1001', alertCreator: 'DEV-1001', hasActiveState: false },
+  { fixtureId: 'fixture-0005', informationId: 'INFO-0005', logId: 'RUN-20261202-0005', alertEventId: 'EVT-0001', alertEventName: '設備停機時間超過', executeState: 'SUCCESS', alertEventStatus: 3, startTime: `${fixtureDay} 11:20:00`, endTime: `${fixtureDay} 11:45:00`, runTime: 25, returnMsg: '條件不再符合，循環分級警示自動關閉。', closeOperator: 'IMES', alertCreator: 'DEV-2044', hasActiveState: false },
+  { fixtureId: 'fixture-0004', informationId: 'INFO-0004', logId: 'RUN-20261202-0004', alertEventId: 'EVT-0004', alertEventName: '工單進度警示', executeState: 'FAIL', alertEventStatus: 2, startTime: `${fixtureDay} 09:05:00`, endTime: `${fixtureDay} 09:22:16`, runTime: 1036, returnMsg: 'DEV 合成錯誤：查詢來源暫時無法使用。', closeOperator: 'DEV-1001', alertCreator: 'DEV-1001', hasActiveState: false },
 ])
 
 const resultRows = computed(() => {
@@ -99,8 +106,8 @@ const resultRows = computed(() => {
     return true
   }).sort((a, b) => b.startTime.localeCompare(a.startTime) || b.logId.localeCompare(a.logId))
 })
-const selectedRow = computed(() => resultRows.value.find((row) => row.informationId === selectedInformationId.value) ?? null)
-const actionStatusLabel = computed(() => pendingAction.value === 'close' ? '手動關閉' : pendingAction.value === 'pause' ? '暫停' : '繼續')
+const selectedRow = computed(() => resultRows.value.find((row) => row.fixtureId === selectedFixtureId.value) ?? null)
+const actionStatusLabel = computed(() => pendingAction.value?.action === 'close' ? '手動關閉' : pendingAction.value?.action === 'pause' ? '暫停' : '繼續')
 const canClose = computed(() => Boolean(selectedRow.value && [0, 1].includes(selectedRow.value.alertEventStatus)))
 const canPause = computed(() => selectedRow.value?.alertEventStatus === 0)
 const canResume = computed(() => selectedRow.value?.alertEventStatus === 1)
@@ -108,12 +115,8 @@ const canResume = computed(() => selectedRow.value?.alertEventStatus === 1)
 function statusLabel(value: number) {
   return statusOptions.find((item) => item.value === value)?.label ?? `未知狀態 (${value})`
 }
-function queryLogs() {
-  validationError.value = ''
-  feedback.value = ''
-  pendingAction.value = null
-  if (!usesDevelopmentPreview.value) return
-  querySnapshot.value = {
+function currentQuery(): QuerySnapshot {
+  return {
     alertEventName: alertEventName.value,
     alertEventId: alertEventId.value.trim(),
     logId: logId.value.trim(),
@@ -121,13 +124,40 @@ function queryLogs() {
     alertEventStatus: alertEventStatus.value,
     closeOperator: closeOperator.value.trim(),
     useTimeRange: useTimeRange.value,
-    fromTime: fromTime.value,
-    toTime: toTime.value,
+    fromTime: useTimeRange.value ? fromTime.value : '',
+    toTime: useTimeRange.value ? toTime.value : '',
   }
-  selectedInformationId.value = ''
+}
+const queryChanged = computed(() => querySnapshot.value !== null && JSON.stringify(currentQuery()) !== JSON.stringify(querySnapshot.value))
+
+watch(usesDevelopmentPreview, (enabled) => {
+  if (!enabled) {
+    pendingAction.value = null
+    resetQuery()
+    feedback.value = ''
+  }
+}, { flush: 'sync' })
+
+function queryLogs() {
+  if (!usesDevelopmentPreview.value || pendingAction.value) return
+  validationError.value = ''
+  feedback.value = ''
+  if (useTimeRange.value) {
+    const from = new Date(fromTime.value).getTime()
+    const to = new Date(toTime.value).getTime()
+    if (!fromTime.value || !toTime.value || !Number.isFinite(from) || !Number.isFinite(to) || from > to) {
+      querySnapshot.value = null
+      selectedFixtureId.value = ''
+      validationError.value = '請輸入有效的起始與結束時間，且起始時間不可晚於結束時間。'
+      return
+    }
+  }
+  querySnapshot.value = currentQuery()
+  selectedFixtureId.value = ''
   feedback.value = `已查詢 ${resultRows.value.length} 筆 DEV 合成執行記錄。舊 Service/Core 未套用 Form 附加的建立者範圍條件。`
 }
 function resetQuery() {
+  if (pendingAction.value) return
   alertEventName.value = ''
   alertEventId.value = ''
   logId.value = ''
@@ -138,25 +168,32 @@ function resetQuery() {
   fromTime.value = formatLocalInput(oneMonthAgo)
   toTime.value = formatLocalInput(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59))
   querySnapshot.value = null
-  selectedInformationId.value = ''
+  selectedFixtureId.value = ''
   pendingAction.value = null
   feedback.value = '查詢條件已清除。'
   validationError.value = ''
 }
 function requestAction(action: PendingAction) {
+  if (!usesDevelopmentPreview.value || pendingAction.value || queryChanged.value) return
   validationError.value = ''
   if (action === 'close' && !canClose.value) validationError.value = '只有執行中或暫停中的記錄可以手動關閉。'
   else if (action === 'pause' && !canPause.value) validationError.value = '只有執行中的記錄可以暫停。'
   else if (action === 'resume' && !canResume.value) validationError.value = '只有暫停中的記錄可以繼續。'
-  else pendingAction.value = action
+  else if (selectedRow.value) pendingAction.value = { action, fixtureId: selectedRow.value.fixtureId, informationId: selectedRow.value.informationId, alertEventId: selectedRow.value.alertEventId, logId: selectedRow.value.logId, status: selectedRow.value.alertEventStatus }
 }
 function confirmAction() {
-  const action = pendingAction.value
+  const confirmation = pendingAction.value
   const row = selectedRow.value
-  if (!action || !row || !usesDevelopmentPreview.value) return
+  if (!confirmation || !usesDevelopmentPreview.value) return
+  if (!row || queryChanged.value || row.fixtureId !== confirmation.fixtureId || row.informationId !== confirmation.informationId || row.alertEventId !== confirmation.alertEventId || row.logId !== confirmation.logId || row.alertEventStatus !== confirmation.status) {
+    pendingAction.value = null
+    validationError.value = '查詢條件或操作目標已變更，請重新查詢後操作。'
+    return
+  }
+  const action = confirmation.action
   const actionLabel = action === 'close' ? '手動關閉' : action === 'pause' ? '暫停' : '繼續'
   const nowText = formatLocalText(new Date())
-  const source = fixtures.value.find((item) => item.informationId === row.informationId)
+  const source = fixtures.value.find((item) => item.fixtureId === confirmation.fixtureId)
   if (!source) return
   if (action === 'pause' && source.alertEventStatus === 0) {
     source.alertEventStatus = 1
@@ -176,17 +213,16 @@ function confirmAction() {
     pendingAction.value = null
     return
   }
-  const infoId = source.informationId
+  const fixtureId = source.fixtureId
   pendingAction.value = null
-  queryLogs()
-  selectedInformationId.value = resultRows.value.some((item) => item.informationId === infoId) ? infoId : ''
+  selectedFixtureId.value = resultRows.value.some((item) => item.fixtureId === fixtureId) ? fixtureId : ''
   feedback.value = `已在本頁 DEV 假資料執行「${actionLabel}」；沒有呼叫 Service 或資料庫。`
 }
 function cancelAction() {
   pendingAction.value = null
 }
 function exportCsv() {
-  if (!usesDevelopmentPreview.value || resultRows.value.length === 0) return
+  if (!usesDevelopmentPreview.value || pendingAction.value || queryChanged.value || resultRows.value.length === 0) return
   const columns: { key: keyof ExecutionLog; label: string }[] = [
     { key: 'alertEventName', label: 'AlertEventName' }, { key: 'executeState', label: 'ExecuteState' },
     { key: 'alertEventStatus', label: 'AlertEventStatus' }, { key: 'startTime', label: 'StartTime' },
@@ -208,6 +244,7 @@ function exportCsv() {
 
 <template>
   <main class="execution-page">
+    <div :inert="Boolean(pendingAction)">
     <header class="page-head">
       <div><p class="eyebrow">IEW · IW104 · DEVELOPMENT PREVIEW</p><h1>查詢警示執行記錄</h1><p class="subtitle">查詢執行結果，並在 DEV 假資料中模擬警示暫停、繼續與手動關閉</p></div>
       <div class="head-actions"><span class="dev-pill">DEV 假資料</span><button class="button quiet" type="button" @click="emit('close')">返回選單</button></div>
@@ -235,13 +272,13 @@ function exportCsv() {
     <section v-else class="empty-state">此畫面只提供開發預覽環境使用。</section>
 
     <section v-if="usesDevelopmentPreview" class="results-card">
-      <div class="results-head"><div><h2>執行記錄</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p></div><div class="toolbar-actions"><span class="readonly-tag">DEV 模擬操作</span><button class="button" :disabled="!selectedRow || !canClose" type="button" @click="requestAction('close')">手動關閉</button><button class="button" :disabled="!selectedRow || !canPause" type="button" @click="requestAction('pause')">暫停</button><button class="button" :disabled="!selectedRow || !canResume" type="button" @click="requestAction('resume')">繼續</button><button class="button quiet" :disabled="resultRows.length === 0" type="button" @click="exportCsv">匯出 CSV</button></div></div>
+      <div class="results-head"><div><h2>執行記錄</h2><p>{{ querySnapshot ? `查詢結果 ${resultRows.length} 筆` : '設定條件後按「查詢」載入 DEV 合成記錄' }}</p><p v-if="queryChanged" class="validation">查詢條件已變更，以下為上次查詢結果；請重新查詢。</p></div><div class="toolbar-actions"><span class="readonly-tag">DEV 模擬操作</span><button class="button" :disabled="queryChanged || !selectedRow || !canClose" type="button" @click="requestAction('close')">手動關閉</button><button class="button" :disabled="queryChanged || !selectedRow || !canPause" type="button" @click="requestAction('pause')">暫停</button><button class="button" :disabled="queryChanged || !selectedRow || !canResume" type="button" @click="requestAction('resume')">繼續</button><button class="button quiet" :disabled="queryChanged || resultRows.length === 0" type="button" @click="exportCsv">匯出 CSV</button></div></div>
       <p v-if="validationError" class="validation">{{ validationError }}</p>
       <div class="table-scroll">
         <table>
           <thead><tr><th>警示事件名稱</th><th>執行結果</th><th>警示狀態</th><th>起始時間</th><th>結束時間</th><th>RUNTIME_SEC</th><th>關閉人員</th><th>執行訊息</th><th>EventID</th><th>ShortLogID</th><th>InformationID</th></tr></thead>
           <tbody>
-            <tr v-for="row in resultRows" :key="row.informationId" :class="{ selected: selectedInformationId === row.informationId }" @click="selectedInformationId = row.informationId">
+            <tr v-for="row in resultRows" :key="row.fixtureId" :class="{ selected: selectedFixtureId === row.fixtureId }" @click="!pendingAction && (selectedFixtureId = row.fixtureId)">
               <td>{{ row.alertEventName }}</td><td><span class="state-pill" :class="row.executeState.toLowerCase()">{{ row.executeState === 'SUCCESS' ? '成功' : '失敗' }}</span></td><td><span class="event-state" :class="`status-${row.alertEventStatus}`">{{ statusLabel(row.alertEventStatus) }}</span></td><td class="nowrap">{{ row.startTime }}</td><td class="nowrap">{{ row.endTime }}</td><td class="numeric">{{ row.runTime ?? '' }}</td><td>{{ row.closeOperator }}</td><td class="message-cell">{{ row.returnMsg }}</td><td>{{ row.alertEventId }}</td><td>{{ row.logId }}</td><td>{{ row.informationId }}</td>
             </tr>
             <tr v-if="querySnapshot && resultRows.length === 0"><td colspan="11" class="empty-row">沒有符合條件的 DEV 合成記錄。</td></tr>
@@ -252,10 +289,11 @@ function exportCsv() {
       <footer class="grid-footer"><span>共 {{ resultRows.length }} 筆</span><span>Grid 的 RUNTIME_SEC 直接顯示 RunTime；舊 Worker 自動關閉記分鐘，Form 手動關閉則記秒。</span></footer>
     </section>
 
-    <div v-if="pendingAction" class="modal-backdrop" @click.self="cancelAction">
+    </div>
+    <div v-if="usesDevelopmentPreview && pendingAction" class="modal-backdrop" @click.self="cancelAction">
       <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <p class="eyebrow">DEV 假資料確認</p><h2 id="confirm-title">確認{{ actionStatusLabel }}警示？</h2>
-        <p v-if="selectedRow">{{ selectedRow.alertEventName }} · {{ selectedRow.informationId }} · 目前狀態：{{ statusLabel(selectedRow.alertEventStatus) }}</p>
+        <p v-if="selectedRow">{{ selectedRow.alertEventName }} · {{ pendingAction.informationId }} · {{ pendingAction.alertEventId }} · {{ pendingAction.logId }} · 目前狀態：{{ statusLabel(pendingAction.status) }}</p>
         <p class="help-note">此操作只變更本頁合成資料，不呼叫舊 Worker、Service 或資料庫。</p>
         <footer><button class="button quiet" type="button" @click="cancelAction">取消</button><button class="button primary" type="button" @click="confirmAction">確認{{ actionStatusLabel }}</button></footer>
       </section>
