@@ -5,27 +5,27 @@
 - [ ] 唯讀核對 live `"YMES".tblusruserbasis.password` 欄型別、現存 migration 與登入寫入／驗證路徑；UR101 家用端 metadata 記錄 `varchar(255)`。不要從舊 Oracle 50 字元限制縮短欄位、讀出密碼／hash，或直接新增／執行 CREATE-only SQL。
 - [ ] 設計登入者限定的密碼變更 API（建議 `POST /api/me/password`，目標 UserNo 取自已驗證 session）；伺服器驗證舊密碼與帳號狀態、確認已核准的雜湊／遷移政策，並伺服器端強制動態 PasswordRule。不得信任舊 WinForms `gPassword` 或 client-side 驗證／`PasswordEncoding`。
 - [ ] 確認明文密碼只在必要的 request／驗證期間短暫處理，不寫入 log／event／telemetry；加上 rate limit、安全錯誤、稽核、成功後適當 session／refresh token 失效與前端清除。確認 ChangePassword 是否清除首次登入旗標，提供只含合成帳號的驗收案例。
-- [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；公司端下一項為 UR202「班別基本資料」。
+- [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202「班別基本資料」已交付，公司端下一項為 UR203「工作日曆樣板」。
 
 ## HOME UR105 顯示群組使用者 handoff（2026-12-02）
 - [ ] 唯讀核對已存在的 YMES.tblusrusergroup、migration 0124、owner／權限和實際讀取路徑；UR101 家用端 metadata 記錄 `ymes_app` 無 table-level SELECT。不要重建成員表；決定使用安全 view／固定 API 查詢或既有 data-access service 的最小讀取授權。
 - [ ] 取得部署版 `objUSRSecurity.LoadUserGroup` 原生 source／版本或去識別 SQL，確認 `UserName` join、空條件的 All 範圍、UserNo／GroupNo 優先順序、`AgentOf`／日期語意及角色／組織資料範圍。勿將另一個 `clsUSRGroup.LoadUserGroup` 當成 Form 實際呼叫的 Core。
 - [ ] 實作唯讀 API，明確區分單一 UserNo、單一 GroupNo、受限 All 三種模式；參數化、GroupType 0–6 allowlist、穩定排序、分頁／上限、server-side Function／資料範圍授權與 audit。確認 UserName lookup 與代理欄位僅回傳授權所需資料。
-- [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106「變更密碼」已交付，下一項為 UR202「班別基本資料」。
+- [ ] 家用端需核對 all-members 查詢不可由空條件意外觸發全表讀取；Grid 僅顯示 UserNo、UserName、GroupNo、GroupType、AgentOf、AgentDate、AgentCreateDate。公司端只完成 DEV 假資料，未連 PostgreSQL／實作或驗收 API；UR106「變更密碼」已交付，UR202「班別基本資料」已交付，下一項為 UR203「工作日曆樣板」。
 
 ## HOME UR104 群組權限設定 handoff（2026-12-02）
 - [ ] 依 [UR104 規格](docs/modules/USR/群組權限設定_UR104.md) 唯讀盤點 PostgreSQL 全 schema／migration history、owner／權限，以及 `TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class`、UR102 群組主檔和 Function／OP／PS／Accessory lookup 的實際 relation、欄位、PK／unique／FK／index、defaults 與使用狀態。公司端只有 Core SQL 欄位引用，沒有完整 schema 證據。
 - [ ] 取得部署 MES 同版以上三張權限表的 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata；現桌機無可用受保護 Oracle profile，未 live 查 MESTEST。核對型別、長度、nullable、default、key、index、trigger、audit 欄位後再決定 migration；不從程式 INSERT 欄位推成完整 CREATE。
 - [ ] 正式 API server-side 驗證群組管理權限；查詢受管制功能、有效 Module、OP IssueState=2、ProductionSegment、Accessory 類別／狀態、現有 PrivType 0／1／2／11 權限及 UpdateDBFlag=1 控制項。使用參數化查詢、固定欄位 allowlist、分頁／筆數上限及 audit。
 - [ ] 更新 API 要明確區分「未提交此 PrivType」與「傳入空清單以清除」；同一 transaction 更新系統／OP／PS 權限、控制項及模治具類別狀態。核定 PrivType 11 的 `NotSelected` sentinel、群組停用／刪除與功能停用時的授權保留規則；不可接受任意 AdditionalXml／欄位名。
-- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106「變更密碼」已接續完成，下一項為 UR202「班別基本資料」。
+- [ ] 本公司端僅以 DEV 假資料完成互動，未連 PostgreSQL、未實作／驗收正式 API/schema；UR106「變更密碼」已接續完成，UR202「班別基本資料」已交付，下一項為 UR203「工作日曆樣板」。
 
 ## HOME UR103 除外工時項目基本資料 handoff（2026-12-02）
 - [ ] 依 [UR103 規格](docs/modules/USR/除外工時項目基本資料_UR103.md) 唯讀盤點 PostgreSQL 全 schema／migration history，查找除外工時主檔與 `TBLUSRShiftExceptionTime`、`TBLUSROperatorLoginExcep` 的實際 relation、欄位／PK／FK／index／owner／權限；repo 沒有此主檔 CREATE-only，不能推測表名或欄位建 migration。
 - [ ] 取得部署 MES 同版 `clsUSRSecurity.Load/Add/Edit/DelExceptionBasis` 原生程式或 Oracle `DBMS_METADATA.GET_DDL`／dictionary metadata。公司端可讀樹缺基礎 Core、桌機無受保護 Oracle profile；不要因 IC variant 或 WorkTime child references 猜出主檔名。
 - [ ] 取得主檔原生 DDL 後核實單字元 numeric `ExceptionItemNo` 實際型別／PK／唯一約束、`ExcepReason` 長度、稽核欄位、default、FK／trigger；同時只讀核對 Shift／Operator exception child references 是否允許硬刪、歷史名稱是否需保留。
 - [ ] 實作 `/api/user-exception-items` 查詢／新增／修改／刪除。新增／修改由 server 建立 Creator／Reviser／時間；key 唯一且 Edit 不改 key，Reason 最長 50。查詢參數化／分頁；不接受 `AdditionalXml`。硬刪除依舊 Service，但先保護 child references／audit；多選回傳逐筆結果或採明確原子策略。
-- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR106 已交付；公司端下一項為 UR202。
+- [ ] 只在 live PostgreSQL 確認缺 schema 並有原生 DDL 後新增 migration。完成權限、重複 key、原因長度、修改稽核、child reference 及逐筆刪除錯誤測試；公司端只完成 DEV 假資料，未連 PG／實作正式 API。UR202 已交付；公司端下一項為 UR203「工作日曆樣板」。
 
 ## HOME UR102 群組基本資料 handoff（2026-12-02）
 - [ ] 唯讀核對 YMES live PostgreSQL 全 schema、既有 migration／DDL history、owner／權限及 `TBLUSRGroupBasis`、`TBLUSRGroupPriv`、`TBLUSRUSERGROUP`、`XX_TBLWAITPRIV` 欄位／型別／defaults／PK／indexes；不要將 `mestest_first_phase_create_tables.sql` 中標為「推測」的 GroupBasis 欄位視為正式 schema。
@@ -5653,3 +5653,12 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 刪除／停用逐筆重查狀態與版本：0／-1 硬刪須核 `tblusrshiftbasis` 子資料與歷程保留政策，在單一交易處理關聯及部門，並補舊 Service 硬刪路徑未使用 DataStamp 的缺口；2 以 CAS 轉 -1；1 拒絕。明定多筆請求全批原子或部分成功並逐筆回報。
 - [ ] 核准由 server 依實際 `DEPARTMENT BASIS` Issue Job Map 接 Issue Management；Direct／Pending、核准／退回、通知需交易安全、冪等。不可由 browser 決定正式路徑或直接更新 IssueState。Work Time 明細另屬 UR_WorkTime，不在 UR201 API 寫入。
 - [ ] 公司端只完成 DEV／WinForms／Service／Core 規格與 handoff；未連 PostgreSQL、未實作／驗收 API/schema，家用端自行完成正式 live schema 核對、API 與整合驗收。
+
+## HOME 2026-12-02 UR202 班別基本資料 handoff
+
+- [ ] Pull 最新 main，閱讀 docs/modules/USR/班別基本資料_UR202.md。唯讀核對 YMES.tblusrshiftbasis 完整欄位／型別／長度語意／NULL／default／PK／unique／FK／index／trigger／owner／ymes_app 權限；既有 catalog 已記錄該表存在、PK=(departmentno,shiftno)、app 有 SELECT，不重建或覆蓋。不要套用 database/reference/mestest_first_phase_create_tables.sql 中明確標為推測的 ShiftBasis 欄位。
+- [ ] 同一 catalog 範圍查找 tblUSRShiftExceptionTime、Exception Basis 與 TBLUSROperatorLoginExcep 的實際 relation／migration／欄位／keys／FK／index／owner／權限，並取得同源同版 Oracle 原生 DDL／metadata；桌機受保護 profile 不存在，現無可信 Shift／Exception DDL。沒有證據前不新增 CREATE／migration。
+- [ ] 建立 Function ACL 保護、參數化、分頁的 ShiftBasis query；回傳 DepartmentNo／ShiftNo／ShiftName／FromTime／ToTime／Description／Creator／CreateDate／ERPNo／Reviser／ReviseDate、IssueState、DataStamp。Add／Copy 由 server 設 audit、驗證複合鍵與長度；Edit 僅接受 IssueState=0 並以複合鍵＋DataStamp CAS。ymes_app 目前 SELECT 不代表可寫，採最小權限正式寫入路徑。
+- [ ] Delete／Approve server-side 重查狀態與版本；確認硬刪對異常工時／使用者登入例外／日曆資料與 FK 的影響，修正硬刪未帶 DataStamp、多筆可能部分成功。簽核路徑依 SHIFT BASIS Issue Job Map 決定，direct／pending／approve／reject 不採信 browser 決定。
+- [ ] 班別異常時數設唯讀 GET 與完整替換 PUT；檢查 ExceptionItem 有效且唯一、0 < ExcepTime <= 24；單一交易處理 DELETE／INSERT、並發與稽核，空清單明確代表清空。先確認現行 Core helper 的 transaction 行為。
+- [ ] Work Time／Shift Exception 只在適用狀態提供入口；Work Time template 的維護 API 不併入 UR202，接續 UR203。家用端負責 live schema／必要 migration／正式 API／整合驗收；公司桌機未連 PostgreSQL、未實作正式 API。

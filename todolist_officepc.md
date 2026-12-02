@@ -1,16 +1,23 @@
 # 公司端待辦
 
+## 2026-12-02 UR202 班別基本資料公司端交付
+- [x] 核對標準／Customer frmShiftBasis、frmShiftDef、frmShiftExceptionTime，以及 wsUSR 班別主檔／簽核／異常時數方法、clsUSRDepartment、clsBasis_UPD、clsWorkTime；標準與 Customer 對應 Service 方法區段相同。完成 function:USR:SHIFT BASIS Vue DEV 假資料及 [UR202 規格／家用端 handoff](docs/modules/USR/班別基本資料_UR202.md)。
+- [x] DEV 涵蓋四狀態、部門／班別篩選、11 個資料欄位、Add／Edit／Copy、Apply／Confirm、刪除／停用、直接／外部簽核模擬、Work Time 入口及班別異常時間完整替換；資料只存在元件記憶體。
+- [x] repo first-phase ShiftBasis CREATE 欄位為推測，不當作原生 DDL。家用端先前只讀 catalog 已記錄 YMES.tblusrshiftbasis 存在、複合 PK 與 app SELECT；完整欄位 metadata、ShiftExceptionTime 與 Exception Basis 物件仍待家用端核實。桌機無受保護 Oracle profile，未 live 查 MESTEST；沒有新 CREATE／migration。
+- [x] 已更新規格索引、選單清冊、公司交接檔及兩端待辦。未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱及 git diff --check 後 commit/push；下一項為 UR203「工作日曆樣板」。
+
+
 ## 2026-12-02 UR201 部門基本資料公司端交付
 - [x] 核對 `frmDepartmentBasis`／`frmDepartmentDef` inline Form／Designer、標準與 Customer `wsUSR` Load/Add/Edit/Delete/Approve、`clsUSRDepartment` 與 `clsBasis_UPD`；完成 `function:USR:DEPARTMENT BASIS` Vue DEV 假資料互動及 [UR201 規格／家用端 handoff](docs/modules/USR/部門基本資料_UR201.md)。
 - [x] DEV 涵蓋四狀態、DepartmentNo 搜尋、12 個可見欄位、Add／Edit／Copy、Apply／Confirm 差異、逐筆多選刪除／停用、兩種簽核路徑及 Work Time 入口提示；資料僅留在元件記憶體。
 - [x] 沿用 2026-11-20 Oracle 唯讀 DDL／metadata refs；修正 `database/reference/mestest_wip_wp803_department_create.sql` 之 CREATE-only schema 為 `"YMES"`。家用端先前已記錄 live 表欄位／PK 相符、0087 defaults、0085 SELECT 權限；UR201 不需新 schema／migration。
-- [x] 已更新選單清冊、規格索引、公司交接檔與兩端待辦。公司桌機本次未重新查 Oracle／未連 PostgreSQL／未實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱及 `git diff --check` 後 commit/push；下一項 UR202「班別基本資料」。
+- [x] 已更新選單清冊、規格索引、公司交接檔與兩端待辦。公司桌機本次未重新查 Oracle／未連 PostgreSQL／未實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱及 `git diff --check` 後 commit/push；UR202「班別基本資料」已接續完成。
 
 ## 2026-12-02 UR106 變更密碼公司端交付
 - [x] 核對標準／Customer `frmChangePassword` inline Form／Designer 與 `wsUSR.ChangePassword`；確認舊密碼只在桌面端對 `gPassword` 快取比較、Service 只收新密碼與 `ResetPassword=0`，並記錄 Core 實作缺件及呼叫前更新 `gPassword` 的失敗狀態風險。
 - [x] 完成 `function:USR:CHANGE PASSWORD` Vue DEV 遮罩輸入、合成政策檢查、成功／取消清空；不保存、不輸出、不送出密碼，且明示未驗證舊密碼。
 - [x] 更新 [UR106 規格與家用端安全 handoff](docs/modules/USR/變更密碼_UR106.md)、清冊與規格索引。UR101 已記錄 live `TBLUSRUSERBASIS.password` 為 `varchar(255)`；本功能不新增資料表或 CREATE-only SQL。
-- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未使用 Oracle；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；下一項依清冊為 UR202「班別基本資料」。
+- [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未使用 Oracle；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR202「班別基本資料」已接續完成。
 
 ## 2026-12-02 UR105 顯示群組使用者公司端交付
 - [x] 核對 `frmUserGroupShow`／inline Designer、標準／Customer `wsUSR.LoadUserGroup` 與 `clsUSRGroup.LoadUserGroup`；確認 UserNo、GroupNo、All 三種唯讀查詢、七個 Grid 欄位、GroupType 0–6 對照、UserNo Find 定位及隱藏 Print。

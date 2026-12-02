@@ -4,11 +4,14 @@
 
 ## 目前接續點（2026-12-02）
 
-**UR106「變更密碼」公司端交付完成**：核對標準／Customer `frmChangePassword` 與 `wsUSR.ChangePassword`，完成 `function:USR:CHANGE PASSWORD` Vue DEV 假資料；記錄舊密碼只在 WinForms 端對 `gPassword` 快取比較、Service 只收新密碼，基礎 `objUSRSecurity.EditUserSecurity` Core source 缺件，以及桌面端呼叫前更新 `gPassword` 的失敗狀態風險。[UR106 規格與家用端安全 handoff](modules/USR/變更密碼_UR106.md)。未送出或保存密碼；UR101 已記錄 live 密碼欄為 `varchar(255)`，不新增資料表。未連 PostgreSQL／未使用 Oracle／未做正式 API/schema／部署。下一項依清冊為 UR202「班別基本資料」。
+**UR202「班別基本資料」已完成**：詳細來源、互動、DDL 缺口與家用端 API handoff 見 [UR202 規格](modules/USR/班別基本資料_UR202.md)。桌機沒有受保護 Oracle profile，未查 Oracle；家用端既有 catalog 已記錄 ShiftBasis 表存在、複合主鍵與 app SELECT，ShiftExceptionTime／Exception Basis 結構仍待家用端核。未連 PostgreSQL／未做正式 API／schema；下一項 UR203「工作日曆樣板」。
 
-2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；下一項 UR202「班別基本資料」。
 
-最新狀態：IEW IW101–IW105 與 USR UR101–UR106、UR201 已完成公司端 Vue DEV／來源規格／家用端 handoff。UR102 群組主檔／一般權限、UR103 除外工時主檔與 UR104 三張群組權限表仍缺同版原生 DDL／metadata；UR103 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 均缺可讀 Core source。桌機沒有受保護 Oracle profile；全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR202「班別基本資料」。
+**UR106「變更密碼」公司端交付完成**：核對標準／Customer `frmChangePassword` 與 `wsUSR.ChangePassword`，完成 `function:USR:CHANGE PASSWORD` Vue DEV 假資料；記錄舊密碼只在 WinForms 端對 `gPassword` 快取比較、Service 只收新密碼，基礎 `objUSRSecurity.EditUserSecurity` Core source 缺件，以及桌面端呼叫前更新 `gPassword` 的失敗狀態風險。[UR106 規格與家用端安全 handoff](modules/USR/變更密碼_UR106.md)。未送出或保存密碼；UR101 已記錄 live 密碼欄為 `varchar(255)`，不新增資料表。未連 PostgreSQL／未使用 Oracle／未做正式 API/schema／部署。UR202「班別基本資料」已完成；下一項 UR203「工作日曆樣板」。
+
+2026-12-02 補記：UR201「部門基本資料」Form／Service／Core、Vue DEV 與規格已完成；沿用既有 MESTEST 14 欄 DDL／metadata，修正 PostgreSQL CREATE-only target 為 YMES，無新增 schema／migration。家用端按 UR201 模組規格接正式 API／簽核交易；UR202「班別基本資料」已完成；下一項 UR203「工作日曆樣板」。
+
+最新狀態：IEW IW101–IW105 與 USR UR101–UR106、UR201–UR202 已完成公司端 Vue DEV／來源規格／家用端 handoff。UR102 群組主檔／一般權限、UR103 除外工時主檔與 UR104 三張群組權限表仍缺同版原生 DDL／metadata；UR103 `clsUSRSecurity`、UR105 `objUSRSecurity.LoadUserGroup` 與 UR106 `objUSRSecurity.EditUserSecurity` 均缺可讀 Core source。桌機沒有受保護 Oracle profile；全程未連 PostgreSQL、未做正式 API／migration。下一個未完成 FunctionKey 為 UR203「工作日曆樣板」。
 
 - RT705 已核對 inline `frmRPT_On_ReasonTopTen`／Designer、`wsReportEngine.Query` 與 `clsOnlineFunction.funRPTReasonTopTen`；完成 `/YMES/RPT/OnlineReasonTopTen` DEV 七種條件、日期欄切換、合成 lookup、Scrap／Defect 前九加 Others 與 Pareto／直條／圓餅／數量＋比率圖。LotBasis／LotLog_Report／Cont_Error／QCReasonBasis DDL／CREATE-only 沿 WP101／WP201／WP603／QC218 refs；桌機無受保護 Oracle profile，未 live 查 MESTEST。RPT 共用設定 DDL／`ON_REASONTOPTEN` 設定列缺 repo evidence，已記錄 SQL 字串串接、零投入量除零及 ReasonName N+1 疑點；未連 PostgreSQL／做正式 API/schema／build／test／browser。詳 [RT705 規格](modules/RPT/十大不良原因查詢_ONLINE_REASON_TOP_TEN_RT705.md)與[家用待辦](../todolist_homepc.md)。
 
