@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：SYS SS508 連線狀況（2026-12-03）
+- [x] 家用端 DEV 合成預覽已修確認目標快照／刷新競態、背景 inert 與身份／環境切換重置；局部型檢、隔離 app-browser 合成 callback 與操作範圍見 [SS508 模組](docs/modules/SYS/連線狀況_SS508.md)。正式 session provider、Function/data ACL、API 與刪除驗證仍未完成，沒有操作正式 session 或 DB。
 - [x] 公司端完成 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)與 `/YMES/SYS/ConnectionMonitor` DEV：在線 session／license 假資料、刷新、idle 標示及僅作用於本頁的假 Delete。
 - [ ] 先找到同部署版 `iMESUserManager` Core source／PDB，核對 `ShowLoginInfo`／`LoadLoginInfo`／`ClearLoginInfo` 的資料來源、filter、session 清除與回傳語意，以及 license 欄位。桌機只有 `iMESUserManager.dll`；Form 使用 `TBLLOGININFO.LOGINSOURCE` 查 ValueList，但未證明它是 session backing table。
 - [ ] 確認家用 YMES 使用的 session provider 與 live catalog；在有來源證明後再設計讀取／清除 API，不要猜建 `TBLLOGININFO` 或複製 session table。API 僅允許 SS508 server ACL 的操作員清除有效 opaque session key，逐筆回報 partial failure，Audit 不記完整 token。DEV 不建立正式 DB schema/API。
@@ -4123,7 +4124,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 家用端完成 schema 比對、API、權限與 template 後 commit/push；公司端 pull 對接。公司端本段未執行 build、測試或瀏覽器驗收。
 
 ## 前一項公司端 handoff：QC218 計數品管項目產品原因對應設定（2026-11-17）
-- [x] 已完成品管項目、原因、產品三個受 gate 保護的真 MVC/Npgsql lookup 切片，54 項合成 HTTP 與新版 29 項隔離 PG 測試、API build 和獨立複審通過；正式 gate/source 未接線、mapping API 尚缺，同產品多目前版本 picker 歧義正在處理，詳 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)。
+- [x] QC218 本地 Vue 加入多目前版本拒絕、產品操作重驗、非同步身分／預覽與開窗目標保護；最終 be976 固定版局部型檢、獨立複審與合成 app-browser 操作見 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)。不同 SHA 的延遲 401／手輸重複等測試分開記錄；未接正式 API/DB，server 仍須於授權交易中重驗目標與唯一性。
+- [x] 已完成品管項目、原因、產品三個受 gate 保護的真 MVC/Npgsql lookup 切片，54 項合成 HTTP 與新版 29 項隔離 PG 測試、API build 和獨立複審通過；正式 gate/source 未接線、mapping API 尚缺，前端已拒絕多目前版本歧義，正式 server 交易重驗仍待完成，詳 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)。
 - [x] 0176 已於遠端 YMES 建立 `tblqcitemprdreasonmap`，後檢及獨立 catalog／ACL 核對通過；為保持 QC215 匯入相容授予 app 表級 DELETE 與 qcitemno 欄級 SELECT。備份及共享角色權限影響見 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)；未做正式 QC215 匯入 DML，QC218 API 尚待完成。
 - [x] 家用端建立 [review-only 建表／QC215 相依測試](tests/isolated/qc218-create-review/README.md)：正式部署 DLL 的 QC215 確有可選表刪除分支；本機真 MVC／隔離 PG 證實空表無權或僅 DELETE 時匯入失敗並回滾，測試角色加 DELETE 與欄級 SELECT(qcitemno) 後成功。該 review-only 候選 SQL 無條件拒絕執行；後續正式建表與授權結果見上一項。
 
