@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 interface OutsourceLot {
   lotNo: string
@@ -29,29 +29,32 @@ interface ComponentReturn {
 
 const props = defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>()
 const emit = defineEmits<{ close: [] }>()
-const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
+const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true && Boolean(props.currentUserNo?.trim()))
+const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
 const now = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Taipei', hour12: false }).replace(' ', 'T')
 
 const os = ref({
   osNo: 'DEV-OS-COOS-0001',
   opNo: 'DEV-OS-OP-20',
-  prepareName: props.currentUserNo || 'DEV-OPERATOR',
+  prepareName: currentUser.value,
   osQty: 56,
   needByDate: '2026-12-05',
   description: 'BR 外包回貨 DEV 合成資料',
 })
 
-const lots = ref<OutsourceLot[]>(isDev.value ? [
+const makeLots = (): OutsourceLot[] => [
   { lotNo: 'DEV-LOT-COOS-001', checked: true, inputQty: 24, goodQty: 24, scrapQty: 0, otherQty: 0, unitPrice: 3.5, rcvDate: now(), inputUnitNo: 'PCS', status: 0, description: 'BR 目前批號（預選）', lotStamp: 1201, transferMock: 'ready', transferMessage: '' },
   { lotNo: 'DEV-LOT-COOS-002', checked: false, inputQty: 20, goodQty: 20, scrapQty: 0, otherQty: 0, unitPrice: 3.25, rcvDate: now(), inputUnitNo: 'PCS', status: 0, description: '同外包單待回貨批', lotStamp: 1202, transferMock: 'ready', transferMessage: '' },
   { lotNo: 'DEV-LOT-COOS-003', checked: true, inputQty: 12, goodQty: 11, scrapQty: 1, otherQty: 0, unitPrice: 3, rcvDate: '2026-12-02T16:20:00', inputUnitNo: 'PCS', status: 10, description: '已回貨；唯讀', lotStamp: 1198, transferMock: 'ready', transferMessage: '已回貨', },
-] : [])
+]
+const lots = ref<OutsourceLot[]>(isDev.value ? makeLots() : [])
 
-const components = ref<ComponentReturn[]>(isDev.value ? [
+const makeComponents = (): ComponentReturn[] => [
   { lotNo: 'DEV-LOT-COOS-001', componentNo: 'DEV-COMP-001', goodQty: 24, scrapQty: 0, unitNo: 'PCS', status: 0 },
   { lotNo: 'DEV-LOT-COOS-001', componentNo: 'DEV-COMP-002', goodQty: 12, scrapQty: 0, unitNo: 'PCS', status: 0 },
   { lotNo: 'DEV-LOT-COOS-002', componentNo: 'DEV-COMP-003', goodQty: 20, scrapQty: 0, unitNo: 'PCS', status: 0 },
-] : [])
+]
+const components = ref<ComponentReturn[]>(isDev.value ? makeComponents() : [])
 
 const erpSystem = ref<'off' | 'WorkFlow' | 'TIPTOPICD' | 'E10ICD' | 'unsupported'>('off')
 const erpOutcome = ref<'success' | 'fail'>('success')
@@ -66,10 +69,20 @@ const showZeroPriceConfirm = ref(false)
 const componentLotNo = ref('')
 const activeLotNo = ref('DEV-LOT-COOS-001')
 const componentError = ref('')
+const confirmationSnapshot = ref('')
+function resetContext(): void {
+  showZeroPriceConfirm.value = false; confirmationSnapshot.value = ''; componentLotNo.value = ''; componentError.value = ''
+  lots.value = isDev.value ? makeLots() : []; components.value = isDev.value ? makeComponents() : []
+  os.value.prepareName = currentUser.value; prepareName.value = currentUser.value
+  erpSystem.value = 'off'; erpOutcome.value = 'success'; sheetType.value = '6: 託外進貨'
+  error.value = ''; notice.value = ''; returnedAt.value = ''; returnedBy.value = ''; erpReceiptNo.value = ''
+  activeLotNo.value = 'DEV-LOT-COOS-001'
+}
+watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
 
 const currentLot = computed(() => lots.value.find((row) => row.lotNo === componentLotNo.value))
 const componentRows = computed(() => isDev.value ? components.value.filter((row) => row.lotNo === componentLotNo.value) : [])
-const activeHasComponents = computed(() => isDev.value && components.value.some((row) => row.lotNo === activeLotNo.value))
+const activeHasComponents = computed(() => isDev.value && lots.value.some(row => row.lotNo === activeLotNo.value && row.status === 0) && components.value.some((row) => row.lotNo === activeLotNo.value))
 const selectedPending = computed(() => isDev.value ? lots.value.filter((row) => row.checked && row.status === 0) : [])
 const osTotal = computed(() => isDev.value ? lots.value.filter((row) => row.checked).reduce((sum, row) => sum + row.inputQty * row.unitPrice, 0) : 0)
 const returnedCount = computed(() => isDev.value ? lots.value.filter((row) => row.status === 10).length : 0)
@@ -86,7 +99,7 @@ function recalculate(row: OutsourceLot): void {
 }
 
 function openComponents(row: OutsourceLot): void {
-  if (!isDev.value || !components.value.some((part) => part.lotNo === row.lotNo)) return
+  if (!isDev.value || showZeroPriceConfirm.value || componentLotNo.value || row.status !== 0 || !components.value.some((part) => part.lotNo === row.lotNo)) return
   componentLotNo.value = row.lotNo
   componentError.value = ''
 }
@@ -123,6 +136,11 @@ function validate(): boolean {
       return false
     }
   }
+  for (const part of components.value.filter(item => selectedPending.value.some(row => row.lotNo === item.lotNo))) {
+    if (![part.goodQty, part.scrapQty].every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0) || ![0, 1, 2, 3].includes(part.status)) {
+      error.value = `${part.lotNo} / ${part.componentNo} 的零件數量或狀態無效。`; return false
+    }
+  }
   if (erpSystem.value === 'unsupported') {
     error.value = '目前 DEV ERP 設定不支援此 ERP 名稱；舊程式只接受 WorkFlow、TIPTOPICD 或 E10ICD。'
     return false
@@ -134,10 +152,13 @@ function validate(): boolean {
   return true
 }
 
+function returnSnapshot(): string { return JSON.stringify([currentUser.value, prepareName.value, erpSystem.value, erpOutcome.value, sheetType.value, selectedPending.value, components.value.filter(part => selectedPending.value.some(row => row.lotNo === part.lotNo))]) }
 function requestReturn(): void {
+  if (!isDev.value || showZeroPriceConfirm.value || componentLotNo.value) return
   notice.value = ''
   if (!validate()) return
   if (selectedPending.value.some((row) => row.unitPrice === 0)) {
+    confirmationSnapshot.value = returnSnapshot()
     showZeroPriceConfirm.value = true
     return
   }
@@ -145,8 +166,10 @@ function requestReturn(): void {
 }
 
 function completeReturn(): void {
-  showZeroPriceConfirm.value = false
-  if (!isDev.value || !validate()) return
+  if (!isDev.value || componentLotNo.value) return
+  if (showZeroPriceConfirm.value && confirmationSnapshot.value !== returnSnapshot()) { showZeroPriceConfirm.value = false; confirmationSnapshot.value = ''; error.value = '選取明細、零件或 ERP 條件已變更，請重新確認。'; return }
+  showZeroPriceConfirm.value = false; confirmationSnapshot.value = ''
+  if (!validate()) return
   notice.value = ''
   erpReceiptNo.value = ''
   const returnedLotCount = selectedPending.value.length
@@ -159,7 +182,7 @@ function completeReturn(): void {
 
   const receiptTime = now()
   returnedAt.value = receiptTime
-  returnedBy.value = prepareName.value.trim() || os.value.prepareName
+  returnedBy.value = currentUser.value
   if (erpSystem.value !== 'off') erpReceiptNo.value = 'DEV-ERP-RCV-0001'
 
   for (const row of selectedPending.value) {
@@ -183,6 +206,7 @@ function closeComponentDialog(): void {
 
 <template>
   <main class="coos-page">
+    <div :inert="Boolean(componentLotNo) || showZeroPriceConfirm">
     <header class="coos-header">
       <div>
         <p class="coos-eyebrow">WIP · BUSINESS RULE · DEV</p>
@@ -208,7 +232,7 @@ function closeComponentDialog(): void {
           <label>需求日期<input :value="os.needByDate" readonly></label>
           <label>目前批號<input value="DEV-LOT-COOS-001" readonly></label>
           <label class="coos-description">說明<input :value="os.description" readonly></label>
-          <label>回貨人員<input v-model="prepareName" autocomplete="off"></label>
+          <label>回貨人員<input :value="currentUser" readonly></label>
           <label>已選金額<input :value="osTotal.toFixed(2)" readonly></label>
         </div>
       </section>
@@ -260,11 +284,12 @@ function closeComponentDialog(): void {
       </section>
     </template>
 
-    <div v-if="componentLotNo" class="coos-backdrop" role="presentation" @click.self="closeComponentDialog">
+    </div>
+    <div v-if="isDev && componentLotNo" class="coos-backdrop" role="presentation" @click.self="closeComponentDialog">
       <section class="coos-dialog coos-component-dialog" role="dialog" aria-modal="true" aria-labelledby="coos-component-title">
         <header><div><p class="coos-eyebrow">WP_OSReturnComponent</p><h2 id="coos-component-title">外包回貨零件資料</h2><p>批號：{{ currentLot?.lotNo }}</p></div><button type="button" class="coos-button" @click="closeComponentDialog">關閉</button></header>
         <div class="coos-grid-wrap"><table class="coos-grid"><thead><tr><th>元件</th><th>良品</th><th>報廢</th><th>單位</th><th>狀態</th></tr></thead><tbody>
-          <tr v-for="part in componentRows" :key="part.componentNo"><td>{{ part.componentNo }}</td><td><input v-model.number="part.goodQty" type="number" min="0" step="0.0001" @change="validateComponentQty(part, 'goodQty')"></td><td><input v-model.number="part.scrapQty" type="number" min="0" step="0.0001" @change="validateComponentQty(part, 'scrapQty')"></td><td>{{ part.unitNo }}</td><td><select v-model.number="part.status"><option v-for="state in componentStatuses" :key="state.value" :value="state.value">{{ state.label }}</option></select></td></tr>
+          <tr v-for="part in componentRows" :key="part.componentNo"><td>{{ part.componentNo }}</td><td><input v-model.number="part.goodQty" :disabled="currentLot?.status !== 0" type="number" min="0" step="0.0001" @change="validateComponentQty(part, 'goodQty')"></td><td><input v-model.number="part.scrapQty" :disabled="currentLot?.status !== 0" type="number" min="0" step="0.0001" @change="validateComponentQty(part, 'scrapQty')"></td><td>{{ part.unitNo }}</td><td><select v-model.number="part.status" :disabled="currentLot?.status !== 0"><option v-for="state in componentStatuses" :key="state.value" :value="state.value">{{ state.label }}</option></select></td></tr>
           <tr v-if="componentRows.length === 0"><td colspan="5" class="coos-empty">這筆批號沒有元件回貨資料。</td></tr>
         </tbody></table></div>
         <p v-if="componentError" class="coos-error" role="alert">{{ componentError }}</p>
@@ -272,7 +297,7 @@ function closeComponentDialog(): void {
       </section>
     </div>
 
-    <div v-if="showZeroPriceConfirm" class="coos-backdrop" role="presentation">
+    <div v-if="isDev && showZeroPriceConfirm" class="coos-backdrop" role="presentation">
       <section class="coos-dialog" role="alertdialog" aria-modal="true" aria-labelledby="coos-zero-title">
         <h2 id="coos-zero-title">有明細單價為 0</h2><p>來源 Form 會再次確認是否繼續回貨。是否繼續 DEV 模擬？</p>
         <footer class="coos-actions"><button type="button" class="coos-button coos-primary" @click="completeReturn">繼續</button><button type="button" class="coos-button" @click="showZeroPriceConfirm = false">返回修改</button></footer>

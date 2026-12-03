@@ -39,8 +39,15 @@
 
 - 路徑 /YMES/PM/AccMaintenancePlanAdjust，Fallback 選單明示 DEV 預覽。只用 localStorage 假資料，不呼叫標準或 THEIL Service、不連資料庫。
 - 提供設備／年度／月份選擇、年度區間查找、月曆、排程頻率與 Priority、日計畫清單及雙擊日期編輯預估日期。取消流程顯示來源批次順序風險；假資料依註解版舊 helper 順序模擬無舊 Log 時不保留新 Log，有同序號 Log 時整批回滾。畫面開頭明示 Form／Service／Core 的標準與 THEIL ACC 路徑不一致，以及部署 helper 尚未核實。
-- 為避免假資料誤刪，DEV 的取消會先顯示確認視窗，同時指出來源會作用於當日第一筆而非所選頻率，再模擬這個已觀察到的來源路徑。這個確認視窗是 DEV 保護，不是原 WinForms 行為。
+- 家用 DEV 的取消會先確認目前選取的 SerialNo；來源 Form 仍會作用於當日第一筆而非所選頻率，這項來源缺陷保留於文件但不在 DEV 照搬。確認視窗及選取目標防護均是 DEV 修正，不是原 WinForms 行為；同序號 Log 的操作仍僅模擬可讀的舊 helper 範例。
 - Fixture 模擬 Form 實際呼叫的一般設備 plan 欄位；未假稱這就是正式 PM_ACC runtime 的資料來源。頁面不提供新增排程、SOP 編輯、計畫產生或真實取消功能。
+
+## 家用端 DEV 防護（2026-12-03）
+
+- DEV build、開發區與非空使用者均須成立；假資料依使用者分區，切換身分／環境會清草稿及關閉視窗。日期調整與取消以所選 SerialNo、資料快照及完整 fixture 唯一性檢查保護；存檔失敗不關閉編輯窗。輸入條件變更後需重新 Show；重設假資料先確認。跨頁 localStorage 比對並非原子鎖，正式授權、API 與資料庫交易仍待核實。
+- 元件候選 SHA `6ed4210a0fe71e3c4b3ae0b694d50679dbd7224dccfc3b4bc58b54f814de80d1` 單元件 vue-tsc 通過；5319 隔離 app-browser 使用合成資料，Show 顯示 4 筆，選 PM-260002 後取消確認明示該序號，返回保留選取，再確認僅取消 002、001 保留且剩 3 筆。改月份後舊月曆停用；開 001 調整時切 qa-b 關窗並清結果，DEV 關僅顯示預覽限制。這些測試未驗正式 API／DB 或來源 helper 的 runtime 行為。
+
+- 其後獨立複審發現語法合法但含空值或錯誤欄位的 localStorage 可能載入失敗；新版 SHA `5eff7a9c7d733d976985127227584ce6b782935ee8bb2d59b14908314a023ec6` 逐列驗證合成 Plan／PlanLog，損壞內容顯示錯誤、保持原值且拒絕保存／重設。單元件 vue-tsc、獨立靜態複審通過；5319 app-browser 對專用 qa-corrupt 注入 `plans:[null]`，畫面未崩潰、顯示無法讀取，重設確認遭拒；切回 qa-a 能 Show 其 3 筆，重新切 qa-corrupt 仍顯示原始內容未覆蓋。這只驗證損壞資料及切換，前段取消等操作屬前版測試，不能視為新版全數重驗。
 
 ## 家用端 API／資料庫 handoff
 

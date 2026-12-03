@@ -9,6 +9,7 @@
 - [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。下一項公司端清冊為 PM_ACCSOP。
 
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
+- [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。
 - [x] 公司端完成 [PM_ACCPLANADJ 規格](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)及 /YMES/PM/AccMaintenancePlanAdjust DEV 月曆／日期調整／取消互動；核對 THEIL Form／Def、標準 wsPM／Core 與 THEIL ACC Service／Core。
 - [ ] 先確認生產 InvokeSrv("wsPM.*") 解析的 Service assembly／DLL 版本，以及正式 PM_ACCPLANADJ 的目標究竟是 Equipment PM 還是 Accessory PM。桌面 Form 呼叫 Load/Edit/MoveEQPMaintenancePlan（標準方法），而 THEIL ACC 專用 Load/Edit/MoveACCMaintenancePlan 目前未見 Form 呼叫；不要只按選單名稱決定資料表。
 - [ ] 若確認設備路徑，核對 tblPMEQPMaintenancePlan／tblPMEQPMaintenancePlanLog live schema／migration；若確認配件路徑，核對 XX_tblPMACCMaintenancePlan／XX_tblPMACCMaintenancePlanLog。repo 無可信 Oracle DDL／metadata／CREATE-only，型別及鍵未猜。
@@ -16,7 +17,8 @@
 - [x] 公司端未連 PostgreSQL、未做正式 API／schema／migration／部署；Oracle profile 與可信 DDL 缺件已記錄。
 
 ## HOME handoff：PM099 PM_ACC 配件保養工單結案（2026-12-03）
-- [x] 家用端唯讀 catalog 確認客製 PM_ACC 歷史主檔／明細等價表缺失，相關 DDL／metadata 已列公司待辦；DEV 已補身分、回報目標、storage 與重複鍵保護，局部型檢、獨立複審及指定禁網 app-browser 情境通過。版別、測試限制及待驗 REQ／部分完成見 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)；正式 API／授權／交易仍待完成。
+- [x] DEV 結案元件 `cbf9060c` 隔離 app-browser 補驗 PM 單項完成後保留未完成明細及工單、只更新對應 Plan Log；REQ 整單進合成歷史且不更新 PM Plan Log。空白說明保留原值此次未確認，正式登入／ACL／API 與交易仍待驗；詳 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)。
+- [x] 家用端唯讀 catalog 確認客製 PM_ACC 歷史主檔／明細等價表缺失，相關 DDL／metadata 已列公司待辦；DEV 已補身分、回報目標、storage 與重複鍵保護，局部型檢、獨立複審及指定禁網 app-browser 情境通過。版別及其他未驗分支見 [結案模組](docs/modules/PM/配件保養工單結案_PM099.md)；正式 API／授權／交易仍待完成。
 - [x] 公司端完成 [PM_ACC 配件保養工單結案規格](docs/modules/PM/配件保養工單結案_PM099.md)及 `/YMES/PM/AccWorkOrderFinish` Vue DEV；已核對 THEIL Form／回報子窗／Service／Core。
 - [ ] 先比對 `XX_tblPMACCWoBasis`、`XX_tblPMACCWoDetail`、`XX_tblPMACCMaintenancePlanLog` 及 `_HIS` 表 live schema／migration／部署版本；公司端沒有可信 Oracle DDL／metadata，也未產生猜測 CREATE SQL。
 - [ ] 正式 API 以登入身分作 Executor，重新驗證 IssueState=2、指定 WOType／WONo 與每筆 WOStatus=2；PM Order 需以 SerialNo 更新恰一筆 Plan Log 為 ExecuteState=4，REQ 不更新。將明細回報、Plan Log 與達成條件的歷史搬移置於同一交易，確保 row-count、重複請求與失敗回滾一致；來源目前是分開呼叫，需先核 Core helper 交易行為。
@@ -50,6 +52,7 @@
 - [x] INV `CUSRECEIVE` 來源缺件已獨立記錄；公司端接續有來源的 PM `XX_PMACC_WOBASISRELEASE`。
 
 ## HOME handoff：BR_L_COOS_GEN 公司端 DEV 完成（2026-12-03）
+- [x] 家用端已補 DEV 身分／環境切換清場、已回貨零件禁編、零價確認快照與數量驗證；`00d8a7d` 局部型檢、獨立靜態複審及禁網 app-browser 指定合成情境通過，詳 [BR 模組](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)。僅驗假 ERP／MES；正式權限、LotStamp、ERP 冪等／對帳、回貨交易及逐批轉站仍待完成。
 - [x] 公司端已核對 BR 外包回貨 Form、`WP_OSReturnComponent` 子窗、`wsWIP`／`clsLot`，完成純 DEV 頁與規格：[BR_L_COOS_GEN](docs/modules/WIP/BR_L_COOS_GEN_外包回貨商務規則.md)。ERP／MES／PostgreSQL 均未呼叫。
 - [ ] 先核既有 WP401–WP403 live schema／API，再檢視 BR 另外涉及的批次、元件、Log、reverse、resource、scrap 與轉站表；不由 Core SQL 猜 CREATE。正式回貨須重查 LotStamp／狀態、驗證數量守恆，並明定 ERP 冪等／對帳、MES 回貨交易及逐批轉站結果。
 - [ ] 桌機本次沒有受保護 Oracle profile，未取得其餘表的 MESTEST DDL；待公司端安全配置 profile 後，只讀查 metadata 並補 handoff。家用端繼續負責 PostgreSQL/API/schema/migration/部署與正式驗收。
@@ -1050,6 +1053,7 @@
 
 ## HOME WP914 正式寫入暫時保護（2026-12-01）
 
+- [x] 本機對未提交 WP914 WIP 的 token／payload hash 私有 helper 執行 36 項純記憶體合成檢查，未連 DB／SSH；範圍限 token 驗證、欄位與 hash、時間／xmin 輸入，未驗正式 API、資料庫交易、權限或冪等。測試僅保留本機且依賴未提交 WIP，乾淨 HEAD 無對應 helper、不能單獨編譯或提交；不代表修復完成或已部署，不改變下方正式寫入防護。
 - [x] 核對已部署 DLL：Set 會 Trim LotNo／BaseLotNo／OPNo，特定不同原始鍵及相同快照條件下可能誤改；正式相關表／receipt 當前均空，不等於已排除歷史影響。Nginx 暫時封鎖該路由非 GET／HEAD，保留 WP303／WP913，隔離 77 項路由／方法測試通過；正式僅驗 GET／HEAD／OPTIONS，未送寫入。正式 app-browser 由三層選單進 WP914，Query／Set／查找停用、Close 正常。細節、備份及 SHA 見 [部署設定](DEPLOYMENT_PROFILES.md) 和 [WP914 模組](docs/modules/WIP/生產批緊急狀態與優先權調整.md)。
 - [ ] 修正並隔離驗證完整原始鍵、狀態、並發與冪等重送；安全部署並確認正式 API 為修正版後才撤除 WP914 限制，保留 WP303／WP913。直接接觸伺服器本機 API 的呼叫者不受 gateway 限制；既有正式 API 發行自動審查限制不得繞過。
 
@@ -2931,7 +2935,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端後續已完成 WPP03「P_EQP SETUP BASIS／設備設置單維護_晶片測試」；現在接續 WPP05。
 
 ## 公司端交接：WPP06 Bump MAP 檔案管理（2026-11-22）
-- [x] 建立 `tests/isolated/wpp06-bumpmap-read` 唯讀查詢候選，固定 State／History 五欄、參數化字面 prefix、時間及分頁上限；46 項合成 handler／Npgsql command 檢查與獨立靜態複審通過。尚未連隔離 PostgreSQL、真 HTTP、正式 ACL／route 或 File Service，詳模組。
+- [x] 建立 `tests/isolated/wpp06-bumpmap-read` 未接線唯讀查詢候選，固定 State／History 五欄、參數化字面 prefix、時間及分頁上限；46 項 fake handler／command 合成檢查及本機一次性 PG14／Npgsql 真 SQL 13 項通過，完成獨立靜態複審並清理隔離叢集。未驗真 HTTP、登入／Function／資料範圍 ACL、正式 route／資料或 File Service；不同 collation、時間精度、跨頁併發及效能仍待核，詳 [WPP06 模組](docs/modules/WIP/Bump_MAP檔案管理.md)。
 
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type Plan = {
   serialNo: string
@@ -20,11 +20,13 @@ type YearBasis = { yearNo: string; startDate: string; endDate: string }
 type Fixture = { version: 1; plans: Plan[]; logs: PlanLog[] }
 type CalendarCell = { date: string; day: number; inMonth: boolean }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
-const storageKey = 'ymes.dev.pm.acc-plan-adjust.v1'
-const currentUser = 'E1048'
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
+const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
+const storageKey = computed(() => 'ymes.dev.pm.acc-plan-adjust.v1:' + encodeURIComponent(currentUser.value))
+let storageSnapshot: string | null = null
+let storageReady = false
 const equipmentOptions = [
   { equipmentNo: 'EQP-1001', equipmentName: 'CNC 主軸加工機', chamberFlag: 0 },
   { equipmentNo: 'EQP-1002', equipmentName: '冷卻系統', chamberFlag: 0 },
@@ -58,11 +60,26 @@ function seedFixture(): Fixture {
 }
 
 function loadFixture(): Fixture {
+  storageSnapshot = null; storageReady = false
+  if (!dev.value) return { version: 1, plans: [], logs: [] }
   try {
-    const stored = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Fixture | null
-    if (stored?.version === 1 && Array.isArray(stored.plans) && Array.isArray(stored.logs)) return stored
-  } catch { /* Use isolated DEV fixture. */ }
-  return seedFixture()
+    const raw = window.localStorage.getItem(storageKey.value); storageSnapshot = raw
+    if (raw === null) { storageReady = true; return seedFixture() }
+    const stored = JSON.parse(raw) as Fixture | null
+    const isPlan = (value: unknown): value is Plan => {
+      if (!value || typeof value !== 'object') return false
+      const row = value as Record<string, unknown>
+      return ['serialNo', 'equipmentNo', 'pmEqpSopNo', 'frequencyNo', 'pmSopNo', 'pmEstDateTime', 'creator', 'createDate', 'reviser', 'reviseDate'].every(key => typeof row[key] === 'string')
+        && typeof row.pmSerialNo === 'number' && Number.isFinite(row.pmSerialNo)
+    }
+    const isPlanLog = (value: unknown): value is PlanLog => {
+      if (!isPlan(value)) return false
+      const row = value as PlanLog
+      return typeof row.executeState === 'number' && Number.isFinite(row.executeState) && typeof row.logCreator === 'string' && typeof row.logCreateDate === 'string'
+    }
+    if (stored?.version === 1 && Array.isArray(stored.plans) && stored.plans.every(isPlan) && Array.isArray(stored.logs) && stored.logs.every(isPlanLog)) { storageReady = true; return stored }
+  } catch { /* Keep unreadable DEV storage untouched. */ }
+  return { version: 1, plans: [], logs: [] }
 }
 
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
@@ -79,11 +96,15 @@ const selectedDay = ref('')
 const searchMessage = ref('請選擇年度、月份及設備，再按 Show。')
 const showYearPicker = ref(false)
 const editorOpen = ref(false)
-const selectedFrequencyNo = ref('')
+const selectedSerialNo = ref('')
+const selectedPlanSnapshot = ref('')
+const cancelSnapshot = ref('')
+const resetConfirmOpen = ref(false)
+const criteriaSnapshot = ref('')
 const adjustedDate = ref('')
 const cancelConfirmOpen = ref(false)
-const notice = ref('')
-const noticeKind = ref<'success' | 'error'>('success')
+const notice = ref(dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋；請檢查或重新整理。' : '')
+const noticeKind = ref<'success' | 'error'>(dev.value && !storageReady ? 'error' : 'success')
 
 const availableEquipments = computed(() => equipmentOptions.filter((row) => row.chamberFlag === 0))
 const selectedEquipment = computed(() => equipmentOptions.find((row) => row.equipmentNo === selectedEquipmentNo.value) ?? null)
@@ -95,8 +116,10 @@ const visibleYearBasis = computed(() => yearBasis.filter((row) => {
 const activeYearRange = computed(() => visibleYearBasis.value[0] ?? null)
 const calendarTitle = computed(() => `${calendarDate.value.getFullYear()} 年 ${calendarDate.value.getMonth() + 1} 月`)
 const selectedDayPlans = computed(() => displayedPlans.value.filter((row) => row.pmEstDateTime === selectedDay.value))
-const selectedPlanForAdjust = computed(() => selectedDayPlans.value.find((row) => row.frequencyNo === selectedFrequencyNo.value) ?? null)
-const sourceCancelTarget = computed(() => selectedDayPlans.value[0] ?? null)
+const selectedPlanForAdjust = computed(() => selectedDayPlans.value.find((row) => row.serialNo === selectedSerialNo.value) ?? null)
+const sourceCancelTarget = computed(() => selectedPlanForAdjust.value)
+const criteria = () => JSON.stringify([String(yearText.value).trim(), String(monthText.value).trim(), selectedEquipmentNo.value])
+const criteriaDirty = computed(() => !criteriaSnapshot.value || criteriaSnapshot.value !== criteria())
 const visibleLogs = computed(() => fixture.value.logs.filter((row) => row.equipmentNo === selectedEquipmentNo.value))
 const calendarCells = computed<CalendarCell[]>(() => {
   const first = new Date(calendarDate.value.getFullYear(), calendarDate.value.getMonth(), 1)
@@ -117,24 +140,38 @@ function frequencyName(frequencyNo: string) {
 }
 function selectedDayLabel() { return selectedDay.value ? dateLabel(selectedDay.value) : '尚未選取日期' }
 
-function saveFixture(next: Fixture, message: string) {
+function saveFixture(next: Fixture, message: string): boolean {
+  if (!dev.value) return false
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(next))
-    fixture.value = next
-    notice.value = message
-    noticeKind.value = 'success'
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('stale storage')
+    const text = JSON.stringify(next); window.localStorage.setItem(storageKey.value, text); storageSnapshot = text
+    fixture.value = next; notice.value = message; noticeKind.value = 'success'; return true
   } catch {
-    notice.value = 'DEV 假資料無法寫入瀏覽器儲存空間，資料未變更。'
-    noticeKind.value = 'error'
+    notice.value = 'DEV 假資料無法保存或已在其他頁面變更，資料未變更；請重新整理。'
+    noticeKind.value = 'error'; return false
   }
 }
+function resetContext(): void {
+  fixture.value = loadFixture(); yearText.value = String(new Date().getFullYear()); monthText.value = String(new Date().getMonth() + 1)
+  selectedEquipmentNo.value = 'EQP-1001'; loadedEquipmentNo.value = ''; calendarDate.value = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+  selectedDay.value = ''; selectedSerialNo.value = ''; selectedPlanSnapshot.value = ''; cancelSnapshot.value = ''; criteriaSnapshot.value = ''
+  showYearPicker.value = false; editorOpen.value = false; cancelConfirmOpen.value = false; resetConfirmOpen.value = false
+  adjustedDate.value = ''; notice.value = dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋；請檢查或重新整理。' : ''; noticeKind.value = dev.value && !storageReady ? 'error' : 'success'; searchMessage.value = '請選擇年度、月份及設備，再按 Show。'
+}
+watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
+watch(() => [yearText.value, monthText.value, selectedEquipmentNo.value] as const, () => {
+  if (criteriaSnapshot.value && criteria() !== criteriaSnapshot.value) { selectedDay.value = ''; editorOpen.value = false; cancelConfirmOpen.value = false; searchMessage.value = '條件已變更，請按 Show 重新載入。' }
+}, { flush: 'sync' })
+watch(selectedSerialNo, () => { selectedPlanSnapshot.value = selectedPlanForAdjust.value ? JSON.stringify(selectedPlanForAdjust.value) : '' }, { flush: 'sync' })
 
 function showCalendar() {
+  if (!dev.value || editorOpen.value || cancelConfirmOpen.value || showYearPicker.value || resetConfirmOpen.value) return
   const typedYear = yearText.value.trim()
   const typedMonth = Number(monthText.value)
   const yearNumber = Number(typedYear)
   const year = typedYear.length < 4 ? yearNumber + 1911 : yearNumber
   if (!/^\d{1,4}$/.test(typedYear) || year < 1900 || year > 2200 || !Number.isInteger(typedMonth) || typedMonth < 1 || typedMonth > 12) {
+    loadedEquipmentNo.value = ''; criteriaSnapshot.value = ''; selectedDay.value = ''
     searchMessage.value = '年度或月份格式錯誤；年度可輸入西元年或民國年，月份需為 1–12。'
     return
   }
@@ -144,31 +181,34 @@ function showCalendar() {
   }
   loadedEquipmentNo.value = selectedEquipmentNo.value
   calendarDate.value = new Date(year, typedMonth - 1, 1)
-  selectedDay.value = ''
+  selectedDay.value = ''; criteriaSnapshot.value = criteria()
   searchMessage.value = `載入 ${selectedEquipmentNo.value} 的活動保養計畫；月曆依預估日期顯示。`
-  notice.value = ''
+  if (storageReady) notice.value = ''
 }
 
 function equipmentChanged() {
-  loadedEquipmentNo.value = ''
+  loadedEquipmentNo.value = ''; criteriaSnapshot.value = ''
   selectedDay.value = ''
   searchMessage.value = '設備已變更；按 Show 重新載入計畫。'
 }
 
 function moveMonth(offset: number) {
+  if (!dev.value || criteriaDirty.value || editorOpen.value || cancelConfirmOpen.value || showYearPicker.value || resetConfirmOpen.value) return
   calendarDate.value = new Date(calendarDate.value.getFullYear(), calendarDate.value.getMonth() + offset, 1)
   yearText.value = String(calendarDate.value.getFullYear())
   monthText.value = String(calendarDate.value.getMonth() + 1)
+  criteriaSnapshot.value = criteria()
   selectedDay.value = ''
+  searchMessage.value = `顯示 ${selectedEquipmentNo.value} 的活動保養計畫。`
 }
 
 function selectDay(cell: CalendarCell) {
-  if (!cell.inMonth) return
+  if (!dev.value || criteriaDirty.value || !cell.inMonth || editorOpen.value || cancelConfirmOpen.value || showYearPicker.value || resetConfirmOpen.value) return
   selectedDay.value = cell.date
 }
 
 function openDayEditor(cell: CalendarCell) {
-  if (!cell.inMonth) return
+  if (!dev.value || criteriaDirty.value || !cell.inMonth || editorOpen.value || cancelConfirmOpen.value || showYearPicker.value || resetConfirmOpen.value) return
   selectedDay.value = cell.date
   const plans = plansForDate(cell.date)
   if (!plans.length) {
@@ -176,18 +216,20 @@ function openDayEditor(cell: CalendarCell) {
     noticeKind.value = 'error'
     return
   }
-  selectedFrequencyNo.value = selectedDayPlans.value[0]?.frequencyNo ?? plans[0].frequencyNo
+  selectedSerialNo.value = plans[0].serialNo
+  selectedPlanSnapshot.value = JSON.stringify(plans[0])
   adjustedDate.value = cell.date
   editorOpen.value = true
 }
 
 function adjustPlan() {
   const plan = selectedPlanForAdjust.value
-  if (!plan || !adjustedDate.value) {
+  if (!dev.value || criteriaDirty.value || !editorOpen.value || cancelConfirmOpen.value || !plan || !adjustedDate.value || !/^\d{4}-\d{2}-\d{2}$/.test(adjustedDate.value)) {
     notice.value = '請選擇保養頻率及有效的新預估日期。'
     noticeKind.value = 'error'
     return
   }
+  if (fixture.value.plans.filter(row => row.serialNo === plan.serialNo).length !== 1 || JSON.stringify(plan) !== selectedPlanSnapshot.value) { notice.value = '計畫已變更或編號重複，請重新載入。'; noticeKind.value = 'error'; return }
   const next = clone(fixture.value)
   const target = next.plans.find((row) => row.serialNo === plan.serialNo)
   if (!target) {
@@ -196,9 +238,9 @@ function adjustPlan() {
     return
   }
   target.pmEstDateTime = adjustedDate.value
-  target.reviser = currentUser
+  target.reviser = currentUser.value
   target.reviseDate = new Date().toLocaleString('sv-SE')
-  saveFixture(next, `已模擬調整 ${target.serialNo}：${dateLabel(plan.pmEstDateTime)} → ${dateLabel(target.pmEstDateTime)}。`)
+  if (!saveFixture(next, `已模擬調整 ${target.serialNo}：${dateLabel(plan.pmEstDateTime)} → ${dateLabel(target.pmEstDateTime)}。`)) return
   const staysInVisibleMonth = Number(adjustedDate.value.slice(0, 4)) === calendarDate.value.getFullYear()
     && Number(adjustedDate.value.slice(5, 7)) === calendarDate.value.getMonth() + 1
   selectedDay.value = staysInVisibleMonth ? adjustedDate.value : ''
@@ -206,13 +248,14 @@ function adjustPlan() {
 }
 
 function requestCancelPlan() {
-  if (!sourceCancelTarget.value) return
+  if (!dev.value || criteriaDirty.value || !editorOpen.value || !sourceCancelTarget.value || fixture.value.plans.filter(row => row.serialNo === sourceCancelTarget.value?.serialNo).length !== 1 || JSON.stringify(sourceCancelTarget.value) !== selectedPlanSnapshot.value) { notice.value = '計畫已變更或編號重複，請重新載入。'; noticeKind.value = 'error'; return }
+  cancelSnapshot.value = JSON.stringify([currentUser.value, sourceCancelTarget.value, fixture.value.logs.filter(row => row.serialNo === sourceCancelTarget.value?.serialNo)])
   cancelConfirmOpen.value = true
 }
 
 function cancelPlan() {
   const target = sourceCancelTarget.value
-  if (!target) return
+  if (!dev.value || criteriaDirty.value || !cancelConfirmOpen.value || !target || fixture.value.plans.filter(row => row.serialNo === target.serialNo).length !== 1 || JSON.stringify([currentUser.value, target, fixture.value.logs.filter(row => row.serialNo === target.serialNo)]) !== cancelSnapshot.value) { cancelConfirmOpen.value = false; notice.value = '計畫或歷程已變更，請重新確認。'; noticeKind.value = 'error'; return }
   const next = clone(fixture.value)
   const activeIndex = next.plans.findIndex((row) => row.serialNo === target.serialNo)
   if (activeIndex < 0) {
@@ -232,9 +275,9 @@ function cancelPlan() {
     return
   }
   next.plans.splice(activeIndex, 1)
-  next.logs.unshift({ ...removed, executeState: 0, logCreator: currentUser, logCreateDate: new Date().toLocaleString('sv-SE') })
+  next.logs.unshift({ ...removed, executeState: 0, logCreator: currentUser.value, logCreateDate: new Date().toLocaleString('sv-SE') })
   next.logs = next.logs.filter((row) => row.serialNo !== removed.serialNo)
-  saveFixture(next, `已按可讀舊 helper 順序模擬取消 ${removed.serialNo}；Plan Log 隨後也被清除。部署中的 helper 行為仍待確認。`)
+  if (!saveFixture(next, `已按可讀舊 helper 順序模擬取消 ${removed.serialNo}；Plan Log 隨後也被清除。部署中的 helper 行為仍待確認。`)) return
   selectedDay.value = ''
   cancelConfirmOpen.value = false
   editorOpen.value = false
@@ -251,19 +294,23 @@ function chooseYearRange(row: YearBasis) {
 }
 
 function resetDevData() {
-  try { window.localStorage.removeItem(storageKey) } catch { /* Ignore local DEV storage errors. */ }
-  fixture.value = seedFixture()
-  selectedDay.value = ''
-  notice.value = '已重設本頁 DEV 假資料。'
-  noticeKind.value = 'success'
+  if (!dev.value || !resetConfirmOpen.value) return
+  try {
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('stale storage')
+    window.localStorage.removeItem(storageKey.value); storageSnapshot = null
+    fixture.value = seedFixture(); selectedDay.value = ''; resetConfirmOpen.value = false
+    notice.value = '已重設本頁 DEV 假資料。'; noticeKind.value = 'success'
+  } catch { notice.value = 'DEV 假資料無法重設或已在其他頁面變更；請重新整理。'; noticeKind.value = 'error'; resetConfirmOpen.value = false }
 }
+
 </script>
 
 <template>
   <main v-if="dev" class="acc-plan-page">
+    <div :inert="showYearPicker || editorOpen || cancelConfirmOpen || resetConfirmOpen">
     <header class="page-head">
       <div><p class="eyebrow">PM_ACCPLANADJ · DEV PREVIEW</p><h1>PM_ACC 保養計畫調整</h1><p>按設備與月份查看活動計畫；點日期查看計畫，雙擊有排程的日期進行調整。</p></div>
-      <div class="head-actions"><span class="dev-tag">localStorage 假資料</span><button class="quiet" @click="resetDevData">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
+      <div class="head-actions"><span class="dev-tag">localStorage 假資料</span><button class="quiet" @click="resetConfirmOpen = true">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
     </header>
 
     <aside class="source-warning"><b>來源呼叫差異</b><span>選單名稱是 PM_ACCPLANADJ，但此 THEIL Form 呼叫一般 wsPM 的 Load/Edit/MoveEQPMaintenancePlan（標準 EquipmentNo 計畫）。THEIL 專用 ACC API 存在於 wsTHEIL，Form 沒有呼叫；此 DEV 依 Form 實際呼叫路徑模擬，資料庫對應需確認部署設定。</span></aside>
@@ -286,7 +333,7 @@ function resetDevData() {
         <div class="calendar-heading"><button class="quiet icon" aria-label="上一個月" @click="moveMonth(-1)">‹</button><div><p class="eyebrow">月曆</p><h2>{{ calendarTitle }}</h2></div><button class="quiet icon" aria-label="下一個月" @click="moveMonth(1)">›</button></div>
         <div class="weekday-row"><span v-for="day in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="day">{{ day }}</span></div>
         <div class="calendar-grid">
-          <button v-for="cell in calendarCells" :key="cell.date" class="day-cell" :class="{ outside: !cell.inMonth, scheduled: plansForDate(cell.date).length > 0, chosen: selectedDay === cell.date }" :disabled="!cell.inMonth" :title="plansForDate(cell.date).map((row) => `${row.frequencyNo}: ${frequencyName(row.frequencyNo)}`).join('\n')" @click="selectDay(cell)" @dblclick="openDayEditor(cell)">
+          <button v-for="cell in calendarCells" :key="cell.date" class="day-cell" :class="{ outside: !cell.inMonth, scheduled: plansForDate(cell.date).length > 0, chosen: selectedDay === cell.date }" :disabled="!cell.inMonth || criteriaDirty" :title="plansForDate(cell.date).map((row) => `${row.frequencyNo}: ${frequencyName(row.frequencyNo)}`).join('\n')" @click="selectDay(cell)" @dblclick="openDayEditor(cell)">
             <span class="day-number">{{ cell.day }}</span>
             <span v-for="row in plansForDate(cell.date).slice(0, 2)" :key="row.serialNo" class="plan-chip">{{ frequencyName(row.frequencyNo) }}</span>
             <span v-if="plansForDate(cell.date).length > 2" class="more-chip">+{{ plansForDate(cell.date).length - 2 }} 筆</span>
@@ -313,15 +360,18 @@ function resetDevData() {
       </section>
     </div>
 
-    <div v-if="editorOpen" class="overlay" @click.self="editorOpen = false">
+    </div>
+    <div v-if="resetConfirmOpen" class="overlay"><section class="dialog small-dialog" role="alertdialog" aria-modal="true"><div class="dialog-body"><h2>確認重設 DEV 假資料？</h2><p>此操作會移除目前使用者的本頁合成資料。</p><div class="dialog-actions"><button class="quiet" @click="resetConfirmOpen = false">取消</button><button class="danger" @click="resetDevData">確認重設</button></div></div></section></div>
+    <div v-if="editorOpen" class="overlay" :inert="cancelConfirmOpen" @click.self="editorOpen = false">
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="adjust-title">
         <header class="dialog-head"><div><p class="eyebrow">{{ selectedEquipmentNo }} · {{ dateLabel(selectedDay) }}</p><h2 id="adjust-title">保養計畫調整</h2></div><button class="quiet" aria-label="關閉" @click="editorOpen = false">×</button></header>
         <div class="dialog-body">
-          <label>Frequency No<select v-model="selectedFrequencyNo"><option v-for="row in selectedDayPlans" :key="row.serialNo" :value="row.frequencyNo">{{ row.frequencyNo }} · {{ frequencyName(row.frequencyNo) }} · {{ row.serialNo }}</option></select></label>
+          <p v-if="notice && noticeKind === 'error'" class="notice error" role="alert">{{ notice }}</p>
+          <label>Frequency No<select v-model="selectedSerialNo"><option v-for="row in selectedDayPlans" :key="row.serialNo" :value="row.serialNo">{{ row.frequencyNo }} · {{ frequencyName(row.frequencyNo) }} · {{ row.serialNo }}</option></select></label>
           <div v-if="selectedPlanForAdjust" class="current-plan"><span>{{ frequencyName(selectedPlanForAdjust.frequencyNo) }}</span><span>PM Serial {{ selectedPlanForAdjust.pmSerialNo }}</span><span>SerialNo {{ selectedPlanForAdjust.serialNo }}</span></div>
           <label>New PM Estimated Date<input v-model="adjustedDate" type="date"></label>
           <div class="dialog-actions"><button class="primary" :disabled="!selectedPlanForAdjust" @click="adjustPlan">Adjust Date</button><button class="danger" :disabled="!sourceCancelTarget" @click="requestCancelPlan">Cancel Plan</button></div>
-          <p class="source-footnote">來源取消事件固定傳入當日 drPlan(0).SerialNo，沒有使用目前選取的頻率；DEV 會顯示並模擬這個舊程式路徑。</p>
+          <p class="source-footnote">來源取消事件固定傳入當日第一筆，可能誤取消；DEV 為避免誤改，改為確認目前選取的 SerialNo，正式路徑仍待核。</p>
         </div>
       </section>
     </div>
@@ -329,7 +379,7 @@ function resetDevData() {
     <div v-if="cancelConfirmOpen" class="overlay top-overlay" @click.self="cancelConfirmOpen = false">
       <section class="dialog small-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cancel-title">
         <header class="dialog-head"><div><p class="eyebrow">原始程式行為</p><h2 id="cancel-title">確認取消活動計畫</h2></div></header>
-        <div class="dialog-body"><p>此來源 Form 會取消當日第一筆計畫，不一定是下拉選取列。Core 的最後一條命令還會刪除同 SerialNo 的全部 Plan Log；可讀舊 helper 範例若依序執行，剛新增的 Log 也會被刪除。</p><div v-if="sourceCancelTarget" class="cancel-target"><b>{{ sourceCancelTarget.serialNo }}</b><span>{{ sourceCancelTarget.frequencyNo }} · {{ frequencyName(sourceCancelTarget.frequencyNo) }}</span></div><p>DEV 按舊 helper 範例模擬：原本沒有同序號 Log 時，活動列刪除但不保留歷史；如有舊 Log，預期列數不符會回滾。實際部署 DLL 仍待確認。</p></div>
+        <div class="dialog-body"><p v-if="notice && noticeKind === 'error'" class="notice error" role="alert">{{ notice }}</p><p>來源 Form 會誤取當日第一筆；此 DEV 改為作用於以下所選計畫。Core 的最後一條命令仍會刪除同 SerialNo 的全部 Plan Log；可讀舊 helper 範例若依序執行，剛新增的 Log 也會被刪除。</p><div v-if="sourceCancelTarget" class="cancel-target"><b>{{ sourceCancelTarget.serialNo }}</b><span>{{ sourceCancelTarget.frequencyNo }} · {{ frequencyName(sourceCancelTarget.frequencyNo) }}</span></div><p>DEV 按舊 helper 範例模擬：原本沒有同序號 Log 時，活動列刪除但不保留歷史；如有舊 Log，預期列數不符會回滾。實際部署 DLL 仍待確認。</p></div>
         <footer class="dialog-foot"><button class="quiet" @click="cancelConfirmOpen = false">返回</button><button class="danger" @click="cancelPlan">確認取消</button></footer>
       </section>
     </div>
