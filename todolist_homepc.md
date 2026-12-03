@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養（2026-12-03）
+- [x] 家用端修正 DEV 身分／環境切換、查詢變更後選取、確認快照與損壞／跨頁資料保護；局部型檢、獨立複審及 app-browser 合成測試已完成。家用端未找到同版 AccessoryApi server；搜尋範圍與測試詳見 [模組紀錄](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)，正式 API／交易仍待來源。
 - [x] 公司端完成 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)與 `/YMES/PM/AccBatchMaintenance` DEV；核對 THEIL Form／Designer 與 `AccessoryApi` consumer DTO／wsSYS parameters。
 - [ ] 取得正式 `AccessoryApi` server repo／部署版本，核對 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` Controller、Service、Repository／SQL、backing store 或 SAP 外部呼叫、授權、交易、錯誤、部分成功／冪等、RowsAffected。`D:\TP-iMes`、`D:\iMES`、YMES `src/` 目前只見 Form client。
 - [ ] 確認真實 side effect／DB object 後再核可信 Oracle dictionary 或 PostgreSQL migration；目前沒有 table 名，桌機無受保護 Oracle profile，未猜 CREATE。DEV 假設寫 `BeGroupMainten=Y` 和 `MaintenanceTime`，需由 server source 修正為準確行為。
