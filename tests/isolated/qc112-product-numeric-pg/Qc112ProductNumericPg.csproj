@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <PackageReference Include="ExcelDataReader" Version="3.9.0" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc112Repository.cs" Link="Qc112Repository.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc112Models.cs" Link="Qc112Models.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/IYmesQc112FileStorage.cs" Link="IYmesQc112FileStorage.cs" />
+  </ItemGroup>
+</Project>
