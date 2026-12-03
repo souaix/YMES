@@ -8,13 +8,15 @@ type Plan = { serialNo: string; pmSerialNo: number; accNo: string; sopNo: string
 type PlanLog = { accNo: string; sopNo: string; state: number; woNo: string; woDate: string }
 type Fixture = { version: 1; nextSerial: number; plans: Plan[]; logs: PlanLog[] }
 type Department = { no: string; name: string; holidays: string[] }
-type Dialog = 'reexpand' | 'worktime' | 'workorders' | 'past' | 'empty' | 'print' | null
+type Dialog = 'reexpand' | 'worktime' | 'workorders' | 'past' | 'empty' | 'print' | 'generate' | 'reset' | null
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string }>(), { developmentPreview: false, initialSopNo: '' })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), { developmentPreview: false, initialSopNo: '', currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
-const storageKey = 'ymes.dev.pm.acc-plan-set.v1'
-const currentUser = 'E1048'
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
+const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
+const storageKey = computed(() => 'ymes.dev.pm.acc-plan-set.v1:' + encodeURIComponent(currentUser.value))
+let storageSnapshot: string | null = null
+let storageReady = false
 
 const frequencies: Frequency[] = [
   { no: 'FREQ-30D', name: '每 30 天', kind: 0, period: 30, fixed: '' },
@@ -63,17 +65,36 @@ function seedFixture(): Fixture {
   }
 }
 function readFixture(): Fixture {
+  storageSnapshot = null; storageReady = false
+  if (!dev.value) return { version: 1, nextSerial: 1, plans: [], logs: [] }
   try {
-    const value = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Fixture | null
-    if (value?.version === 1 && Number.isInteger(value.nextSerial) && Array.isArray(value.plans) && Array.isArray(value.logs)) return value
-  } catch { /* Use isolated DEV seed data. */ }
-  return seedFixture()
+    const raw = window.localStorage.getItem(storageKey.value); storageSnapshot = raw
+    if (raw === null) { storageReady = true; return seedFixture() }
+    const data = JSON.parse(raw) as Fixture | null
+    const isPlan = (value: unknown): value is Plan => {
+      if (!value || typeof value !== 'object') return false
+      const row = value as Record<string, unknown>
+      return ['serialNo','accNo','sopNo','frequencyNo','pmSopNo','date','creator','createDate'].every(key => typeof row[key] === 'string') && typeof row.pmSerialNo === 'number' && Number.isSafeInteger(row.pmSerialNo)
+    }
+    const isLog = (value: unknown): value is PlanLog => {
+      if (!value || typeof value !== 'object') return false
+      const row = value as Record<string, unknown>
+      return ['accNo','sopNo','woNo','woDate'].every(key => typeof row[key] === 'string') && typeof row.state === 'number' && Number.isFinite(row.state)
+    }
+    if (data?.version === 1 && Number.isSafeInteger(data.nextSerial) && data.nextSerial > 0 && Array.isArray(data.plans) && data.plans.every(isPlan) && Array.isArray(data.logs) && data.logs.every(isLog)) { storageReady = true; return data }
+  } catch { /* Keep unreadable DEV storage untouched. */ }
+  return { version: 1, nextSerial: 1, plans: [], logs: [] }
 }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 function dateText(value: Date) { return value.getFullYear() + '-' + String(value.getMonth() + 1).padStart(2, '0') + '-' + String(value.getDate()).padStart(2, '0') }
 function parseDate(value: string) {
   const parts = value.split('-').map(Number)
   return new Date(parts[0], parts[1] - 1, parts[2])
+}
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = parseDate(value)
+  return Number.isFinite(date.getTime()) && dateText(date) === value
 }
 function addDays(value: Date, days: number) { return new Date(value.getFullYear(), value.getMonth(), value.getDate() + days) }
 function addMonths(value: Date, months: number) {
@@ -95,13 +116,15 @@ const plannedSearch = ref('')
 const unplannedSelection = ref<string[]>([])
 const plannedSelection = ref<string[]>([])
 const selectedAccNos = ref<string[]>([])
+const selectedListSelection = ref<string[]>([])
+const generationSnapshot = ref('')
 const pendingReexpand = ref<string[]>([])
 const workTimeChecked = ref(false)
 const workTimeWarnings = ref<string[]>([])
 const workTimeAccepted = ref(false)
 const dialog = ref<Dialog>(null)
-const notice = ref('')
-const noticeKind = ref<'success' | 'error' | 'info'>('info')
+const notice = ref(dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : '')
+const noticeKind = ref<'success' | 'error' | 'info'>(dev.value && !storageReady ? 'error' : 'info')
 const lastResult = ref<{ accCount: number; deletedCount: number; createdCount: number; serials: string[] } | null>(null)
 
 const activeSop = computed(() => sops.find((row) => row.no === activeSopNo.value) ?? sops[0])
@@ -118,11 +141,12 @@ const plannedRows = computed(() => activeAccessories.value.filter((row) => !sele
 const selectedRows = computed(() => activeAccessories.value.filter((row) => selectedSet.value.has(row.no)).sort((a, b) => a.no.localeCompare(b.no)))
 
 function makeSchedule(sop: Sop, startText: string): string[] {
-  if (!startText) return []
+  if (!validDate(startText)) return []
   const frequency = frequencies.find((row) => row.no === sop.frequencyNo) ?? frequencies[0]
   const today = parseDate(dateText(new Date()))
   let start = parseDate(startText)
   if (start <= today) start = addDays(today, 1)
+  const boundary = start.getTime()
   const end = new Date(sop.year + 1, 0, 1)
   const dates: string[] = []
   const add = (value: Date) => { if (value < end) dates.push(dateText(value)) }
@@ -136,7 +160,7 @@ function makeSchedule(sop: Sop, startText: string): string[] {
   } else if (frequency.kind === 2) {
     if (frequency.fixed) {
       start = new Date(start.getFullYear(), start.getMonth(), Number(frequency.fixed))
-      if (start > today) add(start)
+      if (start.getTime() >= boundary) add(start)
     }
     while (true) {
       start = addMonths(start, 1)
@@ -148,7 +172,7 @@ function makeSchedule(sop: Sop, startText: string): string[] {
       const parts = frequency.fixed.split('/').map(Number)
       start = new Date(start.getFullYear(), parts[0] - 1, parts[1])
     }
-    if (start > today) add(start)
+    if (start.getTime() >= boundary) add(start)
   }
   return dates
 }
@@ -157,23 +181,32 @@ const previewDates = computed(() => generatedDates.value.slice(0, 10))
 const matchingWorkOrders = computed(() => fixture.value.logs.filter((row) =>
   row.sopNo === activeSop.value.no && selectedSet.value.has(row.accNo) && [2, 3, 4].includes(row.state)))
 const confirmDisabled = computed(() => selectedAccNos.value.length === 0
-  || !launchDate.value
+  || !validDate(launchDate.value)
   || parseDate(launchDate.value).getFullYear() !== activeSop.value.year
   || (workTimeChecked.value && workTimeWarnings.value.length > 0 && !workTimeAccepted.value))
 
 function saveFixture(next: Fixture, message: string) {
+  if (!dev.value) return false
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(next))
-    fixture.value = next
-    notice.value = message
-    noticeKind.value = 'success'
-    return true
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('invalid or stale storage')
+    const raw = JSON.stringify(next); window.localStorage.setItem(storageKey.value, raw); storageSnapshot = raw
+    fixture.value = next; notice.value = message; noticeKind.value = 'success'; return true
   } catch {
-    notice.value = '瀏覽器無法保存 DEV 假資料；目前資料未更新。'
-    noticeKind.value = 'error'
-    return false
+    notice.value = '瀏覽器無法保存或資料已在其他頁面變更；目前資料未更新。'
+    noticeKind.value = 'error'; return false
   }
 }
+function resetContext() {
+  fixture.value = readFixture(); activeSopNo.value = sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
+  unplannedSearch.value = ''; plannedSearch.value = ''; unplannedSelection.value = []; plannedSelection.value = []; selectedListSelection.value = []
+  selectedAccNos.value = []; pendingReexpand.value = []; generationSnapshot.value = ''; dialog.value = null; lastResult.value = null; resetWorkTime()
+  notice.value = dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : ''; noticeKind.value = dev.value && !storageReady ? 'error' : 'info'
+}
+watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
+watch(unplannedRows, rows => { const ids = new Set(rows.map(row => row.no)); unplannedSelection.value = unplannedSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
+watch(plannedRows, rows => { const ids = new Set(rows.map(row => row.no)); plannedSelection.value = plannedSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
+watch(selectedRows, rows => { const ids = new Set(rows.map(row => row.no)); selectedListSelection.value = selectedListSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
+watch(() => [activeSopNo.value, launchDate.value, workTimeNo.value, JSON.stringify(selectedAccNos.value)] as const, () => { resetWorkTime(); generationSnapshot.value = ''; lastResult.value = null }, { flush: 'sync' })
 function resetWorkTime() {
   workTimeChecked.value = false
   workTimeWarnings.value = []
@@ -187,16 +220,18 @@ function changeSop() {
   notice.value = '已切換假 SOP；配件與活動計畫清單已重新分類。'
   noticeKind.value = 'info'
 }
-function addToSelected(ids: string[]) { selectedAccNos.value = Array.from(new Set([...selectedAccNos.value, ...ids])).sort() }
-function moveToSelected() {
-  if (unplannedSelection.value.length) addToSelected(unplannedSelection.value)
-  unplannedSelection.value = []
-  if (plannedSelection.value.length) {
-    pendingReexpand.value = [...plannedSelection.value]
-    dialog.value = 'reexpand'
+function addToSelected(ids: string[]) { if (!dev.value) return; const allowed = new Set(activeAccessories.value.map(row => row.no)); selectedAccNos.value = Array.from(new Set([...selectedAccNos.value, ...ids.filter(id => allowed.has(id))])).sort() }
+function moveToSelected(list: 'unplanned' | 'planned') {
+  if (!dev.value || dialog.value) return
+  if (list === 'unplanned') {
+    const visible = new Set(unplannedRows.value.map(row => row.no)); addToSelected(unplannedSelection.value.filter(id => visible.has(id))); unplannedSelection.value = []
+  } else {
+    const visible = new Set(plannedRows.value.map(row => row.no)); pendingReexpand.value = plannedSelection.value.filter(id => visible.has(id))
+    if (pendingReexpand.value.length) dialog.value = 'reexpand'
   }
 }
 function confirmReexpand() {
+  if (!dev.value || dialog.value !== 'reexpand' || pendingReexpand.value.some(id => !plannedRows.value.some(row => row.no === id))) { dialog.value = null; pendingReexpand.value = []; return }
   addToSelected(pendingReexpand.value)
   plannedSelection.value = []
   pendingReexpand.value = []
@@ -210,7 +245,8 @@ function dismissDialog() {
   dialog.value = null
 }
 function toggleSelection(list: 'unplanned' | 'planned' | 'selected', accNo: string) {
-  const target = list === 'unplanned' ? unplannedSelection : list === 'planned' ? plannedSelection : selectedAccNos
+  if (!dev.value || dialog.value) return
+  const target = list === 'unplanned' ? unplannedSelection : list === 'planned' ? plannedSelection : selectedListSelection
   target.value = target.value.includes(accNo) ? target.value.filter((value) => value !== accNo) : [...target.value, accNo]
 }
 function findExact(list: 'unplanned' | 'planned') {
@@ -224,7 +260,7 @@ function findExact(list: 'unplanned' | 'planned') {
     dialog.value = 'reexpand'
   }
 }
-function returnSelected() { selectedAccNos.value = [] }
+function returnSelected() { if (!dev.value || dialog.value) return; const remove = new Set(selectedListSelection.value); selectedAccNos.value = selectedAccNos.value.filter(id => !remove.has(id)); selectedListSelection.value = [] }
 function checkWorkTime() {
   if (!selectedDepartment.value) {
     resetWorkTime()
@@ -251,17 +287,22 @@ function acceptWorkTime(accepted: boolean) {
   notice.value = accepted ? '已確認仍要繼續；DEV 假行事曆列出的日期不會改變排程。' : '已停止本次工作日確認；改選行事曆後可重新檢查。'
   noticeKind.value = accepted ? 'info' : 'error'
 }
+const generationState = () => JSON.stringify([currentUser.value, activeSopNo.value, launchDate.value, workTimeNo.value, selectedAccNos.value, fixture.value, generatedDates.value, workTimeChecked.value, workTimeAccepted.value])
+function generationCurrent(): boolean { return dev.value && Boolean(generationSnapshot.value) && generationSnapshot.value === generationState() }
 function requestGenerate() {
+  if (!dev.value || dialog.value) return
   if (!selectedAccNos.value.length) {
     notice.value = '請先選擇至少一個配件。'
     noticeKind.value = 'error'
     return
   }
-  if (parseDate(launchDate.value).getFullYear() !== activeSop.value.year) {
+  if (!validDate(launchDate.value) || parseDate(launchDate.value).getFullYear() !== activeSop.value.year) {
     notice.value = 'Plan Launch Date 年度必須與 SOP 的 PM Year 相同。'
     noticeKind.value = 'error'
     return
   }
+  if (new Set(selectedAccNos.value).size !== selectedAccNos.value.length || selectedRows.value.length !== selectedAccNos.value.length) { notice.value = '配件選取已變更，請重新選取。'; noticeKind.value = 'error'; return }
+  generationSnapshot.value = generationState()
   if (matchingWorkOrders.value.length) {
     dialog.value = 'workorders'
     return
@@ -269,6 +310,7 @@ function requestGenerate() {
   continueAfterWorkOrderPrompt()
 }
 function continueAfterWorkOrderPrompt() {
+  if (!generationCurrent()) { dialog.value = null; notice.value = '條件或資料已變更，請重新確認。'; noticeKind.value = 'error'; return }
   if (parseDate(launchDate.value) < parseDate(dateText(new Date()))) {
     dialog.value = 'past'
     return
@@ -276,10 +318,12 @@ function continueAfterWorkOrderPrompt() {
   finishPreflight()
 }
 function finishPreflight() {
+  if (!generationCurrent()) { dialog.value = null; notice.value = '條件或資料已變更，請重新確認。'; noticeKind.value = 'error'; return }
   if (!generatedDates.value.length) dialog.value = 'empty'
-  else applyGeneration()
+  else dialog.value = 'generate'
 }
 function applyGeneration() {
+  if (!generationCurrent() || !['empty', 'generate'].includes(dialog.value ?? '') || !validDate(launchDate.value) || parseDate(launchDate.value).getFullYear() !== activeSop.value.year || new Set(selectedAccNos.value).size !== selectedAccNos.value.length || selectedRows.value.length !== selectedAccNos.value.length) { dialog.value = null; notice.value = '條件或資料已變更，請重新確認。'; noticeKind.value = 'error'; return }
   const next = clone(fixture.value)
   const targets = new Set(selectedAccNos.value)
   const deletedCount = next.plans.filter((row) => row.sopNo === activeSop.value.no && targets.has(row.accNo)).length
@@ -287,6 +331,10 @@ function applyGeneration() {
   const now = new Date()
   const prefix = dateText(now).slice(2).replaceAll('-', '')
   const serials: string[] = []
+  const existingSerials = new Set(fixture.value.plans.map(row => row.serialNo))
+  if (existingSerials.size !== fixture.value.plans.length || new Set(generatedDates.value).size !== generatedDates.value.length) { dialog.value = null; notice.value = '計畫序號或日期重複，未更新。'; noticeKind.value = 'error'; return }
+  const total = selectedAccNos.value.length * generatedDates.value.length
+  if (!Number.isSafeInteger(next.nextSerial + total) || Array.from({ length: total }, (_, i) => prefix + '-' + String(next.nextSerial + i).padStart(9, '0')).some(id => existingSerials.has(id))) { dialog.value = null; notice.value = '計畫序號重複或超出範圍，未更新。'; noticeKind.value = 'error'; return }
   for (const accNo of selectedAccNos.value) {
     generatedDates.value.forEach((date, index) => {
       const serialNo = prefix + '-' + String(next.nextSerial).padStart(9, '0')
@@ -300,19 +348,20 @@ function applyGeneration() {
         frequencyNo: activeSop.value.frequencyNo,
         pmSopNo: activeSop.value.pmSopNo,
         date,
-        creator: currentUser,
+        creator: currentUser.value,
         createDate: dateText(now) + ' ' + now.toTimeString().slice(0, 8),
       })
     })
   }
-  lastResult.value = { accCount: selectedAccNos.value.length, deletedCount, createdCount: serials.length, serials: serials.slice(0, 5) }
+  const result = { accCount: selectedAccNos.value.length, deletedCount, createdCount: serials.length, serials: serials.slice(0, 5) }
   const message = '已模擬 ' + selectedAccNos.value.length + ' 個配件：覆蓋 ' + deletedCount + ' 筆活動計畫，新增 ' + serials.length + ' 筆。'
-  if (!saveFixture(next, message)) return
+  if (!saveFixture(next, message)) { dialog.value = null; return }
   selectedAccNos.value = []
   plannedSelection.value = []
   unplannedSelection.value = []
   pendingReexpand.value = []
   dialog.value = null
+  lastResult.value = result
 }
 function confirmWorkOrders(continueAnyway: boolean) {
   dialog.value = null
@@ -331,9 +380,9 @@ function confirmPastStart(continueAnyway: boolean) {
   }
 }
 function confirmEmptyPlan(clearOld: boolean) {
-  dialog.value = null
   if (clearOld) applyGeneration()
   else {
+    dialog.value = null
     notice.value = '排程無日期；DEV 保留原活動計畫。'
     noticeKind.value = 'info'
   }
@@ -349,27 +398,24 @@ function exportReport() {
   URL.revokeObjectURL(url)
 }
 function resetDevData() {
-  try { window.localStorage.removeItem(storageKey) } catch { /* Ignore DEV storage errors. */ }
-  fixture.value = seedFixture()
-  activeSopNo.value = sops[0].no
-  launchDate.value = dateText(new Date())
-  workTimeNo.value = ''
-  selectedAccNos.value = []
-  plannedSelection.value = []
-  unplannedSelection.value = []
-  lastResult.value = null
-  resetWorkTime()
-  dialog.value = null
-  notice.value = '已重設本頁 DEV 假資料。'
-  noticeKind.value = 'success'
+  if (!dev.value || dialog.value !== 'reset') return
+  try {
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('invalid or stale storage')
+    window.localStorage.removeItem(storageKey.value); storageSnapshot = null; fixture.value = seedFixture()
+    activeSopNo.value = sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
+    selectedAccNos.value = []; selectedListSelection.value = []; plannedSelection.value = []; unplannedSelection.value = []; lastResult.value = null
+    resetWorkTime(); dialog.value = null; notice.value = '已重設本頁 DEV 假資料。'; noticeKind.value = 'success'
+  } catch { dialog.value = null; notice.value = 'DEV 假資料無法重設或已在其他頁面變更，原內容未覆蓋。'; noticeKind.value = 'error' }
 }
+
 </script>
 
 <template>
   <main v-if="dev" class="acc-plan-set-page">
+    <div :inert="Boolean(dialog)">
     <header class="page-head">
       <div><p class="eyebrow">PM_ACCPLANSET · DEV PREVIEW</p><h1>PM_ACC 保養計畫設定</h1><p>依 PM_ACC SOP、年度頻率與所選配件展開活動保養日期。</p></div>
-      <div class="head-actions"><span class="dev-tag">隔離 localStorage 假資料</span><button class="quiet" @click="resetDevData">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
+      <div class="head-actions"><span class="dev-tag">隔離 localStorage 假資料</span><button class="quiet" @click="dialog = 'reset'">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
     </header>
 
     <aside class="source-warning"><b>來源 Service 路徑需核實</b><span>產生計畫明確呼叫 THEIL.wsPM.UpdACCMaintenancePlan；工作日檢查呼叫未限定 THEIL 的 wsPM.CheckPlanWithWorkTime。THEIL／標準版本的日期產生與非工作日篩選不同，且 Upd 不接收工作日類別。本頁用本機假行事曆預覽，不代表部署端結果。</span></aside>
@@ -397,27 +443,27 @@ function resetDevData() {
           <label v-for="row in unplannedRows" :key="row.no" class="accessory-row" @dblclick.prevent="addToSelected([row.no])"><input type="checkbox" :checked="unplannedSelection.includes(row.no)" @change="toggleSelection('unplanned', row.no)"><span class="acc-avatar">{{ row.area }}</span><span class="acc-copy"><b>{{ row.no }}</b><small>{{ row.name }}</small></span></label>
           <div v-if="unplannedRows.length === 0" class="empty-list">目前沒有符合條件的未展配件。</div>
         </div>
-        <footer class="list-footer"><span>按 Enter 可精確搜尋並加入。</span><button class="primary" :disabled="unplannedSelection.length === 0" @click="moveToSelected">加入所選 →</button></footer>
+        <footer class="list-footer"><span>按 Enter 可精確搜尋並加入。</span><button class="primary" :disabled="unplannedSelection.length === 0" @click="moveToSelected('unplanned')">加入所選 →</button></footer>
       </section>
 
       <section class="panel list-panel">
         <header class="list-head"><div><p class="eyebrow">ALREADY PLANNED</p><h2>已有活動計畫</h2></div><span class="count-pill amber">{{ plannedRows.length }}</span></header>
         <div class="list-search"><input v-model="plannedSearch" placeholder="篩選或輸入配件編號" @keyup.enter="findExact('planned')"><button class="quiet" @click="findExact('planned')">精確加入</button></div>
         <div class="accessory-list">
-          <label v-for="row in plannedRows" :key="row.no" class="accessory-row planned-row" @dblclick.prevent="plannedSelection = [row.no]; moveToSelected()"><input type="checkbox" :checked="plannedSelection.includes(row.no)" @change="toggleSelection('planned', row.no)"><span class="acc-avatar amber-avatar">{{ row.area }}</span><span class="acc-copy"><b>{{ row.no }}</b><small>{{ row.name }}</small></span><span class="row-count">{{ activePlans.filter((plan) => plan.accNo === row.no).length }} 筆</span></label>
+          <label v-for="row in plannedRows" :key="row.no" class="accessory-row planned-row" @dblclick.prevent="plannedSelection = [row.no]; moveToSelected('planned')"><input type="checkbox" :checked="plannedSelection.includes(row.no)" @change="toggleSelection('planned', row.no)"><span class="acc-avatar amber-avatar">{{ row.area }}</span><span class="acc-copy"><b>{{ row.no }}</b><small>{{ row.name }}</small></span><span class="row-count">{{ activePlans.filter((plan) => plan.accNo === row.no).length }} 筆</span></label>
           <div v-if="plannedRows.length === 0" class="empty-list">目前沒有符合條件的既有計畫。</div>
         </div>
-        <footer class="list-footer"><span>重新展計畫會替換該配件此 SOP 的活動列。</span><button class="quiet" :disabled="plannedSelection.length === 0" @click="moveToSelected">重新展計畫 →</button></footer>
+        <footer class="list-footer"><span>重新展計畫會替換該配件此 SOP 的活動列。</span><button class="quiet" :disabled="plannedSelection.length === 0" @click="moveToSelected('planned')">重新展計畫 →</button></footer>
       </section>
 
       <section class="panel list-panel selected-panel">
         <header class="list-head"><div><p class="eyebrow">SELECTED FOR GENERATION</p><h2>本次選取配件</h2></div><span class="count-pill blue">{{ selectedRows.length }}</span></header>
         <div class="selected-hint">來源清單按配件編號排序並允許多選。</div>
         <div class="accessory-list">
-          <label v-for="row in selectedRows" :key="row.no" class="accessory-row"><input type="checkbox" :checked="selectedAccNos.includes(row.no)" @change="toggleSelection('selected', row.no)"><span class="acc-avatar blue-avatar">{{ row.area }}</span><span class="acc-copy"><b>{{ row.no }}</b><small>{{ row.name }}</small></span><span v-if="hasPlan(row.no)" class="row-count amber-text">重展</span></label>
+          <label v-for="row in selectedRows" :key="row.no" class="accessory-row"><input type="checkbox" :checked="selectedListSelection.includes(row.no)" @change="toggleSelection('selected', row.no)"><span class="acc-avatar blue-avatar">{{ row.area }}</span><span class="acc-copy"><b>{{ row.no }}</b><small>{{ row.name }}</small></span><span v-if="hasPlan(row.no)" class="row-count amber-text">重展</span></label>
           <div v-if="selectedRows.length === 0" class="empty-list">從左側加入配件，準備展開計畫。</div>
         </div>
-        <footer class="list-footer"><span>取消選取會回到原本清單。</span><button class="quiet" :disabled="selectedRows.length === 0" @click="returnSelected">移回清單</button></footer>
+        <footer class="list-footer"><span>取消選取會回到原本清單。</span><button class="quiet" :disabled="selectedListSelection.length === 0" @click="returnSelected">移回清單</button></footer>
       </section>
     </section>
 
@@ -442,6 +488,7 @@ function resetDevData() {
 
     <footer class="page-footer"><span>只寫本機假資料；未呼叫 Service、資料庫或 Windows Print。</span><div><button class="quiet" @click="emit('close')">取消</button><button class="primary" :disabled="confirmDisabled" @click="requestGenerate">Confirm · 展開活動計畫</button></div></footer>
 
+    </div>
     <div v-if="dialog" class="overlay" @click.self="dismissDialog">
       <section v-if="dialog === 'reexpand'" class="dialog small-dialog" role="alertdialog" aria-modal="true" aria-labelledby="reexpand-title">
         <header class="dialog-head"><div><p class="eyebrow">已有活動計畫</p><h2 id="reexpand-title">重新展開這些配件？</h2></div><button class="quiet" @click="dismissDialog">×</button></header>
@@ -468,6 +515,8 @@ function resetDevData() {
         <div class="dialog-body"><p>來源 Core 仍會對所選配件加入 DELETE，再以零筆日期完成呼叫；既有活動計畫可能因此被清空。DEV 要求明確確認。</p></div>
         <footer class="dialog-foot"><button class="quiet" @click="confirmEmptyPlan(false)">保留舊計畫</button><button class="danger" @click="confirmEmptyPlan(true)">模擬覆蓋成空計畫</button></footer>
       </section>
+      <section v-else-if="dialog === 'generate'" class="dialog small-dialog" role="alertdialog" aria-modal="true"><header class="dialog-head"><h2>確認展開計畫</h2></header><div class="dialog-body"><p>SOP {{ activeSop.no }}、起始日 {{ launchDate }}；{{ generatedDates.length }} 個日期將作用於以下配件，並覆蓋這些配件此 SOP 的合成活動列。</p><div class="dialog-chip-list"><span v-for="no in selectedAccNos" :key="no">{{ no }}</span></div></div><footer class="dialog-foot"><button class="quiet" @click="dialog = null">取消</button><button class="primary" @click="applyGeneration">確認展開</button></footer></section>
+      <section v-else-if="dialog === 'reset'" class="dialog small-dialog" role="alertdialog" aria-modal="true"><header class="dialog-head"><h2>確認重設 DEV 假資料？</h2></header><div class="dialog-body"><p>只會移除目前使用者本頁的合成資料。</p></div><footer class="dialog-foot"><button class="quiet" @click="dialog = null">取消</button><button class="danger" @click="resetDevData">確認重設</button></footer></section>
       <section v-else-if="dialog === 'print'" class="dialog" role="dialog" aria-modal="true" aria-labelledby="print-title">
         <header class="dialog-head"><div><p class="eyebrow">DEV REPORT</p><h2 id="print-title">非工作日清單預覽</h2></div><button class="quiet" @click="dialog = null">×</button></header>
         <div class="dialog-body"><p>{{ activeSop.no }} · {{ selectedDepartment?.no }} {{ selectedDepartment?.name }}</p><div class="report-preview"><p v-for="(date, index) in workTimeWarnings" :key="date">{{ index + 1 }}. {{ dateLabel(date) }}　{{ activeSop.frequencyName }}</p></div></div>

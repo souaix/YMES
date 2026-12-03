@@ -24,23 +24,24 @@ type Sop = {
   dataStamp: number
 }
 type Plan = { serialNo: string; sopNo: string; equipmentNo: string; date: string; state: number }
-type PlanLog = { serialNo: string; sopNo: string; equipmentNo: string; date: string; executeState: number; logDate: string }
+type PlanLog = { serialNo: string; sopNo: string; equipmentNo: string; date: string; executeState: number; logCreator: string; logDate: string }
 type Fixture = { version: 1; nextNo: number; rows: Sop[]; plans: Plan[]; logs: PlanLog[] }
 type DefinitionMode = 'add' | 'edit' | 'copy'
 type Dialog = 'definition' | 'delete' | 'plan' | null
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string }>(), {
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), {
   developmentPreview: false,
   initialSopNo: '',
+  currentUserNo: '',
 })
 const emit = defineEmits<{
   close: []
   openPlanSet: [sopNo: string]
   openBatchCopy: []
 }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
-const storageKey = 'ymes.dev.pm.acc-sop-basis.v1'
-const currentUser = 'E1048'
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
+const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
+const storageKey = computed(() => 'ymes.dev.pm.acc-sop-basis.v1:' + encodeURIComponent(currentUser.value))
 
 const typeOptions = [
   { value: 'VALVE', label: 'VALVE · 閥件' },
@@ -87,13 +88,13 @@ function seedFixture(): Fixture {
       { serialNo: '261128-000000201', sopNo: 'ACC-SOP-2026-SEN-02', equipmentNo: 'ACC-S-2001', date: '2026-12-07', state: 1 },
     ],
     logs: [
-      { serialNo: '261101-000000023', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1005', date: '2026-11-15', executeState: 4, logDate: '2026-11-20 10:15:00' },
+      { serialNo: '261101-000000023', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1005', date: '2026-11-15', executeState: 4, logCreator: 'E1048', logDate: '2026-11-20 10:15:00' },
     ],
   }
 }
 function readFixture(): Fixture {
   try {
-    const value = JSON.parse(window.localStorage.getItem(storageKey) ?? 'null') as Fixture | null
+    const value = JSON.parse(window.localStorage.getItem(storageKey.value) ?? 'null') as Fixture | null
     if (value?.version === 1 && Array.isArray(value.rows) && Array.isArray(value.plans) && Array.isArray(value.logs)) return value
   } catch { /* Use isolated DEV seed data. */ }
   return seedFixture()
@@ -103,7 +104,7 @@ function blankDefinition(): Sop {
   return {
     no: '', year: 2026, equipmentType: '', frequencyNo: '', pmsopNo: '', hurryTime: 0, overDueTime: 0,
     beforeDay: 7, autoCreateWo: false, createAndReleaseWo: false, lockEquipment: false, equipmentState: '',
-    autoEmail: false, toleranceQty: 0, creator: currentUser, createDate: nowText(), reviser: '', reviseDate: '',
+    autoEmail: false, toleranceQty: 0, creator: currentUser.value, createDate: nowText(), reviser: '', reviseDate: '',
     description: '', dataStamp: 0,
   }
 }
@@ -134,7 +135,7 @@ const logRows = computed(() => planTarget.value ? fixture.value.logs.filter((row
 
 function saveFixture(next: Fixture, message: string) {
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(next))
+    window.localStorage.setItem(storageKey.value, JSON.stringify(next))
     fixture.value = next
     notice.value = message
     noticeKind.value = 'success'
@@ -155,7 +156,7 @@ function openDefinition(mode: DefinitionMode, row: Sop | null = null) {
   form.value = row ? clone(row) : blankDefinition()
   if (mode === 'copy' && row) {
     form.value.no = ''
-    form.value.creator = currentUser
+    form.value.creator = currentUser.value
     form.value.createDate = nowText()
     form.value.reviser = ''
     form.value.reviseDate = ''
@@ -208,7 +209,7 @@ function saveDefinition() {
   const next = clone(fixture.value)
   const serial = String(next.nextNo++).padStart(4, '0')
   value.no = 'ACC-SOP-' + value.year + '-' + value.equipmentType.slice(0, 3) + '-' + serial
-  value.creator = currentUser
+  value.creator = currentUser.value
   value.createDate = nowText()
   value.reviser = ''
   value.reviseDate = ''
@@ -239,6 +240,7 @@ function confirmDelete(confirmed: boolean) {
     equipmentNo: row.equipmentNo,
     date: row.date,
     executeState: 5,
+    logCreator: currentUser.value,
     logDate,
   })))
   next.plans = next.plans.filter((row) => !targets.has(row.sopNo))
@@ -275,7 +277,7 @@ function openBatchCopy() {
   setNotice('BatchCopy 是獨立 PM_ACCSOPBATCH 畫面；目前依排程接續開發。', 'info')
 }
 function resetDevData() {
-  try { window.localStorage.removeItem(storageKey) } catch { /* Ignore DEV storage errors. */ }
+  try { window.localStorage.removeItem(storageKey.value) } catch { /* Ignore DEV storage errors. */ }
   fixture.value = seedFixture()
   activeNo.value = ''
   selectedNos.value = []
@@ -383,7 +385,7 @@ watch(() => props.initialSopNo, (value) => {
         <div class="dialog-body">
           <p>WinForms 以目前 SOP No 與 Accessory Type 開啟 PM_ACCMaintenancePlan；以下只顯示本頁隔離假計畫資料。</p>
           <h3>活動計畫</h3><div v-if="planRows.length" class="plan-table"><div v-for="row in planRows" :key="row.serialNo"><b>{{ row.serialNo }}</b><span>{{ row.equipmentNo }}</span><time>{{ formatDate(row.date) }}</time></div></div><p v-else class="empty-state">目前沒有活動計畫假資料。</p>
-          <h3>Plan Log</h3><div v-if="logRows.length" class="plan-table"><div v-for="row in logRows" :key="row.serialNo"><b>{{ row.serialNo }}</b><span>{{ row.equipmentNo }} · ExecuteState {{ row.executeState }}</span><time>{{ formatDate(row.date) }}</time></div></div><p v-else class="empty-state">目前沒有歷史假資料。</p>
+          <h3>Plan Log</h3><div v-if="logRows.length" class="plan-table"><div v-for="row in logRows" :key="row.serialNo"><b>{{ row.serialNo }}</b><span>{{ row.equipmentNo }} · ExecuteState {{ row.executeState }} · {{ row.logCreator }}</span><time>{{ formatDate(row.date) }}</time></div></div><p v-else class="empty-state">目前沒有歷史假資料。</p>
         </div>
         <footer class="dialog-actions"><button class="quiet" @click="dialog = null">關閉</button><button class="primary" @click="openPlanSet">開啟 Set</button></footer>
       </section>

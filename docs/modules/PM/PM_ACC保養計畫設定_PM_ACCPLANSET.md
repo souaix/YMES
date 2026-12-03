@@ -27,6 +27,12 @@ Form 由 PM_ACC SOP 維護畫面以 PMEQPSOPNo、EquipmentType、FrequencyName�
 - Vue DEV 元件：web/src/components/PmAccPlanSetDevPreview.vue；獨立 localStorage key ymes.dev.pm.acc-plan-set.v1，不呼叫 API。含 SOP／年度／頻率選擇、三清單、多選、精確搜尋、重展提示、假行事曆預覽、工單與較早日期提示、報表下載／列印預覽、更新結果與重設。
 - Vue 的 schedule、work time 均為本機簡化假資料。畫面明示 Service 路徑不確定及下述零日期清除風險。
 
+## 家用端 DEV 防護與隔離測試（2026-12-03）
+
+- DEV 預覽要求 DEV build、開發區與非空使用者，合成 fixture 依使用者分區；切換身份／環境清選取與確認窗。三清單的勾選受可見集合限制，移回只作用於明確勾選的配件；展開前確認 SOP、起日與具體配件，並核對條件及資料快照、重複 serial 與儲存結果。條件改變會失效先前假工作日確認；損壞或已在其他頁變更的 localStorage 不覆蓋。跨頁 get/set 非原子鎖，不能當成正式併發保證。
+- 日期輸入必須為有效日期；空／無效日期不展開計畫，避免月頻率模擬無窮迴圈。DEV 月／年固定日不得早於有效起始日；正式排程、工作日 Service 路由及交易仍待來源核實。
+- 5321 隔離 app-browser、元件 SHA `9d24c6c98f6dcd99bdee4d1bd61cc6979ece51889be2f209b4ad1a9380b7dabc`：篩選 1003 後隱藏的 1002 勾選清除；加入 1002／1003，僅移回 1002 後 1003 保留；1001 重展與最終確認窗列出 SOP、起日和 1001／1003，取消不提交；空日期不掛且 Confirm 停用；工作日警示確認後更改起日清除舊確認；確認窗中切 qa-b 關窗清選取，關 DEV 僅顯示停用提示。單元件 vue-tsc 與獨立靜態複審通過；未配置的月底頻率及跨日長時間掛頁未驗。另以 qa-b 選 1002，在已有 PMWO-260004 確認後繼續，最終確認明示 1002／1 個日期，提交顯示新增 1 筆且 1002 移至已有活動計畫 1 筆。這些都是合成資料，未連正式 Service／API／DB，也未證明正式排程或交易。
+
 ## Service／Core 行為
 
 ### UpdACCMaintenancePlan

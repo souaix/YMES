@@ -4667,6 +4667,7 @@ async function signOut(): Promise<void> {
           v-else-if="isRt904KpiTreeBasisPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <KpiTreeQuery
@@ -4788,6 +4789,7 @@ async function signOut(): Promise<void> {
           v-else-if="isPmAccPlanSetDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           :initial-sop-no="pmAccPlanSetInitialSopNo"
           @close="navigateHome"
         />
@@ -4795,6 +4797,7 @@ async function signOut(): Promise<void> {
           v-else-if="isPmAccSopDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
           @open-plan-set="openPmAccPlanSetFromSop"
         />

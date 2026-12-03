@@ -9,6 +9,7 @@
 - [ ] 普通 Copy 僅複製 SOP 設定並產生新 PMEQPSOPNo；Plan Data、PM_ACCPLANSET 與 PM_ACCSOPBATCH 為個別下游流程。下一項公司端依清冊為 PM_ACCSOPBATCH。
 
 ## HOME handoff：PM_ACCPLANSET 保養計畫設定（2026-12-03）
+- [x] 家用 DEV `9d24c6c9` 已補身分／環境、可見選取、目標與資料快照、日期及 storage 防護；局部型檢、獨立複審與禁網 app-browser 合成情境通過，包含隱藏勾選清除、指定配件移回、最終確認、空日期、工作日確認失效、切換身分及已有工單確認後展開。未配置的月底頻率及跨日長時間掛頁未驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。正式 Service route、ACL、排程與交易仍待核。
 - [x] 公司端完成 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)及 /YMES/PM/AccMaintenancePlanSet DEV；核對 THEIL Form／inline Designer、THEIL／標準 Service／Core 與工作日 Core。
 - [ ] 確認生產 InvokeSrv("wsPM.*") 對 CheckPlanWithWorkTime 的 Service assembly／DLL 路由及版本；THEIL 版本不執行 CheckWorkTime 篩選，標準版本用標準 GenPMCheckPlan 後才篩，兩者均未接 PlanLaunchDate／選取 ACC。確認正式契約再實作預覽／檢查 API。
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
@@ -334,6 +335,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS309 序號規則設定 handoff（2026-12-02）
+- [x] 未接線 SS309 主明細查詢候選已完成 27 項 fake 測試、同一 READ ONLY／REPEATABLE READ 真 adapter 的 16 項 disposable PG14 合成測試及獨立靜態複審，隔離叢集已清；其中 NaN 只測 Basis DataStamp，200／201 fake cap 使用重複鍵，不能證明真實資料可達。詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。正式 route、登入／Function／資料範圍 ACL、Detail 最小權限、source 版本、跨請求分頁與寫入交易仍待完成。
 - [ ] Pull 最新 `main`，閱讀 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 THEIL Form／Def、兩端 `wsSYS`、Core、THEIL QCSerial BU Service／Core，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES catalog／migration／grants：保留既有 `tblsysserialrulebasis`／`tblsysserialruledetail` 與 WP801 CREATE-only，不重複建表；確認欄位型別／長度／NULL／defaults／PK／index／trigger／DataStamp 及 app grants。`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 沒有可信 source DDL／metadata，先核部署版 Oracle 同版證據及 YMES relation，不可從 Core SQL／DEV fixture 猜 schema。
 - [ ] 若 schema 已符合來源，正式 API 一次交易保存 Basis + ordered Detail，Edit 以 DataStamp CAS 後原子替換明細；Delete 主檔與明細同交易。重驗序號來源種類、年度／月份／流水號唯一限制、啟用必含流水號、FunctionName server allowlist、DataStamp 及 number(2) 範圍；不接 AdditionalXml／任意 SQL 條件。
@@ -438,6 +440,7 @@
 - [x] 公司端已完成 DEV／WinForms／Service／Core 規格與 handoff，未連 PostgreSQL／未實作正式 API/schema。SS204／SS205 已接續完成，下一項為 SYS SS206「EAP查核規則設定」。
 
 ## HOME SYS SS202 MES參數 handoff（2026-12-02）
+- [x] 未接線的 SS202 主表唯讀候選已完成 27 項 fake gate／source 與 12 項一次性 PG14／Npgsql 合成測試、獨立靜態複審並清理隔離叢集；固定 16 欄，設定字串僅作資料不執行。詳 [SS202 模組](docs/modules/SYS/MES參數_SS202.md)。真登入／Function／列欄範圍 ACL、正式 route、SQLCMD／mapping、寫入與交易未完成；搜尋 collation、分頁並發及效能仍待核。
 - [ ] Pull 最新 `main`，閱讀 [SS202 規格](docs/modules/SYS/MES參數_SS202.md) 與既有 QC 因子維護 DDL refs。唯讀盤點所有 PostgreSQL schema／migration，確認 `tblsysmesparameter` 及 `tblsysmesparametersqlcmd`／`tblsysmesparametersqlcmdmap` 的實際存在狀態、版本、欄位、PK／index／constraint／trigger、owner 與 `ymes_app` 權限；不重建或重置已存在資料。
 - [ ] 主表 Oracle DDL 與 CREATE-only ref 已在 repo 的 `mestest_qc_factor_maintain_source_ddl.sql`／`mestest_qc_factor_maintain_create.sql`；先與部署 schema 比對。SQLCMD／mapping 表缺可信原生 DDL／metadata，取得同版受保護 Oracle dictionary／DDL 或 catalog 證據前，不依 Core SQL 猜 schema、PK 或 CREATE。
 - [ ] API 將參數 CRUD、狀態／簽核、SQLCMD 目錄及有序 mapping 的授權與交易邊界分清；actor／Creator／Reviser、Issue Job／核准狀態由 server session／簽核服務決定，DataStamp CAS，批次更新不可半套成功。核實舊版 Delete／Active 退役／Pending 跳過與多筆部分成功規則。
@@ -1265,6 +1268,7 @@
 
 ## HOME RT904 指標樹基本資料設定 handoff（2026-11-28）
 
+- [x] DEV 已補身分／環境及操作目標防護，合成測試、局部型檢與獨立複審分版紀錄見 [RT904 模組](docs/modules/RPT/指標樹基本資料設定_RT904.md)：前版驗多選、確認及實際滑鼠拖曳；最新 `7dbfed56` 驗合成 pointercancel／不同 pointer 與切 DEV 清場，並非真觸控或新版全操作驗證。正式 route／ACL、資料來源及多表交易仍待完成。
 - [ ] 先比對正式 YMES PostgreSQL catalog／既有 migrations 中 `tblEKBBasis`、`tblEKBDetail`、`tblEKBKPIDetail`、`tblEKBLimiteDetail`、`tblEKBReportMarketIndex`；公司端未取得可信 Oracle source DDL／metadata，不能照 DEV 假資料或猜測欄位建表。缺表時先記錄 live 缺項及所需可信 DDL，再決定是否可做安全唯讀 API。
 - [ ] 若 live schema 已足夠，先為家用端 API 設計登入／授權保護、必要查詢條件／結果上限、參數化與穩定排序；確認是否有可沿用的 FunctionKey ACL。狀態轉換以 DataStamp CAS 檢查 0↔1 允許轉移。
 - [ ] Copy、Delete、樹圖 detail Save 必須以單一交易處理 basis、node、KPI、Report Market Index、tolerance 全部明細；拒絕重現舊 Form 多筆 Delete 部分成功及未確認的多表非原子 Save。Save 要更新 XML／DataStamp 並回傳明確衝突／驗證錯誤。
