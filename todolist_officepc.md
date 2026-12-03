@@ -1,5 +1,8 @@
 # 公司端待辦
 
+## PDCUSTOMERDEVICE 原生資料表補件
+- [ ] 請提供與部署版一致的 `XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`、`XX_TBLINVCUSRECEIVE`、`XX_TBLINVWAFERBANK_INK` Oracle DDL 與 dictionary metadata：欄位型別／BYTE 或 CHAR／字元集、nullable／default、PK／UK／FK／index、trigger 與 owner；若物件不存在請註明。家用端唯讀核 PostgreSQL 全 schema 均未找到四表；既有物料及客戶主檔不需重索或重建。不需業務資料或憑證。
+
 ## 2026-12-03 PRD PDCUSTOMERDEVICE 客戶 DEVICE 公司端交付
 
 - [x] 從 `D:\iMES\CSiMES` Git 歷史 `31c529dcf2f232f084a160c51548e8a0a5cb417e` 找到 Form／Designer、`wsTHEIL_Acer.wsPRD` Service、`MEStc_THEIL_Acer.clsProduct` Core 與對應 DLL；先前只搜當前工作樹而記錄缺來源，現已更正。
