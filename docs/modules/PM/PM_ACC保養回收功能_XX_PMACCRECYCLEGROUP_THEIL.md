@@ -50,3 +50,5 @@
 上述是 DEV 保守保護，跨分頁 localStorage 讀取與寫入非原子，不能推定正式 AccessoryApi 的 CanSelect、空白、群組號、授權或交易規則；正式後端、資料物件與 schema 尚待來源。
 
 上述 SHA 於本機 5328 禁網合成 app-browser 實測：小寫 0101 重掃提示重複且仍 1 筆，再加 0102；確認窗列兩筆，取消後再確認建立，兩筆假狀態變 N。模擬跨頁變更後選 0103 建立拒絕覆蓋；qa-b 開確認時切 qa-a 關窗清選；qa-corrupt 的 OLD-GROUP／OLD-ANS 矛盾假資料顯示讀取錯誤、Add 停用，Refresh 後原值比對 PASS；關 DEV 顯示停用。未連 AccessoryApi、SAP 或正式 DB，其他分支與正式契約未驗。
+
+該 SHA 經獨立靜態複審，配件識別與防重複、矛盾資料拒載、確認快照、身份重置及 storage 保護未見本輪範圍內阻擋；不代表正式資料或權限已驗證。

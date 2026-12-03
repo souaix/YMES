@@ -7,6 +7,8 @@
 - [ ] 確認正式 XLSX workbook layout／單片與 Single Page／Multi Page 輸出契約、Bin 色彩偏好存放位置；公司端 DEV CSV／SVG 只是假資料替代，不是正式格式。公司端未連 PostgreSQL、未實作 API/schema／migration。
 
 ## HOME handoff：RTP03 晶圓缺陷報表（2026-12-03）
+- [x] 家用端修正 DEV 條件／選列／帳號切換後可能沿用舊圖或匯出的問題，局部型檢、靜態複審與 app-browser 合成操作已記 [模組](docs/modules/RPT/晶圓缺陷報表_RTP03.md)；未實際驗證下載檔與正式 API。
+- [x] 家用端已唯讀盤點遠端 catalog：`tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 均缺且 repo 無可信 DDL，已列公司補件；LotBasis、ComponentState、SYSParameter、CustomerBasis、OPBasis、OPProperty 已存在且 app 有 SELECT，未讀業務列、不改權限。僅核關鍵欄位、鍵及索引，未完成所有欄位與 Oracle 逐一比對，勿重建現有表。
 - [x] 公司端完成 [RTP03 Form／Service／Core 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)與 `/YMES/RPT/WaferDefectChart` DEV；已核對針測篩選、Final／History、EndTestTime、動態 BIN 擴充及 Fail Bin 定義。DEV 使用合成資料，未呼叫正式 API。
 - [ ] 先唯讀比對 YMES live catalog／existing migrations：`tbl_CPWIPWAFERBINSUMMARY`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_CPSYSBin`、`tblSYSParameter`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 與 Customer／OP lookup。公司桌機無受保護 Oracle profile；四張 bin 表的同版 Oracle DDL／metadata 未在 repo 找到，勿依 Core `SELECT *` 推測欄位或 CREATE SQL。查明既有 relation 後再決定需否新增 schema；本唯讀報表不預期新增業務表。
 - [ ] 依來源建立登入授權保護的唯讀查詢 API：Customer／MO／Lot 三者至少一項、OP 多選、Component、Final（CurVersion=1）／History（不限制版本）、EndTestTime 日期範圍；參數化查詢、限制跨度／筆數、分頁與穩定排序。回傳動態 `binCounts`，依 `P_WAFERMAP_EXTTESTINFO` 確認 BIN101+ 映射。

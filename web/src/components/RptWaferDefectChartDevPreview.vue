@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type BinCounts = Record<string, number>
 type WaferRow = {
@@ -70,6 +70,19 @@ const resultMode = ref<'final' | 'history'>('final')
 const notice = ref('請勾選客戶、工單或生產批其中一項，再按查詢。')
 const lookupKind = ref<'customer' | 'op' | null>(null)
 const selectedLookupOps = ref<string[]>([])
+const chartSvg = ref<SVGSVGElement | null>(null)
+
+watch(() => [checked.customerNo, checked.moNo, checked.lotNo, checked.opNo, checked.componentNo,
+  checked.fromDate, checked.toDate, form.customerNo, form.moNo, form.lotNo, form.opNo,
+  form.componentNo, form.fromDate, form.toDate, resultMode.value], () => {
+  resultRows.value = []
+  selectedId.value = ''
+  chartRow.value = null
+  hasQueried.value = false
+  notice.value = '查詢條件已變更，請重新查詢。'
+}, { flush: 'sync' })
+
+watch(selectedId, () => { chartRow.value = null }, { flush: 'sync' })
 
 const chosenRow = computed(() => resultRows.value.find(row => row.id === selectedId.value) ?? null)
 const customers = ['ACME', 'NOVA', 'ORBIT']
@@ -188,6 +201,7 @@ function csvEscape(value: unknown): string {
 }
 
 function exportCsv(): void {
+  if (!chartRow.value || !chosenRow.value || chartRow.value.id !== chosenRow.value.id || !resultRows.value.length) return
   const headers = ['ComponentNo', 'LaserMark', 'ProductNo', 'MONO', 'CustomerLotNo', 'WaferID', 'ProgramNo', 'ProgramVersion', 'MESLotNo', 'OPNO', 'CURVERSION', 'TOTALTESTQTY', 'TOTALPASSQTY', 'TOTALFAILQTY', 'ENDTESTTIME', 'UploadTime', ...visibleBinColumns.value]
   const lines = [headers.map(csvEscape).join(',')]
   for (const row of resultRows.value) {
@@ -201,7 +215,7 @@ function exportCsv(): void {
   const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
-  const filename = (chosenRow.value?.componentNo || 'RTP03_WaferDefectChart').replace(/[^\w.-]+/g, '_')
+  const filename = chartRow.value.componentNo.replace(/[^\w.-]+/g, '_')
   link.href = url
   link.download = `${filename}.csv`
   link.click()
@@ -209,7 +223,8 @@ function exportCsv(): void {
 }
 
 function downloadChartSvg(): void {
-  const source = document.querySelector<SVGSVGElement>('.pareto-chart')
+  if (!chartRow.value || !chosenRow.value || chartRow.value.id !== chosenRow.value.id) return
+  const source = chartSvg.value
   if (!source) return
   const svg = source.cloneNode(true) as SVGSVGElement
   svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
@@ -228,6 +243,7 @@ function downloadChartSvg(): void {
 
 <template>
   <main class="rtp03-page">
+    <div :inert="Boolean(lookupKind)">
     <header class="page-header">
       <div>
         <p class="eyebrow">RPT / RTP03 · IC/CP PACKAGE</p>
@@ -293,7 +309,7 @@ function downloadChartSvg(): void {
       <div class="panel-heading"><div><h2 id="chart-title">Fail Wafer Chart</h2><p v-if="chartRow">客戶批號 {{ chartRow.customerLotNo }} · Bin Test {{ chartRow.opNo }} · {{ formatTime(chartRow.endTestTime) }}</p><p v-else>選取上方針測結果後檢視圖表。</p></div><div v-if="chartRow" class="result-actions"><span class="chart-total">Fail {{ chartBins.reduce((sum, bin) => sum + bin.failQty, 0) }} ea</span><button type="button" class="quiet-button" @click="downloadChartSvg">下載圖表 SVG</button></div></div>
       <div v-if="chartRow" class="chart-content">
         <div class="chart-scroll">
-          <svg class="pareto-chart" viewBox="0 0 900 300" role="img" :aria-label="`${chartRow.waferSerialNo} Fail Bin 柏拉圖`">
+          <svg ref="chartSvg" class="pareto-chart" viewBox="0 0 900 300" role="img" :aria-label="`${chartRow.waferSerialNo} Fail Bin 柏拉圖`">
             <line x1="50" y1="226" x2="870" y2="226" class="axis" />
             <line x1="50" y1="42" x2="50" y2="226" class="axis" />
             <text x="12" y="48" class="axis-label">Fail Qty</text><text x="836" y="48" class="axis-label">累積 %</text>
@@ -315,6 +331,7 @@ function downloadChartSvg(): void {
       <div v-else class="chart-empty">選取一筆結果並按 View Chart 載入 Bin 定義與圖表。</div>
     </section>
 
+    </div>
     <div v-if="lookupKind" class="modal-backdrop" @click.self="lookupKind = null">
       <section class="lookup-dialog" role="dialog" aria-modal="true" :aria-labelledby="lookupKind === 'customer' ? 'customer-lookup-title' : 'op-lookup-title'">
         <template v-if="lookupKind === 'customer'">
