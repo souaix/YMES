@@ -2,7 +2,9 @@
 
 最新接續點（2026-12-03）：PM `PM_ACCPLAN` 活動計畫資料視窗已核對 THEIL Form／inline Designer、`LoadACCMaintenancePlan` Service／Core，並補足 PM_ACCSOP「Plan Data」子視窗的欄位 Grid 與 DEV 日期調整；細節見 [規格](modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。INV `CUSRECEIVE` 的 CSiMES／THEIL all-ref 精確路徑歷史未找到指定 Form／DLL 路徑；耗時的符號內容搜尋已中止，保留來源缺口、不猜 UI／schema。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
-2026-12-03 清冊文字交叉盤點：525 個有 FunctionKey 的列與模組規格中的 key／DEV 標記比對，沒有發現新的可直接接續候選；三個字面未匹配為已共用實作的 PRD99 新舊 GBOM 匯出別名，以及無 MenuItem 的測試 Form `TESTDLLWIPLBL0610`（SSC01）。另有無 key 的 `TESTEXEWIPLBL0610` 測試 EXE；它們均不是待做的業務畫面。其餘明確未處理項是先前取消的 WAFERBANK vendor DLL，以及仍缺可核對來源的 CUSRECEIVE。這是索引文字核對，未重新逐一驗證 525 個來源／路由。
+2026-12-03 初步清冊文字交叉盤點：525 個有 FunctionKey 的列與模組規格中的 key／DEV 標記比對，沒有發現新的可直接接續候選。此為初步文字檢查，後續已用完整 FunctionNo／名稱／Form／DLL／FunctionKey 再做規格及 Vue 原始碼交叉核對，結果以下方補記為準。
+
+2026-12-03 全功能清冊／規格／Vue 路由交叉盤點：以 PowerShell 解析 553 個 Function rows，將 FunctionNo、功能名稱、FormName、ExecutionFile、FunctionKey 比對 579 個模組 MD 與 808 個 Vue／TS／JS 檔案。`P_GOLDENMAP FILE MANAGEMENT` 是已完成的 WPP05，清冊 FunctionNo 與 FunctionKey 不同，實際頁面已由 `function:WIP:WPP05` 路由至 `/YMES/WIP/GoldenMapFileManage`；不需重做。未找到其他缺少 Vue route 的來源可用業務畫面。剩餘例外為：INV `CUSRECEIVE` 找不到直接 Form／Service／Core；`WAFERBANK` vendor DLL 依先前決定取消；`COM_MESAPI` 未掛 MenuItem；`TESTDLLWIPLBL0610`／`TESTEXEWIPLBL0610` 為測試工具。INV `IVB01`「來料庫房管理」是另一個 Industry Base 功能，不能替代 CUSRECEIVE。這是全清冊索引／規格／路由的字串交叉檢查，不等同重新逐項驗收 553 個來源或 runtime。公司端下一項需等 CUSRECEIVE 同版來源可核對；整套 YMES 尚未完成，家用端正式 API／schema／migration／部署仍依家用待辦。
 
 WPI05 來源複查（2026-12-03）：`D:\iMES`、`D:\TP-iMes`、`D:\backup` 及 CSiMES／THEIL Git 歷史未找到選單指定 `frmEQPAccessoryBasis`／`IC_FT_PKG` Service／Core 原始碼；查得的 `EP_AccessoryBasis` 是 EP203 通用配件主檔，使用 `wsEQP`／`TBLEQPACCESSORYBASIS`，不是 WPI05 WIP 領用單。WPI05 現有 DEV／規格依指定 DLL IL，來源差異及搜尋證據詳 [模組規格](modules/WIP/配件領用單維護作業.md)。
 

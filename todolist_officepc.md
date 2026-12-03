@@ -20,8 +20,9 @@
 
 ## 2026-12-03 功能清冊文字交叉盤點
 
-- [x] 以 PowerShell 對 525 個有 FunctionKey 的清冊列檢查規格文字與 DEV 標記；未發現新增可直接接續的模組缺項。PRD99 兩個 GBOM 匯出代碼已共用既有規格／畫面；SSC01 `TESTDLLWIPLBL0610` 與 `TESTEXEWIPLBL0610` 是未掛 MenuItem 的測試工具，不是待做業務 UI。詳 [清冊盤點補記](docs/MES_MENU_FUNCTION_INVENTORY.md)。此為文字比對，不代表逐一重新驗收來源或路由。
-- [ ] 公司端仍留一項 INV `CUSRECEIVE` 來源缺口；需取得指定 `frmIV_CUSReceive_THEIL`／DLL 或找到其他命名的同版 Form／Service／Core 才能復刻。另 WAFERBANK vendor DLL 項目依先前決定不處理。
+- [x] 以 PowerShell 對完整清冊 553 個 Function rows，按 FunctionNo／名稱／FormName／ExecutionFile／FunctionKey 交叉比對 579 個模組 MD 與 808 個 Vue／TS／JS 檔；這比前一輪只檢查 525 個 FunctionKey 列完整。WPP05 `P_GOLDENMAP FILE MANAGEMENT` 已有 DEV 元件及 `/YMES/WIP/GoldenMapFileManage` route（以 FunctionKey `WPP05` 對應），不重做。詳 [全功能清冊補記](docs/MES_MENU_FUNCTION_INVENTORY.md)。此為索引／規格／route 字串檢查，不代表逐一重新驗收 553 個來源或 runtime。
+- [x] 確認未掛 MenuItem 的 `COM_MESAPI`、測試工具 `TESTDLLWIPLBL0610`／`TESTEXEWIPLBL0610` 不是缺少的業務畫面；`WAFERBANK` vendor DLL 依先前決定取消。`IVB01`「來料庫房管理」是另一個 Industry Base 功能，不替代 CUSRECEIVE。
+- [ ] 公司端目前仍有 INV `CUSRECEIVE` 來源缺口；需取得 `frmIV_CUSReceive_THEIL`／DLL，或找到其他命名但同版的 Form／Service／Core 才能復刻。多種檔名與符號搜尋未找到來源；不以 IVB01 推測 UI／schema。整套 YMES 未完成，正式 API／schema／migration／部署仍由家用端待辦追蹤。
 
 ## OEP01 工單半成品關聯表來源補證
 - [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
