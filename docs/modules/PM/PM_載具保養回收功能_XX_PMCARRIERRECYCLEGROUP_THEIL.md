@@ -42,3 +42,12 @@
 
 - 已靜態核對 THEIL Form／Designer、CarrierApi 用戶端與候選／確認流程。未找到 API server source；Service／Core、SQL、表名與 DDL 來源缺項已記錄。
 - 已完成 git diff --check；未執行 build／test／browser。
+## 家用 DEV 防護（2026-12-03）
+
+`PmCarrierRecycleGroupDevPreview.vue` SHA-256 `2b22ba93c574d2a72bb3e6ab30baa1eb5afb6d27346122e3f9b64910642cd73b`：身份／DEV 切換同步清掃碼、選取與確認窗；掃碼按忽略大小寫的唯一合成候選識別，損壞或重複候選拒載，確認窗列實際目標並重驗快照、背景 inert。保存先比對 localStorage 原始值並防假群組編號碰撞；Refresh 重新讀取並清選取。局部 vue-tsc／diff check 通過，非全量 build。跨分頁 get/set 非原子交易；正式 CarrierApi 的 CanSelect、群組生成、實際副作用與授權仍待核實，DEV 合成邏輯不能視為正式契約。
+
+上述 SHA 於本機 5327 禁網合成 app-browser 實測：掃小寫 0101 並重複掃描仍僅 1 台，再加入 0102；確認窗列兩台、取消後再確認建立，兩台假狀態變 N。模擬跨頁變更後選 0103 確認，保存拒絕覆蓋；qa-b 開確認時切 qa-a 關窗並清選取；qa-corrupt 顯示讀取錯誤、Add 停用且原值比對 PASS；關 DEV 顯示停用（此時確認窗未開）。未連正式 CarrierApi、SAP 或 DB，其他分支與正式契約未驗。
+
+獨立靜態複審另發現 `2b22ba…` 未拒絕 `canSelect=true` 但已有 GetAnsNo 或 GetGroupNo 的矛盾 storage 假列，可能覆寫既有假群組。後續 SHA-256 `cfa92d9556d7e14694a133d579b4d0ceaf9be3b4980318ac5907a3ef386ff8b2` 對該矛盾資料讀取失敗並保留原值，Add、開確認與確認前均重驗 CanSelect 及兩欄去除首尾空白後為空；局部 vue-tsc／diff check 通過。這是 DEV 保守防護，不證明正式 server 對空白或 CanSelect 的規則。
+
+`cfa92d…` 於 5327 合成 app-browser 實測：植入分別帶 OLD-GROUP／OLD-ANS 卻宣稱可選的矛盾列，切 qa-corrupt 顯示讀取錯誤且 Add 停用，Refresh 後原值比對 PASS；切 qa-b 後正常 0101 可加入，確認窗列正確目標並取消。未執行該版的其他操作或正式 API。
