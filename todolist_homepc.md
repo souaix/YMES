@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME handoff：RTP02 晶圓視覺化報表（2026-12-03）
+- [x] 公司端依 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot` 與 `clsWaferExportHanlder` 完成 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)及 `/YMES/RPT/WaferVisualizationReport` DEV；覆蓋 Final／History、單片 Wafer Map、同程式／工單／客戶批號／尺寸匯出限制。
+- [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_CPWIPWaferParameter`、System Bin／Parameter 與 MO／Lot／Contact 關聯的 live schema／既有 migration；公司端未取得同版 Oracle DDL／metadata，沒有提供猜測 CREATE-only。唯讀報表不應為此複製主檔表。
+- [ ] 實作 ACL 保護、參數化、限制日期跨度／分頁的唯讀 summary API，Final=`CurVersion=1`、History=全部版本；Map 使用 WaferSerialNo + MONo + SlotNo 複合 key。維持 25 片、多片同 Program／Version、同 MO／CustomerLot、同 SizeX／SizeY 的匯出守門。
+- [ ] 確認正式 XLSX workbook layout／單片與 Single Page／Multi Page 輸出契約、Bin 色彩偏好存放位置；公司端 DEV CSV／SVG 只是假資料替代，不是正式格式。公司端未連 PostgreSQL、未實作 API/schema／migration。
+
 ## HOME handoff：RTP03 晶圓缺陷報表（2026-12-03）
 - [x] 公司端完成 [RTP03 Form／Service／Core 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)與 `/YMES/RPT/WaferDefectChart` DEV；已核對針測篩選、Final／History、EndTestTime、動態 BIN 擴充及 Fail Bin 定義。DEV 使用合成資料，未呼叫正式 API。
 - [ ] 先唯讀比對 YMES live catalog／existing migrations：`tbl_CPWIPWAFERBINSUMMARY`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_CPSYSBin`、`tblSYSParameter`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 與 Customer／OP lookup。公司桌機無受保護 Oracle profile；四張 bin 表的同版 Oracle DDL／metadata 未在 repo 找到，勿依 Core `SELECT *` 推測欄位或 CREATE SQL。查明既有 relation 後再決定需否新增 schema；本唯讀報表不預期新增業務表。

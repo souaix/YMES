@@ -1,0 +1,48 @@
+# RTP02 晶圓視覺化報表
+
+狀態：公司端 Vue DEV 假資料與來源規格完成；家用端正式唯讀 API／schema 尚未核對。
+
+## 來源與範圍
+
+- FunctionKey：`RTP02`；FunctionNo：`P_WAFER VISUALIZATION REPORT`；選單：RPT／芯片測試報表；Form：`frmRPTWaferVisualReport`；DLL：`RT_P_RPTWaferMAP_VisualReport.dll`；IC/CP package。
+- THEIL Form 的控制項／inline Designer 在 `D:\TP-iMes\iMES_THEIL_TP\IC_CP_PKG\MESWin_IC_CP_PKG\RPT\RT_P_RPTWaferMAP_VisualReport\frmRPTWaferVisualRrport.vb`；沒有獨立的主 Form Designer 檔。單片 bin 色彩視窗 `frmProgramBinColorSet.vb` 也在相同專案，含 inline Designer。
+- Service：`IC_CP_PKG.wsWIP.LoadCPWIPWaferBINSummaryRPT`、`LoadWaferMapBySummary`、`LoadWaferMapBysummaryPlus`、`LoadWIPWaferParameter`；另呼叫 `wsPRD.LoadPRDCPProgramBinDefine`、`wsSYS.LoadParameter`、`wsOP.LoadProbeYOP`、`wsPRD.LoadProgramNo` 與 CustomerBasis lookup。
+- Core：`MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的 summary、map、parameter 查詢；MO／Product／Program lookup 分別由對應 Core class 提供。Excel 輸出 helper 位於 `iMES_Service\iMESWaferMAPHandler\clsWaferExportHanlder.vb`。
+
+## Form／查詢行為
+
+- Form 開啟預設 Final Result；StartTestTime 起日為當月 1 日 00:00，EndTestTime 迄日為當日 23:59:59。CustomerNo、OPNo 由 lookup 選擇，OP 清單限制 `CP_PROBE=Y` 且 IssueState=2；其餘 MO、Lot、Component 由使用者輸入。OP 是單選。
+- 欄位 checkbox 控制是否送出 CustomerNo、OPNo、MONo、LotNo、ComponentNo 與起迄日期。Form 驗證卻只看 Customer／MO／Lot 的輸入文字有無值，沒有檢查 checkbox；可能在無有效條件時送出空查詢。DEV 改為要求至少一個已啟用的 Customer／MO／Lot 欄位有值。
+- Form 的 ComponentNo 送出條件誤用 `chkCustomerNo.Checked`；正確對應應為 `chkComponentNo.Checked`。DEV 依 Component checkbox 處理，正式端需修正。
+- Final Result 不送 `CurVersion`，Core 以預設值限制 `CurVersion=1`；History 送 `CurVersion=2`，Core 對非預設值不加版本條件，代表查所有版本。
+- CustomerNo 以 Customer 主檔關聯 MES Lot 篩選；OPNo 精確比對；MONo、ComponentNo 使用包含式比對；LotNo 透過 `tblWIPComponentState.LotNo` 找 `ComponentNo`；日期起點限制 `StartTestTime >=`，迄點限制 `EndTestTime <=`。Core 另接受 `FormEndTestTime`、`ToEndTestTime`，此 Form 未傳。
+- 查詢主要資料由 `TBL_CPWIPWAFERBINSUMMARY A` 左連 `tblWIPLotBasis B`（`B.BaseLotNo = A.MESLotNo`），回傳產品、Program／Version、CustomerLot、MO、Lot、MES Lot、OP、Slot、測試數量／良率／時間、WaferSerialNo、設備欄位及 BIN00–BIN100。Core 另補 WaferID／測試次數；測試次數以同 Component／OP 的 Distinct LogGroupSerial 計算，為逐列補查。
+- 結果依 MONo、OPNo、CustomerLotNo、MESLOTNO、WaferSlotNo、EndTestTime、UploadDate 排序。Grid 顯示 Component、Product、Program／Version、MO、OP、CustomerLot、Wafer Slot、EndTestTime、UploadDate；BIN 欄與部分數量欄在來源畫面隱藏。
+
+## Wafer Map、色彩與匯出
+
+- 點選結果列後按 View，Form 以 WaferSerialNo、MONo、SlotNo 組 DataPK 呼叫 `LoadWaferMapBysummaryPlus`，讀 `TBL_CPWIPWAFERMAP` 並合併 MO property／component、`TBL_CPWIPWAFERBINDEFINE`、WaferParameter、Contact Attribute／Equipment、ComponentBasis、Enterprise parameter、Program Bin 與 System Bin 等報表資料，再呼叫 `ExportBin_WaferVisualRrport_Single_New` 產生單片 XLSX，放入 `%TEMP%\ExcelView` 後開啟。
+- `LoadWaferMapBysummaryPlus` 會額外組出 `WIPWaferMAP`、MO Property、MO Component、Wafer Bin Define、Contact Attribute／Equipment、ExtraInfo、ComponentBasis 等 DataSet；設備補充資料依 Equipment Class 3／5。
+- 多片匯出只取已勾選列；最多 25 片；ProgramNo／ProgramVersion 必須相同；MO 與 CustomerLotNo 必須相同；SizeX／SizeY 必須一致。OP 相同及 Slot 唯一的檢查在來源中已註解，不能當成現行限制。
+- Single Page 預設呼叫 `ExportBin_WaferVisualRrport_Multi_Collection` 合併同頁；Multi Page 呼叫 `ExportBin_WaferVisualRrport_Multi_Isolation` 分頁。正式檔為 XLSX。
+- SetBinColor 只允許同 ProgramNo／ProgramVersion 的已選列，開啟 `frmProgramBinColorSet`，讀取 Program Bin 與 System Bin 定義並維護本機 `dtProBinColor`；重新查詢會清除此暫存。Form 啟動會以 `ObjectFileHandler` 載入 `PD_P_CPProgramDefine`、`PD_P_CPProgramDefineBin` 設定。這是本機設定／Excel 呈現，不是報表資料庫寫入。
+
+## Vue DEV
+
+- Route：`/YMES/RPT/WaferVisualizationReport`；fallback menu：RPT／芯片測試報表。
+- 固定合成 Customer／OP／MO／Lot／Component／Wafer／BIN 資料，模擬 checkbox 條件、Final／History、日期篩選、排序、結果勾選、單片 Wafer Map、色彩設定、單頁／多頁選擇與匯出條件驗證。
+- Wafer 點位是合成示意，彙總數量取固定假資料。CSV 模擬多片報表欄位，SVG 模擬單片圖；不呼叫 Service／API／資料庫、不讀取或寫入本機 bin 色彩檔。正式 XLSX 樣板與格式由來源 `clsWaferExportHanlder` 負責，DEV CSV／SVG 不是正式契約。
+
+## 家用端 API／schema handoff
+
+- 建議提供 Function ACL 保護、參數化且有日期跨度／回傳筆數上限的唯讀 `GET /api/rpt/wafer-visualization`；至少要求已啟用的 CustomerNo、MONo、LotNo 其中一項。OP 單值；回傳固定欄位與 `bins: { BINxx: count }` map，不依賴 SQL／動態欄名。保留 Final=`CurVersion=1`、History=全部版本的來源語意。
+- Wafer Map 可併入受限結果或另提供以 WaferSerialNo + MONo + SlotNo 為複合條件的唯讀 endpoint；單用 WaferSerialNo 不能假定唯一。回傳 WIPWaferMAP 點位與匯出必需的 Bin／Parameter／MO／設備／Attribute 資料，先確認必要欄位及資料關聯，再裁減來源 DataSet。
+- 多片匯出沿用 25 片、相同 Program／Version、同 MO／CustomerLot、相同 SizeX／SizeY 的防護。需由家用端核對來源 workbook layout／公式與 Bin Color local preference 如何在 Web 版承接；目前來源未提供下載樣板或 Web 色彩持久化契約。不要把單片查詢、本機 `ObjectFileHandler` 設定混為正式資料寫入。
+- 查詢涉及來源明確使用的表／關聯：`TBL_CPWIPWAFERBINSUMMARY`、`tblWIPLotBasis`、`tblWIPComponentState`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_CPWIPWaferParameter`、`tbl_CPSYSBin`、`tblSYSParameter`、MO property／component、Contact Attribute／Equipment、`tblEQPEquipmentBasis`、ComponentBasis 與 Customer／OP／Program lookup。報表唯讀，不要求新增業務資料表。
+- repo 內 `docs/modules/WIP/晶圓針測資料匯出.md` 有列出 Wafer MAP、Bin Summary、Bin Define 等共享查詢來源；尚無上述表的完整同版 Oracle DDL／metadata handoff。桌機無可用受保護 Oracle profile／attachment，本輪未連 MESTEST，沒有推測 CREATE-only SQL。家用端先以 YMES live catalog／既有 migrations 核對 schema；不存在可用 DDL 時，沿公司端取得部署同版 Oracle metadata 後再決定是否需 migration。
+- Core SQL 以字串串接，正式端須改參數化；以複合 Wafer key 避免跨工單／Slot 錯配，限制歷史查詢跨度與分頁，保留穩定排序，並從登入者權限套用 Customer／Lot 範圍。
+
+## 未驗證
+
+- 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
+- 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。

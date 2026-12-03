@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 RTP02 晶圓視覺化報表 DEV 交付
+- [x] 核對 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot`、Program Bin lookup 與 `clsWaferExportHanlder` 單片／多片匯出限制。
+- [x] 完成 `/YMES/RPT/WaferVisualizationReport` DEV：checkbox 篩選、Final／History、日期、結果選取、Wafer Map、Bin 色彩、Single／Multi Page 假匯出；新增 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)，更新 App、索引、handoff 與兩端 TODO。
+- [ ] Wafer Summary／Map／Bin Define／Parameter／System Bin 等共享表同版 Oracle DDL／metadata 缺件；受保護 Oracle profile 不存在，未查 MESTEST、未猜 CREATE。家用端先核 YMES live schema／migration 與複合 Wafer key，再定義唯讀 API／匯出契約。
+- [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；未執行 build／test/browser。下一項依選單清冊 RTP01，後續持續處理尚缺功能。
+
 ## 2026-12-03 RTP03 晶圓缺陷報表 DEV 交付
 - [x] 核對 THEIL inline Form／Designer、`IC_CP_PKG.wsWIP.LoadProbingLog_Ext`／`LoadCPWIPWaferBinDefine`、Core `clsLot` 查詢、動態 BIN 與 Fail Bin Pareto 流程。
 - [x] 完成 `/YMES/RPT/WaferDefectChart` DEV：查詢條件／必要欄位驗證、Customer／CP_PROBE OP lookup、Final／History、EndTestTime、結果 grid、單列 Fail Bin 圖表、CSV／SVG 假資料匯出；新增 [RTP03 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)，更新 App、索引、交接與兩端 TODO。
 - [ ] `tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 同版 Oracle DDL／metadata 缺件；本機受保護 Oracle attachment 不存在，未查 MESTEST、未猜 CREATE。家用端先比對 YMES live schema／migration，再確認正式唯讀 API 使用的表與 BIN 擴充邏輯。
-- [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；未執行 build／test/browser。下一項依清冊 RTP02「晶圓視覺化報表」。
+- [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；未執行 build／test/browser。RTP03 與 RTP02 已完成公司端交接，目前下一項依清冊 RTP01。
 - [ ] PM_載具保養回收請一併協助尋找同部署版 `CarrierApi.GetRecycleGroupCandidates`／`CreateRecycleGroup` server Controller、Service、SQL／外部呼叫及部署版本；確認資料來源與 owner 後提供相關原生 DDL／metadata、CanSelect、分組編號、交易與重送語意。CarrierApi 專案線索沿用載具批次保養既有請求；不需憑證或業務資料。
 
 ## 2026-12-03 XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收 DEV 交付

@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：RTP03「晶圓缺陷報表」已核對 THEIL inline Form／Designer、`IC_CP_PKG.wsWIP` Service 與 `clsLot` Core；完成查詢／lookup、Final／History、日期、動態 BIN grid、Fail Bin Pareto 與 CSV／SVG 假資料 DEV。詳 [RTP03 規格](modules/RPT/晶圓缺陷報表_RTP03.md)。四張 bin 表同版 Oracle DDL／metadata 缺件，桌機受保護 attachment 不存在，未查 MESTEST／猜 CREATE；未連 PostgreSQL／做正式 API/schema。下一項依清冊 RTP02「晶圓視覺化報表」，完成後照順序持續處理尚缺模組。
+最新接續點（2026-12-03）：RTP02「晶圓視覺化報表」已核對 inline WinForms／Service／Core、Wafer Map 與 workbook helper；完成查詢條件、Final／History、單片地圖、多片選取／色彩與匯出限制 DEV。詳 [RTP02 規格](modules/RPT/晶圓視覺化報表_RTP02.md)。相關共享 wafer／lot／bin 表同版 Oracle DDL／metadata 尚未取得，桌機受保護 profile 不存在，未查 MESTEST／猜 CREATE；未連 PostgreSQL／做正式 API/schema。下一項依清冊 RTP01，完成後照順序持續處理尚缺模組。
 
 前次接續點（2026-12-03）：XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」已核對 THEIL Form／Designer 與 AccessoryApi consumer；完成掃碼／輸入、雙擊選取、CanSelect 防護與 Confirm Group DEV，詳 [規格](modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。本機未找到 AccessoryApi server Controller／Service／SQL/Core，CanSelect 規則、群組 side effect 與資料物件未知，未猜 DDL。PM_JACK 與已完成 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；已將 PM_JACK 路由到既有 WorkOrderFinish 頁面，不另複刻相同 UI。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 

@@ -188,6 +188,7 @@ import RptScriptReport from './components/RptScriptReport.vue'
 import RptSubscriptionManagement from './components/RptSubscriptionManagement.vue'
 import RptReportMap from './components/RptReportMap.vue'
 import RptWaferDefectChart from './components/RptWaferDefectChart.vue'
+import RptWaferVisualizationReport from './components/RptWaferVisualizationReport.vue'
 import AutoRunScheduleDevPreview from './components/AutoRunScheduleDevPreview.vue'
 import AutoRunHistoryDevPreview from './components/AutoRunHistoryDevPreview.vue'
 import B2BScheduleDevPreview from './components/B2BScheduleDevPreview.vue'
@@ -1050,6 +1051,7 @@ const fallbackMenuTree: MenuNode[] = [
       ],
     }, {
       id: 'menu:RPT:CP TEST', label: '芯片測試報表', shortLabel: '芯片測試', children: [
+        { id: 'function:RPT:P_WAFER VISUALIZATION REPORT', label: '晶圓視覺化報表', shortLabel: '晶圓視覺化', functionNo: 'P_WAFER VISUALIZATION REPORT', moduleNo: 'RPT' },
         { id: 'function:RPT:P_WAFER DEFECT CHART', label: '晶圓缺陷報表', shortLabel: '晶圓缺陷', functionNo: 'P_WAFER DEFECT CHART', moduleNo: 'RPT' },
       ],
     }, {
@@ -1219,6 +1221,7 @@ const menuSource = ref<'loading' | 'api' | 'fallback' | 'error'>('fallback')
 const menuError = ref('')
 
 const menuRoutes: Record<string, string> = {
+  'function:RPT:P_WAFER VISUALIZATION REPORT': appBasePath + '/RPT/WaferVisualizationReport',
   'function:RPT:P_WAFER DEFECT CHART': appBasePath + '/RPT/WaferDefectChart',
   'function:RPT:QC DAILY OUTPUT': appBasePath + '/RPT/QcDailyOutput',
   'function:RPT:QC WEEKLY OUTPUT': appBasePath + '/RPT/QcWeeklyOutput',
@@ -2167,6 +2170,7 @@ const isRt308MoPackingStatePage = computed(() => activeMasterKey.value === 'func
 const isRt309MoPackingLogPage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING STATUS LOG REPORT')
 const isRt401YieldReportPage = computed(() => activeMasterKey.value === 'function:RPT:YIELD REPORT')
 const isRtp03WaferDefectChartPage = computed(() => activeMasterKey.value === 'function:RPT:P_WAFER DEFECT CHART')
+const isRtp02WaferVisualizationReportPage = computed(() => activeMasterKey.value === 'function:RPT:P_WAFER VISUALIZATION REPORT')
 const isRt402ProductYieldPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT YIELD')
 const isRt403ProductOutputMonthPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT OUTPUT MONTH')
 const isRt404LotHistoryDetailPage = computed(() => activeMasterKey.value === 'function:RPT:LOT HISTORY DETAIL')
@@ -5283,6 +5287,7 @@ async function signOut(): Promise<void> {
         <RptSplitMergeDraw v-else-if="isRt407SplitMergeDrawPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcDailyOutput v-else-if="isRt408QcDailyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcWeeklyOutput v-else-if="isRt409QcWeeklyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptWaferVisualizationReport v-else-if="isRtp02WaferVisualizationReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptWaferDefectChart v-else-if="isRtp03WaferDefectChartPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineProduction v-else-if="isRt701OnlineProductionPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineCycleTime v-else-if="isRt702OnlineCycleTimePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
