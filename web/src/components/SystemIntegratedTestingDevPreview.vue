@@ -87,7 +87,10 @@ const lastRunResults = ref<IntegrationApi[]>([])
 const editorOpen = ref(false)
 const editorMode = ref<EditorMode>('add')
 const formError = ref('')
-const deleteTargetId = ref('')
+const deleteTarget = ref<IntegrationApi | null>(null)
+const editorTarget = ref<IntegrationApi | null>(null)
+const editorBaseline = ref('')
+let disposed = false
 let nextId = 1
 let delayTimer: ReturnType<typeof setTimeout> | undefined
 let finishDelay: (() => void) | undefined
@@ -95,7 +98,7 @@ let finishDelay: (() => void) | undefined
 const visibleApis = computed(() => apis.value
   .filter(api => api.integratedName === selectedSystem.value && api.serviceClass === selectedClass.value)
   .sort((left, right) => left.executeSequence - right.executeSequence || left.integratedServiceName.localeCompare(right.integratedServiceName)))
-const selectedApi = computed(() => apis.value.find(api => api.id === selectedApiId.value) ?? visibleApis.value[0] ?? null)
+const selectedApi = computed(() => visibleApis.value.find(api => api.id === selectedApiId.value) ?? null)
 const totalCount = computed(() => apis.value.length)
 const passedCount = computed(() => apis.value.filter(api => api.result === '成功').length)
 const failedCount = computed(() => apis.value.filter(api => api.result === '失敗').length)
@@ -149,27 +152,48 @@ function blankDraft(name: string, serviceClass: ServiceClass): ApiDraft {
 }
 
 function selectSystem(name: string, serviceClass: ServiceClass): void {
+  if (running.value || editorOpen.value) return
   selectedSystem.value = name
   selectedClass.value = serviceClass
   selectedApiId.value = apis.value.find(api => api.integratedName === name && api.serviceClass === serviceClass)?.id ?? ''
-  deleteTargetId.value = ''
+  deleteTarget.value = null
 }
 
 function formatDate(value: string): string {
   return value ? new Date(value).toLocaleString('zh-TW', { hour12: false }) : '—'
 }
 
+function selectApi(api: IntegrationApi): void {
+  if (running.value || editorOpen.value || !visibleApis.value.some(row => row.id === api.id)) return
+  selectedApiId.value = api.id
+  deleteTarget.value = null
+}
+
 function openEditor(mode: EditorMode, api: IntegrationApi | null = null): void {
+  if (running.value || editorOpen.value || (mode !== 'add' && (!api || selectedApi.value?.id !== api.id))) return
   editorMode.value = mode
   formError.value = ''
-  deleteTargetId.value = ''
-  const base = api ? { ...api } : blankDraft(selectedSystem.value, selectedClass.value)
+  deleteTarget.value = null
+  editorTarget.value = api ? { ...api } : null
+  const base = blankDraft(selectedSystem.value, selectedClass.value)
+  if (api) {
+    // Copy only draft fields: an API row also contains id and test results.
+    for (const key of Object.keys(base) as (keyof ApiDraft)[]) {
+      ;(base as unknown as Record<string, unknown>)[key] = api[key]
+    }
+  }
   Object.assign(draft, base)
   if (mode === 'copy') {
     draft.integratedServiceName = `${draft.integratedServiceName}_COPY`
     draft.executeSequence += 1
   }
+  editorBaseline.value = JSON.stringify(draft)
   editorOpen.value = true
+}
+function closeEditor(): void {
+  if (JSON.stringify(draft) !== editorBaseline.value && !window.confirm('表單尚有未保存的內容，是否放棄？')) return
+  editorOpen.value = false
+  editorTarget.value = null
 }
 
 function resetResult(api: IntegrationApi): void {
@@ -187,18 +211,24 @@ function saveDraft(): void {
     formError.value = '請輸入 Service Name。'
     return
   }
-  if (!Number.isFinite(Number(draft.executeSequence)) || Number(draft.executeSequence) < 0) {
+  if (String(draft.executeSequence).trim() === '' || !Number.isSafeInteger(Number(draft.executeSequence)) || Number(draft.executeSequence) < 0) {
     formError.value = '執行順序必須是 0 或正整數。'
     return
   }
-  const editingId = editorMode.value === 'edit' ? selectedApiId.value : ''
+  if (!editorOpen.value || running.value) return
+  const source = editorTarget.value
+  if (editorMode.value !== 'add' && (!source || selectedApi.value?.id !== source.id || JSON.stringify(selectedApi.value) !== JSON.stringify(source))) {
+    formError.value = '來源已變更，請重新開啟表單。'
+    return
+  }
+  const editingId = editorMode.value === 'edit' ? source!.id : ''
   const duplicate = apis.value.some(api => api.id !== editingId && api.integratedName === draft.integratedName && api.integratedServiceName.toLowerCase() === serviceName.toLowerCase() && api.serviceClass === draft.serviceClass)
   if (duplicate) {
     formError.value = '同一系統與方向已有相同 Service Name。'
     return
   }
 
-  const apiBeingEdited = selectedApi.value
+  const apiBeingEdited = editorMode.value === 'edit' ? selectedApi.value : null
   if (editorMode.value === 'edit' && apiBeingEdited) {
     Object.assign(apiBeingEdited, draft, { integratedServiceName: serviceName, executeSequence: Number(draft.executeSequence) })
     resetResult(apiBeingEdited)
@@ -210,13 +240,32 @@ function saveDraft(): void {
   selectedSystem.value = draft.integratedName
   selectedClass.value = draft.serviceClass
   editorOpen.value = false
+  editorTarget.value = null
 }
 
+function requestDelete(): void {
+  if (running.value || editorOpen.value || !selectedApi.value) return
+  deleteTarget.value = { ...selectedApi.value }
+}
 function confirmDelete(): void {
-  if (!deleteTargetId.value) return
-  apis.value = apis.value.filter(api => api.id !== deleteTargetId.value)
+  const target = deleteTarget.value
+  if (running.value || editorOpen.value || !target) return
+  if (!selectedApi.value || selectedApi.value.id !== target.id || JSON.stringify(selectedApi.value) !== JSON.stringify(target)) {
+    deleteTarget.value = null
+    progressLabel.value = '刪除目標已變更，請重新選取。'
+    return
+  }
+  apis.value = apis.value.filter(api => api.id !== target.id)
   selectedApiId.value = visibleApis.value[0]?.id ?? ''
-  deleteTargetId.value = ''
+  deleteTarget.value = null
+}
+function commitSimulation(before: IntegrationApi, after: IntegrationApi): boolean {
+  const current = apis.value.find(row => row.id === before.id)
+  if (!current || JSON.stringify(current) !== JSON.stringify(before)) return false
+  current.result = after.result; current.duration = after.duration
+  current.startTime = after.startTime; current.endTime = after.endTime
+  current.responseXML = after.responseXML; current.testMessage = after.testMessage
+  return true
 }
 
 function delay(ms: number): Promise<void> {
@@ -235,10 +284,12 @@ function mockResponse(api: IntegrationApi, success: boolean): string {
 }
 
 async function simulateApi(api: IntegrationApi, batch: boolean): Promise<void> {
+  resetResult(api)
   if (batch && api.selfTestDataInitial.trim()) {
     api.testMessage = 'DEV 模擬：準備測試資料（未執行 SelfTestDataInitial SQL）'
     progressLabel.value = `${api.integratedName} / ${api.integratedServiceName}：準備測試資料（僅模擬）`
     await delay(180)
+    if (disposed) return
   }
   if (cancelRequested.value) {
     api.result = '已取消'
@@ -252,6 +303,7 @@ async function simulateApi(api: IntegrationApi, batch: boolean): Promise<void> {
   api.testMessage = 'DEV 模擬：呼叫介面；沒有網路請求'
   progressLabel.value = `${api.integratedName} / ${api.integratedServiceName}：呼叫介面（僅模擬）`
   await delay(batch ? 260 : 320)
+  if (disposed) return
   if (cancelRequested.value) {
     api.result = '已取消'
     api.endTime = new Date().toISOString()
@@ -272,16 +324,20 @@ async function simulateApi(api: IntegrationApi, batch: boolean): Promise<void> {
     api.testMessage += '；DEV 模擬 Lot Reverse（未呼叫 wsWIP）'
     progressLabel.value = `${api.integratedName} / ${api.integratedServiceName}：Lot Reverse（僅模擬）`
     await delay(120)
+    if (disposed) return
   }
   if (batch && api.selfTestDataRecovery.trim()) {
     progressLabel.value = `${api.integratedName} / ${api.integratedServiceName}：清除測試資料（僅模擬，未執行 SelfTestDataRecovery SQL）`
     await delay(120)
+    if (disposed) return
   }
 }
 
 async function runSingle(): Promise<void> {
-  const api = selectedApi.value
-  if (!api || running.value) return
+  const current = selectedApi.value
+  if (!current || running.value || editorOpen.value) return
+  const before = { ...current }
+  const api = { ...current }
   lastRunResults.value = []
   running.value = true
   cancelRequested.value = false
@@ -289,31 +345,39 @@ async function runSingle(): Promise<void> {
   runStartedAt.value = new Date().toISOString()
   const start = performance.now()
   await simulateApi(api, false)
-  lastRunResults.value = [api]
+  if (disposed) return
+  if (!commitSimulation(before, api)) { progressLabel.value = '目標已變更，模擬結果未套用。'; running.value = false; return }
+  lastRunResults.value = [{ ...api }]
   progress.value = api.result === '已取消' ? 0 : 100
   finishRun(start)
 }
 
 async function runAll(): Promise<void> {
-  if (running.value || apis.value.length === 0) return
+  if (running.value || editorOpen.value || apis.value.length === 0) return
   running.value = true
   cancelRequested.value = false
   progress.value = 0
   progressLabel.value = '開始依系統、方向及 ExecuteSequence 排序模擬'
   runStartedAt.value = new Date().toISOString()
   const start = performance.now()
-  const ordered = [...apis.value].sort((a, b) => a.integratedName.localeCompare(b.integratedName) || a.serviceClass - b.serviceClass || a.executeSequence - b.executeSequence)
+  const ordered = apis.value.map(row => ({ ...row })).sort((a, b) => a.integratedName.localeCompare(b.integratedName) || a.serviceClass - b.serviceClass || a.executeSequence - b.executeSequence)
   lastRunResults.value = []
 
   for (let index = 0; index < ordered.length; index += 1) {
-    const api = ordered[index]
+    if (disposed) return
+    const before = ordered[index]
+    const api = { ...before }
     if (cancelRequested.value) {
+      resetResult(api)
       api.result = '已取消'
       api.testMessage = 'DEV 模擬：尚未執行此項'
+      if (!commitSimulation(before, api)) { progressLabel.value = '目標已變更，後續模擬已停止。'; running.value = false; return }
       continue
     }
     await simulateApi(api, true)
-    lastRunResults.value.push(api)
+    if (disposed) return
+    if (!commitSimulation(before, api)) { progressLabel.value = '目標已變更，後續模擬已停止。'; running.value = false; return }
+    lastRunResults.value.push({ ...api })
     progress.value = Math.round(((index + 1) / ordered.length) * 100)
   }
   progressLabel.value = cancelRequested.value ? '已取消；本次沒有對外部系統執行操作' : '批次模擬完成；本次沒有對外部系統執行操作'
@@ -348,6 +412,7 @@ function resetResults(): void {
 }
 
 onBeforeUnmount(() => {
+  disposed = true
   cancelRequested.value = true
   if (delayTimer) clearTimeout(delayTimer)
   finishDelay?.()
@@ -356,6 +421,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="integration-page">
+    <div :inert="editorOpen" style="display: contents">
     <header class="page-heading">
       <div>
         <p class="eyebrow">SYS / SS513 · DEV SIMULATION</p>
@@ -381,10 +447,10 @@ onBeforeUnmount(() => {
         <p class="system-type">{{ system.eaiType }}</p>
         <p class="system-url">{{ system.webServiceUrl }}</p>
         <div class="system-actions">
-          <button class="direction-button" type="button" :class="{ active: selectedSystem === system.name && selectedClass === 0 }" @click="selectSystem(system.name, 0)">
+          <button class="direction-button" type="button" :disabled="running" :class="{ active: selectedSystem === system.name && selectedClass === 0 }" @click="selectSystem(system.name, 0)">
             <span>MES 接收端</span><strong>{{ apis.filter(api => api.integratedName === system.name && api.serviceClass === 0 && api.result === '成功').length }}/{{ system.receiverCount }}</strong>
           </button>
-          <button class="direction-button" type="button" :class="{ active: selectedSystem === system.name && selectedClass === 1 }" @click="selectSystem(system.name, 1)">
+          <button class="direction-button" type="button" :disabled="running" :class="{ active: selectedSystem === system.name && selectedClass === 1 }" @click="selectSystem(system.name, 1)">
             <span>MES 發起端</span><strong>{{ apis.filter(api => api.integratedName === system.name && api.serviceClass === 1 && api.result === '成功').length }}/{{ system.initiatorCount }}</strong>
           </button>
         </div>
@@ -409,21 +475,21 @@ onBeforeUnmount(() => {
             <button class="button button-primary small" type="button" :disabled="running" @click="openEditor('add')">新增</button>
             <button class="button small" type="button" :disabled="!selectedApi || running" @click="openEditor('edit', selectedApi)">編輯</button>
             <button class="button small" type="button" :disabled="!selectedApi || running" @click="openEditor('copy', selectedApi)">複製</button>
-            <button v-if="!deleteTargetId" class="button button-danger-outline small" type="button" :disabled="!selectedApi || running" @click="deleteTargetId = selectedApi?.id ?? ''">刪除</button>
-            <template v-else><button class="button button-danger small" type="button" @click="confirmDelete">確認刪除</button><button class="button small" type="button" @click="deleteTargetId = ''">取消</button></template>
+            <button v-if="!deleteTarget" class="button button-danger-outline small" type="button" :disabled="!selectedApi || running" @click="requestDelete">刪除</button>
+            <template v-else><span>刪除 {{ deleteTarget.integratedName }} / {{ deleteTarget.integratedServiceName }}（{{ deleteTarget.serviceClass }}）？</span><button class="button button-danger small" type="button" @click="confirmDelete">確認刪除</button><button class="button small" type="button" @click="deleteTarget = null">取消</button></template>
           </div>
         </div>
 
         <div class="direction-tabs" role="tablist" aria-label="介面方向">
-          <button type="button" role="tab" :aria-selected="selectedClass === 0" :class="{ active: selectedClass === 0 }" @click="selectSystem(selectedSystem, 0)">MES 接收端 <span>{{ apis.filter(api => api.integratedName === selectedSystem && api.serviceClass === 0).length }}</span></button>
-          <button type="button" role="tab" :aria-selected="selectedClass === 1" :class="{ active: selectedClass === 1 }" @click="selectSystem(selectedSystem, 1)">MES 發起端 <span>{{ apis.filter(api => api.integratedName === selectedSystem && api.serviceClass === 1).length }}</span></button>
+          <button type="button" role="tab" :disabled="running" :aria-selected="selectedClass === 0" :class="{ active: selectedClass === 0 }" @click="selectSystem(selectedSystem, 0)">MES 接收端 <span>{{ apis.filter(api => api.integratedName === selectedSystem && api.serviceClass === 0).length }}</span></button>
+          <button type="button" role="tab" :disabled="running" :aria-selected="selectedClass === 1" :class="{ active: selectedClass === 1 }" @click="selectSystem(selectedSystem, 1)">MES 發起端 <span>{{ apis.filter(api => api.integratedName === selectedSystem && api.serviceClass === 1).length }}</span></button>
         </div>
 
         <div class="table-wrap">
           <table>
             <thead><tr><th>順序</th><th>Service Name</th><th>介面類型</th><th>測試結果</th><th>耗時</th></tr></thead>
             <tbody>
-              <tr v-for="api in visibleApis" :key="api.id" :class="{ selected: selectedApiId === api.id }" @click="selectedApiId = api.id">
+              <tr v-for="api in visibleApis" :key="api.id" :class="{ selected: selectedApiId === api.id }" @click="selectApi(api)">
                 <td>{{ api.executeSequence }}</td><td><strong>{{ api.integratedServiceName }}</strong><small>{{ api.functionKey || '未設定 Function Key' }}</small></td>
                 <td>{{ api.standardMethod ? '標準介面' : '二開介面' }}</td>
                 <td><span class="result-pill" :class="api.result === '成功' ? 'pass' : api.result === '失敗' ? 'fail' : api.result === '測試中' ? 'running' : ''">{{ api.result }}</span></td>
@@ -444,7 +510,7 @@ onBeforeUnmount(() => {
           <div><dt>ExecuteUndo</dt><dd>{{ selectedApi.executeUndo ? '啟用（DEV 只顯示，不反轉 Lot）' : '未啟用' }}</dd></div>
           <div><dt>描述</dt><dd>{{ selectedApi.serviceDescription || '—' }}</dd></div>
         </dl>
-        <label v-if="selectedApi" class="request-editor"><span>Request XML · 僅頁面記憶體</span><textarea v-model="selectedApi.requestXML" rows="5" spellcheck="false"></textarea></label>
+        <label v-if="selectedApi" class="request-editor"><span>Request XML · 僅頁面記憶體</span><textarea v-model="selectedApi.requestXML" :disabled="running" @input="resetResult(selectedApi)" rows="5" spellcheck="false"></textarea></label>
         <div v-if="selectedApi" class="xml-preview"><div class="code-heading"><span>Response XML</span><span>{{ selectedApi.result }}</span></div><pre>{{ selectedApi.responseXML || '尚未有模擬回應' }}</pre></div>
         <p v-if="selectedApi?.testMessage" class="last-message">{{ selectedApi.testMessage }}</p>
         <p v-if="!selectedApi" class="empty-detail">選取介面後檢視 Request／Response 與來源欄位。</p>
@@ -456,16 +522,17 @@ onBeforeUnmount(() => {
       <div class="progress-track"><i :style="{ width: `${progress}%` }"></i></div>
       <p class="progress-label">{{ progressLabel }}</p>
       <div class="run-times"><span>開始：{{ formatDate(runStartedAt) }}</span><span>結束：{{ formatDate(runEndedAt) }}</span></div>
-      <div v-if="resultChart.length" class="response-chart" aria-label="介面回應時間">
+      <div v-if="resultChart.length" class="response-chart" aria-label="上次模擬的介面回應時間"><p>上次模擬快照；修改設定後不代表已重新測試。</p>
         <div v-for="api in resultChart" :key="api.id" class="chart-row"><span>{{ api.integratedName }} · {{ api.integratedServiceName }}</span><div class="bar-track"><i :class="api.result === '失敗' ? 'bar-fail' : 'bar-pass'" :style="{ width: api.barWidth }"></i></div><strong>{{ api.duration?.toFixed(3) }}s</strong></div>
       </div>
     </section>
 
     <footer class="page-footer">資料只存在目前分頁記憶體；關閉或重整即還原 DEV 樣本。本頁沒有呼叫 wsSYS、wsWIP、COM_ERP、外部 URL 或資料庫。</footer>
 
-    <div v-if="editorOpen" class="modal-backdrop" @click.self="editorOpen = false">
+    </div>
+    <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor">
       <section class="editor-modal" role="dialog" aria-modal="true" aria-labelledby="editor-title">
-        <header class="modal-heading"><div><p class="eyebrow">DEV MEMORY ONLY</p><h2 id="editor-title">{{ editorMode === 'add' ? '新增介面' : editorMode === 'edit' ? '編輯介面' : '複製介面' }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="editorOpen = false">×</button></header>
+        <header class="modal-heading"><div><p class="eyebrow">DEV MEMORY ONLY</p><h2 id="editor-title">{{ editorMode === 'add' ? '新增介面' : editorMode === 'edit' ? '編輯介面' : '複製介面' }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeEditor">×</button></header>
         <div class="editor-grid">
           <label><span>External System</span><input :value="draft.integratedName" disabled></label>
           <label><span>Service Class</span><select v-model.number="draft.serviceClass" :disabled="editorMode === 'edit'"><option :value="0">0 · MES 接收端</option><option :value="1">1 · MES 發起端</option></select></label>
@@ -481,7 +548,7 @@ onBeforeUnmount(() => {
           <label class="wide"><span>SelfTestDataRecovery（不執行）</span><textarea v-model="draft.selfTestDataRecovery" rows="2" spellcheck="false" placeholder="僅文字欄位；DEV 絕不執行"></textarea></label>
         </div>
         <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
-        <div class="modal-actions"><button class="button" type="button" @click="editorOpen = false">取消</button><button class="button button-primary" type="button" @click="saveDraft">儲存到本頁記憶體</button></div>
+        <div class="modal-actions"><button class="button" type="button" @click="closeEditor">取消</button><button class="button button-primary" type="button" @click="saveDraft">儲存到本頁記憶體</button></div>
       </section>
     </div>
   </main>
