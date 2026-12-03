@@ -5394,7 +5394,7 @@ async function signOut(): Promise<void> {
         <SystemFunctionControl v-else-if="isSs510FunctionControlPage" ref="ss510Control" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemDataArchive v-else-if="isSs511DataArchivePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemPasswordEncodeBase64 v-else-if="isSs512PasswordEncodeBase64Page" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemIntegratedTesting v-else-if="isSs513IntegratedTestingPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <SystemIntegratedTesting v-else-if="isSs513IntegratedTestingPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobMapDevPreview v-else-if="isIu103IssueJobMapPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

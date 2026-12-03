@@ -1,5 +1,7 @@
 # 家裡電腦接手清單
 
+- [x] 2026-12-03 CUA `service_info` 多次逾時：root 執行 `mcp__cua_repl.js_reset` 後以 `cua.getState()` 恢復；僅重置 JS session bindings，未關閉瀏覽器分頁或原生程式。程序存在／MCP ready 不代表呼叫健康，根因未確定；只讀排查範圍及後續安全步驟見 [瀏覽器控制排查](docs/qa/browser-control-troubleshooting.md)。
+
 ## HOME handoff：SYS SS508 連線狀況（2026-12-03）
 - [x] 家用端 DEV 合成預覽已修確認目標快照／刷新競態、背景 inert 與身份／環境切換重置；局部型檢、隔離 app-browser 合成 callback 與操作範圍見 [SS508 模組](docs/modules/SYS/連線狀況_SS508.md)。正式 session provider、Function/data ACL、API 與刪除驗證仍未完成，沒有操作正式 session 或 DB。
 - [x] 公司端完成 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)與 `/YMES/SYS/ConnectionMonitor` DEV：在線 session／license 假資料、刷新、idle 標示及僅作用於本頁的假 Delete。
@@ -6386,7 +6388,7 @@ C:\Users\User
 - [x] DEV 預覽修正身份／DEV 切換清場、主表與子關聯的可見目標／刪除快照、目的端切換清舊比對、模擬封存日期與目標確認、草稿關閉提示及卸載時 timer／合成密碼清理；局部 vue-tsc 與獨立靜態複審通過。僅合成記憶體，未驗正式 API、ACL 或跨資料庫交易。
 - [x] 55325 app-browser（wrapper `17215b03`／DEV `6e3bfe51`）：刪主表確認列出 `DEMO_MO_LOG` 及連帶 `DEMO_MO_LOG_ITEM`，確認後僅剩 `DEMO_LOT_TRACE`、無關聯；模擬封存確認列截止日、目的端與表格；取消後切 QA-B 恢復初始主表與關聯，關 DEV 顯示 API 未接。舊 DEV `acc6cc4e` 另驗勾關聯後新增主表會清選取、回原主表關聯保留。空日期、切換目的端及密碼草稿尚未 browser 測試；測試站已停止。
 - [x] 最終 DEV `d0899fe9` 開啟三種新增表單時清除前次提示，局部 vue-tsc 通過；55325 窄測新增主表、關聯、目的端各以空白觸發必填錯誤，取消並重開同表單後均不再顯示舊錯誤；其他行為未在此版重驗。
-- [ ] SS511 側欄異頁 leaf／Home 草稿保護候選已完成局部型檢與獨立靜態複審，尚未提交。55328 首次 host HTTP 與 browser 服務資訊階段逾時；重啟後空載 HTTP 200、App 轉換 200 約 20 秒，預熱後 browser 重接仍逾時，未登入或操作。待用合成資料重測鍵盤導覽是否可達、取消保留／接受離頁、同頁／無草稿與身分／DEV／登出清場；本頁 modal inert 不涵蓋 App 側欄及焦點，Back／Forward、refresh 等不在候選範圍。詳 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)。
+- [ ] SS511 側欄異頁 leaf／Home 草稿保護候選已完成局部型檢與獨立靜態複審，尚未提交。55328 首次 host HTTP 與 browser 服務資訊階段逾時；重啟後空載 HTTP 200、App 轉換 200 約 20 秒，預熱後 browser 重接仍逾時，未登入或操作。官方 js_reset 後 getState 一度恢復，55328 預熱 App HTTP 200 約 1.1 秒，但舊 tab 空白、reload 後工具再逾時並 kernel reset，仍未登入操作，站已停止。待用合成資料重測鍵盤導覽是否可達、取消保留／接受離頁、同頁／無草稿與身分／DEV／登出清場；本頁 modal inert 不涵蓋 App 側欄及焦點，Back／Forward、refresh 等不在候選範圍。詳 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)。
 
 - [ ] Pull 最新 main 並閱讀 [SS511 規格](docs/modules/SYS/數據封存_SS511.md)。公司端已核對 Form／Service／Core 並完成五分頁 Vue DEV；封存、刪除、目的端結構修正只是假資料模擬，未連 PostgreSQL、未做正式 API/schema。
 - [ ] 公司端未找到 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 的可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在。家用端先唯讀核 YMES catalog／migrations／權限；不得從 Core DML 自行推 CREATE，需部署同版 Oracle DDL／dictionary 後才決定是否建缺表。
@@ -6406,7 +6408,7 @@ C:\Users\User
 - [ ] Base64 可逆而不是密碼學保護。不得將 Base64 當成憑證儲存或傳輸保護；正式系統憑證使用 server-side secret management／適當密碼學機制。
 
 ## HOME 2026-12-03 SYS SS513 外部集成測試 handoff
-- [ ] 家用 DEV 修正候選保留工作樹、未提交：wrapper `4b9f4f13`／DEV `0b01293f` 與 App 該頁身分接線；可見編輯／刪除目標快照重驗、非負安全整數、模擬快照與取消／卸載清理、Request 變更清舊結果及切身分清場，兩元件局部 vue-tsc 通過，release_audit 獨立靜態複審未見本輪阻擋。app-browser `service_info` 逾時，尚未驗 browser；需以禁網合成資料重測。頁內 inert 不涵蓋 App 側欄，側欄／Back／refresh 可能繞過草稿確認；正式 API、外部執行與 ACL 未接／未驗。不得執行 SQL 或外部系統測試。
+- [x] 家用 DEV 修正與指定隔離驗證：wrapper `4b9f4f13`／DEV `0b01293f` 與 App 該頁身分接線；可見編輯／刪除目標快照重驗、非負安全整數、模擬快照與取消／卸載清理、Request 變更清舊結果及切身分清場，兩元件局部 vue-tsc 通過，release_audit 獨立靜態複審未見本輪阻擋。先前 app-browser `service_info` 逾時；其後 55329 輕量禁網合成 browser 測得編輯 1.5 拒絕、僅選中列可更新、單筆模擬後改 Request 清結果、刪除目標顯示與取消、切 QA-B 清場及關 DEV 提示。browser 未測複製、切列刪除取消、batch cancel、外部側欄及完整 App 接線；另以真 Vue script setup／記憶體 renderer、假 timer 跑 22 項合成程式測試，主代理已重跑通過，並非 DOM／實際鍵盤／App 登入測試；詳模組。頁內 inert 不涵蓋 App 側欄，側欄／Back／refresh 可能繞過草稿確認；正式 API、外部執行與 ACL 未接／未驗。不得執行 SQL 或外部系統測試。
 
 - [ ] Pull 最新 main 並閱讀 [SS513 規格](docs/modules/SYS/外部集成測試_SS513.md)。公司端已核對 CSiMES／THEIL 同 SHA Form／Service／Core，完成只有記憶體假資料的 DEV。頁面沒有連外部 API、執行 SQL、呼叫 wsSYS／wsWIP／COM_ERP 或做 Lot Reverse。
 - [ ] 依部署同版唯讀 catalog／既有 migration 核對 `tblSYSIntegratedTesting` 與 `LoadERPSetting` 實際設定 relation 的 schema、PK／UK／FK、index、trigger、欄型與 nullable/default；不要依 Core SQL 推 CREATE。公司桌機缺受保護 Oracle profile，沒有可信來源 DDL／metadata，未提供猜測 CREATE SQL。
