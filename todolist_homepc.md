@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PRD PDCUSTOMERDEVICE 客戶 DEVICE（2026-12-03）
+- [x] 公司端從 `D:\iMES\CSiMES` Git 歷史找到清冊對應 WinForms／Service／Core，完成 [規格](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md) 與 `/YMES/PRD/CustomerDevice` Vue DEV 假資料頁。Core 表為 `XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`；Form／Service／Core 原始碼 commit 為 `31c529dcf2f232f084a160c51548e8a0a5cb417e`。
+- [ ] 以家用端唯讀 catalog／migration 核對上述兩張主／明細表及 lookup 參照表 live schema，包含欄型、長度、nullable/default、key、index、owner 與權限；桌機 Oracle profile 不存在，未猜型別或 CREATE SQL。
+- [ ] 依規格實作授權與參數化 API、分頁、主／BIN CRUD 及主檔刪除時同交易刪除明細。確認 DataSerial server-side 唯一性、併發／affected rows，並接好客戶主檔、SAP 客戶料號、收料 BINNUM 與 GroupDevice 物料查詢；公司端未連 PostgreSQL、未實作或驗收正式 API。
+
 ## HOME handoff：SYS SS604 監控節點日誌查詢（2026-12-03）
 - [x] 公司端完成 [SS604 Form／Service／Core／Agent 規格](docs/modules/SYS/監控節點日誌查詢_SS604.md) 與 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／migration 核對 Agent 寫入的 `tblSYSMonitorNodeLog` 是否已存在、欄位、型別、nullable/default、PK／index、owner 與 app 權限；公司桌機缺同版 Oracle DDL／受保護 profile，沒有猜 CREATE-only。先核實部署 Agent 是否已使用既有表，避免重複建表。
@@ -169,10 +174,9 @@
 - [ ] 桌機本次沒有受保護 Oracle profile，未取得其餘表的 MESTEST DDL；待公司端安全配置 profile 後，只讀查 metadata 並補 handoff。家用端繼續負責 PostgreSQL/API/schema/migration/部署與正式驗收。
 - [x] EMS `ACC STATE CHANGE DESCRIPTION` 已完成公司端 DEV handoff；INV `CUSRECEIVE` 缺件亦已記錄，公司端接續 PM `XX_PMACC_WOBASISRELEASE`。
 
-## HOME PRD PDCUSTOMERDEVICE 來源缺件通知（2026-12-03）
-- [x] 公司端完成 [來源盤點](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)：清冊所列 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll` 在本機兩份 MES source clone、部署 MESClient、D:\iMES 及可見 Git history 均未找到；現有 ENT 客戶主檔不能當作同一功能。
-- [ ] 若家用端另有不在公司桌機 clone 的同版原始碼，請提供 Form／Designer／專案路徑或部署 DLL/PDB 線索，再由公司端依來源補 DEV 與規格；缺來源前不臆造欄位、UI、表名或 CREATE DDL。
-- [x] 公司端依清冊繼續 `BR_L_COOS_GEN`，其 Form 原始碼位於 `D:\TP-iMes\DEV_SILVA\STD\MESWin\BR\BR_L_COOS_GEN`；家用端仍只負責 PostgreSQL/API/schema 工作。
+## HOME PRD PDCUSTOMERDEVICE 歷史缺件通知已解決（2026-12-03）
+- [x] 原先缺件結論僅因未查 CSiMES Git 歷史；已找到 `frmCustomerDevice`／Designer、`wsTHEIL_Acer.wsPRD` Service、`MEStc_THEIL_Acer.clsProduct` Core，並完成 DEV／規格。詳頂端最新 handoff。
+- [x] 原先接續的 `BR_L_COOS_GEN` 已完成 handoff；家用端只負責 PostgreSQL/API/schema 工作。
 
 ## HOME PRD PD_BATCHMODIFYAREA 產品作業區域批次修改 handoff（2026-12-03）
 - [x] DEV 的 OPNO／身分／環境變更清場與確認目標快照已補強；元件 `9def7738` 通過局部型檢、獨立複審及禁網 app-browser 指定合成操作，包含三列結果、取消／確認、修改條件及切使用者／DEV；詳 [模組紀錄](docs/modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。DEV 確認窗及三筆模擬結果不證明正式 API 實際更新範圍，handler、授權與跨版本規則仍待核。
@@ -188,7 +192,7 @@
 - [ ] 啟動器及子程式 `.vb/.cs` 原始碼未找到；目前只有部署 DLL／EXE／PDB metadata／IL。獨立程式直接使用 Oracle ODP.NET、無可核實 Service／Core；完整 SQL、物件名稱、全部欄位及可信 DDL／metadata 未確認。取得同版完整查詢前不要猜表、CREATE-only schema 或 API 欄位契約；此功能本身不需新增資料表。
 - [ ] 由同版原始碼／受控版本完整還原主／明細查詢與 ClosedXML Excel 輸出格式；完成授權、固定 allowlist、參數化 read-only API，保留單筆／批次結果、分頁／批次上限及每筆狀態。不要把舊桌面程式中的 DB 連線字串帶入 Web/API。
 - [ ] 舊啟動器及子程式含硬編碼 FTP／Oracle 連線憑證；一個 FTP literal 曾意外出現在公司端本地工具輸出，沒有提交 repo，應視為已曝光並儘速輪替。Oracle 連線字串未輸出或使用。正式版移除明文 FTP／桌面直連；Oracle profile／DDL 未提供，公司端未連資料庫。
-- [x] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。PD_BATCHMODIFYAREA handoff 已完成，PDCUSTOMERDEVICE／CUSRECEIVE 缺來源、BR_L_COOS_GEN 與 ACC handoff 已記錄；現接續 PM `XX_PMACC_WOBASISRELEASE`。
+- [x] 公司端未連 YMES PostgreSQL、未做正式 API/schema／migration／部署。PD_BATCHMODIFYAREA、PDCUSTOMERDEVICE、BR_L_COOS_GEN 與 ACC handoff 已完成；CUSRECEIVE 舊缺件結論待 CSiMES 歷史複查。PM `XX_PMACC_WOBASISRELEASE` 已完成。
 
 ## HOME PDI01 產品設備限制維護 handoff（2026-12-03）
 - [x] DEV 設備選取、配件父列與身分／環境清場、儲存錯誤及合成 Accessory Group No 保存已補強；局部型檢、獨立複審和指定隔離 app-browser 情境通過，測試版別及限制見 PDI01 模組。正式 API／來源 schema 尚未驗證，未部署。
@@ -207,7 +211,7 @@
 - [ ] 先取得可信同版 Oracle DDL／metadata：`tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 與 EQP 分類／類型／配件 lookup。公司桌機沒有受保護 Oracle profile；不得由 INSERT／SELECT 欄位推測 PostgreSQL CREATE。
 - [ ] 唯讀核對 YMES live schema、migrations、writers、PK／unique／FK／indexes／triggers；確認群組識別鍵、`AccessoryNo='*'`、Qty／Category 欄位、替代配件去重及既有 Release 參照。
 - [ ] 設計 FunctionKey 授權 API：群組查詢與 lookup、交易式 Add／Edit、Copy、server-side Release 引用守門 Delete、多筆替代類型增刪；確認 Edit 先刪後加的 rollback／併發語意、Delete 對替代列的孤兒處理，以及 `ApproveAccessoryGroup` 共用簽核交易與狀態碼。
-- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA handoff 已完成，PDCUSTOMERDEVICE／CUSRECEIVE 缺來源、BR 外包回貨與 ACC 原因輸入 handoff 亦已記錄；公司端接續 PM `XX_PMACC_WOBASISRELEASE`。
+- [ ] PDI03 正式 schema／API／migration／部署與驗收由家用端負責；公司端未連 PostgreSQL。PDI01、GBOM 匯出、PD_BATCHMODIFYAREA、PDCUSTOMERDEVICE、BR 外包回貨與 ACC 原因輸入 handoff 已記錄；公司端會在本次交接後續查 CUSRECEIVE Git 歷史。
 
 ## HOME 完整前端建置待驗（2026-12-03）
 - [ ] 本次 `npm.cmd run build` 的完整 `vue-tsc --noEmit` 在預設約 2 GB heap 與 `NODE_OPTIONS=--max-old-space-size=4096` 的 4 GB heap 均發生 V8 heap OOM；4 GB 嘗試執行約 436 秒後失敗。局部元件型檢已通過，獨立 `npm.cmd exec vite build` 成功，但兩者都不等於完整 `npm.cmd run build` 通過。
@@ -239,7 +243,7 @@
 - [x] App 傳 userNo 與記憶體登入世代；OP104 使用者／登入世代或環境切換清場，舊表單 history 不得跨 context 恢復。正式新增／修改回應不確定時禁止直接重送，重查失敗持續鎖定、成功後仍提醒核對原站與條件。真元件／假 API 的指定 app-browser 情境、局部型檢及獨立複審通過，版別及範圍見 OP104 模組；未驗真 cookie／ACL、其他分頁直接改 cookie 或伺服器冪等，未部署。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
 - [ ] 家用端正式 API／schema 按 [OP104 規格](docs/modules/OP/作業站主檔.md)與既有 OP105 待辦比對；保留 `TBLOPGROUPDETAIL` 引用刪除阻擋、IssueState 差異、DataStamp、CPass／SPC 核准檢查與交易語意。既有 Oracle source DDL／CREATE reference 不重交。
-- [x] 公司端 OPI01、OPP01、PDI03、PDI01、GBOM 匯出與 PD_BATCHMODIFYAREA 規格／DEV handoff 已完成。PDCUSTOMERDEVICE／CUSRECEIVE 缺來源、BR 外包回貨及 ACC 原因輸入 handoff 已記錄。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；公司端接續 PM `XX_PMACC_WOBASISRELEASE`。
+- [x] 公司端 OPI01、OPP01、PDI03、PDI01、GBOM 匯出、PD_BATCHMODIFYAREA 與 PDCUSTOMERDEVICE 規格／DEV handoff 已完成。CUSRECEIVE 歷史來源待複查；BR 外包回貨與 ACC 原因輸入 handoff 已記錄。家用端仍依本 TODO 負責 PostgreSQL、schema、正式 API、migration 與部署；PM `XX_PMACC_WOBASISRELEASE` 已完成。
 
 ## HOME ISU IU202 簽核記錄查詢 handoff（2026-12-03）
 

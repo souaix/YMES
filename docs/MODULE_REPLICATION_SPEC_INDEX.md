@@ -67,7 +67,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-最新接續點（2026-12-03）：PM099 `XX_PMACC_WOBASISRELEASE` 已完成 THEIL 專屬來源核對、DEV 預覽與 [規格／handoff](modules/PM/配件保養工單下線_PM099.md)；原先 2026-11-30 的來源缺口已解決，後續 `XX_PMACC_WOBASIS` 開立及結案均已完成，CUSRECEIVE 缺來源已記錄；目前接續以本索引頂端最新項目為準。此前 EMS `ACC STATE CHANGE DESCRIPTION` 已交付，INV `CUSRECEIVE` 缺來源已記錄。
+最新接續點（2026-12-03）：PRD `PDCUSTOMERDEVICE` 已從 CSiMES Git 歷史找到原始 Form／Service／Core，完成 Vue DEV 與 [規格／handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。下一項重新盤點 INV `CUSRECEIVE` 的 CSiMES Git 歷史來源；之前只查當前 clone／有限歷史所得的缺來源結論尚待複核。其後依清冊接續未完成項目。
 - ACC STATE CHANGE DESCRIPTION「配件狀態變更原因輸入」：[功能規格](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。核對配件狀態監控兩種呼叫端、inline Form／Designer、`wsEQP.LoadAccessoryBasis`、`wsEMS.LoadAccessoryState`／`ChangeAccessoryState`、`wsQC` ReasonType=8 lookups、`clsAccState.ChangeACCState` 及權限／現況檢查。DEV 頁復刻原因分類、跨類別勾選、Get Description、手動改字與 OK 驗證，以合成狀態／歷程預覽；此功能無原生 MenuItem。既有 Oracle source DDL 覆蓋配件主檔／狀態／狀態 Log 及兩張 QC 原因表；`TBLEMSACCESSORYREASONS` 缺可信 DDL，桌機無受保護 Oracle profile，未 live 查；家用端須核 live schema、狀態權限、current-state compare 與狀態／Log／原因三表交易。
 - CUSRECEIVE「收料」：[來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。清冊列 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`；2026-12-03 擴至 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、使用者 Documents／Downloads、所有 `.vb`／`.cs` 專案內容與 CSiMES／THEIL Git 歷史後仍無直接 Form／Service／Core／DLL。沒有可驗證來源，未臆造 DEV UI 或 schema。原接續 PM `XX_PMACC_WOBASISRELEASE` 已完成（PM099），後續依清冊選下一個未完成項目。
 
@@ -316,8 +316,8 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 - PDI01「產品設備限制維護」：[功能規格](modules/PRD/產品設備限制維護_PDI01.md)。以部署 UI／IC_FT Service／Core DLL reflection 與 IL 確認 equipment／accessory Release CRUD、log、子列刪除、IssueState、ACCLevel optional column 及 Copy 路徑；完成 DEV 設備／配件限制與歷程。專用 Form 原始碼及四表可信 Oracle DDL／metadata 缺席；家用端待核 live schema、交易、簽核及 Copy 入口。
 - PRDGBOMEXPORT_OLD／PRDGBOMEXPORT「產品 GBOM 資料匯出」：[功能規格](modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)。已確認兩個代碼共用 `frmGBOMEx`／`UR_GBOMEx.dll` 啟動器，部署子程式 `WIPGBOMExport.exe` 有多行查詢、雙 Grid 與 ClosedXML 批次／目前匯出；完成 `/YMES/PRD/GbomExport` DEV 假資料頁。獨立 EXE 原始碼、完整 SQL 物件名稱與可信 Oracle DDL／metadata 缺席；一個硬編碼 FTP credential 曾意外顯示於本地工具輸出，未提交 repo，應視為已曝光並輪替；Oracle 連線字串未輸出或使用。
 - PD_BATCHMODIFYAREA「產品作業區域批次修改」：[功能規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。已核對 Form／Designer／API client，完成 OPNO 查詢、AREANO lookup／輸入及 DEV 批次修改。client 只提供三個 API_NO／DTO，來源樹沒有 handler／SQL／Service-Core 實作；家用端需確認 update row scope、交易與 affected-row 回報。
-- PDCUSTOMERDEVICE「客戶DEVICE」：[來源盤點](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。清冊列出 `frmCustomerDevice`／`PD_CustomerDevice_THEIL_BU1.dll`，但兩份本機 MES clone、部署 MESClient 與可見 Git history 均缺；未建立假畫面或猜 schema。
-- PDCUSTOMERDEVICE 缺來源已記錄；WIP `BR_L_COOS_GEN` 與 EMS `ACC STATE CHANGE DESCRIPTION` 公司端 handoff 均已完成，現接續 INV `CUSRECEIVE` 來源盤點。
+- PDCUSTOMERDEVICE「客戶DEVICE」：[WinForms／Service／Core 規格與 handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。從 CSiMES Git history 找到 `frmCustomerDevice`、`wsTHEIL_Acer.wsPRD` 與 `MEStc_THEIL_Acer.clsProduct`，完成兩個 Grid、主／BIN CRUD、Copy、lookup 的 DEV 假資料預覽；原清冊未掛入 MenuItem，僅提供 direct DEV path。Core 確認 `XX_tblPRDCusDevice_M`／`XX_tblPRDCusDevice_BIN` 與 lookup 表名，桌機受保護 Oracle profile 不在，未猜型別或 CREATE SQL；家用端需查 live schema 並做交易式 API。
+- PDCUSTOMERDEVICE 已交付；下一項複查 INV `CUSRECEIVE` 的 CSiMES Git 歷史原始碼，再依清冊順序接續。
 
  - WP101「生產批開立」：[功能規格](modules/WIP/生產批開立.md)。已核對 WinForms／wsWIP／clsLot、七張 Oracle WIP 表與下線／刪除交易；Vue DEV 路由 /YMES/WIP/LotBasisCreate 完成。Oracle source DDL 與 PostgreSQL CREATE-only 參考已交付；家用端需比對 live schema/migrations 並實作含物料扣帳、CloseLot、StartLot 和逐批下線的正式 API。
 - WP102「生產批開立_批次」：[功能規格](modules/WIP/生產批開立_批次.md)。已對照 WinForms／THEIL Service／Core，唯讀查得 Lot Property TEMP 與正式表 DDL；Vue DEV 路由 /YMES/WIP/LotBasisBatch 完成。WP102 CREATE-only 僅含新增需求 TBLWIPLOTPROPERTY_TEMP，正式 TBLWIPLOTPROPERTY 沿用 WP101；家用端待核對 live schema 並實作逐批結果、序號保留與交易式下線 API。

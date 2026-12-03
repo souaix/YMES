@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：SYS SS604「監控節點日誌查詢」已核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core 與 Agent。完成 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成歷程查詢；Agent 首次觀測或節點狀態改變才寫 `tblSYSMonitorNodeLog`，Form 日期只傳日。表 DDL／metadata 缺件、桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST／猜 CREATE。舊 Query 全量 `Select *`、字串拼接且沒有排序／上限，家用端需唯讀授權、節點範圍、日期限制、參數化及穩定分頁。詳 [SS604 規格與家用端 handoff](modules/SYS/監控節點日誌查詢_SS604.md)。下一步依選單清冊盤點尚未完成的功能。
+最新接續點（2026-12-03）：PRD `PDCUSTOMERDEVICE` 已從 `D:\iMES\CSiMES` Git 歷史找到 WinForms／Service／Core，完成 Vue DEV 雙 Grid、主／BIN 假資料 CRUD 與 [模組 handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。原始碼 commit `31c529dcf2f232f084a160c51548e8a0a5cb417e`；直接路徑 `/YMES/PRD/CustomerDevice`，保持原清冊「未掛入 MenuItem」。Core 確認兩張 `XX_tblPRDCusDevice_*` 表及 lookup 參照表；桌機 Oracle profile 不存在，未猜欄型／CREATE SQL。未連 PostgreSQL、未做正式 API/schema。下一步複查 INV `CUSRECEIVE` 是否也在 CSiMES 歷史有來源，再依清冊繼續。
 
 WPI05 來源再盤點（2026-12-03）：完整搜尋 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 與 CSiMES／THEIL Git 歷史後，仍只有 `WP_I_EQP_AccessoryBasis.dll`，未找到對應 Form／`IC_FT_PKG` Service／Core 原始碼。找到的 `STD/MESWin/EQP/EP_AccessoryBasis` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），與 WPI05 WIP 領用單不同。WPI05 DEV／規格仍依 DLL IL；詳細證據見 [WPI05 模組規格](modules/WIP/配件領用單維護作業.md)。來源缺口已記錄，照清冊繼續其他未完成項目。
 

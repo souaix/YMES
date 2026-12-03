@@ -39,6 +39,7 @@ import ProductionLineBasisMaster from './components/ProductionLineBasisMaster.vu
 import PositionBasisMaster from './components/PositionBasisMaster.vue'
 import AreaShowMaster from './components/AreaShowMaster.vue'
 import ProductBasisMaster from './components/ProductBasisMaster.vue'
+import CustomerDeviceMaster from './components/CustomerDeviceMaster.vue'
 import ProductTypeMaster from './components/ProductTypeMaster.vue'
 import PrdAccessoryGroupMaintain from './components/PrdAccessoryGroupMaintain.vue'
 import PrdEquipmentReleaseMaster from './components/PrdEquipmentReleaseMaster.vue'
@@ -1779,6 +1780,7 @@ const functionRoutes: Record<string, string> = {
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
+  'PDCUSTOMERDEVICE': appBasePath + '/PRD/CustomerDevice',
   'PRDGBOMEXPORT_OLD': appBasePath + '/PRD/GbomExport',
   'SCHEDULESET': appBasePath + '/AUT/ScheduleSet',
   'HISTORY': appBasePath + '/AUT/History',
@@ -2470,6 +2472,7 @@ const isProductWorkTimePage = computed(() => activeMasterKey.value === 'function
 const isProductOverstayPage = computed(() => activeMasterKey.value === 'function:PRD:PRD OVERSTAY')
 const isProductStationRulePage = computed(() => activeMasterKey.value === 'function:PRD:PRD OP RULE')
 const isProductBatchModifyAreaPage = computed(() => activeMasterKey.value === 'function:PRD:PD_BATCHMODIFYAREA')
+const isCustomerDevicePage = computed(() => currentPath.value.replace(/\/+$/, '') === `${appBasePath}/PRD/CustomerDevice`)
 const isAccessoryGroupMaintainPage = computed(() => activeMasterKey.value === 'function:PRD:I_ACCGROUPMAINTAIN')
 const isProductEquipmentReleasePage = computed(() => activeMasterKey.value === 'function:PRD:I_EQUIPMENT RELEASE')
 const isCpWaferShipReportPage = computed(() => activeMasterKey.value === 'function:PRD:P_CP WAFER YIELD SHIP REPORT')
@@ -2901,7 +2904,7 @@ function openReportMapFunction(functionNo: string): void {
   const normalizedFunctionNo = functionNo.trim().toUpperCase()
   const route = functionRoutes[normalizedFunctionNo]
   if (!route) return
-  const isSyntheticScriptShortcut = ['MO OPRESOURCE QUERY', 'PRODUCT OPRESOURCE QUERY'].includes(normalizedFunctionNo)
+  const isSyntheticScriptShortcut = ['MO OPRESOURCE QUERY', 'PRODUCT OPRESOURCE QUERY', 'PDCUSTOMERDEVICE'].includes(normalizedFunctionNo)
   if (!isSyntheticScriptShortcut && !findMenuNodeByRoute(menuTree.value, route)) return
   const destination = isSyntheticScriptShortcut ? `${route}?functionReportId=${encodeURIComponent(normalizedFunctionNo)}` : route
   window.history.pushState({}, '', destination)
@@ -5471,6 +5474,13 @@ async function signOut(): Promise<void> {
         />
         <ProductRunCardMapMaster
           v-else-if="isProductRunCardMapPage"
+          class="framework-content"
+          :current-user-no="currentUser?.userNo || ''"
+          :development-preview="isDevelopmentPreview"
+          @close="navigateHome"
+        />
+        <CustomerDeviceMaster
+          v-else-if="isCustomerDevicePage"
           class="framework-content"
           :current-user-no="currentUser?.userNo || ''"
           :development-preview="isDevelopmentPreview"
