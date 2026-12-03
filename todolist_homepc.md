@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：PM_ACCPLANSET 保養計畫設定（2026-12-03）
+- [x] 家用 DEV `9d24c6c9` 已補身分／環境、可見選取、目標與資料快照、日期及 storage 防護；局部型檢、獨立複審與禁網 app-browser 合成情境通過，包含隱藏勾選清除、指定配件移回、最終確認、空日期、工作日確認失效、切換身分及已有工單確認後展開。未配置的月底頻率及跨日長時間掛頁未驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。正式 Service route、ACL、排程與交易仍待核。
 - [x] 公司端完成 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)及 /YMES/PM/AccMaintenancePlanSet DEV；核對 THEIL Form／inline Designer、THEIL／標準 Service／Core 與工作日 Core。
 - [ ] 確認生產 InvokeSrv("wsPM.*") 對 CheckPlanWithWorkTime 的 Service assembly／DLL 路由及版本；THEIL 版本不執行 CheckWorkTime 篩選，標準版本用標準 GenPMCheckPlan 後才篩，兩者均未接 PlanLaunchDate／選取 ACC。確認正式契約再實作預覽／檢查 API。
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
@@ -326,6 +327,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS309 序號規則設定 handoff（2026-12-02）
+- [x] 未接線 SS309 主明細查詢候選已完成 27 項 fake 測試、同一 READ ONLY／REPEATABLE READ 真 adapter 的 16 項 disposable PG14 合成測試及獨立靜態複審，隔離叢集已清；其中 NaN 只測 Basis DataStamp，200／201 fake cap 使用重複鍵，不能證明真實資料可達。詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。正式 route、登入／Function／資料範圍 ACL、Detail 最小權限、source 版本、跨請求分頁與寫入交易仍待完成。
 - [ ] Pull 最新 `main`，閱讀 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 THEIL Form／Def、兩端 `wsSYS`、Core、THEIL QCSerial BU Service／Core，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES catalog／migration／grants：保留既有 `tblsysserialrulebasis`／`tblsysserialruledetail` 與 WP801 CREATE-only，不重複建表；確認欄位型別／長度／NULL／defaults／PK／index／trigger／DataStamp 及 app grants。`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 沒有可信 source DDL／metadata，先核部署版 Oracle 同版證據及 YMES relation，不可從 Core SQL／DEV fixture 猜 schema。
 - [ ] 若 schema 已符合來源，正式 API 一次交易保存 Basis + ordered Detail，Edit 以 DataStamp CAS 後原子替換明細；Delete 主檔與明細同交易。重驗序號來源種類、年度／月份／流水號唯一限制、啟用必含流水號、FunctionName server allowlist、DataStamp 及 number(2) 範圍；不接 AdditionalXml／任意 SQL 條件。
