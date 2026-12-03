@@ -1,5 +1,11 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 2026-12-03 隔離唯讀 adapter
+
+- `tests/isolated/ss308-bin-read/PostgresSource.cs` 加入未註冊的固定七欄 PostgreSQL 唯讀交易與欄位映射；不接正式 route 或資料庫，不執行 Bin 動態欄位、新增／刪除或授權。原 fake handler／command 測試 27 項重新通過。
+- 一次性本機 PG14.25／C locale 的手工參考 schema 與合成資料驗真 adapter 16 項通過：BinOrder／同值排序及 NULL、字面搜尋、中文與 emoji、DataStamp NaN 失敗不回 0、分頁、取消及測試 role 無 SELECT 回 503；詳 `tests/isolated/ss308-bin-read-pg/README.md`。僅測預先取消，沒有測 SQL 執行中取消；其他數值欄 NaN、其他 collation、跨頁並發與效能未驗。
+- QA 叢集 `7714867814932313108` 已核身分／路徑／DB／port 後停止，合成資料與一次性憑證已清，15578 無 listener。假 gate 不代表真登入、SS308 Function／資料範圍或正式 DB 權限；先前 app SELECT 為歷史盤點，不代表用戶獲授權。真 HTTP、原生排序／搜尋與新增刪除跨表交易仍待核。
+
 ## 家用端隔離 PostgreSQL 查詢測試（2026-12-02）
 
 未接線候選 `Candidate.cs` SHA-256 `12af24853c2b1c3e169510132aa347cbceec98abc8227edcfb401139bd065e04` 的 `BinCommand`，以實際 Npgsql 和僅監聽 `127.0.0.1:15536` 的本機 disposable PostgreSQL 14.25 執行 13 項合成資料檢查：百分號／底線／反斜線及類 SQL 輸入的字面搜尋、ASCII 大小寫、重音字元／中文／emoji 精確搜尋、BinOrder 同值的 C 排序及 NULL 最後、分頁，以及 nullable／decimal／timestamp(0) 欄位映射。測試叢集 `lc_ctype=C` 下 `upper('é')` 不等於 `É`；Unicode 大小寫取決於資料庫 locale，不能推定 Oracle 或正式環境行為。
@@ -98,4 +104,4 @@
 
 獨立靜態複審候選 `Candidate.cs` SHA-256 `12af24853c2b1c3e169510132aa347cbceec98abc8227edcfb401139bd065e04`／測試 `Program.cs` SHA-256 `aeae2af9fc152ed88f55f253218a9e2b15daa53115bf1568a12948e993492ea5`：假 ACL 拒絕／異常時不讀 source，UTF-16／輸入與 offset 上界、固定參數 SQL、NULL DTO 及候選排序意圖未見阻擋；此為靜態複審，未證明 PostgreSQL 執行或正式權限。
 
-尚須以隔離 PostgreSQL 測試真 SQL／nullable、字元排序及型別，確認原生搜尋／排序差異、正式登入、Function ACL 與資料範圍；不得把假授權或既有 app SELECT 當成正式 API 授權。詳細範圍見候選 README。
+後續真 adapter 的隔離 PostgreSQL 測試見本文件頂端；仍須確認原生搜尋／排序差異、正式登入、Function ACL 與資料範圍，不得把假授權或既有 app SELECT 當成正式 API 授權。詳細範圍見候選 README。
