@@ -2,6 +2,7 @@ using System.Security.Claims;
 using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace MES.Api.Controllers;
@@ -17,16 +18,20 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public ActionResult<OperationDto> GetOperation(string no) => Execute(() => repository.GetOperation(no));
 
     [HttpPost("operations")]
-    public ActionResult<OperationDto> CreateOperation([FromBody] OperationWriteRequest request) => Create(() => repository.CreateOperation(request, ActorUserNo), x => $"/api/operations/{Uri.EscapeDataString(x.OperationNo)}");
+    [OperationActorRequired]
+    public ActionResult<OperationDto> CreateOperation([FromBody] OperationWriteRequest request) => Create(() => repository.CreateOperation(request, OperationActor), x => $"/api/operations/{Uri.EscapeDataString(x.OperationNo)}");
 
     [HttpPut("operations/{no}")]
-    public ActionResult<OperationDto> UpdateOperation(string no, [FromBody] OperationWriteRequest request) => Execute(() => repository.UpdateOperation(no, request, ActorUserNo), "作業資料無法更新");
+    [OperationActorRequired]
+    public ActionResult<OperationDto> UpdateOperation(string no, [FromBody] OperationWriteRequest request) => Execute(() => repository.UpdateOperation(no, request, OperationActor), "作業資料無法更新");
 
     [HttpPost("operations/{no}/approve")]
-    public ActionResult<OperationDto> ApproveOperation(string no, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveOperation(no, request.DataStamp, ActorUserNo), "作業無法核准");
+    [OperationActorRequired]
+    public ActionResult<OperationDto> ApproveOperation(string no, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveOperation(no, request.DataStamp, OperationActor), "作業無法核准");
 
     [HttpDelete("operations/{no}")]
-    public IActionResult DeleteOperation(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteOperation(no, issueState, dataStamp, ActorUserNo), "作業無法刪除或停用");
+    [OperationActorRequired]
+    public IActionResult DeleteOperation(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteOperation(no, issueState, dataStamp, OperationActor), "作業無法刪除或停用");
 
     [HttpGet("materials")]
     public ActionResult<IReadOnlyList<MaterialDto>> ListMaterials([FromQuery] string? keyword, [FromQuery] int? issueState, [FromQuery] string? materialType, [FromQuery] string? materialNoPrefix) => Execute(() => repository.ListMaterials(keyword, issueState, materialType, materialNoPrefix));
@@ -128,6 +133,7 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     [HttpDelete("products/{no}/versions/{version}/bom/{id}")]
     public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ActorUserNo), "BOM 無法刪除");
 
+    private string OperationActor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "ymes";
 
     // Product version tokens use their raw source nullability/decimal range;
@@ -192,3 +198,13 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 }
 
 public sealed record MasterDataCommandRequest(int DataStamp);
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class OperationActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
+    }
+}
