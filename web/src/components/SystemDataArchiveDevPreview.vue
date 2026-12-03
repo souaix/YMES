@@ -344,9 +344,14 @@ function openConfigForm(): void {
   draftBaseline.value = JSON.stringify(configDraft.value)
 }
 
-function closeModal(): void {
+function confirmLeave(): boolean {
   const draft = modalKind.value === 'basis' ? basisDraft.value : modalKind.value === 'relation' ? relationDraft.value : modalKind.value === 'config' ? configDraft.value : null
-  if (draft && JSON.stringify(draft) !== draftBaseline.value && !window.confirm('表單尚有未保存的內容，是否放棄？')) return
+  return !draft || JSON.stringify(draft) === draftBaseline.value || window.confirm('表單尚有未保存的內容，是否放棄？')
+}
+defineExpose({ confirmLeave })
+
+function closeModal(): void {
+  if (!confirmLeave()) return
   configDraft.value.password = ''
   modalKind.value = null
   pendingRun.value = null

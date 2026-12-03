@@ -226,6 +226,7 @@
 - [ ] 更新家用端驗收紀錄；Production schema/API 實作由家用端負責，公司端只在 DEV 假資料模式驗收。
 
 ## HOME OP104 作業站主檔公司端更新（2026-12-03）
+- [x] OP104 真 controller 的新增／修改／核准／刪除要求非空 NameIdentifier，缺失／空白 401 且不呼叫 repository；GET 與其他模組未加相同 guard。真 MVC／假認證／sentinel 合成 23 項通過，主代理另重跑全部通過；4196 browser 驗 missing／blank／name POST 401 且 repo 增量 0、valid 201 actor QA-USER、missing GET 200。wip_next 靜態複審無本次阻擋；未連 DB、未驗真 cookie／Function ACL／正式 audit 或部署，詳模組。
 - [x] 家用端已修 OP104 環境切換、查詢結果、選取與重查失敗防護；最終 `55b7d1f` 通過局部型檢、獨立複審與指定 app-browser 合成情境，未部署。測試版別與範圍見 [OP104 模組](docs/modules/OP/作業站主檔.md)。
 - [x] App 傳 userNo 與記憶體登入世代；OP104 使用者／登入世代或環境切換清場，舊表單 history 不得跨 context 恢復。正式新增／修改回應不確定時禁止直接重送，重查失敗持續鎖定、成功後仍提醒核對原站與條件。真元件／假 API 的指定 app-browser 情境、局部型檢及獨立複審通過，版別及範圍見 OP104 模組；未驗真 cookie／ACL、其他分頁直接改 cookie 或伺服器冪等，未部署。
 - [x] 公司端已完成 OP104 主清單 Vue DEV 本機假資料與互動補強：查詢、狀態篩選、多選核准／刪除、Add／Edit／Copy、OPType／PSNo DEV lookup，以及非 0 IssueState 僅允許工時／批量／等待時間修改；沒有連 PostgreSQL 或實作正式 API。
@@ -6410,7 +6411,8 @@ C:\Users\User
 - [x] DEV 預覽修正身份／DEV 切換清場、主表與子關聯的可見目標／刪除快照、目的端切換清舊比對、模擬封存日期與目標確認、草稿關閉提示及卸載時 timer／合成密碼清理；局部 vue-tsc 與獨立靜態複審通過。僅合成記憶體，未驗正式 API、ACL 或跨資料庫交易。
 - [x] 55325 app-browser（wrapper `17215b03`／DEV `6e3bfe51`）：刪主表確認列出 `DEMO_MO_LOG` 及連帶 `DEMO_MO_LOG_ITEM`，確認後僅剩 `DEMO_LOT_TRACE`、無關聯；模擬封存確認列截止日、目的端與表格；取消後切 QA-B 恢復初始主表與關聯，關 DEV 顯示 API 未接。舊 DEV `acc6cc4e` 另驗勾關聯後新增主表會清選取、回原主表關聯保留。空日期、切換目的端及密碼草稿尚未 browser 測試；測試站已停止。
 - [x] 最終 DEV `d0899fe9` 開啟三種新增表單時清除前次提示，局部 vue-tsc 通過；55325 窄測新增主表、關聯、目的端各以空白觸發必填錯誤，取消並重開同表單後均不再顯示舊錯誤；其他行為未在此版重驗。
-- [ ] SS511 側欄異頁 leaf／Home 草稿保護候選已完成局部型檢與獨立靜態複審，尚未提交。55328 首次 host HTTP 與 browser 服務資訊階段逾時；重啟後空載 HTTP 200、App 轉換 200 約 20 秒，預熱後 browser 重接仍逾時，未登入或操作。官方 js_reset 後 getState 一度恢復，55328 預熱 App HTTP 200 約 1.1 秒，但舊 tab 空白、reload 後工具再逾時並 kernel reset，仍未登入操作，站已停止。待用合成資料重測鍵盤導覽是否可達、取消保留／接受離頁、同頁／無草稿與身分／DEV／登出清場；本頁 modal inert 不涵蓋 App 側欄及焦點，Back／Forward、refresh 等不在候選範圍。詳 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)。
+- [x] SS511 側欄異頁 leaf／Home 草稿保護候選已完成局部型檢、獨立靜態複審及 55330 輕量真 App／假 session 合成 browser 窄測：新增表格輸入草稿，以鍵盤進入背景側欄公告或 Home，取消離頁各保留 URL／草稿，確認各自切頁。其他 App 頁面為替身；55328 的逾時歷史及固定 SHA 詳 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)。55330 已停止；候選未提交，非正式 API／ACL 驗收。
+- [ ] 55330 未測另外兩種新增表單、身分／DEV／登出、無草稿／同頁；modal 的頁內 inert 不涵蓋 App 側欄，鍵盤可到背景，並非完整焦點隔離。Back／Forward、refresh／關閉及其他程式導覽仍不在此次 guard 範圍。
 
 - [ ] Pull 最新 main 並閱讀 [SS511 規格](docs/modules/SYS/數據封存_SS511.md)。公司端已核對 Form／Service／Core 並完成五分頁 Vue DEV；封存、刪除、目的端結構修正只是假資料模擬，未連 PostgreSQL、未做正式 API/schema。
 - [ ] 公司端未找到 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 的可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在。家用端先唯讀核 YMES catalog／migrations／權限；不得從 Core DML 自行推 CREATE，需部署同版 Oracle DDL／dictionary 後才決定是否建缺表。

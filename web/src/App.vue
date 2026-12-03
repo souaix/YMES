@@ -2037,6 +2037,7 @@ const configurationError = ref('')
 const authBlocked = computed(() => busy.value || restoringSession.value || !configLoaded.value)
 const selectedMenuKey = ref<string | null>(null)
 const ss510Control = ref<{ confirmLeave: () => boolean } | null>(null)
+const ss511Control = ref<{ confirmLeave: () => boolean } | null>(null)
 const expandedMenuKeys = ref<string[]>([])
 const sidebarOpen = ref(true)
 const currentPath = ref(window.location.pathname)
@@ -2826,6 +2827,7 @@ function selectMenuNode(id: string): void {
   if (item && !item.children?.length) {
     const route = routeForMenuNode(item)
     if (isSs510FunctionControlPage.value && route.replace(/\/+$/, '') !== currentPath.value.replace(/\/+$/, '') && ss510Control.value && !ss510Control.value.confirmLeave()) return
+    if (isSs511DataArchivePage.value && route.replace(/\/+$/, '') !== currentPath.value.replace(/\/+$/, '') && ss511Control.value && !ss511Control.value.confirmLeave()) return
   }
   pendingErfInfoNo.value = ''
   pending8dErf.value = null
@@ -2841,6 +2843,7 @@ function selectMenuNode(id: string): void {
 
 function navigateHome(): void {
   if (isSs510FunctionControlPage.value && ss510Control.value && !ss510Control.value.confirmLeave()) return
+  if (isSs511DataArchivePage.value && ss511Control.value && !ss511Control.value.confirmLeave()) return
   pendingErfInfoNo.value = ''
   pending8dErf.value = null
   pending8dMaintainNo.value = ''
@@ -5404,7 +5407,7 @@ async function signOut(): Promise<void> {
         <SystemConnectionMonitor v-else-if="isSs508ConnectionMonitorPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemBulletin v-else-if="isSs509BulletinPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemFunctionControl v-else-if="isSs510FunctionControlPage" ref="ss510Control" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemDataArchive v-else-if="isSs511DataArchivePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemDataArchive v-else-if="isSs511DataArchivePage" ref="ss511Control" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemPasswordEncodeBase64 v-else-if="isSs512PasswordEncodeBase64Page" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemIntegratedTesting v-else-if="isSs513IntegratedTestingPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemMonitorNodeBasisDevPreview v-else-if="isSs601MonitorNodeBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
