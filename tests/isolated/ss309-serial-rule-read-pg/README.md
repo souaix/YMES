@@ -1,0 +1,12 @@
+# SS309 disposable PostgreSQL adapter test
+
+On 2026-12-03 the actual source-linked `PostgresSnapshotFactory`/`PostgresSnapshot` and candidate handler were tested on fresh disposable PostgreSQL 14.25 with C locale and synthetic fixtures. The final version passed 16 assertions: exact literal keys, C order/paging, missing header/empty details, nine/thirteen field and nullable mapping, timestamp microseconds, Basis DataStamp numeric NaN mapped to fail-closed 503 rather than zero, anonymous/denied fake gate, pre-cancellation, same adapter snapshot after a separate committed header/detail update, a new snapshot observing the change, and missing Detail SELECT returning 503 while Basis list remains readable. FunctionName is returned only as data and not executed. The schema was hand-transcribed from the source/PG reference, not from running a production migration. The test uses a temporary SELECT role via connection role option and a fake gate.
+
+This harness creates and changes schema, tables, role and data. Use **only** a newly created disposable local cluster, never an existing or production instance. It requires `127.0.0.1:15577`, database `ymes`, data directory `D:/YMes/.tools/pg14-local-qa-20261202/ss309-adapter-qa/data`, and one-time `cluster-id.txt`/`pgpass.txt` in the parent directory. It checks live ID, IP, port, data directory and database and rejects the known production identifier before DDL. Those checks do not make an existing database safe. Cluster setup and identity-verified cleanup are manual, not supplied here.
+
+```powershell
+dotnet restore tests/isolated/ss309-serial-rule-read-pg/Ss309SerialRuleReadPg.csproj --source D:\YMes\.tools\empty-nuget -p:NuGetAudit=false
+dotnet run --project tests/isolated/ss309-serial-rule-read-pg/Ss309SerialRuleReadPg.csproj --no-restore
+```
+
+The final cluster ID `7714865574399887620` was checked against live data directory/database/address/port and non-reparse ancestors before stopping; synthetic data and credentials were removed and port 15577 was free. This does not validate actual HTTP, login, Function/data ACL, production table grants, source version, non-C equality, timeout, cancellation after execution begins, cross-request pagination or performance. Source was compiled via a source link; the harness does not independently byte-bind the DLL to a source hash. The fake 200/201 test in the companion suite repeats a key and does not prove 201 valid detail rows under the real PK.

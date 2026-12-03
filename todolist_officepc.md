@@ -4,6 +4,8 @@
 - [x] 核對 THEIL Form／inline Designer、THEIL／標準 wsPM Service／Core 與 CheckWorkTime；完成 /YMES/PM/AccMaintenancePlanSet 三清單、多選配件、日期預覽、重展／工單／日期提示、假行事曆及報表互動。
 - [x] 新增 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)，更新索引、清冊、handoff 與兩端 TODO。記錄 CheckPlanWithWorkTime 路由歧異及零日期只刪不插風險。
 - [ ] 桌機指定 Oracle attachment 不存在；未連 MESTEST、未猜 DDL／CREATE-only。家用端需核正式 Service 路由、表結構及交易契約。
+- [ ] 請以同部署版 Oracle 唯讀提供 `XX_tblPMACCTypeSOPBasis` 原生 DDL／完整 dictionary metadata：owner／synonym、逐欄型別／長度與 BYTE／CHAR／來源 charset、NULL／default、PK／UK／FK、完整 index 鍵序、trigger 定義及狀態；不讀業務列、不執行 DDL／DML。ACC Plan／Log 沿用本檔 PM099 開立段、`TBLPMFrequencyBasis` 沿用 PM506、`TBLSYSYearDefinitionBasis` 沿用 SS205，已有 `TBLEQPACCESSORYBASIS` source DDL 不重交；請由部署版 `CheckWorkTime` 確認實際日曆表／對象，`TBLUSRWorkTime`／Template 的既有缺件沿 UR204／UR203，勿推定其必為此功能唯一來源。
+- [ ] 請核部署版 `InvokeSrv("wsPM.CheckPlanWithWorkTime")` 實際解析的 Service assembly／方法及版本，與 `THEIL.wsPM.UpdACCMaintenancePlan` 是否同版、預期業務對象；確認預覽是否應依使用者選擇配件及 PlanLaunchDate、WorkTimeObjNo／ACTUALTIME=0 的工作日含義、週末／假日／缺日曆資料及標準路徑篩除非零結果的意圖。另請核實展開／重展的 SerialNo 預留、按 SOP／配件先刪後插與零日期只刪不插、舊計畫歷史保留、已有工單確認、row-count／併發／重送及 rollback 的實際交易與產品預期；已知 repo 邏輯不等於已核實部署契約。不需業務資料或連線憑證。
 - [x] 靜態檢閱及 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。接著依清冊 PM_ACCSOP。
 
 ## 2026-12-03 PM_ACCPLANADJ PM_ACC 保養計畫調整 DEV 交付
