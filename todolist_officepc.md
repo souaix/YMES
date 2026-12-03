@@ -4,6 +4,7 @@
 - [x] 直接核對 THEIL Form／Def、標準 wsPM.Load/Edit/MoveEQPMaintenancePlan 與標準 clsPMBasis，再比對 THEIL Load/Edit/MoveACCMaintenancePlan／XX_tblPMACC... Core；確認 Form 實際呼叫一般設備計畫方法，ACC 專用 API 未被呼叫。
 - [x] 完成 /YMES/PM/AccMaintenancePlanAdjust Vue DEV：設備／年度／月份、年度區間假查找、月曆頻率／Priority、指定日期計畫明細及日期調整。取消 DEV 顯示來源 drPlan(0) 取值缺陷並加確認；依可讀舊 helper 順序模擬批次最後刪同序號全部 Log 的結果，明示部署 helper 未核實。
 - [ ] 一般 Equipment Plan 與 THEIL ACC Plan 直接表的可信 Oracle DDL／metadata 均未在 repo 找到；本機沒有受保護 Oracle profile，未連 MESTEST／未猜 CREATE。家用端先核生產 wsPM alias、Form／DLL 版本及功能預期對象，再決定 API／schema。
+- [ ] 請以同部署版本的設定／Form 與 Service assembly 證據，確認 `InvokeSrv("wsPM.*")` 實際載入的 DLL／版本、`Load/Edit/MoveEQPMaintenancePlan` 是否被重新導向至 THEIL ACC、正式業務對象為設備或配件；若沒有映射請明列。請核實實際啟用的 `ExecuteSQLNoneQuery_ChkRowCount` 實作及部署版本：insert Log → delete active → delete 同 SerialNo 全部 Log 是否依序執行、影響列數檢查、交易／rollback、已有 Log 時的結果及預期保留歷史；目前僅有註解舊 helper，不能當成 runtime 證據。另確認同日相同頻率多筆時的目標識別、來源 `drPlan(0)` 取消與產品期望選中 SerialNo 的差異、日期精度與編輯 row-count／併發語意。不需業務資料或輸出連線憑證。設備 Plan／Log DDL 沿用本檔 PM502／PM506、ACC Plan／Log DDL 沿用 PM099 開立段，Frequency 與 Year Definition 分別沿用 PM506／SS205，不重複索取。
 - [x] 新增 [PM_ACCPLANADJ 規格](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)，記錄取消批次刪 Log／row-count rollback 風險與舊 helper 限制，更新索引、清冊、handoff 與兩端 TODO；靜態檢閱、git diff --check，未執行 build／test/browser，也未連 PostgreSQL。接著依清冊 PM_ACCPLANSET。
 
 ## 2026-12-03 PM099 PM_ACC 配件保養工單結案 DEV 交付
