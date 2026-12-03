@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type ReasonType = 0 | 1
 interface QcItem { qcItemNo: string; qcItemName: string; lotIsValid: number; componentCollect: number; planNo: string; sampleSizeInteger: number; ruleNo: string; creator: string; createDate: string; reviser: string; reviseDate: string }
 interface Reason { reasonNo: string; reasonName: string; reasonType: ReasonType; reasonLevel: number; description: string; issueState: number }
-interface Product { productNo: string; productName: string; issueState: number; currentVersion: number }
+interface Product { productNo: string; productName: string; issueState: number; currentVersion: number; productVersion?: string }
 interface Mapping { qcItemNo: string; productNo: string; reasonNo: string; reasonName: string; reasonType: ReasonType; reasonLevel: number; creator: string; createDate: string; reviser: string; reviseDate: string }
 interface ImportRow { qcItemNo: string; productNo: string; reasonNo: string; result: string; message: string }
 interface Store { items: QcItem[]; reasons: Reason[]; products: Product[]; mappings: { qcItemNo: string; productNo: string; reasonNo: string }[] }
@@ -26,6 +26,7 @@ const productFilterInput = ref('')
 const itemIssueState: IssueState = 2
 const loading = ref(false)
 const saving = ref(false)
+const editorLoading = ref(false)
 const error = ref('')
 const notice = ref('')
 const editorOpen = ref(false)
@@ -44,6 +45,26 @@ const reasonLevel = ref(0)
 const productSearch = ref('')
 const products = ref<Product[]>([])
 const selectedProductNo = ref('')
+const pickerMessage = ref('')
+let contextEpoch = 0
+let pickerEpoch = 0
+let editorLoadEpoch = 0
+let editorOpenEpoch = 0
+let queryEpoch = 0
+let selectionEpoch = 0
+let importEpoch = 0
+watch(() => [props.apiBaseUrl, props.currentUserNo, mock.value], () => {
+  contextEpoch++; pickerEpoch++; editorLoadEpoch++; editorOpenEpoch++; queryEpoch++; selectionEpoch++; importEpoch++; productPickerOpen.value = false; editorOpen.value = false
+  importOpen.value = false; cancelImport.value = true; importing.value = false
+  workbook.value = null; importRows.value = []; importError.value = ''; importNotice.value = ''; importProgress.value = 0
+  products.value = []; selectedProductNo.value = ''; loadedEditorProduct.value = ''
+  editorLoading.value = false
+  items.value = []; mappings.value = []; selectedItemNo.value = ''; selectedMappingProduct.value = '*'
+  productFilter.value = ''; productFilterInput.value = ''; loading.value = false
+  error.value = ''; notice.value = '身分或環境已變更，請重新查詢。'
+}, { flush: 'sync' })
+onUnmounted(() => { contextEpoch++; pickerEpoch++; editorLoadEpoch++; editorOpenEpoch++; queryEpoch++; selectionEpoch++; importEpoch++ })
+watch([selectedItemNo, selectedMappingProduct], () => { editorOpenEpoch++ }, { flush: 'sync' })
 const workbook = ref<File | null>(null)
 const importRows = ref<ImportRow[]>([])
 const importing = ref(false)
@@ -101,10 +122,12 @@ function apiUrl(path: string): string {
   if (!props.apiBaseUrl.trim()) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(props.apiBaseUrl.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, isCurrent: () => boolean = () => true): Promise<T> {
   const response = await fetch(apiUrl(path), { credentials: 'include', ...init })
+  if (!isCurrent()) throw new Error('操作環境已變更，請重新操作。')
   if (response.status === 401) { window.location.assign(`${import.meta.env.BASE_URL}login`); throw new Error('登入已逾期，請重新登入。') }
   const body = await response.text()
+  if (!isCurrent()) throw new Error('操作環境已變更，請重新操作。')
   if (!response.ok) throw new Error(body || `API 請求失敗 (${response.status})`)
   return (body ? JSON.parse(body) : undefined) as T
 }
@@ -121,27 +144,58 @@ function normalizeReason(raw: Record<string, unknown>): Reason {
   return { reasonNo: String(raw.reasonNo ?? raw.REASONNO ?? ''), reasonName: String(raw.reasonName ?? raw.REASONNAME ?? ''), reasonType: Number(raw.reasonType ?? raw.REASONTYPE ?? 0) as ReasonType, reasonLevel: Number(raw.reasonLevel ?? raw.REASONLEVEL ?? 0), description: String(raw.description ?? raw.DESCRIPTION ?? ''), issueState: Number(raw.issueState ?? raw.ISSUESTATE ?? 2) }
 }
 function normalizeProduct(raw: Record<string, unknown>): Product {
-  return { productNo: String(raw.productNo ?? raw.PRODUCTNO ?? ''), productName: String(raw.productName ?? raw.PRODUCTNAME ?? ''), issueState: Number(raw.issueState ?? raw.ISSUESTATE ?? 2), currentVersion: Number(raw.currentVersion ?? raw.curVersion ?? raw.CURVERSION ?? 1) }
+  return { productNo: String(raw.productNo ?? raw.PRODUCTNO ?? ''), productName: String(raw.productName ?? raw.PRODUCTNAME ?? ''), issueState: Number(raw.issueState ?? raw.ISSUESTATE ?? NaN), currentVersion: Number(raw.currentVersion ?? raw.curVersion ?? raw.CURVERSION ?? NaN), productVersion: String(raw.productVersion ?? raw.PRODUCTVERSION ?? '') }
+}
+const productKey = (value: string): string => value.trim().toUpperCase()
+const reasonSetKey = (values: string[]): string => JSON.stringify([...values].sort())
+const importRowKey = (row: ImportRow): string => JSON.stringify([row.qcItemNo.toLocaleUpperCase(), row.productNo.toLocaleUpperCase(), row.reasonNo.toLocaleUpperCase()])
+watch(productSearch, () => { pickerEpoch++; products.value = []; selectedProductNo.value = ''; pickerMessage.value = '' }, { flush: 'sync' })
+function matchingProducts(rows: Product[], productNo: string): Product[] {
+  return rows.filter(row => productKey(row.productNo) === productKey(productNo))
+}
+function isSelectableProduct(rows: Product[], productNo: string): boolean {
+  const matches = matchingProducts(rows, productNo)
+  return matches.length === 1 && matches[0].productNo === productNo && matches[0].issueState === 2 && matches[0].currentVersion === 1
+}
+async function validateProduct(productNo: string, isCurrent: () => boolean): Promise<void> {
+  if (productNo === '*') return
+  if (!productNo.trim() || productNo !== productNo.trim()) throw new Error('請輸入完整 ProductNo，或選擇共用 *。')
+  const candidates = mock.value ? readStore().products.filter(row => row.issueState === 2 && row.currentVersion === 1) : listOf(await request<Payload<Record<string, unknown>>>(`${apiRoot}/products?issueState=2&currentVersion=1&search=${enc(productNo)}`, {}, isCurrent)).map(normalizeProduct)
+  if (!isCurrent()) throw new Error('操作環境或目標已變更，請重新操作。')
+  const matches = matchingProducts(candidates, productNo)
+  if (matches.length > 1) throw new Error(`ProductNo ${productNo} 有多筆核准中的目前版本，無法安全選取或儲存，請先處理產品資料。`)
+  if (!isSelectableProduct(candidates, productNo)) throw new Error(`ProductNo ${productNo} 不存在、非核准目前版本或大小寫不一致；請從清單選取。`)
 }
 function normalizeMapping(raw: Record<string, unknown>): Mapping {
   return { qcItemNo: String(raw.qcItemNo ?? raw.QCITEMNO ?? ''), productNo: String(raw.productNo ?? raw.PRODUCTNO ?? ''), reasonNo: String(raw.reasonNo ?? raw.REASONNO ?? ''), reasonName: String(raw.reasonName ?? raw.REASONNAME ?? ''), reasonType: Number(raw.reasonType ?? raw.REASONTYPE ?? 0) as ReasonType, reasonLevel: Number(raw.reasonLevel ?? raw.REASONLEVEL ?? 0), creator: String(raw.creator ?? raw.CREATOR ?? ''), createDate: String(raw.createDate ?? raw.CREATEDATE ?? ''), reviser: String(raw.reviser ?? raw.REVISER ?? ''), reviseDate: String(raw.reviseDate ?? raw.REVISEDATE ?? '') }
 }
 async function queryItems(): Promise<void> {
-  loading.value = true; error.value = ''; notice.value = ''; selectedItemNo.value = ''; mappings.value = []
+  const context = contextEpoch
+  const query = ++queryEpoch
+  const search = itemQuery.value.trim()
+  const isCurrent = () => context === contextEpoch && query === queryEpoch && search === itemQuery.value.trim()
+  selectionEpoch++
+  loading.value = true; error.value = ''; notice.value = ''; selectedItemNo.value = ''; items.value = []; mappings.value = []
   try {
+    let result: QcItem[]
     if (mock.value) {
-      const store = readStore(); items.value = store.items.filter(row => row.qcItemNo.toLocaleLowerCase().includes(itemQuery.value.trim().toLocaleLowerCase()))
+      const store = readStore(); result = store.items.filter(row => row.qcItemNo.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
     } else {
-      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/qc-items?issueState=${itemIssueState}&qcItemNo=${enc(itemQuery.value.trim())}`)
-      items.value = listOf(payload).map(normalizeItem)
+      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/qc-items?issueState=${itemIssueState}&qcItemNo=${enc(search)}`, {}, isCurrent)
+      result = listOf(payload).map(normalizeItem)
     }
+    if (!isCurrent()) return
+    items.value = result
     if (items.value.length) await selectItem(items.value[0].qcItemNo)
-  } catch (reason) { items.value = []; error.value = reason instanceof Error ? reason.message : '查詢核准計數品管項目失敗。' }
-  finally { loading.value = false }
+  } catch (reason) { if (isCurrent()) { items.value = []; error.value = reason instanceof Error ? reason.message : '查詢核准計數品管項目失敗。' } }
+  finally { if (context === contextEpoch && query === queryEpoch) loading.value = false }
 }
 async function selectItem(qcItemNo: string): Promise<void> {
+  const context = contextEpoch
+  const selection = ++selectionEpoch
+  const isCurrent = () => context === contextEpoch && selection === selectionEpoch && selectedItemNo.value === qcItemNo
   if (selectedItemNo.value !== qcItemNo) { productFilter.value = ''; productFilterInput.value = '' }
-  selectedItemNo.value = qcItemNo; selectedMappingProduct.value = '*'; notice.value = ''; error.value = ''
+  selectedItemNo.value = qcItemNo; selectedMappingProduct.value = '*'; mappings.value = []; notice.value = ''; error.value = ''
   try {
     let rows: Mapping[]
     if (mock.value) {
@@ -151,30 +205,46 @@ async function selectItem(qcItemNo: string): Promise<void> {
         return { ...row, reasonName: reason?.reasonName ?? row.reasonNo, description: reason?.description ?? '', reasonType: reason?.reasonType ?? 0, reasonLevel: reason?.reasonLevel ?? 0, creator: 'DEV001', createDate: '2026-11-17 08:00:00', reviser: 'DEV001', reviseDate: '2026-11-17 08:00:00' }
       })
     } else {
-      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}?qcItemNo=${enc(qcItemNo)}&allData=true`)
+      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}?qcItemNo=${enc(qcItemNo)}&allData=true`, {}, isCurrent)
       rows = listOf(payload).map(normalizeMapping)
     }
+    if (!isCurrent()) return
     mappings.value = rows
-  } catch (reason) { mappings.value = []; error.value = reason instanceof Error ? reason.message : '載入產品原因對應失敗。' }
+  } catch (reason) { if (isCurrent()) { mappings.value = []; error.value = reason instanceof Error ? reason.message : '載入產品原因對應失敗。' } }
 }
 function reasonTypeName(value: number): string { return value === 0 ? 'Scrap' : 'Defect' }
 function yn(value: number): string { return value === 1 ? 'Y' : 'N' }
 function ynSampleSizeInteger(value: number): string { return value === 0 ? 'Y' : 'N' }
 function dateText(value: string): string { return value ? value.replace('T', ' ').slice(0, 19) : '' }
-function openProductPicker(target: 'filter' | 'editor'): void { pickerTarget.value = target; productSearch.value = ''; selectedProductNo.value = ''; productPickerOpen.value = true; searchProducts() }
+function openProductPicker(target: 'filter' | 'editor'): void { if (saving.value || editorLoading.value) return; pickerTarget.value = target; productSearch.value = ''; selectedProductNo.value = ''; products.value = []; pickerMessage.value = ''; productPickerOpen.value = true; void searchProducts() }
 async function searchProducts(): Promise<void> {
+  const epoch = ++pickerEpoch
+  const context = contextEpoch
+  const target = pickerTarget.value
+  const query = productSearch.value.trim()
+  const item = selectedItemNo.value
+  const isCurrent = () => epoch === pickerEpoch && context === contextEpoch && productPickerOpen.value && target === pickerTarget.value && query === productSearch.value.trim() && item === selectedItemNo.value
+  products.value = []; selectedProductNo.value = ''; pickerMessage.value = ''
   try {
-    if (pickerTarget.value === 'filter') {
-      const codes = mock.value ? allProductNos.value : listOf(await request<Payload<Record<string, unknown>>>(`${apiRoot}/${enc(selectedItemNo.value)}/products`)).map(row => String(row.productNo ?? row.PRODUCTNO ?? ''))
-      products.value = codes.filter(code => !productSearch.value.trim() || code.toLocaleLowerCase().includes(productSearch.value.trim().toLocaleLowerCase())).map(productNo => ({ productNo, productName: '', issueState: 2, currentVersion: 1 }))
-    } else if (mock.value) products.value = readStore().products.filter(row => row.issueState === 2 && row.currentVersion === 1 && (!productSearch.value.trim() || row.productNo.toLocaleLowerCase().includes(productSearch.value.trim().toLocaleLowerCase())))
-    else { const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/products?issueState=2&currentVersion=1&search=${enc(productSearch.value.trim())}`); products.value = listOf(payload).map(normalizeProduct) }
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '查詢產品失敗。'; products.value = [] }
+    let result: Product[]
+    if (target === 'filter') {
+      const codes = mock.value ? allProductNos.value : listOf(await request<Payload<Record<string, unknown>>>(`${apiRoot}/${enc(item)}/products`, {}, isCurrent)).map(row => String(row.productNo ?? row.PRODUCTNO ?? ''))
+      result = [...new Set(codes)].filter(code => !query || code.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(productNo => ({ productNo, productName: '', issueState: 2, currentVersion: 1 }))
+    } else if (mock.value) result = readStore().products.filter(row => row.issueState === 2 && row.currentVersion === 1 && (!query || row.productNo.toLocaleLowerCase().includes(query.toLocaleLowerCase())))
+    else { const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/products?issueState=2&currentVersion=1&search=${enc(query)}`, {}, isCurrent); result = listOf(payload).map(normalizeProduct) }
+    if (!isCurrent()) return
+    products.value = result
+    if (target === 'editor' && result.some(row => matchingProducts(result, row.productNo).length > 1)) pickerMessage.value = '同一 ProductNo 有多筆產品候選，已停用這些選項；請先處理產品資料。'
+  } catch (reason) { if (isCurrent()) { pickerMessage.value = reason instanceof Error ? reason.message : '查詢產品失敗。'; products.value = [] } }
 }
 async function chooseProduct(productNo: string): Promise<void> {
+  if (productNo !== '*') {
+    const selectable = pickerTarget.value === 'editor' ? isSelectableProduct(products.value, productNo) : products.value.filter(row => row.productNo === productNo).length === 1
+    if (!selectable) { pickerMessage.value = '產品選項不存在或有多筆目前版本，無法選取。'; return }
+  }
   if (pickerTarget.value === 'filter') productFilterInput.value = productNo
   else {
-    if (editorOpen.value && [...selectedReasonNos.value].sort().join('|') !== [...originalReasonNos.value].sort().join('|') && !window.confirm('目前原因尚未儲存。切換產品會捨棄變更，仍要繼續嗎？')) return
+    if (editorOpen.value && reasonSetKey(selectedReasonNos.value) !== reasonSetKey(originalReasonNos.value) && !window.confirm('目前原因尚未儲存。切換產品會捨棄變更，仍要繼續嗎？')) return
     editorProduct.value = productNo
   }
   productPickerOpen.value = false
@@ -186,41 +256,67 @@ async function applyProductFilter(): Promise<void> {
 }
 async function openEditor(): Promise<void> {
   if (!currentItem.value) { error.value = '請先選取一筆計數品管項目。'; return }
-  editorProduct.value = selectedMappingProduct.value || '*'
+  const context = contextEpoch
+  const item = currentItem.value.qcItemNo
+  const selectedProduct = selectedMappingProduct.value
+  const productNo = selectedProduct || '*'
+  const opening = ++editorOpenEpoch
+  const isCurrent = () => context === contextEpoch && opening === editorOpenEpoch && currentItem.value?.qcItemNo === item && selectedMappingProduct.value === selectedProduct && editorProduct.value === productNo
+  editorProduct.value = productNo
   originalReasonNos.value = []; selectedReasonNos.value = []; availableReasonNos.value = []
   checkedAvailableNos.value = []; checkedSelectedNos.value = []
   reasonType.value = 0; reasonLevel.value = 0; error.value = ''; notice.value = ''
   try {
-    if (mock.value) reasonOptions.value = readStore().reasons.filter(row => row.issueState === 2)
-    else { const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/reasons?issueState=2`); reasonOptions.value = listOf(payload).map(normalizeReason) }
-    await loadEditorProduct()
+    let options: Reason[]
+    if (mock.value) options = readStore().reasons.filter(row => row.issueState === 2)
+    else { const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/reasons?issueState=2`, {}, isCurrent); options = listOf(payload).map(normalizeReason) }
+    if (!isCurrent()) return
+    reasonOptions.value = options
+    await loadEditorProduct(isCurrent)
+    if (!isCurrent()) return
     editorOpen.value = true
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '載入原因清單失敗。' }
+  } catch (reason) { if (isCurrent()) error.value = reason instanceof Error ? reason.message : '載入原因清單失敗。' }
 }
-async function loadEditorProduct(): Promise<void> {
+async function loadEditorProduct(isOpeningCurrent: () => boolean = () => true): Promise<void> {
   const qcItemNo = currentItem.value?.qcItemNo
   if (!qcItemNo) return
+  const productNo = editorProduct.value
+  const context = contextEpoch
+  const load = ++editorLoadEpoch
+  const isCurrent = () => isOpeningCurrent() && context === contextEpoch && load === editorLoadEpoch && currentItem.value?.qcItemNo === qcItemNo && editorProduct.value === productNo
+  loadedEditorProduct.value = ''
+  await validateProduct(productNo, isCurrent)
   let assigned: Mapping[]
   if (mock.value) {
     const store = readStore()
-    assigned = store.mappings.filter(row => row.qcItemNo === qcItemNo && row.productNo === editorProduct.value).map(row => {
+    assigned = store.mappings.filter(row => row.qcItemNo === qcItemNo && row.productNo === productNo).map(row => {
       const reason = store.reasons.find(item => item.reasonNo === row.reasonNo)
       return { ...row, reasonName: reason?.reasonName ?? '', reasonType: reason?.reasonType ?? 0, reasonLevel: reason?.reasonLevel ?? 0, creator: 'DEV001', createDate: '2026-11-17 08:00:00', reviser: 'DEV001', reviseDate: '2026-11-17 08:00:00' }
     })
   } else {
-    const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/${enc(qcItemNo)}/${enc(editorProduct.value)}/reasons`)
+    const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/${enc(qcItemNo)}/${enc(productNo)}/reasons`, {}, isCurrent)
     assigned = listOf(payload).map(normalizeMapping)
   }
+  if (!isCurrent()) throw new Error('操作環境或目標已變更，請重新操作。')
   originalReasonNos.value = assigned.map(row => row.reasonNo); selectedReasonNos.value = [...originalReasonNos.value]
-  loadedEditorProduct.value = editorProduct.value
+  loadedEditorProduct.value = productNo
   availableReasonNos.value = reasonOptions.value.filter(row => !selectedReasonNos.value.includes(row.reasonNo)).map(row => row.reasonNo)
   checkedAvailableNos.value = []; checkedSelectedNos.value = []
 }
 async function refreshEditorProduct(skipConfirm = false): Promise<void> {
-  const changed = [...selectedReasonNos.value].sort().join('|') !== [...originalReasonNos.value].sort().join('|')
+  if (editorLoading.value || saving.value) return
+  const changed = reasonSetKey(selectedReasonNos.value) !== reasonSetKey(originalReasonNos.value)
   if (!skipConfirm && changed && !window.confirm('目前原因尚未儲存。重新載入會捨棄變更，仍要繼續嗎？')) return
-  try { await loadEditorProduct(); error.value = '' }
-  catch (reason) { error.value = reason instanceof Error ? reason.message : '載入產品原因對應失敗。' }
+  const context = contextEpoch
+  const productNo = editorProduct.value
+  const itemNo = currentItem.value?.qcItemNo
+  editorLoading.value = true
+  const pending = loadEditorProduct()
+  const load = editorLoadEpoch
+  const isCurrent = () => context === contextEpoch && load === editorLoadEpoch && editorOpen.value && currentItem.value?.qcItemNo === itemNo && editorProduct.value === productNo
+  try { await pending; if (isCurrent()) error.value = '' }
+  catch (reason) { if (isCurrent()) error.value = reason instanceof Error ? reason.message : '載入產品原因對應失敗。' }
+  finally { if (context === contextEpoch && load === editorLoadEpoch) editorLoading.value = false }
 }
 function moveReasons(direction: 'add' | 'remove'): void {
   if (direction === 'add') {
@@ -245,100 +341,134 @@ function moveSelectedOne(reasonNo: string): void {
   checkedSelectedNos.value = checkedSelectedNos.value.filter(code => code !== reasonNo)
 }
 function closeEditor(): void {
-  const changed = [...selectedReasonNos.value].sort().join('|') !== [...originalReasonNos.value].sort().join('|')
+  if (saving.value || editorLoading.value) return
+  const changed = reasonSetKey(selectedReasonNos.value) !== reasonSetKey(originalReasonNos.value)
   if (changed && !window.confirm('對應內容尚未儲存。要放棄變更並關閉嗎？')) return
-  editorOpen.value = false
+  editorLoadEpoch++; editorOpen.value = false
 }
 async function saveMapping(): Promise<void> {
   const qcItemNo = currentItem.value?.qcItemNo
-  if (!qcItemNo || saving.value) return
+  if (!qcItemNo || saving.value || editorLoading.value) return
   if (loadedEditorProduct.value !== editorProduct.value) { error.value = 'ProductNo 已變更，請按 Enter 載入該產品的對應後再儲存。'; return }
+  const productNo = editorProduct.value
+  const reasonSnapshot = JSON.stringify(selectedReasonNos.value)
+  const context = contextEpoch
+  const isCurrent = () => context === contextEpoch && editorOpen.value && currentItem.value?.qcItemNo === qcItemNo && editorProduct.value === productNo && loadedEditorProduct.value === productNo && JSON.stringify(selectedReasonNos.value) === reasonSnapshot
   saving.value = true; error.value = ''; notice.value = ''
   try {
-    const body = JSON.stringify({ reasonNos: selectedReasonNos.value })
+    await validateProduct(productNo, isCurrent)
+    if (!isCurrent()) throw new Error('操作環境、目標或原因已變更，請重新載入。')
+    const body = JSON.stringify({ reasonNos: JSON.parse(reasonSnapshot) as string[] })
     if (mock.value) {
       const store = readStore()
-      if (editorProduct.value !== '*' && !store.products.some(row => row.productNo.toLocaleUpperCase() === editorProduct.value.toLocaleUpperCase() && row.issueState === 2 && row.currentVersion === 1)) throw new Error('ProductNo 不存在或不是核准中的目前版本。')
-      store.mappings = store.mappings.filter(row => !(row.qcItemNo === qcItemNo && row.productNo === editorProduct.value))
-      store.mappings.push(...selectedReasonNos.value.map(reasonNo => ({ qcItemNo, productNo: editorProduct.value, reasonNo }))); writeStore(store)
-    } else await request(`${apiRoot}/${enc(qcItemNo)}/${enc(editorProduct.value)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body })
-    editorOpen.value = false; await selectItem(qcItemNo); notice.value = `已儲存 ${qcItemNo} / ${editorProduct.value} 的原因對應。`
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '儲存原因對應失敗。' }
+      if (productNo !== '*' && !isSelectableProduct(store.products.filter(row => row.issueState === 2 && row.currentVersion === 1), productNo)) throw new Error('ProductNo 目前版本不唯一或已失效，無法儲存。')
+      store.mappings = store.mappings.filter(row => !(row.qcItemNo === qcItemNo && row.productNo === productNo))
+      store.mappings.push(...(JSON.parse(reasonSnapshot) as string[]).map(reasonNo => ({ qcItemNo, productNo, reasonNo }))); writeStore(store)
+    } else await request(`${apiRoot}/${enc(qcItemNo)}/${enc(productNo)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body }, isCurrent)
+    if (!isCurrent()) return
+    editorOpen.value = false
+    const refresh = selectItem(qcItemNo)
+    const selection = selectionEpoch
+    await refresh
+    if (context === contextEpoch && selection === selectionEpoch && selectedItemNo.value === qcItemNo) notice.value = `已儲存 ${qcItemNo} / ${productNo} 的原因對應。`
+  } catch (reason) { if (context === contextEpoch) error.value = reason instanceof Error ? reason.message : '儲存原因對應失敗。' }
   finally { saving.value = false }
 }
-function openImport(): void { workbook.value = null; importRows.value = []; importError.value = ''; importNotice.value = ''; importProgress.value = 0; importOpen.value = true }
-function setWorkbook(event: Event): void { workbook.value = (event.target as HTMLInputElement).files?.[0] ?? null; importRows.value = []; importError.value = ''; importNotice.value = '' }
+function openImport(): void { importEpoch++; workbook.value = null; importRows.value = []; importError.value = ''; importNotice.value = ''; importProgress.value = 0; importOpen.value = true }
+function setWorkbook(event: Event): void { if (importing.value) return; importEpoch++; workbook.value = (event.target as HTMLInputElement).files?.[0] ?? null; importRows.value = []; importError.value = ''; importNotice.value = '' }
 async function previewImport(): Promise<void> {
+  if (importing.value) return
   if (!workbook.value) { importError.value = '請先選取 Excel 工作簿。'; return }
-  importError.value = ''; importNotice.value = ''
+  const file = workbook.value
+  const context = contextEpoch
+  const preview = ++importEpoch
+  const isCurrent = () => context === contextEpoch && preview === importEpoch && importOpen.value && workbook.value === file
+  importRows.value = []; importError.value = ''; importNotice.value = ''
   try {
     if (mock.value) {
-      if (!/\.csv$/i.test(workbook.value.name)) throw new Error('DEV 預覽接受 UTF-8 CSV；正式 API 需解析 WinForms 支援的 .xlsx/.xls。')
-      const text = await workbook.value.text(); const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean); const headers = (lines.shift() ?? '').split(',').map(value => value.trim().toUpperCase())
+      if (!/\.csv$/i.test(file.name)) throw new Error('DEV 預覽接受 UTF-8 CSV；正式 API 需解析 WinForms 支援的 .xlsx/.xls。')
+      const text = await file.text(); if (!isCurrent()) return
+      const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean); const headers = (lines.shift() ?? '').split(',').map(value => value.trim().toUpperCase())
       const indexes = ['QCITEMNO', 'PRODUCTNO', 'REASONNO'].map(name => headers.indexOf(name))
       if (indexes.some(index => index < 0)) throw new Error('第一列必須包含 QCItemNo、ProductNo、ReasonNo 欄名。')
       importRows.value = lines.map(line => { const cells = line.split(',').map(value => value.trim()); return { qcItemNo: cells[indexes[0]] ?? '', productNo: cells[indexes[1]] ?? '', reasonNo: cells[indexes[2]] ?? '', result: '待匯入', message: '' } }).filter(row => row.qcItemNo || row.productNo || row.reasonNo)
     } else {
-      const form = new FormData(); form.append('file', workbook.value)
-      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/import/preview`, { method: 'POST', body: form })
+      const form = new FormData(); form.append('file', file)
+      const payload = await request<Payload<Record<string, unknown>>>(`${apiRoot}/import/preview`, { method: 'POST', body: form }, isCurrent)
+      if (!isCurrent()) return
       importRows.value = listOf(payload).map(row => ({ qcItemNo: String(row.qcItemNo ?? row.QCITEMNO ?? ''), productNo: String(row.productNo ?? row.PRODUCTNO ?? ''), reasonNo: String(row.reasonNo ?? row.REASONNO ?? ''), result: String(row.result ?? '待匯入'), message: String(row.message ?? '') }))
     }
     if (!importRows.value.length) throw new Error('工作簿沒有可匯入資料。')
     const counts = new Map<string, number>()
-    for (const row of importRows.value) { const key = `${row.qcItemNo.toLocaleUpperCase()}|${row.productNo.toLocaleUpperCase()}|${row.reasonNo.toLocaleUpperCase()}`; counts.set(key, (counts.get(key) ?? 0) + 1) }
+    for (const row of importRows.value) { const key = importRowKey(row); counts.set(key, (counts.get(key) ?? 0) + 1) }
     for (const row of importRows.value) {
-      const key = `${row.qcItemNo.toLocaleUpperCase()}|${row.productNo.toLocaleUpperCase()}|${row.reasonNo.toLocaleUpperCase()}`
+      const key = importRowKey(row)
       if ((counts.get(key) ?? 0) > 1 && row.result === '待匯入') { row.result = '失敗'; row.message = '匯入檔內有重複的 QCItemNo/ProductNo/ReasonNo 組合。' }
     }
     importNotice.value = `已讀取 ${importRows.value.length} 筆資料；每組 QCItemNo/ProductNo/ReasonNo 會獨立檢核與回報。`
-  } catch (reason) { importError.value = reason instanceof Error ? reason.message : '讀取匯入檔失敗。' }
+  } catch (reason) { if (isCurrent()) importError.value = reason instanceof Error ? reason.message : '讀取匯入檔失敗。' }
 }
 async function downloadTemplate(): Promise<void> {
+  const context = contextEpoch
+  const session = importEpoch
+  const isCurrent = () => context === contextEpoch && session === importEpoch && importOpen.value
   try {
     if (mock.value) {
       const blob = new Blob(['QCItemNo,ProductNo,ReasonNo\nDEV-QCA-001,DEV-PD-001,DEV-RSN-001\n'], { type: 'text/csv;charset=utf-8' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'QCItemPRDReason.csv'; link.click(); URL.revokeObjectURL(link.href)
     } else {
-      const response = await fetch(apiUrl(`${apiRoot}/template`), { credentials: 'include' }); if (!response.ok) throw new Error(`範本下載失敗 (${response.status})`)
-      const blob = await response.blob(); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'QCItemPRDReason.xlsx'; link.click(); URL.revokeObjectURL(link.href)
+      const response = await fetch(apiUrl(`${apiRoot}/template`), { credentials: 'include' }); if (!isCurrent()) return; if (!response.ok) throw new Error(`範本下載失敗 (${response.status})`)
+      const blob = await response.blob(); if (!isCurrent()) return; const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'QCItemPRDReason.xlsx'; link.click(); URL.revokeObjectURL(link.href)
     }
-  } catch (reason) { importError.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+  } catch (reason) { if (isCurrent()) importError.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
 }
 async function startImport(): Promise<void> {
   if (!importRows.value.length || importing.value) return
   importing.value = true; cancelImport.value = false; importProgress.value = 0; importError.value = ''; importNotice.value = ''
+  const context = contextEpoch
+  const session = importEpoch
+  const isSession = () => context === contextEpoch && session === importEpoch && importOpen.value
   try {
     for (let index = 0; index < importRows.value.length; index++) {
-      if (cancelImport.value) break
+      if (cancelImport.value || !isSession()) break
       const row = importRows.value[index]
       if (row.result !== '待匯入') { importProgress.value = index + 1; continue }
       try {
+        const productNo = row.productNo
+        const itemNo = row.qcItemNo
+        const reasonNo = row.reasonNo
+        const isCurrent = () => isSession() && importing.value && importRows.value[index] === row && row.productNo === productNo && row.qcItemNo === itemNo && row.reasonNo === reasonNo
+        await validateProduct(productNo, isCurrent)
+        if (!isCurrent()) throw new Error('匯入環境或目標已變更，請重新預覽。')
+        if (cancelImport.value) break
         if (mock.value) {
-          const store = readStore(); const item = store.items.find(value => value.qcItemNo.toLocaleUpperCase() === row.qcItemNo.toLocaleUpperCase()); const reason = store.reasons.find(value => value.reasonNo.toLocaleUpperCase() === row.reasonNo.toLocaleUpperCase()); const product = row.productNo === '*' ? null : store.products.find(value => value.productNo.toLocaleUpperCase() === row.productNo.toLocaleUpperCase() && value.issueState === 2 && value.currentVersion === 1)
-          if (!item) throw new Error('QCItemNo 不存在或未核准。'); if (!reason || reason.issueState !== 2) throw new Error('ReasonNo 不存在或未核准。'); if (row.productNo !== '*' && !product) throw new Error('ProductNo 不存在或不是核准中的版本。')
+          const store = readStore(); const item = store.items.find(value => value.qcItemNo.toLocaleUpperCase() === row.qcItemNo.toLocaleUpperCase()); const reason = store.reasons.find(value => value.reasonNo.toLocaleUpperCase() === row.reasonNo.toLocaleUpperCase())
+          if (!item) throw new Error('QCItemNo 不存在或未核准。'); if (!reason || reason.issueState !== 2) throw new Error('ReasonNo 不存在或未核准。'); if (productNo !== '*' && !isSelectableProduct(store.products.filter(value => value.issueState === 2 && value.currentVersion === 1), productNo)) throw new Error('ProductNo 目前版本不唯一或已失效。')
           if (store.mappings.some(value => value.qcItemNo.toLocaleUpperCase() === row.qcItemNo.toLocaleUpperCase() && value.productNo.toLocaleUpperCase() === row.productNo.toLocaleUpperCase() && value.reasonNo.toLocaleUpperCase() === row.reasonNo.toLocaleUpperCase())) throw new Error('對應資料已存在。')
           store.mappings.push({ qcItemNo: item.qcItemNo, productNo: row.productNo, reasonNo: reason.reasonNo }); writeStore(store)
-        } else await request(`${apiRoot}/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ qcItemNo: row.qcItemNo, productNo: row.productNo, reasonNo: row.reasonNo }) })
+        } else await request(`${apiRoot}/import`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ qcItemNo: row.qcItemNo, productNo: row.productNo, reasonNo: row.reasonNo }) }, isCurrent)
+        if (!isSession()) return
         row.result = '成功'; row.message = '已新增對應。'
-      } catch (reason) { row.result = '失敗'; row.message = reason instanceof Error ? reason.message : '匯入失敗。' }
+      } catch (reason) { if (!isSession()) return; row.result = '失敗'; row.message = reason instanceof Error ? reason.message : '匯入失敗。' }
       importProgress.value = index + 1
     }
+    if (!isSession()) return
     importNotice.value = cancelImport.value ? `已取消；完成 ${importProgress.value} / ${importRows.value.length} 筆。` : `匯入完成：成功 ${importRows.value.filter(row => row.result === '成功').length} 筆，失敗 ${importRows.value.filter(row => row.result === '失敗').length} 筆。`
     if (selectedItemNo.value) await selectItem(selectedItemNo.value)
-  } finally { importing.value = false }
+  } finally { if (isSession()) importing.value = false }
 }
-function closeImport(): void { if (importing.value) cancelImport.value = true; else importOpen.value = false }
+function closeImport(): void { if (importing.value) cancelImport.value = true; else { importEpoch++; importOpen.value = false; workbook.value = null; importRows.value = [] } }
 onMounted(queryItems)
 </script>
 
 <template>
   <main class="item-reason-page">
-    <header class="page-heading"><h1>計數品管項目產品原因對應設定</h1><span v-if="mock" class="dev-badge">DEV 假資料</span></header>
-    <section class="search-strip">
+    <header class="page-heading" :inert="editorOpen || importOpen || productPickerOpen"><h1>計數品管項目產品原因對應設定</h1><span v-if="mock" class="dev-badge">DEV 假資料</span></header>
+    <section class="search-strip" :inert="editorOpen || importOpen || productPickerOpen">
       <label for="qc-item-query">QCItemNo</label>
       <input id="qc-item-query" v-model="itemQuery" @keydown.enter="queryItems" />
       <button class="win-button" type="button" :disabled="loading" @click="queryItems">Query</button>
     </section>
-    <section class="content-layout">
+    <section class="content-layout" :inert="editorOpen || importOpen || productPickerOpen">
       <div class="grids">
         <div class="grid-panel item-panel">
           <div class="grid-title">已核准計數品管項目</div>
@@ -383,7 +513,8 @@ onMounted(queryItems)
     <p v-if="error" class="message error" role="alert">{{ error }}</p><p v-if="notice" class="message notice" role="status">{{ notice }}</p>
 
     <div v-if="editorOpen" class="modal-backdrop" @click.self="closeEditor">
-      <section class="dialog editor-dialog" role="dialog" aria-modal="true" aria-label="QC Reason Map">
+      <p v-if="editorLoading" class="message notice" role="status">正在載入產品對應，請稍候。</p>
+      <section class="dialog editor-dialog" role="dialog" aria-modal="true" aria-label="QC Reason Map" :inert="productPickerOpen || saving || editorLoading">
         <header class="dialog-heading"><h2>QC Reason Map</h2><span>{{ currentItem?.qcItemNo }}　{{ currentItem?.qcItemName }}</span></header>
         <div class="editor-fields">
           <label>QCItemNo<input :value="currentItem?.qcItemNo" readonly /></label><label>QCItemName<input :value="currentItem?.qcItemName" readonly /></label>
@@ -404,6 +535,7 @@ onMounted(queryItems)
           </tbody></table></div></section>
         </div>
         <p class="dialog-note">Confirm 會完整取代此 QCItemNo / ProductNo 的既有對應；空清單會清除該組對應。</p>
+        <p v-if="error" class="message error" role="alert">{{ error }}</p>
         <footer class="dialog-actions"><span class="dialog-hint">{{ selectedReasonNos.length }} 個原因</span><button class="win-button primary-button" type="button" :disabled="saving" @click="saveMapping">Confirm</button><button class="win-button" type="button" :disabled="saving" @click="closeEditor">Cancel</button></footer>
       </section>
     </div>
@@ -412,9 +544,10 @@ onMounted(queryItems)
       <section class="dialog picker-dialog" role="dialog" aria-modal="true" aria-label="選取產品">
         <header class="dialog-heading"><h2>選取核准中產品</h2><button class="win-button" type="button" @click="chooseProduct('*')">共用 *</button></header>
         <div class="picker-search"><label>ProductNo<input v-model="productSearch" @keydown.enter="searchProducts" /></label><button class="win-button" type="button" @click="searchProducts">Search</button></div>
-        <div class="list-table-wrap picker-grid"><table><thead><tr><th></th><th>ProductNo</th><th>ProductName</th><th>IssueState</th><th>CurVersion</th></tr></thead><tbody>
-          <tr v-for="row in products" :key="row.productNo" @dblclick="chooseProduct(row.productNo)"><td><input type="radio" name="product-picker" :value="row.productNo" v-model="selectedProductNo" /></td><td>{{ row.productNo }}</td><td>{{ row.productName }}</td><td>{{ row.issueState }}</td><td>{{ row.currentVersion }}</td></tr>
-          <tr v-if="!products.length"><td colspan="5" class="empty">沒有核准中的產品</td></tr>
+        <p v-if="pickerMessage" class="message error" role="alert">{{ pickerMessage }}</p>
+        <div class="list-table-wrap picker-grid"><table><thead><tr><th></th><th>ProductNo</th><th>ProductName</th><th>ProductVersion</th><th>IssueState</th><th>CurVersion</th></tr></thead><tbody>
+          <tr v-for="(row, index) in products" :key="index" @dblclick="chooseProduct(row.productNo)"><td><input type="radio" name="product-picker" :value="row.productNo" v-model="selectedProductNo" :disabled="pickerTarget === 'editor' && !isSelectableProduct(products, row.productNo)" /></td><td>{{ row.productNo }}</td><td>{{ row.productName }}</td><td>{{ row.productVersion || '—' }}</td><td>{{ row.issueState }}</td><td>{{ row.currentVersion }}</td></tr>
+          <tr v-if="!products.length"><td colspan="6" class="empty">沒有核准中的產品</td></tr>
         </tbody></table></div>
         <footer class="dialog-actions"><button class="win-button primary-button" type="button" :disabled="!selectedProductNo" @click="chooseProduct(selectedProductNo)">Select</button><button class="win-button" type="button" @click="productPickerOpen = false">Close</button></footer>
       </section>

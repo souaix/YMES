@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-03 SYS SS508 連線狀況 DEV 交付
+- [ ] 請提供與實際部署版對應的 `iMESUserManager.clsUSRLoginInfo` Core source／PDB 或可核證版本之實作證據：`ShowLoginInfo`／`LoadLoginInfo` 的資料來源、查詢欄位與 filter、登入／idle 時間更新；`ClearLoginInfo` 的目標唯一識別、filter、交易、失敗及部分成功／撤銷語意；`GetLicenseInfo` 可公開摘要欄位與來源。確認實際 backing object 後再提供其同版 Oracle DDL、欄位／鍵／索引／trigger metadata 與 server Function／資料範圍授權、審計契約；不需提供憑證、license 原文或業務／session 資料。`TBLLOGININFO.LOGINSOURCE` 僅 ValueList key，不能推定 backing table。
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
 - [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
 - [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./SystemConnectionMonitorDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :key="props.currentUserNo" @close="emit('close')" />
   <section v-else class="connection-monitor-unavailable">
     <p class="eyebrow">SYS / SS508</p>
     <h1>連線狀況</h1>

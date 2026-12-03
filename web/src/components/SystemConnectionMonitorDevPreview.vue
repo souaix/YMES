@@ -26,6 +26,7 @@ const activeId = ref(sourceRows[0]?.sessionId ?? '')
 const currentTime = ref(new Date())
 const lastRefreshTime = ref(new Date())
 const confirmDeleteOpen = ref(false)
+const deleteSnapshot = ref<SessionRow[]>([])
 const notice = ref('僅顯示本頁 DEV 合成 session 與 license 摘要；沒有呼叫 wsUSR。')
 let clockTimer = 0
 let refreshTimer = 0
@@ -59,6 +60,7 @@ function selectAll(checked: boolean): void {
 }
 
 function refreshSessions(automatic = false): void {
+  if (confirmDeleteOpen.value) return
   currentTime.value = new Date()
   lastRefreshTime.value = currentTime.value
   selectedIds.value = []
@@ -67,19 +69,36 @@ function refreshSessions(automatic = false): void {
 }
 
 function openDelete(): void {
+  if (confirmDeleteOpen.value) return
   if (!deleteTargets.value.length) {
     notice.value = '請先選取一筆在線 session。'
     return
   }
+  deleteSnapshot.value = deleteTargets.value.map(row => ({ ...row }))
   confirmDeleteOpen.value = true
 }
 
+function closeDelete(): void {
+  confirmDeleteOpen.value = false
+  deleteSnapshot.value = []
+}
+
 function confirmDelete(): void {
-  const ids = new Set(deleteTargets.value.map(row => row.sessionId))
+  if (!confirmDeleteOpen.value || !deleteSnapshot.value.length) return
+  const stale = deleteSnapshot.value.some(snapshot => {
+    const matches = sessions.value.filter(row => row.sessionId === snapshot.sessionId)
+    return matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(snapshot)
+  })
+  if (stale) {
+    closeDelete()
+    notice.value = '確認目標已變更，請重新選取。'
+    return
+  }
+  const ids = new Set(deleteSnapshot.value.map(row => row.sessionId))
   sessions.value = sessions.value.filter(row => !ids.has(row.sessionId))
   selectedIds.value = []
   if (ids.has(activeId.value)) activeId.value = sessions.value[0]?.sessionId ?? ''
-  confirmDeleteOpen.value = false
+  closeDelete()
   notice.value = `已在 DEV 合成資料中清除 ${ids.size} 筆 session；沒有呼叫 wsUSR.ClearLofinInfo。`
 }
 
@@ -96,6 +115,7 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="connection-monitor-page">
+    <div :inert="confirmDeleteOpen">
     <header class="page-head">
       <div><p class="eyebrow">SYS / SS508</p><h1>連線狀況</h1><p class="subhead">在線 session 與 license 摘要</p></div>
       <button class="quiet" type="button" @click="emit('close')">返回</button>
@@ -116,7 +136,7 @@ onBeforeUnmount(() => {
 
     <section class="panel online-panel">
       <div class="panel-heading toolbar-heading">
-        <div><h2>On-Line User</h2><p>{{ sessions.length }} 筆合成 session；已選 {{ selectedIds.length }} 筆</p></div>
+        <div><h2>On-Line User</h2><p>{{ sessions.length }} 筆合成 session；已選 {{ selectedIds.length }} 筆。有勾選時清除勾選列；未勾選時清除作用列。</p></div>
         <div class="toolbar"><button type="button" :disabled="!sessions.length" @click="selectAll(true)">全選</button><button type="button" :disabled="!selectedIds.length" @click="selectAll(false)">全不選</button><button type="button" @click="refreshSessions()">Refresh</button><button class="danger" type="button" :disabled="!activeRow" @click="openDelete">Delete</button></div>
       </div>
       <div class="table-scroll"><table><thead><tr><th><input type="checkbox" aria-label="全選在線 session" :checked="sessions.length > 0 && selectedIds.length === sessions.length" @change="selectAll(($event.target as HTMLInputElement).checked)"></th><th>UserNo</th><th>UserName</th><th>ComputerName</th><th>SessionID（合成）</th><th>LoginTime</th><th>Last Active Time</th><th>LoginSource（合成）</th></tr></thead><tbody>
@@ -126,12 +146,14 @@ onBeforeUnmount(() => {
       <p class="message" role="status">{{ notice }}</p>
     </section>
 
-    <div v-if="confirmDeleteOpen" class="dialog-backdrop" role="presentation" @click.self="confirmDeleteOpen = false">
+    </div>
+
+    <div v-if="confirmDeleteOpen" class="dialog-backdrop" role="presentation" @click.self="closeDelete">
       <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <p class="eyebrow">DEV 模擬操作</p><h2 id="delete-title">清除在線 session？</h2>
-        <p>即將從本頁合成資料移除 {{ deleteTargets.length }} 筆。這不會呼叫 `wsUSR.ClearLofinInfo`，也不會中斷任何實際連線。</p>
-        <ul><li v-for="row in deleteTargets" :key="row.sessionId">{{ row.userNo }} · {{ row.computerName }} · {{ row.sessionId }}</li></ul>
-        <div class="dialog-actions"><button type="button" @click="confirmDeleteOpen = false">取消</button><button class="danger" type="button" @click="confirmDelete">確認清除 DEV 列</button></div>
+        <p>即將從本頁合成資料移除 {{ deleteSnapshot.length }} 筆。這不會呼叫 `wsUSR.ClearLofinInfo`，也不會中斷任何實際連線。</p>
+        <ul><li v-for="row in deleteSnapshot" :key="row.sessionId">{{ row.userNo }} · {{ row.computerName }} · {{ row.sessionId }}</li></ul>
+        <div class="dialog-actions"><button type="button" @click="closeDelete">取消</button><button class="danger" type="button" @click="confirmDelete">確認清除 DEV 列</button></div>
       </section>
     </div>
   </main>
