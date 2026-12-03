@@ -36,3 +36,10 @@ Load 時游標先到 OriginalText，套用語系與 `ExeGroupControlPriv` Functi
 
 - 公司桌機只完成 Function UI／邏輯的 DEV 複刻與靜態來源檢閱；頁面仍使用 DEV preview gate，正式選單權限需家用端確認。
 - 未執行 build、測試或瀏覽器驗證；未連 PostgreSQL、未建立資料庫物件、未 SSH／部署。
+
+## 2026-12-03 家用 DEV 修正與限制
+
+- App 僅為此頁傳登入身分；wrapper `a1b4a079aeaefddf9b9cab76115cd51d9901c133bcd26f3f6e8a4a87bb70c04a` 僅非空身分且 DEV 時顯示預覽，切身分或關 DEV 重建／卸載清空四欄。輸入改變即清除對應舊結果；不使用網路、storage 或 console。正式頁仍未開放，正式 Function ACL 待核。
+- DEV `9ac6f360e1735027a66668375ae66439907c99c64bdb2c419abac1a58e068c1b` 僅移除 Base64 中 ASCII 空白、tab、CR、LF，保留 UTF-8 解碼開頭 BOM；為避免靜默資料更換，拒絕孤立 UTF-16 surrogate，這與 .NET 預設替代字元的行為有意不同。無效 UTF-8 採 TextDecoder replacement，未宣稱所有異常輸入與 .NET 一致；WinForms 資料依 repo 規格，非本機重新讀 VB。
+- 局部 vue-tsc 通過；從該 DEV 檔提取轉換函式執行 12 個合成斷言，涵蓋 ASCII、中文、非 BMP、40,000 字元、Base64 ASCII 空白與 NBSP、無效格式、孤立 surrogate、無效 UTF-8 replacement 與首 BOM；wip_next 獨立靜態複審本範圍未見阻擋。函式測試並非真瀏覽器或正式 ACL 測試。
+- 55327 app-browser 合成文字（wrapper `a1b4a079`／DEV `9ac6f360`）：`中文😀` 編為 `5Lit5paH8J+YgA==` 並解回原文；含 NBSP 的 Base64 被拒絕且舊解碼輸出清空；`77u/QQ==` 的輸出經 DOM 唯讀檢查為字元碼點 `[65279,65]`。修改原文清舊編碼，切 QA-B 清空四欄，關 DEV 顯示正式頁未啟用。未使用真實密碼；不推定正式 ACL 或原生所有輸入相容。

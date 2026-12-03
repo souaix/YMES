@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 const emit = defineEmits<{ close: [] }>()
 const originalText = ref('')
@@ -8,8 +8,20 @@ const encodedInput = ref('')
 const decodedText = ref('')
 const encodeMessage = ref('')
 const decodeMessage = ref('')
+watch(originalText, () => { encodedText.value = ''; encodeMessage.value = '' }, { flush: 'sync' })
+watch(encodedInput, () => { decodedText.value = ''; decodeMessage.value = '' }, { flush: 'sync' })
+onBeforeUnmount(clearAll)
 
 function encodeUtf8Base64(value: string): string {
+  // TextEncoder silently replaces isolated UTF-16 surrogates; reject to preserve the entered value.
+  for (let i = 0; i < value.length; i += 1) {
+    const unit = value.charCodeAt(i)
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(i + 1)
+      if (!(next >= 0xdc00 && next <= 0xdfff)) throw new Error('invalid unicode')
+      i += 1
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) throw new Error('invalid unicode')
+  }
   const bytes = new TextEncoder().encode(value)
   const chunks: string[] = []
   const chunkSize = 0x8000
@@ -20,14 +32,14 @@ function encodeUtf8Base64(value: string): string {
 }
 
 function decodeUtf8Base64(value: string): string {
-  const normalized = value.replace(/\s/g, '')
+  const normalized = value.replace(/[ \t\r\n]/g, '')
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(normalized)) {
     throw new Error('invalid base64')
   }
   const binary = atob(normalized)
   const bytes = new Uint8Array(binary.length)
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index)
-  return new TextDecoder('utf-8').decode(bytes)
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
 }
 
 function encode(): void {
@@ -40,7 +52,7 @@ function encode(): void {
     encodedText.value = encodeUtf8Base64(originalText.value)
   } catch {
     encodedText.value = ''
-    encodeMessage.value = '轉換失敗，請確認輸入內容。'
+    encodeMessage.value = '轉換失敗，請確認文字沒有不完整的 Unicode 字元。'
   }
 }
 
