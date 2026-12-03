@@ -21,6 +21,9 @@
 ## SC216 日期邊界候選
 - [ ] 修正 API 錯誤拒絕同秒起訖及畫面舊結果殘留、隱藏篩選與 DEV 零秒含界；七項真 MVC、20 項 Vue 合成測試和 app-browser 指定合成操作通過，尚待 PostgreSQL 含界查詢、完整 App／正式驗收，未部署。詳 [模組](docs/modules/SPC/品管項目綁定紀錄表.md)。
 
+## WP305 數值精度待核
+- [ ] 真 Calculate 合成測試已重現超長小數捨入使大於 1 的輸入在等值／上限為 1 時判 OK；未查正式資料或確認原生是否允許該精度。待公司補格式、文化、精度與捨入契約後決定修正，不猜規則；詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
+
 ## HOME handoff：PM_ACCPLAN 保養計畫資料視窗（2026-12-03）
 - [ ] DEV 候選對空白／重複活動序號拒絕讀取及調整，避免誤改；七項合成 setup、局部型檢、獨立複審及 app-browser 指定合成操作通過，完整 App、正式 API／DB 未驗。詳 [PM_ACCPLAN 模組](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。
 - [x] 沿用家用端當日 PPK／SSH 唯讀全 schema catalog 紀錄，`XX_TBLPMACCMAINTENANCEPLAN` 當時不存在；repo 未找到可信原廠 DDL／migration，缺件已列 PM_ACCSOP／PM_ACCPLANSET 公司待辦，不重索。此次未重新查遠端或讀業務資料，執行建表前須再核當前狀態。
