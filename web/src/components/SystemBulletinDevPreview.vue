@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type StateFilter = IssueState | 'all'
@@ -54,7 +54,7 @@ const queryInput = ref('')
 const appliedQuery = ref('')
 const activeId = ref('DEV-BUL-001')
 const selectedIds = ref<string[]>([])
-const currentUser = computed(() => props.currentUserNo.trim() || 'DEVUSER')
+const currentUser = computed(() => props.currentUserNo.trim())
 const approvalWorkflowEnabled = ref(false)
 const notice = ref('DEV 合成資料已載入；新增、編輯、刪除與簽核只在本頁記憶體內模擬。')
 
@@ -62,8 +62,9 @@ const visibleRows = computed(() => rows.value
   .filter(row => currentFilter.value === 'all' || row.issueState === currentFilter.value)
   .filter(row => !appliedQuery.value || row.caption.toLocaleLowerCase().includes(appliedQuery.value.toLocaleLowerCase()))
   .sort((a, b) => Date.parse(b.createDate) - Date.parse(a.createDate)))
-const activeRow = computed(() => rows.value.find(row => row.id === activeId.value) ?? null)
-const selectedRows = computed(() => rows.value.filter(row => selectedIds.value.includes(row.id)))
+const queryDirty = computed(() => queryInput.value.trim() !== appliedQuery.value)
+const activeRow = computed(() => queryDirty.value ? null : visibleRows.value.find(row => row.id === activeId.value) ?? null)
+const selectedRows = computed(() => queryDirty.value ? [] : visibleRows.value.filter(row => selectedIds.value.includes(row.id)))
 const deleteTargets = computed(() => selectedRows.value.length ? selectedRows.value : activeRow.value ? [activeRow.value] : [])
 const allVisibleSelected = computed(() => visibleRows.value.length > 0 && visibleRows.value.every(row => selectedIds.value.includes(row.id)))
 const dialogTitle = computed(() => editorMode.value === 'add' ? '新增公告' : '編輯公告')
@@ -76,7 +77,19 @@ const currentCreateDate = ref('')
 const form = ref<BulletinForm>({ caption: '', content: '', startDate: '', endDate: '' })
 const formBaseline = ref('')
 const deleteDialogOpen = ref(false)
+const editorSnapshot = ref<BulletinRow | null>(null)
+const deleteSnapshot = ref<BulletinRow[]>([])
+const formError = ref('')
 let nextId = 6
+
+watch(visibleRows, visible => {
+  const ids = new Set(visible.map(row => row.id))
+  selectedIds.value = selectedIds.value.filter(id => ids.has(id))
+  if (!ids.has(activeId.value)) activeId.value = ''
+}, { flush: 'sync' })
+watch(queryInput, () => {
+  if (queryDirty.value) { selectedIds.value = []; activeId.value = '' }
+}, { flush: 'sync' })
 
 function setBaseline(): void { formBaseline.value = JSON.stringify(form.value) }
 function formatDate(value: string | null): string {
@@ -92,32 +105,38 @@ function countFor(value: StateFilter): number { return rows.value.filter(row => 
 
 function runQuery(): void {
   appliedQuery.value = queryInput.value.trim()
-  selectedIds.value = []
+  selectedIds.value = []; activeId.value = ''
 }
-function clearQuery(): void { queryInput.value = ''; appliedQuery.value = ''; selectedIds.value = [] }
-function changeFilter(value: StateFilter): void { currentFilter.value = value; selectedIds.value = [] }
-function setActive(row: BulletinRow): void { activeId.value = row.id }
+function clearQuery(): void { queryInput.value = ''; appliedQuery.value = ''; selectedIds.value = []; activeId.value = '' }
+function changeFilter(value: StateFilter): void { currentFilter.value = value; selectedIds.value = []; activeId.value = '' }
+function setActive(row: BulletinRow): void { if (queryDirty.value || !visibleRows.value.some(item => item.id === row.id)) return; selectedIds.value = []; activeId.value = row.id }
 function setSelected(row: BulletinRow, checked: boolean): void {
-  activeId.value = row.id
+  if (queryDirty.value || !visibleRows.value.some(item => item.id === row.id)) return
   selectedIds.value = checked ? [...new Set([...selectedIds.value, row.id])] : selectedIds.value.filter(id => id !== row.id)
+  activeId.value = selectedIds.value.length === 1 ? selectedIds.value[0] : ''
 }
 function selectVisible(checked: boolean): void {
+  if (queryDirty.value) return
   const visible = visibleRows.value.map(row => row.id)
   selectedIds.value = checked ? [...new Set([...selectedIds.value.filter(id => !visible.includes(id)), ...visible])] : selectedIds.value.filter(id => !visible.includes(id))
+  activeId.value = selectedIds.value.length === 1 ? selectedIds.value[0] : ''
 }
 
 function openAdd(): void {
+  if (editorOpen.value || deleteDialogOpen.value || !currentUser.value || queryDirty.value) return
   editorMode.value = 'add'
   editingId.value = ''
+  editorSnapshot.value = null; formError.value = ''
   currentCreateDate.value = asIso(new Date())
   form.value = { caption: '', content: '', startDate: localInput(startOfToday()), endDate: localInput(endOfToday()) }
   setBaseline()
   editorOpen.value = true
 }
 function openEdit(): void {
-  if (!activeRow.value || activeRow.value.issueState !== 0) return
+  if (editorOpen.value || deleteDialogOpen.value || !currentUser.value || selectedRows.value.length > 1 || !activeRow.value || activeRow.value.issueState !== 0) return
   editorMode.value = 'edit'
   editingId.value = activeRow.value.id
+  editorSnapshot.value = { ...activeRow.value }; formError.value = ''
   currentCreateDate.value = activeRow.value.createDate
   form.value = {
     caption: activeRow.value.caption,
@@ -129,12 +148,20 @@ function openEdit(): void {
   editorOpen.value = true
 }
 function validateForm(): boolean {
-  if (!form.value.caption.trim()) { notice.value = '公告標題不可空白。'; return false }
-  if (form.value.caption.includes("'") || form.value.content.includes("'")) { notice.value = '原 WinForms 不接受標題或內容含單引號。'; return false }
-  if (form.value.startDate && form.value.endDate && Date.parse(form.value.startDate) > Date.parse(form.value.endDate)) { notice.value = '結束時間不可早於開始時間。'; return false }
+  formError.value = ''
+  if (!form.value.caption.trim()) { formError.value = '公告標題不可空白。'; return false }
+  if (form.value.caption.includes("'") || form.value.content.includes("'")) { formError.value = '原 WinForms 不接受標題或內容含單引號。'; return false }
+  if ((form.value.startDate && !Number.isFinite(Date.parse(form.value.startDate))) || (form.value.endDate && !Number.isFinite(Date.parse(form.value.endDate)))) { formError.value = '請輸入有效的日期與時間。'; return false }
+  if (form.value.startDate && form.value.endDate && Date.parse(form.value.startDate) > Date.parse(form.value.endDate)) { formError.value = '結束時間不可早於開始時間。'; return false }
   return true
 }
+function closeEditor(): void {
+  if (isDirty.value && !window.confirm('公告內容尚未儲存，確定放棄變更？')) return
+  editorOpen.value = false
+  editorSnapshot.value = null
+}
 function saveEditor(keepOpen: boolean): void {
+  if (!editorOpen.value || !currentUser.value) return
   if (!isDirty.value) { if (!keepOpen) editorOpen.value = false; return }
   if (!validateForm()) return
   const now = asIso(new Date())
@@ -145,15 +172,23 @@ function saveEditor(keepOpen: boolean): void {
     endDate: toStoredDate(form.value.endDate),
   }
   if (editorMode.value === 'add') {
-    const row: BulletinRow = { id: 'DEV-BUL-' + String(nextId++).padStart(3, '0'), ...payload, issueState: 0, creator: currentUser.value, createDate: currentCreateDate.value, reviser: currentUser.value, reviseDate: now, dataStamp: 0 }
+    const id = 'DEV-BUL-' + String(nextId).padStart(3, '0')
+    if (rows.value.some(item => item.id === id)) { formError.value = '合成公告識別碼重複，請重新載入。'; return }
+    nextId++
+    const row: BulletinRow = { id, ...payload, issueState: 0, creator: currentUser.value, createDate: currentCreateDate.value, reviser: currentUser.value, reviseDate: now, dataStamp: 0 }
     rows.value.push(row)
-    if (currentFilter.value === 0 || currentFilter.value === 'all') activeId.value = row.id
-    else if (!visibleRows.value.some(item => item.id === activeId.value)) activeId.value = visibleRows.value[0]?.id ?? ''
+    selectedIds.value = []
+    activeId.value = visibleRows.value.some(item => item.id === row.id) ? row.id : ''
+    editingId.value = row.id
+    editorMode.value = 'edit'
+    editorSnapshot.value = { ...row }
     notice.value = '已在 DEV 合成清單新增未凍結公告；沒有呼叫 wsSYS.AddBulletin。'
   } else {
-    const target = rows.value.find(row => row.id === editingId.value)
-    if (!target || target.issueState !== 0) { notice.value = '公告狀態已改變，需重新載入後再編輯。'; return }
+    const matches = rows.value.filter(row => row.id === editingId.value)
+    const target = matches[0]
+    if (matches.length !== 1 || !target || target.issueState !== 0 || !editorSnapshot.value || JSON.stringify(target) !== JSON.stringify(editorSnapshot.value)) { formError.value = '公告目標或狀態已改變，請關窗重新載入。'; return }
     Object.assign(target, payload, { reviser: currentUser.value, reviseDate: now, dataStamp: target.dataStamp + 1 })
+    editorSnapshot.value = { ...target }
     notice.value = '已在 DEV 合成清單更新公告；沒有呼叫 wsSYS.EditBulletin。'
   }
   setBaseline()
@@ -161,13 +196,20 @@ function saveEditor(keepOpen: boolean): void {
 }
 
 function openDelete(): void {
-  if (!activeRow.value || !deleteTargets.value.length) { notice.value = '請先選取一筆公告。'; return }
+  if (editorOpen.value || deleteDialogOpen.value || !currentUser.value || queryDirty.value || !deleteTargets.value.length) { notice.value = '請先選取可見公告。'; return }
+  deleteSnapshot.value = deleteTargets.value.map(row => ({ ...row }))
   deleteDialogOpen.value = true
 }
+function closeDelete(): void { deleteDialogOpen.value = false; deleteSnapshot.value = [] }
 function confirmDelete(): void {
+  if (!deleteDialogOpen.value || !currentUser.value || !deleteSnapshot.value.length) return
+  const stale = deleteSnapshot.value.some(snapshot => {
+    const matches = rows.value.filter(row => row.id === snapshot.id)
+    return matches.length !== 1 || JSON.stringify(matches[0]) !== JSON.stringify(snapshot)
+  })
+  if (stale) { closeDelete(); selectedIds.value = []; activeId.value = ''; notice.value = '確認目標已變更，請重新選取。'; return }
   const outcomes: string[] = []
-  const targets = [...deleteTargets.value]
-  const hardDeleteActive = targets.some(target => target.id === activeId.value && (target.issueState === 0 || target.issueState === -1))
+  const targets = deleteSnapshot.value
   for (const target of targets) {
     const row = rows.value.find(item => item.id === target.id)
     if (!row) continue
@@ -184,17 +226,14 @@ function confirmDelete(): void {
       outcomes.push(row.caption + '：簽核中，來源 Core 不變更資料但 Service 仍回 success')
     }
   }
-  if (hardDeleteActive) {
-    activeId.value = rows.value[0]?.id ?? ''
-  }
-  selectedIds.value = []
-  deleteDialogOpen.value = false
+  activeId.value = ''; selectedIds.value = []
+  closeDelete()
   notice.value = outcomes.join('；') + '。所有變更僅限本頁合成資料。'
 }
 
 function approveActive(): void {
   const row = activeRow.value
-  if (!row || row.issueState !== 0) return
+  if (editorOpen.value || deleteDialogOpen.value || !currentUser.value || selectedRows.value.length > 1 || !row || row.issueState !== 0) return
   if (!row.startDate || !row.endDate) { notice.value = '簽核前必須設定開始與結束時間。'; return }
   row.issueState = approvalWorkflowEnabled.value ? 1 : 2
   row.reviser = currentUser.value
@@ -208,6 +247,7 @@ function approveActive(): void {
 
 <template>
   <main class="bulletin-page">
+    <div :inert="editorOpen || deleteDialogOpen">
     <header class="page-head">
       <div><p class="eyebrow">SYS / SS509 · DEV MOCK DATA</p><h1>網頁佈告欄</h1><p class="subhead">管理公告內容、有效時間與發佈狀態；所有列均為合成資料。</p></div>
       <span class="dev-badge">正式 API 未接</span>
@@ -230,19 +270,19 @@ function approveActive(): void {
         <div><h2>公告清單</h2><p>依建立時間由新到舊排列；原 Form 的 IssueState／DataStamp 為隱藏欄位，此 DEV 預覽以狀態標籤顯示。</p></div>
         <div class="toolbar">
           <label class="workflow-toggle"><input v-model="approvalWorkflowEnabled" type="checkbox" /> DEV 模擬已設定公告簽核流程</label>
-          <button type="button" class="primary" @click="openAdd">新增</button>
-          <button type="button" :disabled="!activeRow || activeRow.issueState !== 0" @click="openEdit">編輯</button>
-          <button type="button" :disabled="!activeRow" @click="approveActive">簽核／發佈</button>
-          <button type="button" class="danger-outline" :disabled="!activeRow" @click="openDelete">刪除／停用</button>
+          <button type="button" class="primary" :disabled="queryDirty || !currentUser" @click="openAdd">新增</button>
+          <button type="button" :disabled="selectedRows.length > 1 || !activeRow || activeRow.issueState !== 0" @click="openEdit">編輯</button>
+          <button type="button" :disabled="selectedRows.length > 1 || !activeRow || activeRow.issueState !== 0" @click="approveActive">簽核／發佈</button>
+          <button type="button" class="danger-outline" :disabled="!deleteTargets.length" @click="openDelete">刪除／停用</button>
         </div>
       </div>
 
       <div class="table-scroll">
         <table>
-          <thead><tr><th><input type="checkbox" :checked="allVisibleSelected" aria-label="全選目前清單" @change="selectVisible(($event.target as HTMLInputElement).checked)" /></th><th>狀態</th><th>標題</th><th>公告內容</th><th>開始時間</th><th>結束時間</th><th>建立者</th><th>建立時間</th><th>修改者</th><th>修改時間</th></tr></thead>
+          <thead><tr><th><input type="checkbox" :checked="allVisibleSelected" :disabled="queryDirty" aria-label="全選目前清單" @change="selectVisible(($event.target as HTMLInputElement).checked)" /></th><th>狀態</th><th>標題</th><th>公告內容</th><th>開始時間</th><th>結束時間</th><th>建立者</th><th>建立時間</th><th>修改者</th><th>修改時間</th></tr></thead>
           <tbody>
             <tr v-for="row in visibleRows" :key="row.id" :class="{ active: activeId === row.id }" @click="setActive(row)">
-              <td><input type="checkbox" :checked="selectedIds.includes(row.id)" :aria-label="'選取 ' + row.caption" @click.stop @change="setSelected(row, ($event.target as HTMLInputElement).checked)" /></td>
+              <td><input type="checkbox" :checked="selectedIds.includes(row.id)" :disabled="queryDirty" :aria-label="'選取 ' + row.caption" @click.stop @change="setSelected(row, ($event.target as HTMLInputElement).checked)" /></td>
               <td><span class="state-pill" :class="'state-' + String(row.issueState).replace('-', 'unused')">{{ statusLabel[row.issueState] }}</span></td>
               <td class="caption">{{ row.caption }}</td><td class="content-cell">{{ row.content || '—' }}</td><td>{{ formatDate(row.startDate) }}</td><td>{{ formatDate(row.endDate) }}</td><td>{{ row.creator }}</td><td>{{ formatDate(row.createDate) }}</td><td>{{ row.reviser || '—' }}</td><td>{{ formatDate(row.reviseDate) }}</td>
             </tr>
@@ -250,26 +290,28 @@ function approveActive(): void {
           </tbody>
         </table>
       </div>
-      <p class="message" role="status">{{ notice }}</p>
+      <p class="message" role="status">{{ queryDirty ? '搜尋條件已變更，請重新查詢。' : notice }}</p>
     </section>
+    </div>
 
-    <section v-if="editorOpen" class="dialog-backdrop" role="presentation" @click.self="editorOpen = false">
+    <section v-if="editorOpen" class="dialog-backdrop" role="presentation" @click.self="closeEditor">
       <form class="dialog editor-dialog" role="dialog" aria-modal="true" aria-labelledby="editor-title" @submit.prevent="saveEditor(false)">
         <p class="eyebrow">DEV 合成資料維護</p><h2 id="editor-title">{{ dialogTitle }}</h2>
         <label>公告標題<input v-model="form.caption" :disabled="editorMode === 'edit'" maxlength="200" required /></label>
         <label>公告內容<textarea v-model="form.content" rows="6" /></label>
         <div class="date-grid"><label>開始時間<input v-model="form.startDate" type="datetime-local" step="1" /></label><label>結束時間<input v-model="form.endDate" type="datetime-local" step="1" /></label></div>
         <p class="form-hint">時間可留空；若兩者都有值，結束時間不得早於開始時間。原 WinForms 不接受標題或內容含單引號。</p>
-        <div class="dialog-actions"><button type="button" @click="editorOpen = false">取消</button><button type="button" :disabled="!isDirty" @click="saveEditor(true)">套用並繼續</button><button class="primary" type="submit">確定</button></div>
+        <p v-if="formError" class="message" role="alert">{{ formError }}</p>
+        <div class="dialog-actions"><button type="button" @click="closeEditor">取消</button><button type="button" :disabled="!isDirty" @click="saveEditor(true)">套用並繼續</button><button class="primary" type="submit">確定</button></div>
       </form>
     </section>
 
-    <section v-if="deleteDialogOpen" class="dialog-backdrop" role="presentation" @click.self="deleteDialogOpen = false">
+    <section v-if="deleteDialogOpen" class="dialog-backdrop" role="presentation" @click.self="closeDelete">
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title">
         <p class="eyebrow">DEV 模擬操作</p><h2 id="delete-title">刪除或停用選取公告？</h2>
         <p class="dialog-copy">狀態 0／-1 模擬硬刪除；狀態 2 模擬改為 -1；狀態 1 依來源 Core 保留原資料（舊 Service 仍回 success）。</p>
-        <ul><li v-for="row in deleteTargets" :key="row.id">{{ row.caption }} · {{ statusLabel[row.issueState] }}</li></ul>
-        <div class="dialog-actions"><button type="button" @click="deleteDialogOpen = false">取消</button><button type="button" class="danger" @click="confirmDelete">確認 DEV 操作</button></div>
+        <ul><li v-for="row in deleteSnapshot" :key="row.id">{{ row.caption }} · {{ statusLabel[row.issueState] }}</li></ul>
+        <div class="dialog-actions"><button type="button" @click="closeDelete">取消</button><button type="button" class="danger" @click="confirmDelete">確認 DEV 操作</button></div>
       </section>
     </section>
   </main>

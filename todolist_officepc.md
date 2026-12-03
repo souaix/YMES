@@ -4925,6 +4925,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ## 2026-12-03 SYS SS509 網頁佈告欄公司端交付
 
+- [ ] 家用端只讀確認 `ymes` 全 schema 無 `tblSYSBulletin` 大小寫／去底線等價 relation 或 type，repo database 只有 navigation seed 引用、未見可信原生 DDL；未讀業務列、不改庫。請提供同部署版 Oracle 原生 DDL 與完整 dictionary：欄位型別／長度／BYTE-CHAR、NULL／default、PK／UK／FK、全部 index／trigger、DataStamp 定義與 CreateDate 精度；同時確認 edit／硬刪／停用的 CAS、Pending 刪除、批次部分成功、簽核 placeholder `111` 替換、交易與失敗補償、公告有效期邊界及 server Function／data 權限契約。勿提供憑證或業務列，勿將 Caption＋CreateDate 推定為主鍵。
+
 - [x] 核對 CSiMES／THEIL 同雜湊的 frmBulletin、frmBulletinDef inline Designer、wsSYS Service、clsSYSBulletin 與 clsBasis_UPD Core；完成 /YMES/SYS/Bulletin DEV 假資料清單、四狀態篩選、標題查詢、新增／未凍結編輯／刪除停用／簽核模擬。
 - [x] 規格與來源風險寫入 docs/modules/SYS/網頁佈告欄_SS509.md；更新 MODULE_REPLICATION_SPEC_INDEX、MES_MENU_FUNCTION_INVENTORY、公司 handoff 與家用端 API/schema 待辦。
 - [ ] 桌機受保護 Oracle attachment 不存在；未連 MESTEST或猜 CREATE。若日後 profile 安全可用，再唯讀補 tblSYSBulletin 原生 DDL／dictionary，不讀業務列。

@@ -6,12 +6,12 @@ const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUs
   currentUserNo: '',
 })
 const emit = defineEmits<{ close: [] }>()
-const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./SystemBulletinDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :current-user-no="props.currentUserNo" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :key="props.currentUserNo" :current-user-no="props.currentUserNo" @close="emit('close')" />
   <section v-else class="bulletin-unavailable">
     <p class="eyebrow">SYS / SS509</p>
     <h1>網頁佈告欄</h1>
