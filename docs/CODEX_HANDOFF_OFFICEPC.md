@@ -4,6 +4,8 @@
 
 WPI05 來源再盤點（2026-12-03）：完整搜尋 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 與 CSiMES／THEIL Git 歷史後，仍只有 `WP_I_EQP_AccessoryBasis.dll`，未找到對應 Form／`IC_FT_PKG` Service／Core 原始碼。找到的 `STD/MESWin/EQP/EP_AccessoryBasis` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），與 WPI05 WIP 領用單不同。WPI05 DEV／規格仍依 DLL IL；詳細證據見 [WPI05 模組規格](modules/WIP/配件領用單維護作業.md)。來源缺口已記錄，照清冊繼續其他未完成項目。
 
+INV `CUSRECEIVE` 再盤點（2026-12-03）：對 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、Documents／Downloads 做多種檔名、Form／Function 符號與 Git 歷史搜尋，仍無 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll` 或直接 Service／Core。沒有可核對來源，不猜畫面／schema；原接續 PM099 已完成，繼續盤點後續尚未完成項目。詳 [CUSRECEIVE 來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。
+
 前一接續點（2026-12-03）：SYS SS602「監控程序設定」已核對 CSiMES／THEIL 六個 Form、CSiMES Standard／Customer Production／THEIL wsSYS Service、Standard／THEIL Query／Core 同 SHA，並核對 CSiMES／THEIL Monitor Agent 同 SHA。完成 `/YMES/SYS/MonitorServiceBasis` Vue DEV 主檔、File／InterFace／Error 明細；新增 [SS602 規格與家用端 API/schema handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表同版可信 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST／猜 CREATE。Agent 動態組合錯誤 SQL，家用端需伺服器識別字 allowlist 與參數化。SS603 已接續完成。
 
 更前接續點（2026-12-03）：SYS SS601「監控節點設定」已比對 CSiMES／THEIL Form，CSiMES Standard／Customer Production／THEIL Service 與 Standard／THEIL Query／Core 同 SHA；完成 /YMES/SYS/MonitorNodeBasis DEV 主檔與監控對象互動，並新增 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。直接表 tblSYSMonitorNodeBasis、tblSYSMonitorNodeDetail 及刪除相依表沒有可信 repo DDL，桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST 或猜 CREATE。SS602、SS603 已接續完成。
