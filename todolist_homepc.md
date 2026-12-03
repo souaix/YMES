@@ -6386,7 +6386,7 @@ C:\Users\User
 - [x] DEV 預覽修正身份／DEV 切換清場、主表與子關聯的可見目標／刪除快照、目的端切換清舊比對、模擬封存日期與目標確認、草稿關閉提示及卸載時 timer／合成密碼清理；局部 vue-tsc 與獨立靜態複審通過。僅合成記憶體，未驗正式 API、ACL 或跨資料庫交易。
 - [x] 55325 app-browser（wrapper `17215b03`／DEV `6e3bfe51`）：刪主表確認列出 `DEMO_MO_LOG` 及連帶 `DEMO_MO_LOG_ITEM`，確認後僅剩 `DEMO_LOT_TRACE`、無關聯；模擬封存確認列截止日、目的端與表格；取消後切 QA-B 恢復初始主表與關聯，關 DEV 顯示 API 未接。舊 DEV `acc6cc4e` 另驗勾關聯後新增主表會清選取、回原主表關聯保留。空日期、切換目的端及密碼草稿尚未 browser 測試；測試站已停止。
 - [x] 最終 DEV `d0899fe9` 開啟三種新增表單時清除前次提示，局部 vue-tsc 通過；55325 窄測新增主表、關聯、目的端各以空白觸發必填錯誤，取消並重開同表單後均不再顯示舊錯誤；其他行為未在此版重驗。
-- [ ] 補齊外部側欄導覽卸載時的未儲存草稿保護；切身分／DEV 應立即清場。
+- [ ] SS511 側欄異頁 leaf／Home 草稿保護候選已完成局部型檢與獨立靜態複審，尚未提交。55328 首次 host HTTP 與 browser 服務資訊階段逾時；重啟後空載 HTTP 200、App 轉換 200 約 20 秒，預熱後 browser 重接仍逾時，未登入或操作。待用合成資料重測鍵盤導覽是否可達、取消保留／接受離頁、同頁／無草稿與身分／DEV／登出清場；本頁 modal inert 不涵蓋 App 側欄及焦點，Back／Forward、refresh 等不在候選範圍。詳 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)。
 
 - [ ] Pull 最新 main 並閱讀 [SS511 規格](docs/modules/SYS/數據封存_SS511.md)。公司端已核對 Form／Service／Core 並完成五分頁 Vue DEV；封存、刪除、目的端結構修正只是假資料模擬，未連 PostgreSQL、未做正式 API/schema。
 - [ ] 公司端未找到 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 的可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在。家用端先唯讀核 YMES catalog／migrations／權限；不得從 Core DML 自行推 CREATE，需部署同版 Oracle DDL／dictionary 後才決定是否建缺表。
