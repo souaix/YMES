@@ -357,6 +357,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS309 序號規則設定 handoff（2026-12-02）
+- [x] 已新增獨立於 PS101 的序號規則主明細唯讀 MVC/Npgsql 切片，真 MVC／隔離 PostgreSQL 26 項合成測試、API build 與獨立複審通過；未部署、未接正式 gate/source 或 UI。正式明細表 app SELECT、Function／資料範圍 ACL 與查詢契約仍待核，詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。
 - [x] 未接線 SS309 主明細查詢候選已完成 27 項 fake 測試、同一 READ ONLY／REPEATABLE READ 真 adapter 的 16 項 disposable PG14 合成測試及獨立靜態複審，隔離叢集已清；其中 NaN 只測 Basis DataStamp，200／201 fake cap 使用重複鍵，不能證明真實資料可達。詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。正式 route、登入／Function／資料範圍 ACL、Detail 最小權限、source 版本、跨請求分頁與寫入交易仍待完成。
 - [ ] Pull 最新 `main`，閱讀 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 THEIL Form／Def、兩端 `wsSYS`、Core、THEIL QCSerial BU Service／Core，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES catalog／migration／grants：保留既有 `tblsysserialrulebasis`／`tblsysserialruledetail` 與 WP801 CREATE-only，不重複建表；確認欄位型別／長度／NULL／defaults／PK／index／trigger／DataStamp 及 app grants。`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 沒有可信 source DDL／metadata，先核部署版 Oracle 同版證據及 YMES relation，不可從 Core SQL／DEV fixture 猜 schema。
