@@ -2,11 +2,11 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SS512「BASE64 密碼編解譯」已完成 CSiMES／THEIL 同版 Form／Designer 核對與本機 DEV；UTF-8 Base64 轉換不需 Service／Core／資料表或正式 API／schema。詳 [SS512 規格](modules/SYS/BASE64密碼編解譯_SS512.md) 與 [公司端交接](CODEX_HANDOFF_OFFICEPC.md)。依 FunctionKey 清冊下一項 SYS SS513「外部集成測試」。
+SYS SS513「外部集成測試」已完成 CSiMES／THEIL 同 SHA Form／Service／Core 核對與 DEV 模擬。批次測試會跑設定 SQL、呼叫外部 API 並可能反轉 Lot；DEV 只改記憶體假資料，不觸發任何外部／MES side effect。詳 [SS513 規格](modules/SYS/外部集成測試_SS513.md) 與 [公司端交接](CODEX_HANDOFF_OFFICEPC.md)。下一項 SYS SS601「監控節點設定」。
 
 ## 前一接續狀態（2026-12-03）
 
-SYS SS511「數據封存」公司端已核對 CSiMES 編譯 Form／Designer／三個 Def Form、Standard／Customer Production `wsSYS` 同 SHA 與 Standard Core `clsSYSUserLog`，完成五分頁 Vue DEV 假資料及規格／家用端 handoff。Core 引用 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG`，但缺可信 DDL／metadata；桌機沒有受保護 Oracle profile，未查 MESTEST／猜 CREATE，未連 PostgreSQL／未做正式 API/schema。SS512 已接續完成；下一項依 FunctionKey 清冊 SYS SS513「外部集成測試」。接續工作詳 [公司端交接檔](CODEX_HANDOFF_OFFICEPC.md) 與 [SS511 規格](modules/SYS/數據封存_SS511.md)。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署。
+SYS SS511「數據封存」公司端已核對 CSiMES 編譯 Form／Designer／三個 Def Form、Standard／Customer Production `wsSYS` 同 SHA 與 Standard Core `clsSYSUserLog`，完成五分頁 Vue DEV 假資料及規格／家用端 handoff。Core 引用 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG`，但缺可信 DDL／metadata；桌機沒有受保護 Oracle profile，未查 MESTEST／猜 CREATE，未連 PostgreSQL／未做正式 API/schema。SS512、SS513 已接續完成；下一項 SYS SS601「監控節點設定」。接續工作詳 [公司端交接檔](CODEX_HANDOFF_OFFICEPC.md) 與 [SS511 規格](modules/SYS/數據封存_SS511.md)。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署。
 
 ## 前次全清冊接續狀態（2026-12-03）
 
