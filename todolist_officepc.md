@@ -1,5 +1,8 @@
 # 公司端待辦
 
+## WP305 數值比較來源契約
+- [ ] 請依同部署版 `frmEQPCheckQCList` Form／Designer 與 Service／Core，確認點檢輸入與 Std／Min／Max 比較可接受的數字格式（含正負號、科學記號、區域文化）、最大有效位／小數位、超精度的拒絕或捨入方式及範圍端點語意。請給去識別化合成邊界案例，不需真實業務資料或憑證；已交畫面與 DDL 不需重交。
+
 ## PDCUSTOMERDEVICE 原生資料表補件
 - [ ] 請提供與部署版一致的 `XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`、`XX_TBLINVCUSRECEIVE`、`XX_TBLINVWAFERBANK_INK` Oracle DDL 與 dictionary metadata：欄位型別／BYTE 或 CHAR／字元集、nullable／default、PK／UK／FK／index、trigger 與 owner；若物件不存在請註明。家用端唯讀核 PostgreSQL 全 schema 均未找到四表；既有物料及客戶主檔不需重索或重建。不需業務資料或憑證。
 
