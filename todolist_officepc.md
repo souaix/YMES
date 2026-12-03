@@ -3,6 +3,7 @@
 - [ ] RTP02 晶圓視覺化請依同部署版 Form／Designer 與 Service 確認結束時間選擇的秒數和傳入值：預設是否為 23:59:59、使用者選定其他 HH:mm 時是否涵蓋整分鐘、Core `EndTestTime <=` 的實際精度；不需業務資料或憑證。
 
 ## 2026-12-03 RTP02 晶圓視覺化報表 DEV 交付
+- [ ] 家用 YMES 唯讀 catalog 確認 `TBL_CPWIPWAFERMAP`、`TBL_CPWIPWaferParameter` 同名／去底線 relation 與 type 均缺，repo 尚無可信 DDL；請提供同版 Oracle 原生 DDL、逐欄 BYTE／CHAR、NULL/default、PK／UK／FK、完整 index 與 trigger metadata。Summary／Bin Definition／System Bin 沿用 RTP03 既有補件，不重複提供；另確認實際 Program lookup 和 Contact Attribute 的表／欄位及 join，勿提供業務資料或憑證。
 - [x] 核對 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot`、Program Bin lookup 與 `clsWaferExportHanlder` 單片／多片匯出限制。
 - [x] 完成 `/YMES/RPT/WaferVisualizationReport` DEV：checkbox 篩選、Final／History、日期、結果選取、Wafer Map、Bin 色彩、Single／Multi Page 假匯出；新增 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)，更新 App、索引、handoff 與兩端 TODO。
 - [ ] Wafer Summary／Map／Bin Define／Parameter／System Bin 等共享表同版 Oracle DDL／metadata 缺件；受保護 Oracle profile 不存在，未查 MESTEST、未猜 CREATE。家用端先核 YMES live schema／migration 與複合 Wafer key，再定義唯讀 API／匯出契約。

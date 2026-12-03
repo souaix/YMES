@@ -44,7 +44,7 @@
 
 ## 未驗證
 
-- 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
+- 公司端來源盤點時未連 MESTEST 或 YMES PostgreSQL；家用端唯讀 catalog 盤點見下方，尚未實作／驗收正式 API、schema 或 migration。
 - 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。
 
 ## 2026-12-03 家用端 DEV 狀態修正
@@ -54,3 +54,10 @@
 - 單元件 `vue-tsc --noEmit` 與指定檔案 `git diff --check` 通過；合成隔離站固定 wrapper SHA `609dad3eb9bdb859927e268b1dc17761bbda56a8d72ddb6074cf9cddcae5602d`、DEV SHA `618a2e947407023326f6540a8be77d895d88ca49485dc9c6a7c5d82b7055934a`，禁止頁面 API 連線。瀏覽器操作見下一條；未驗正式 DB、授權或 XLSX 契約。
 - app-browser 於上述固定 SHA 的合成隔離站驗證：ACME 查詢兩筆、勾首列並單片檢視顯示 WF-AC-0811-01；切第二列清圖並停用 SVG，再檢視顯示 WF-AC-0811-02；切 History 清結果及勾選並停用匯出；日期反序顯示錯誤；重查後切 QA-B 清條件與結果，關 DEV 顯示正式 API 未完成。未實際下載匯出檔，未驗全部色彩與版面。
 - 時間精度待核：目前 DEV 使用 `datetime-local` 的分鐘輸入，迄日換算為該分鐘的 `:00`；原生 Form 預設迄日為當日 `23:59:59`。現有合成 fixture 無秒，尚未驗證含秒記錄在邊界的結果；正式 API 的時間精度、迄點語意與預設值需對照來源契約及含秒測試，不能據此宣稱已修正或驗證一致。
+
+## 2026-12-03 家用端唯讀 catalog 盤點
+
+- 依家用端 PPK／SSH 對 YMES PostgreSQL catalog 的唯讀盤點，`TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_CPWIPWaferParameter`、`tbl_CPSYSBin` 在全 schema 均未發現大小寫／去底線等價 relation 或 type；repo 無可信來源 DDL，缺件已列公司交接。
+- Lot、ComponentState、System Parameter、MO／Component、設備及 OP 的既存候選表，app 有表級 SELECT。MOProperty 與 ComponentBasis 存在但 app 無表級 SELECT；欄級權限未核，不能據此推斷完全無法讀取。Program／Contact 相關的實際 join 尚未證實，不依候選名稱假定關聯或建立表。
+- 本次僅核 catalog 與權限，未讀業務列、未修改遠端；表存在及 SELECT 權限不證明來源全欄一致、資料關聯正確或正式 API 可用。
+- 本次核對 DB `ymes`／5432、system identifier `7483802566828922547` 與 data_directory。`YMES` 普通表中 app 有表級 SELECT 的候選為 `tblwiplotbasis`、`tblwipcomponentstate`、`tblsysparameter`、`tbleqpequipmentbasis`、`tbloemobasis`、`tbloemocomponent`、`tblwipcont_equipment`、`tblopbasis`、`tblopproperty`；無表級 SELECT 的兩張為 `tbloemoproperty`、`tblwipcomponentbasis`。OE／WIP contact 只是其他模組來源所提供的候選，未證實 RTP02 原生實際 join；欄位只核數量與 PK，未逐欄與 Oracle 比對或核 trigger。

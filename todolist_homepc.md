@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：RTP02 晶圓視覺化報表（2026-12-03）
+- [x] 家用端 PPK／SSH 唯讀核 catalog：WaferBinSummary、WaferMap、WaferBinDefine、WaferParameter、CPSYSBin 五者全 schema 同名／去底線 relation/type 均缺，repo 無可信 DDL；缺件已列公司端。Lot／ComponentState／System Parameter、MO／Component、設備及 OP 等既存候選 app 有表級 SELECT；MOProperty 與 ComponentBasis 存在但 app 無表級 SELECT，欄級權限未核。Program／Contact 實際 join 未證實，不依候選名建表；未讀業務列或修改遠端。
 - [x] 家用端修正 DEV 查詢／選列／身分變更後的舊結果與舊圖，並加入日期驗證；局部型檢、靜態複審與 app-browser 合成操作已記 [模組](docs/modules/RPT/晶圓視覺化報表_RTP02.md)。未實際驗證下載檔或正式 API。
 - [ ] 核對正式迄日時分秒契約：DEV 的 datetime-local 迄值以選取分鐘的 :00 計算，來源預設為 23:59:59；來源是否將任意分鐘擴為整分鐘尚未證實，現有 fixture 無秒，需同版證據及含秒測試。
 - [x] 公司端依 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot` 與 `clsWaferExportHanlder` 完成 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)及 `/YMES/RPT/WaferVisualizationReport` DEV；覆蓋 Final／History、單片 Wafer Map、同程式／工單／客戶批號／尺寸匯出限制。
