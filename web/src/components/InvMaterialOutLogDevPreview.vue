@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type MaterialOutState = 0 | 1 | 2 | 3
 type PutInPlaceType = 0 | 1 | 2 | 3 | 4
@@ -44,8 +44,9 @@ interface QueryCriteria {
   endMaterialOutDate: string
 }
 
-withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 
 const inventories = [
   { inventoryNo: 'RAW-A', inventoryName: '一廠原物料倉' },
@@ -76,6 +77,22 @@ const appliedCriteria = ref<QueryCriteria | null>(null)
 const selectedBasisNo = ref('')
 const lookupKind = ref<'materialOut' | 'inventory' | null>(null)
 const notice = ref('DEV 假資料：唯讀查詢，不呼叫 MES 或正式 API。請設定條件後按 Query。')
+
+watch(() => [props.developmentPreview, props.currentUserNo], () => {
+  criteria.value = blankCriteria()
+  appliedCriteria.value = null
+  selectedBasisNo.value = ''
+  lookupKind.value = null
+  notice.value = 'DEV 假資料：唯讀查詢，不呼叫 MES 或正式 API。請設定條件後按 Query。'
+}, { flush: 'sync' })
+
+watch(criteria, () => {
+  if (appliedCriteria.value) {
+    appliedCriteria.value = null
+    selectedBasisNo.value = ''
+    notice.value = '查詢條件已變更，請重新查詢。'
+  }
+}, { deep: true, flush: 'sync' })
 
 const visibleBases = computed(() => appliedCriteria.value ? filterBases(appliedCriteria.value) : [])
 const activeBasis = computed(() => visibleBases.value.find((row) => row.materialOutNo === selectedBasisNo.value) ?? null)
@@ -110,14 +127,25 @@ function filterBases(query: QueryCriteria): BasisRow[] {
   })
 }
 function runQuery(): void {
+  if (!dev.value || lookupKind.value) return
   const snapshot = { ...criteria.value }
+  if ((snapshot.fromCreateDate && snapshot.endCreateDate && snapshot.fromCreateDate > snapshot.endCreateDate)
+    || (snapshot.fromMaterialOutDate && snapshot.endMaterialOutDate && snapshot.fromMaterialOutDate > snapshot.endMaterialOutDate)) {
+    appliedCriteria.value = null
+    selectedBasisNo.value = ''
+    notice.value = '日期起日不可晚於迄日。'
+    return
+  }
   const rows = filterBases(snapshot)
   appliedCriteria.value = snapshot
   selectedBasisNo.value = rows[0]?.materialOutNo ?? ''
   notice.value = `DEV 假資料查詢完成：${rows.length} 張領料單。`
 }
-function selectBasis(row: BasisRow): void { selectedBasisNo.value = row.materialOutNo }
+function selectBasis(row: BasisRow): void {
+  if (dev.value && !lookupKind.value && visibleBases.value.includes(row)) selectedBasisNo.value = row.materialOutNo
+}
 function selectLookup(value: string): void {
+  if (!dev.value || !lookupOptions.value.some((option) => option.value === value)) return
   if (lookupKind.value === 'materialOut') criteria.value.materialOutNo = value
   if (lookupKind.value === 'inventory') criteria.value.inventoryNo = value
   lookupKind.value = null
@@ -136,15 +164,15 @@ function inventoryName(inventoryNo: string): string { return inventories.find((r
 </script>
 
 <template>
-  <main class="material-out-log-page" aria-label="領料單記錄 DEV">
-    <header class="page-heading">
+  <main v-if="dev" class="material-out-log-page" aria-label="領料單記錄 DEV">
+    <header class="page-heading" :inert="!!lookupKind">
       <div><p>INVENTORY · IV208</p><h1>Material Out Log <span>領料單記錄</span></h1><small>只讀瀏覽領料單與元件出庫歷程</small></div>
       <button type="button" class="close-button" @click="emit('close')">Close (X)</button>
     </header>
 
     <p class="notice" role="status">{{ notice }}</p>
 
-    <form class="query-panel" aria-label="領料單記錄查詢條件" @submit.prevent="runQuery">
+    <form class="query-panel" aria-label="領料單記錄查詢條件" :inert="!!lookupKind" @submit.prevent="runQuery">
       <div class="query-grid">
         <label>Material Out No
           <span class="query-control"><input v-model="criteria.materialOutNo" list="material-out-log-numbers" autocomplete="off" placeholder="精確單號" /><button type="button" class="lookup-button" aria-label="查找領料單" @click="lookupKind = 'materialOut'">…</button></span>
@@ -166,7 +194,7 @@ function inventoryName(inventoryNo: string): string { return inventories.find((r
       <div class="query-actions"><span>DEV fixtures · 查詢需按 Query 套用</span><button type="submit" class="primary">Query</button></div>
     </form>
 
-    <section class="panel basis-panel" aria-label="領料單主檔查詢結果">
+    <section class="panel basis-panel" aria-label="領料單主檔查詢結果" :inert="!!lookupKind">
       <header class="panel-heading"><div><h2>MaterialOut Basis</h2><span>{{ visibleBases.length }} 筆查詢結果</span></div><small>{{ activeBasis ? `${activeBasis.materialOutNo} · ${inventoryName(activeBasis.inventoryNo)}` : '尚未選取單據' }}</small></header>
       <div class="table-wrap basis-table-wrap">
         <table><thead><tr><th>MaterialOutNo</th><th>InventoryNo</th><th>PreOrderNo</th><th>State</th><th>ConfirmDate</th><th>Description</th><th>Creator</th><th>CreateDate</th><th>ConfirmUserNo</th></tr></thead>
@@ -182,7 +210,7 @@ function inventoryName(inventoryNo: string): string { return inventories.find((r
       <footer class="grid-footer"><span>{{ visibleBases.length }} 張單據</span><span>唯讀查詢 · 不提供新增、修改或刪除</span></footer>
     </section>
 
-    <section class="panel detail-panel" aria-label="選取領料單的明細">
+    <section class="panel detail-panel" aria-label="選取領料單的明細" :inert="!!lookupKind">
       <header class="panel-heading"><div><h2>MaterialOut Detail</h2><span>{{ activeBasis?.materialOutNo ?? '請先查詢並選取單據' }}</span></div><small>{{ visibleDetails.length }} 筆明細</small></header>
       <div class="table-wrap detail-table-wrap">
         <table><thead><tr><th>MaterialNo</th><th>MaterialLotNo</th><th>LocatorNo</th><th>PutInPlaceType</th><th>PutInPlaceNo</th><th>UnitNo</th><th class="numeric">Qty</th></tr></thead>
@@ -212,6 +240,7 @@ function inventoryName(inventoryNo: string): string { return inventories.find((r
       </section>
     </div>
   </main>
+  <section v-else role="status">正式環境尚未開放此功能。</section>
 </template>
 
 <style scoped>

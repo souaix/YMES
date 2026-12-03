@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
+const dev = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 const Preview = import.meta.env.DEV ? defineAsyncComponent(() => import('./InvMaterialOutLogDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="Preview" v-if="dev && Preview" :development-preview="true" @close="emit('close')" />
+  <component :is="Preview" v-if="dev && Preview" :development-preview="true" :current-user-no="currentUserNo" @close="emit('close')" />
   <section v-else class="office-pending-page" aria-label="領料單記錄">
     <p role="status">正式環境尚未開放此功能。</p>
     <button type="button" class="button" @click="emit('close')">Close (X)</button>

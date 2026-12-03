@@ -4320,6 +4320,7 @@ async function signOut(): Promise<void> {
           v-else-if="isInvMaterialOutLogPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <InvPreOrderLog
