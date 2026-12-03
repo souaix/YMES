@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME handoff：XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收（2026-12-03）
+- [x] 公司端完成 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)與 /YMES/PM/CarrierRecycleGroup DEV；核對 THEIL Form／Designer 與 CarrierApi consumer 的候選、掃碼／雙擊選取及 POST DTO。
+- [ ] 取得部署版 CarrierApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務，確認 CanSelect 條件、GetGroupNo 生成、實際 side effect、資料來源／owner、權限、交易／部分成功／冪等及 RowsAffected。
+- [ ] 來源確認實際資料物件後，再比對可信 Oracle dictionary／PostgreSQL migrations 並補家用端正式 schema／API handoff；Form DTO 未透露表名。公司端沒有受保護 Oracle profile，未查 MESTEST，未猜 CREATE。DEV 合成 GetGroupNo 與選取後不可再選只是狀態模擬。
+
 ## HOME handoff：XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養（2026-12-03）
 - [x] 公司端完成 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)與 `/YMES/PM/AccBatchMaintenance` DEV；核對 THEIL Form／Designer 與 `AccessoryApi` consumer DTO／wsSYS parameters。
 - [ ] 取得正式 `AccessoryApi` server repo／部署版本，核對 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` Controller、Service、Repository／SQL、backing store 或 SAP 外部呼叫、授權、交易、錯誤、部分成功／冪等、RowsAffected。`D:\TP-iMes`、`D:\iMES`、YMES `src/` 目前只見 Form client。
@@ -35,7 +40,7 @@
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
 - [ ] THEIL Core 對所選配件先刪同 SOP 活動列再插新列；零日期時仍會只刪不插。正式端預設拒絕空排程，並以原子交易涵蓋 SerialNo 預留與替換，明定舊列歷史、row-count、重複提交、併發與回滾。
 - [ ] 驗證工作日判定（含 ACTUALTIME=0、週末、缺 calendar）、月末／閏年／年度邊界，以及預覽與實際生成使用同一契約；限制配件／產生列數並採參數化查詢。
-- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養已接續完成；公司端目前接續 `XX_PMCARRIERRECYCLEGROUP_THEIL`。
+- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養已接續完成；公司端目前接續 `XX_PMACCRECYCLEGROUP_THEIL`。
 
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
 - [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。

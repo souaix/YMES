@@ -491,6 +491,7 @@ import PmAccSopDevPreview from './components/PmAccSopDevPreview.vue'
 import PmAccSopBatchCopyDevPreview from './components/PmAccSopBatchCopyDevPreview.vue'
 import PmCarrierBatchMaintenanceDevPreview from './components/PmCarrierBatchMaintenanceDevPreview.vue'
 import PmAccBatchMaintenanceDevPreview from './components/PmAccBatchMaintenanceDevPreview.vue'
+import PmCarrierRecycleGroupDevPreview from './components/PmCarrierRecycleGroupDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -1014,6 +1015,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:PM:PM_ACCSOPBATCH', label: 'PM_ACC SOP 批次複製（DEV 預覽）', shortLabel: '配件SOP批次複製DEV', functionNo: 'PM_ACCSOPBATCH', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL', label: 'PM_載具批次保養（DEV 預覽）', shortLabel: '載具批次保養DEV', functionNo: 'XX_PMCARRIERBATCHMAINTENANCE_THEIL', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL', label: 'PM_ACC 批次保養（DEV 預覽）', shortLabel: '配件批次保養DEV', functionNo: 'XX_PMACCBATCHMAINTENANCE_THEIL', moduleNo: 'PM' },
+        { id: 'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL', label: 'PM_載具保養回收功能（DEV 預覽）', shortLabel: '載具回收DEV', functionNo: 'XX_PMCARRIERRECYCLEGROUP_THEIL', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1612,6 +1614,7 @@ const menuRoutes: Record<string, string> = {
   'function:PM:PM_ACCSOPBATCH': appBasePath + '/PM/AccSopBatchCopy',
   'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL': appBasePath + '/PM/CarrierBatchMaintenance',
   'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL': appBasePath + '/PM/AccBatchMaintenance',
+  'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL': appBasePath + '/PM/CarrierRecycleGroup',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
@@ -1718,6 +1721,7 @@ const functionRoutes: Record<string, string> = {
   'PM_ACCSOPBATCH': appBasePath + '/PM/AccSopBatchCopy',
   'XX_PMCARRIERBATCHMAINTENANCE_THEIL': appBasePath + '/PM/CarrierBatchMaintenance',
   'XX_PMACCBATCHMAINTENANCE_THEIL': appBasePath + '/PM/AccBatchMaintenance',
+  'XX_PMCARRIERRECYCLEGROUP_THEIL': appBasePath + '/PM/CarrierRecycleGroup',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
@@ -2274,6 +2278,7 @@ const isPmAccSopDevPage = computed(() => activeMasterKey.value === 'function:PM:
 const isPmAccSopBatchCopyDevPage = computed(() => activeMasterKey.value === 'function:PM:PM_ACCSOPBATCH')
 const isPmCarrierBatchMaintenanceDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL')
 const isPmAccBatchMaintenanceDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL')
+const isPmCarrierRecycleGroupDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL')
 const pmAccPlanSetInitialSopNo = ref('')
 const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
@@ -4839,6 +4844,13 @@ async function signOut(): Promise<void> {
         />
         <PmAccBatchMaintenanceDevPreview
           v-else-if="isPmAccBatchMaintenanceDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
+          @close="navigateHome"
+        />
+        <PmCarrierRecycleGroupDevPreview
+          v-else-if="isPmCarrierRecycleGroupDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           :current-user-no="currentUser?.userNo || ''"

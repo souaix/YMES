@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：`XX_PMACCBATCHMAINTENANCE_THEIL`「PM_ACC 批次保養」已核對 THEIL Form／Designer 與 `AccessoryApi` consumer；完成日期／BeGroupMainten 篩選、GetGroup 群組／配件明細、多選確認 DEV，詳 [規格](modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)。在本機 source roots 未找到 `AccessoryApi` server Controller／Service／SQL/Core；side effect 與資料物件未知，未猜 Oracle schema。下一項依清冊為 `XX_PMCARRIERRECYCLEGROUP_THEIL`「PM_載具保養回收功能」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+最新接續點（2026-12-03）：XX_PMCARRIERRECYCLEGROUP_THEIL「PM_載具保養回收功能」已核對 THEIL Form／Designer 與 CarrierApi consumer；完成候選、掃碼／雙擊選取、重複防護與 Confirm Group DEV，詳 [規格](modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)。本機未找到 API server Controller／Service／SQL/Core，CanSelect 規則、群組 side effect 與資料物件未知，未猜 DDL。下一項依清冊為 XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 

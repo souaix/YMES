@@ -1,18 +1,25 @@
 # 公司端待辦
 
+## 2026-12-03 XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收 DEV 交付
+- [x] 核對 THEIL frmCarrierRecycleGroup／Designer：候選載具雙 Grid、掃碼／Enter／Add、雙擊加入、CanSelect 檢查、重複防護、Confirm Group 與 Refresh；確認 Form 直接呼叫 CarrierApi。
+- [x] 完成 /YMES/PM/CarrierRecycleGroup DEV：候選／已選清單、輸入掃碼、雙擊加入、確認模擬群組、結果更新與登入者隔離 localStorage。新增 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。
+- [ ] 本機 D:\TP-iMes、D:\iMES、D:\YMES 未找到 CarrierApi endpoint server Controller／Service／Repository／SQL／Core。家用端取得部署版 server source，核對候選條件與 CanSelect、群組建立 side effect、權限、部分成功、交易、冪等與 DTO 回應。
+- [ ] 後端資料物件及 owner 未知；桌機無受保護 Oracle profile，本次未查 MESTEST、未猜 DDL／CREATE-only。確認 server side effect 與儲存來源後再提供可信 schema handoff。
+- [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未做正式 API/schema。下一項依清冊 XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」。
+
 ## 2026-12-03 XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養 DEV 交付
 - [x] 核對 THEIL `frmACCBatchMaintenance`／Designer 與 HTTP consumer；確認 dates、BeGroupMainten=Y、GetGroupNo／GetAnsNo、AccessoryCount／AccessoryNo、user／SAP parameters 與 API DTO。
 - [x] 完成 `/YMES/PM/AccBatchMaintenance` DEV：日期／Y 篩選、群組／配件雙 Grid、多選、確認後 refresh 與 localStorage 假資料。新增 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。
 - [ ] Form 直接呼叫 `api/AccessoryApi/GetGroupMaintenanceList`／`ConfirmGroupMaintenance`；本機 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 server Controller／Service／Repository／SQL/Core。家用端取得部署版 server source，確認真正的 side effect、資料來源、交易、授權／SAP 邊界、部分成功／冪等及 RowsAffected；DEV 設 BeGroupMainten=Y 並改時間只是明示假設。
 - [ ] 未知實際 backing table／外部資料來源，桌機無受保護 Oracle profile；沒有連 MESTEST，未猜 DDL／CREATE。確認 server 物件及 owner 後再查可信 metadata／migration。
-- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。下一項依清冊 `XX_PMCARRIERRECYCLEGROUP_THEIL`「PM_載具保養回收功能」。
+- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。下一項依清冊 `XX_PMACCRECYCLEGROUP_THEIL`「PM_ACC 保養回收功能」。
 
 ## 2026-12-03 XX_PMCARRIERBATCHMAINTENANCE_THEIL PM_載具批次保養 DEV 交付
 - [x] 找到並核對 THEIL `frmCarrierBatchMaintenance`／Designer；確認日期、BeGroupMainten=Y、雙 Grid、多選、API request／response、使用者及 SAP runtime parameter。
 - [x] 完成 `/YMES/PM/CarrierBatchMaintenance` DEV：日期篩選、Y 過濾、群組／載具明細、批次確認、結果 refresh 與 localStorage 假資料。新增 [PM_載具批次保養規格](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)，更新清冊、索引、handoff 及兩端 TODO。
 - [ ] Form 直接呼叫 `api/CarrierApi/GetGroupMaintenanceList`／`ConfirmGroupMaintenance`；在 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 endpoint server Controller／Service／SQL/Core。家用端取得正式 server repo／部署版本後確認資料來源、更新欄位、授權、SAP 邊界、交易／冪等與 RowsAffected；目前 DEV 的 Y／時間更新只是可見假設。
 - [ ] 後端 source 未提供 backing table 名稱，桌機亦無受保護 Oracle profile；未查 MESTEST、未猜 DDL／CREATE。先確定 owner／system，再以可信 metadata／migration 核欄位、鍵、索引與 trigger。
-- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_ACC 批次保養已完成，接著依清冊 `XX_PMCARRIERRECYCLEGROUP_THEIL`。
+- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_ACC 批次保養已完成，接著依清冊 `XX_PMACCRECYCLEGROUP_THEIL`。
 
 ## 2026-12-03 PM_ACCSOPBATCH PM_ACC SOP 批次複製 DEV 交付
 - [x] 核對 THEIL Form／inline Designer、`wsPM.LoadACCTypeSOPBasis`／`ExeACCTypeSOPBatchCopy`、`clsPMBasis.AddACCTypeSOPBasis`／`ExeACCTypeSOPBatchCopy`／`GenACCMaintenancePlan` 及 XML helper。
@@ -20,14 +27,14 @@
 - [ ] Form 封裝 `<eqpsop>`、Service 解析 `<accsop>`，來源清單可能被忽略且仍回報 success；家用端核部署版並統一 payload，空清單明確拒絕。Core 對每來源 SOP 分別執行 SQL，逐筆失敗累加 ErrMsg；家用端核交易／rollback／partial commit。
 - [ ] 請以同部署版 Form／Service assembly 與設定確認實際 XML 節點及空清單回應、錯誤訊息與成功狀態，並核 `ExecuteSQLNoneQuery_UPD` 逐 SOP 的交易／部分失敗／rollback、重送、編號及零日期規則；確認月／年固定日期在 PlanLaunchDate 與當日的判斷。SOP、Plan、頻率與年度表的 Oracle DDL／metadata 沿用本檔 PM_ACCPLANSET、PM099、PM506、SS205 既有請求，不重複索取；不需業務資料或憑證。
 - [ ] 桌機沒有受保護 Oracle profile，未取得客製 SOP／maintenance plan、年度／頻率表可信 Oracle DDL／metadata，未猜 CREATE、未連 MESTEST。家用端核 live PostgreSQL schema／既有 migration、欄位／鍵／索引／trigger，產出 CREATE-only migration。
-- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_載具批次保養、PM_ACC 批次保養均已交付，接著依清冊 `XX_PMCARRIERRECYCLEGROUP_THEIL`。
+- [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_載具批次保養、PM_ACC 批次保養均已交付，接著依清冊 `XX_PMACCRECYCLEGROUP_THEIL`。
 
 ## 2026-12-03 PM_ACCSOP PM_ACC SOP 設定 DEV 交付
 - [x] 核對 THEIL 主 Form／inline Designer、Def、wsPM Add/Edit/Delete/Load／BatchCopy Service 與 clsPMBasis Core；確認 lookup 與 PM_ACC 計畫下游。
 - [x] 完成 /YMES/PM/AccSopBasis 假資料 SOP 清單、Add／Copy、來源 Edit no-op 提示、multi-delete／Plan Log ExecuteState=5 歸檔、Plan Data／Set 入口與重設；新增 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)並更新索引、清冊、handoff 及兩端 TODO。
 - [ ] 來源 Edit Service 將 Core 更新呼叫註解但仍回報 success；搜尋條件亦未送入主查詢 request。桌機受保護 Oracle profile 不存在，客製 SOP／Plan／Plan Log DDL／metadata 未取得、未猜 CREATE。家用端先核部署版本並確認修正契約。
 - [ ] 請以同部署版 Form／Service assembly 與設定核實 `EditACCTypeSOPBasis` 是否仍為 no-op 但回 success、搜尋條件是否確實未傳，以及修正後允許更新欄位、DataStamp／row-count 衝突與回應；另核 Add／Copy 的 `PMEQPSOPNo` 產生與重送語意。請核 `DelACCTypeSOPBasis` 實際呼叫的 `ExecuteSQLNoneQuery_ChkRowCount` 版本、活動 Plan 寫入 Log（ExecuteState=5）後刪 Plan／SOP 的交易、影響列數與失敗回復，及逐筆多選刪除中途失敗時已成功項目的處理；不需業務資料或憑證。`XX_tblPMACCTypeSOPBasis` DDL／metadata 沿用本檔 PM_ACCPLANSET、ACC Plan／Log 沿用 PM099 開立段，`TBLPMFrequencyBasis`／`TBLPMSOPBasis` 沿用 PM506、`TBLSYSYearDefinitionBasis` 沿用 SS205；repo 已有設備狀態／配件類別 source DDL，不重複索取。請核部署版 `LoadAccessoryType`、設備狀態控制 lookup 的實際來源及狀態預設規則，若另有未交對象再提供其同版結構。
-- [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養均已交付，接著依清冊 `XX_PMCARRIERRECYCLEGROUP_THEIL`。
+- [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養均已交付，接著依清冊 `XX_PMACCRECYCLEGROUP_THEIL`。
 
 ## 2026-12-03 PM_ACCPLANSET PM_ACC 保養計畫設定 DEV 交付
 - [x] 核對 THEIL Form／inline Designer、THEIL／標準 wsPM Service／Core 與 CheckWorkTime；完成 /YMES/PM/AccMaintenancePlanSet 三清單、多選配件、日期預覽、重展／工單／日期提示、假行事曆及報表互動。
