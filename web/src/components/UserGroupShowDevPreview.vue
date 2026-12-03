@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 type SearchMode = 'user' | 'group' | 'all'
 
@@ -70,6 +70,7 @@ const selectedGroupNo = ref('')
 const resultMode = ref<SearchMode | null>(null)
 const results = ref<UserGroupRow[]>([])
 const highlightedUserNo = ref('')
+const tableScroll = ref<HTMLElement | null>(null)
 const findUserNo = ref('')
 const message = ref('本頁只讀取本機 DEV 合成群組成員資料，不呼叫 API 或資料庫。')
 const userPickerOpen = ref(false)
@@ -127,6 +128,14 @@ function loadAllGroups() {
 }
 
 function setMode(nextMode: SearchMode) {
+  if (nextMode !== mode.value) {
+    selectedUserNo.value = ''
+    selectedGroupNo.value = ''
+    resultMode.value = null
+    results.value = []
+    highlightedUserNo.value = ''
+    findUserNo.value = ''
+  }
   mode.value = nextMode
   if (nextMode === 'all') {
     loadAllGroups()
@@ -137,7 +146,7 @@ function setMode(nextMode: SearchMode) {
     : '請從群組清單選取 GroupNo，畫面會載入該群組的成員。'
 }
 
-function findInResults() {
+async function findInResults() {
   const userNo = findUserNo.value.trim().toUpperCase()
   if (resultMode.value !== mode.value) {
     message.value = '請先依目前選取的使用者／群組載入結果，再定位 UserNo。'
@@ -151,6 +160,11 @@ function findInResults() {
   if (results.value.some((item) => item.userNo.toUpperCase() === userNo)) {
     highlightedUserNo.value = userNo
     message.value = `已定位 UserNo ${userNo}。`
+    const currentResults = results.value
+    await nextTick()
+    if (results.value === currentResults && resultMode.value === mode.value && highlightedUserNo.value === userNo) {
+      tableScroll.value?.querySelector<HTMLElement>('tr.highlighted')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
   } else {
     highlightedUserNo.value = ''
     message.value = `目前結果中找不到 UserNo ${userNo}。`
@@ -204,7 +218,7 @@ function openGroupPicker() {
     <section class="results-card">
       <div class="results-heading"><div><p class="eyebrow">查詢結果</p><h2>{{ resultCaption }}</h2></div><div class="result-count">{{ results.length }} <span>筆</span></div></div>
       <div v-if="mode !== 'user'" class="find-bar"><label for="find-user">定位 UserNo</label><input id="find-user" v-model="findUserNo" type="search" placeholder="輸入 UserNo"><button type="button" :disabled="resultMode !== mode" @click="findInResults">尋找</button></div>
-      <div class="table-scroll"><table>
+      <div ref="tableScroll" class="table-scroll"><table>
         <thead><tr><th>UserNo</th><th>UserName</th><th>GroupNo</th><th>GroupType</th><th>AgentOf</th><th>AgentDate</th><th>AgentCreateDate</th></tr></thead>
         <tbody>
           <tr v-for="(row, index) in results" :key="`${row.userNo}:${row.groupNo}:${row.groupType}:${row.agentOf}:${index}`" :class="{ highlighted: row.userNo.toUpperCase() === highlightedUserNo }">

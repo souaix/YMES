@@ -693,6 +693,7 @@
 - [ ] 本公司端只完成 Vue DEV 假資料示意，未連 PostgreSQL／實作或驗收正式 API/schema；UR202–UR204 已交付，公司端 UR301 已完成，UR302 已完成，UR303 已完成，下一項為 UR304「代理人查詢」。
 
 ## HOME UR105 顯示群組使用者 handoff（2026-12-02）
+- [x] 2026-12-04：DEV 查詢模式切換清除舊結果，Find 捲至第一個符合列；隔離合成測試 9 項、vue-tsc 與 app-browser 操作通過。原生重複使用者選取規則及正式 API／資料庫仍待確認。
 - [x] 與 UR104 一併 PPK／SSH 唯讀盤點：GroupBasis／UserGroup 已存在但 app 無 SELECT，UserBasis 存在且 app 有 SELECT；未讀業務列或變更遠端。缺少的來源查詢／授權規則已列公司待辦，詳模組。
 - [ ] 唯讀核對已存在的 YMES.tblusrusergroup、migration 0124、owner／權限和實際讀取路徑；UR101 家用端 metadata 記錄 `ymes_app` 無 table-level SELECT。不要重建成員表；決定使用安全 view／固定 API 查詢或既有 data-access service 的最小讀取授權。
 - [ ] 取得部署版 `objUSRSecurity.LoadUserGroup` 原生 source／版本或去識別 SQL，確認 `UserName` join、空條件的 All 範圍、UserNo／GroupNo 優先順序、`AgentOf`／日期語意及角色／組織資料範圍。勿將另一個 `clsUSRGroup.LoadUserGroup` 當成 Form 實際呼叫的 Core。
