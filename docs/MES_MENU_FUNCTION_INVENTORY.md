@@ -1,6 +1,6 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：RTP01「WaferMap 報表查詢」已完成公司端 Vue DEV／WinForms、Service、Core 規格與家用端 API handoff；擴充 Bin Core 查詢全表讀取風險及共享表 DDL／metadata 缺口詳 [RTP01 規格](modules/RPT/WaferMap報表查詢_RTP01.md)。RTP02、RTP03 亦已完成公司端交付。RPT 報表段落已處理，接著依本清冊盤點下一個尚未復刻項目。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+最新接續點（2026-12-03）：SYS SS508「連線狀況」已完成公司端 Vue DEV／來源 handoff，詳 [SS508 規格](modules/SYS/連線狀況_SS508.md)。Core 只有 `iMESUserManager.dll`，source／PDB 未找到；session backing object 與同版 Oracle DDL 未證實，未猜 CREATE。RTP01／RTP02／RTP03 亦已交付；下一個尚未復刻 FunctionKey 為 SYS SS509「網頁佈告欄」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
 2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線、開立及結案已交付；PM_ACCPLANADJ、PM_ACCPLANSET、PM_ACCSOP、PM_ACCSOPBATCH、`XX_PMCARRIERBATCHMAINTENANCE_THEIL`、`XX_PMACCBATCHMAINTENANCE_THEIL` 已完成，兩個保養回收功能已完成；PM_JACK 與 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；App 已配置 PM_JACK 別名路由至既有 PM303 頁面。
 

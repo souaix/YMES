@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-03 SYS SS508 連線狀況 DEV 交付
+- [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
+- [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
+- [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。
+- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。下一項依 FunctionKey 清冊 SS509「網頁佈告欄」。
+
 ## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
 - [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
 - [x] 完成 `/YMES/RPT/WaferMapReport` DEV：條件 checkbox、Final／History、結果表、MAP 文字與字級縮放、多選匯出守門及 CSV 假匯出；新增 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)，更新 App、規格索引與交接。

@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME handoff：SYS SS508 連線狀況（2026-12-03）
+- [x] 公司端完成 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)與 `/YMES/SYS/ConnectionMonitor` DEV：在線 session／license 假資料、刷新、idle 標示及僅作用於本頁的假 Delete。
+- [ ] 先找到同部署版 `iMESUserManager` Core source／PDB，核對 `ShowLoginInfo`／`LoadLoginInfo`／`ClearLoginInfo` 的資料來源、filter、session 清除與回傳語意，以及 license 欄位。桌機只有 `iMESUserManager.dll`；Form 使用 `TBLLOGININFO.LOGINSOURCE` 查 ValueList，但未證明它是 session backing table。
+- [ ] 確認家用 YMES 使用的 session provider 與 live catalog；在有來源證明後再設計讀取／清除 API，不要猜建 `TBLLOGININFO` 或複製 session table。API 僅允許 SS508 server ACL 的操作員清除有效 opaque session key，逐筆回報 partial failure，Audit 不記完整 token。DEV 不建立正式 DB schema/API。
+
 ## HOME handoff：RTP01 WaferMap 報表查詢（2026-12-03）
 - [x] 公司端已核對 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)並完成 `/YMES/RPT/WaferMapReport` Vue DEV。正式唯讀 API handoff 包含 Customer／OP／MO／Lot／Component／EndTestTime、Final=`CurVersion=1`／History=所有版本、summary 分頁、複合 wafer key MAP payload，以及同 MO／OP／CustomerLotNo 與 slot 唯一的匯出檢查。
 - [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_PWIPWaferBin_Ext` 與 Customer／OP／System Parameter live schema／既有 migration。桌機未取得同版 Oracle DDL／metadata，未推測 CREATE-only；唯讀報表不新增業務表。
