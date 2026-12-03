@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-03 XX_PMCARRIERBATCHMAINTENANCE_THEIL PM_載具批次保養 DEV 交付
+- [ ] 請公司端協助尋找同部署版 `CarrierApi` 的 server repo、專案路徑或 DLL/PDB 與呼叫設定，提供 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` 的 Controller、Service、SQL／外部 SAP 呼叫及版本線索；確認 backing store 後再提供相關原生 DDL／metadata、查詢條件、更新範圍、交易與重送語意。不要提供憑證或業務資料；若無法取得請記錄缺件。
 - [x] 找到並核對 THEIL `frmCarrierBatchMaintenance`／Designer；確認日期、BeGroupMainten=Y、雙 Grid、多選、API request／response、使用者及 SAP runtime parameter。
 - [x] 完成 `/YMES/PM/CarrierBatchMaintenance` DEV：日期篩選、Y 過濾、群組／載具明細、批次確認、結果 refresh 與 localStorage 假資料。新增 [PM_載具批次保養規格](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)，更新清冊、索引、handoff 及兩端 TODO。
 - [ ] Form 直接呼叫 `api/CarrierApi/GetGroupMaintenanceList`／`ConfirmGroupMaintenance`；在 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 endpoint server Controller／Service／SQL/Core。家用端取得正式 server repo／部署版本後確認資料來源、更新欄位、授權、SAP 邊界、交易／冪等與 RowsAffected；目前 DEV 的 Y／時間更新只是可見假設。
