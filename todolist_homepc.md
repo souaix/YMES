@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## 家用端登入與查詢授權驗證
+- [x] 新增真 ASP.NET cookie middleware 與 EP301 controller 的 loopback 合成測試，14 項涵蓋兩身分、偽造 actor／scope、缺 gate／拒絕／例外／取消時 source 不讀及 full-only 限制；獨立複審通過，詳 [測試說明](tests/isolated/authorization-cookie-http/README.md)。現有登入未建立可驗證的 Function／資料範圍 provider，尚未接正式授權或資料庫；不能把合成 gate 視為已完成。
+
 ## HOME handoff：XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收（2026-12-03）
 - [x] 公司端完成 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)與 /YMES/PM/CarrierRecycleGroup DEV；核對 THEIL Form／Designer 與 CarrierApi consumer 的候選、掃碼／雙擊選取及 POST DTO。
 - [ ] 取得部署版 CarrierApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務，確認 CanSelect 條件、GetGroupNo 生成、實際 side effect、資料來源／owner、權限、交易／部分成功／冪等及 RowsAffected。
