@@ -2,7 +2,11 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SS513「外部集成測試」已完成 CSiMES／THEIL 同 SHA Form／Service／Core 核對與 DEV 模擬。批次測試會跑設定 SQL、呼叫外部 API 並可能反轉 Lot；DEV 只改記憶體假資料，不觸發任何外部／MES side effect。詳 [SS513 規格](modules/SYS/外部集成測試_SS513.md) 與 [公司端交接](CODEX_HANDOFF_OFFICEPC.md)。下一項 SYS SS601「監控節點設定」。
+SYS SS602「監控程序設定」已完成 CSiMES／THEIL Form、CSiMES Standard／Customer Production／THEIL Service、Standard／THEIL Query／Core 與 CSiMES Agent 核對；完成 `/YMES/SYS/MonitorServiceBasis` Vue DEV 主檔及 File／InterFace／Error 明細。四張直接表同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／未猜 CREATE。Agent 的異常規則會拼接表／欄識別字，家用端需 allowlist／參數化。詳 [SS602 規格](modules/SYS/監控程序設定_SS602.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。下一項 SYS SS603「監控程序日誌查詢」。
+
+## 前一接續狀態（2026-12-03）
+
+SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對、Vue DEV 主檔與監控對象互動。直接表 DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／未猜 CREATE。詳 [SS601 規格](modules/SYS/監控節點設定_SS601.md)。SS602 已接續完成。
 
 ## 前一接續狀態（2026-12-03）
 
