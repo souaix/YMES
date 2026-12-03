@@ -60,7 +60,7 @@
 ## HOME handoff：SYS SS603 監控程序日誌查詢（2026-12-03）
 - [x] 2026-12-04 app-browser 隔離站已補查詢、IP、反序日期與切換身份／空身份指定操作；範圍見 [SS603 模組](docs/modules/SYS/監控程序日誌查詢_SS603.md)。完整 App／正式 API 尚待驗。
 - [x] 家用端已唯讀核 catalog，`tblSYSMonitorLog` 及 SS604 的 `tblSYSMonitorNodeLog` 在該資料庫全 schema 無同名／去底線等價 relation／type；未讀業務列或改庫，來源 DDL 缺件已列公司端。
-- [ ] DEV 候選已完成局部型檢、14 項合成 setup 測試、靜態複審及 app-browser 指定合成操作；仍待完整 App、同日時間邊界與正式驗收，詳 [SS603 模組](docs/modules/SYS/監控程序日誌查詢_SS603.md)。
+- [ ] DEV 候選已完成局部型檢、16 項合成 setup 測試、靜態複審及 app-browser 指定合成操作（含同日反序時間與跨日含界）；仍待完整 App 與正式驗收，詳 [SS603 模組](docs/modules/SYS/監控程序日誌查詢_SS603.md)。
 - [x] 公司端完成 [SS603 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序日誌查詢_SS603.md) 與 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／既有 migration 確認 Agent 寫入的 `tblSYSMonitorLog` 是否已存在、欄型、nullable/default、PK／UK／index／partition，及 `SerialNo`／MonitorTime 索引；公司桌機無同版 DDL／受保護 Oracle profile，未猜 CREATE-only。Agent 寫狀態變更歷程，避免建出重複來源表。
 - [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、MonitorServiceName、MonitorServiceType、MonitorType、SerialNo 及 MonitorTime；沿用含界日期語意並驗證起迄。必須限制最大日期區間、分頁筆數及使用者可查節點，不能照搬舊 Core 無條件 `Select *`／無分頁行為。
