@@ -4935,6 +4935,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ## 2026-12-03 SYS SS510 表單控制項設定公司端交付
 
+- [ ] 家用端 2026-12-03 唯讀查正式 `ymes`／5432、system ID `7483802566828922547`：全 schema（含非系統 schema）`pg_class` 各類 relation 與 `pg_type` 中，`tblSYSFunctionControl` 同名／去底線等價名稱均無；無欄位／PK／owner／app 權限可核，未讀業務列或改庫，不涵蓋外部資料庫。請提供部署同版 Oracle 表 DDL／dictionary（欄位型別、長度 BYTE／CHAR、NULL／DEFAULT、PK／UK／FK、索引、trigger、字元集與唯一性），以及 `Upd`／`Edit` 的自然鍵歧義、`CollectionSQL` 批次交易／部分失敗與並發版本契約；不得由 DML 欄位清單推測建表。
+
 - [x] 以專案 Compile 確認主來源 frmSYSFunctionControl.vb（inline Designer）；比較 CSiMES／THEIL 主 Form、wsSYS Service、clsSYSFunction Core，雜湊一致。dated 0523 copy 不在 project Compile，且來源雜湊不同。
 - [x] 追查 LoadModule／LoadSystemFunction、SYSMenuItemSource 與 MainMenu.xml 路徑、Function 搜尋、DLL/Form control scan、Upd／Edit／Load Service/Core；確認 UpdateDBFlag=1 由 clsKit.ExeGroupControlPriv 套用群組 ControlName 授權。
 - [x] 完成 /YMES/SYS/SystemFunctionControl DEV 合成 Module／Function、控制項清單、manifest scan 模擬、flag／description 修改、Save／Discard；更新 SS510 規格、SS510→SS511 接續索引與 handoff；修正 UR104 對 tblSYSFunctionControl relation 尚未確認的舊註記。

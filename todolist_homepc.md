@@ -6363,8 +6363,14 @@ C:\Users\User
 
 ## HOME 2026-12-03 SYS SS510 表單控制項設定 handoff
 
+- [x] 2026-12-03 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：全 schema（含非系統 schema）`pg_class` 各類 relation 與 `pg_type` 的 `tblSYSFunctionControl` 同名／去底線等價名稱均無；因此無欄位／PK／owner／app 權限可核。未讀業務列或更動資料庫，結果不涵蓋其他資料庫；詳 [SS510 模組](docs/modules/SYS/表單控制項設定_SS510.md)。
+
+- [x] DEV 預覽已修篩選後隱藏 Function 的作用目標、切換／Generate 覆蓋草稿前確認，以及非空身份 gate／切身份重建；局部 vue-tsc 與獨立靜態複審通過。保留合成 Generate 對既有 flag 不變、僅更新說明的語意；正式 manifest、ACL、交易與 DB 未驗。
+- [x] 55324 app-browser 合成測試（wrapper `636c021c`／DEV `81d4e39e`）：編輯 btnQuery 後切 Function 與 Generate 各出現放棄確認，取消後草稿保留；儲存合成修改後篩選 WIP 得一筆並切換明細；切 QA-B 重置為五筆和原始「查詢」，關 DEV 顯示正式 API 未接。未測 module 切換時 dirty 確認、Generate 實際執行或外部側欄導覽；測試站已停止。
+- [ ] 補齊外部側欄等導覽直接卸載頁面時的未儲存草稿保護；身分／DEV 切換仍應立即清除，勿沿用舊使用者資料。
+
 - [ ] Pull 最新 main 並閱讀 docs/modules/SYS/表單控制項設定_SS510.md 及更新後 docs/modules/USR/群組權限設定_UR104.md。SS510 Core 已確認實際 relation 為 tblSYSFunctionControl；公司端沒有可信 Oracle DDL／metadata，未連 PostgreSQL、未猜 CREATE。
-- [ ] 家用端唯讀核對 YMES catalog／migrations 與 app 權限；依原生部署同版 Oracle DDL／dictionary 比對 tblSYSFunctionControl 欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger。不得用 Core 欄位清單猜 DDL，也不要另外建立重複 control registry。
+- [ ] 取得部署同版 Oracle DDL／dictionary 後，依可信來源核對 tblSYSFunctionControl 欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger，並在可用時重核對象與 app 權限；不得用 Core 欄位清單猜 DDL，也不要另外建立重複 control registry。
 - [ ] 實作登入保護、FunctionKey SS510 ACL 的 module/function/control list 與 batch edit API；重用現有 Function／Menu API，檢查每個 ModuleNo、FunctionNo、FormName、ControlName 都在可信 manifest／已登錄資料內。全部 SQL 參數化，log 記錄變更者與差異。
 - [ ] UI 依來源管理 ControlType／ControlName 唯讀、UpdateDBFlag／Description 可改；僅 UpdateDBFlag=1 可進 Group Control Privilege 選取清單。核實現有 UR104 PrivType=0 關聯、server-side user/group ACL，避免未授權修改可直接影響多個 MES Form。
 - [ ] 不要從 browser/API 任意載入或反射執行 ExecutionFile。若需要 Generate，改用 build pipeline 產出的簽章／allowlist manifest，並決定 manifest 與實際部署 Form version 的同步方式。

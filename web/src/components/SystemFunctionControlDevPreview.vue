@@ -54,7 +54,7 @@ const initialControlRows = (savedRows['SYS|SYS MODULE'] ?? []).map(row => ({ ...
 const controlRows = ref<ControlRow[]>(initialControlRows)
 const savedBaseline = ref(JSON.stringify(initialControlRows))
 const notice = ref('清單與控制項均為合成資料。產生控制項不會載入或執行任何 MES DLL。')
-const currentUser = computed(() => props.currentUserNo.trim() || 'DEVUSER')
+const currentUser = computed(() => props.currentUserNo.trim())
 const activeFunction = computed(() => functions.find(row => row.key === selectedFunctionKey.value) ?? null)
 const filteredFunctions = computed(() => functions.filter(row => !moduleFilter.value || row.moduleNo === moduleFilter.value).filter(row => !appliedKeywords.value.length || appliedKeywords.value.some(token => [row.moduleNo, row.functionNo, row.functionName, row.formName].some(value => value.toLocaleLowerCase().includes(token.toLocaleLowerCase())))).sort((a, b) => (a.moduleNo + a.functionNo).localeCompare(b.moduleNo + b.functionNo)))
 const dirtyCount = computed(() => {
@@ -69,17 +69,39 @@ const hasChanges = computed(() => dirtyCount.value > 0)
 
 function copyRows(rows: ControlRow[]): ControlRow[] { return rows.map(row => ({ ...row })) }
 function setBaseline(): void { savedBaseline.value = JSON.stringify(controlRows.value) }
-function loadFunction(row: FunctionRow): void {
+function confirmDiscard(): boolean {
+  return !hasChanges.value || window.confirm('目前有未儲存的控制項修改，繼續將放棄草稿。是否繼續？')
+}
+function loadFunction(row: FunctionRow, confirmed = false): void {
+  if (!filteredFunctions.value.some(item => item.key === row.key) || row.key === selectedFunctionKey.value) return
+  if (!confirmed && !confirmDiscard()) return
   selectedFunctionKey.value = row.key
   controlRows.value = copyRows(savedRows[row.key] ?? [])
   setBaseline()
   notice.value = row.formName + '：載入 ' + controlRows.value.length + ' 筆 DEV 合成設定；沒有呼叫 wsSYS.LoadSYSFunctionControl。'
 }
 function runQuery(): void {
-  appliedKeywords.value = keywordInput.value.split(',').map(value => value.trim()).filter(Boolean)
-  if (!filteredFunctions.value.some(row => row.key === selectedFunctionKey.value)) {
+  const nextKeywords = keywordInput.value.split(',').map(value => value.trim()).filter(Boolean)
+  const matches = functions.filter(row => !moduleFilter.value || row.moduleNo === moduleFilter.value).filter(row => !nextKeywords.length || nextKeywords.some(token => [row.moduleNo, row.functionNo, row.functionName, row.formName].some(value => value.toLocaleLowerCase().includes(token.toLocaleLowerCase())))).sort((a, b) => (a.moduleNo + a.functionNo).localeCompare(b.moduleNo + b.functionNo))
+  const stillVisible = matches.some(row => row.key === selectedFunctionKey.value)
+  if (!stillVisible && !confirmDiscard()) return
+  appliedKeywords.value = nextKeywords
+  if (!stillVisible) {
+    const first = matches[0]
+    if (first) loadFunction(first, true)
+    else { selectedFunctionKey.value = ''; controlRows.value = []; setBaseline() }
+  }
+}
+function changeModule(event: Event): void {
+  const select = event.target as HTMLSelectElement
+  const next = select.value
+  if (next === moduleFilter.value) return
+  const visible = functions.some(row => row.key === selectedFunctionKey.value && (!next || row.moduleNo === next))
+  if (!visible && !confirmDiscard()) { select.value = moduleFilter.value; return }
+  moduleFilter.value = next
+  if (!visible) {
     const first = filteredFunctions.value[0]
-    if (first) loadFunction(first)
+    if (first) loadFunction(first, true)
     else { selectedFunctionKey.value = ''; controlRows.value = []; setBaseline() }
   }
 }
@@ -87,7 +109,9 @@ function clearSearch(): void { keywordInput.value = ''; appliedKeywords.value = 
 
 function generateControls(): void {
   const selected = activeFunction.value
-  if (!selected || !selected.formName || !selected.executionFile) { notice.value = 'Function 缺 FormName 或 ExecutionFile。'; return }
+  if (!selected || !filteredFunctions.value.some(row => row.key === selected.key) || !currentUser.value) return
+  if (!confirmDiscard()) return
+  if (!selected.formName || !selected.executionFile) { notice.value = 'Function 缺 FormName 或 ExecutionFile。'; return }
   const existing = copyRows(savedRows[selected.key] ?? [])
   const generated = templates[selected.key] ?? []
   for (const candidate of generated) {
@@ -105,7 +129,7 @@ function generateControls(): void {
   notice.value = '已用固定 DEV manifest 模擬產生 ' + generated.length + ' 個控制項；新列已加入本頁記憶體，既有列只更新說明。沒有載入 DLL 或呼叫 wsSYS.UpdSYSFunctionControl。'
 }
 function saveChanges(): void {
-  if (!activeFunction.value || !hasChanges.value) { notice.value = '沒有待儲存的 DEV 變更。'; return }
+  if (!currentUser.value || !activeFunction.value || !filteredFunctions.value.some(row => row.key === activeFunction.value?.key) || !hasChanges.value) { notice.value = '沒有待儲存的 DEV 變更。'; return }
   const savedCount = dirtyCount.value
   savedRows[activeFunction.value.key] = copyRows(controlRows.value)
   setBaseline()
@@ -124,7 +148,7 @@ function discardChanges(): void {
 
     <section class="panel query-panel">
       <div class="query-grid">
-        <label>模組<select v-model="moduleFilter"><option v-for="option in moduleOptions" :key="option.moduleNo || 'all'" :value="option.moduleNo">{{ option.moduleName }}</option></select></label>
+        <label>模組<select :value="moduleFilter" @change="changeModule"><option v-for="option in moduleOptions" :key="option.moduleNo || 'all'" :value="option.moduleNo">{{ option.moduleName }}</option></select></label>
         <label>關鍵字（逗號分隔）<input v-model="keywordInput" type="search" placeholder="ModuleNo、FunctionNo、FormName 或名稱" @keydown.enter.prevent="runQuery" /></label>
         <div class="query-actions"><button type="button" class="primary" @click="runQuery">查詢</button><button type="button" @click="clearSearch">清除</button></div>
       </div>
