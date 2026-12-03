@@ -1,5 +1,9 @@
 # PM_ACC 保養計畫資料（PM_ACCPLAN）
 
+家用端接續：當日既有 PPK／SSH 唯讀全 schema catalog 紀錄顯示 `XX_TBLPMACCMAINTENANCEPLAN` 當時不存在；repo 未找到可信原廠 DDL／migration，來源缺件已在 PM_ACCSOP／PM_ACCPLANSET 公司待辦。本次未重新查遠端或讀業務資料，建表前須重新核目前狀態。
+
+DEV 候選針對活動計畫序號空白或重複拒絕載入／調整，避免選取一筆卻修改另一筆；[七項合成 setup 測試](../../../tests/isolated/pm-accplan-memory/README.md)、局部型檢及獨立靜態複審通過。2026-12-04 app-browser 於隔離合成站確認指定序號日期調整、重複序號時拒絕載入且畫面標示未覆蓋原值、切換另一測試身份載入其獨立資料。任一 SOP 的合成活動計畫序號有歧義時會拒絕整份 fixture；不推定正式資料庫主鍵，亦非跨頁原子鎖。完整 App、真登入／API／DB 未驗。
+
 ## 交付狀態
 
 - 清冊列 `PM_ACCPLAN`，FunctionKey `PM403`（與設備故障原因對應重複）；此 Form 由 PM_ACC SOP 的「Plan Data」按鈕以 ObjectFileHandler 開啟，傳入所選 `PMEQPSOPNo`／`EquipmentType`，不是 PM403 設備故障原因映射。

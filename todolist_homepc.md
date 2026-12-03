@@ -1,6 +1,17 @@
 # 家裡電腦接手清單
 
+## QC302 匯入中斷候選
+- [ ] 合成 MVC 迴圈重現失聯時先前列結果遺失，UI 候選補回應核對與本頁不明結果防重送；15 項控制流／25 項 Vue 合成測試、局部型檢、獨立複審及 app-browser 指定合成操作通過。待完整 App／正式驗收與 server 持久化冪等；詳 [QC302 模組](docs/modules/QC/匯入管制圖內容.md)。
+## WP304 查詢狀態候選
+- [ ] 修正身分／環境／API base 切換後舊查詢與 picker 回應可能殘留，並在條件變化時清舊結果；15 項合成 Vue 檢查、局部型檢、獨立複審及 app-browser 指定合成操作通過，待完整 App 和正式驗收，未部署。詳 [WP304 模組](docs/modules/WIP/設備耗品歷程.md)。
+## QC214 匯入中斷與缺列回應
+- [ ] 真 MVC／合成逐列替身重現失聯後 500 丟失先前結果，UI 候選補結果不明、重送及 DEV 帳號資料分隔，另修離頁後舊回應導頁／下載；54 項合成 Vue 檢查、局部型檢與獨立複審通過，新版 app-browser 驗成功與缺列。待完整 App／正式驗收，跨重整仍需 server 冪等；詳 [QC214 模組](docs/modules/QC/計量品管項目匯入.md)。
+## QC215 匯入中斷與部分成功
+- [ ] 真 MVC／合成逐列執行器已重現第二列連線例外使 HTTP 500 丟失第一列結果，15 項控制流檢查及獨立複審通過；不代表真 DB commit 已觀察。畫面候選加結果不明、重送及 DEV 帳號資料分隔，另修離頁後舊回應導頁／下載；55 項合成 setup 測試、型檢、獨立複審及新版 app-browser 指定合成操作通過，後續仍需完整 App／正式驗收及 server 持久化冪等，詳 [QC215 模組](docs/modules/QC/計數品管項目匯入.md)。
+
 ## HOME handoff：PM_ACCPLAN 保養計畫資料視窗（2026-12-03）
+- [ ] DEV 候選對空白／重複活動序號拒絕讀取及調整，避免誤改；七項合成 setup、局部型檢、獨立複審及 app-browser 指定合成操作通過，完整 App、正式 API／DB 未驗。詳 [PM_ACCPLAN 模組](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。
+- [x] 沿用家用端當日 PPK／SSH 唯讀全 schema catalog 紀錄，`XX_TBLPMACCMAINTENANCEPLAN` 當時不存在；repo 未找到可信原廠 DDL／migration，缺件已列 PM_ACCSOP／PM_ACCPLANSET 公司待辦，不重索。此次未重新查遠端或讀業務資料，執行建表前須再核當前狀態。
 - [x] 公司端依 THEIL Form／Service／Core 完成 PM_ACCSOP「Plan Data」活動計畫 Grid 與隔離 DEV 日期調整，詳 [PM_ACCPLAN 規格](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。此 Form 不讀 Plan Log；`PM_ACCPLAN` 與設備故障原因映射共用 FunctionKey `PM403`，但 FunctionNo／Form 不同。
 - [ ] 以家用端唯讀 catalog／migrations 核對 `XX_TBLPMACCMAINTENANCEPLAN` live schema、既有 owner／權限與索引；可信同版 Oracle DDL／metadata 依 PM_ACCSOP／PM_ACCPLANSET 公司端待辦，不重複索取或猜建表。
 - [ ] 提供登入者授權、參數化、限量／分頁 GET，以 `PMEQPSOPNo` 限定目前 SOP 可見的活動計畫；回傳規格所列欄位，穩定排序 `PMACCSOPNo, ACCNo, PMSerialNo`。不接受瀏覽器 `AdditionalXml`／任意 SQL，也不在此 query 混讀 Plan Log。
@@ -12,12 +23,18 @@
 - [ ] 依規格實作授權與參數化 API、分頁、主／BIN CRUD 及主檔刪除時同交易刪除明細。確認 DataSerial server-side 唯一性、併發／affected rows，並接好客戶主檔、SAP 客戶料號、收料 BINNUM 與 GroupDevice 物料查詢；公司端未連 PostgreSQL、未實作或驗收正式 API。
 
 ## HOME handoff：SYS SS604 監控節點日誌查詢（2026-12-03）
+- [x] 2026-12-04 app-browser 隔離站已補查詢、IP／HOLD、反序日期、切身份及關 DEV 指定操作；範圍見 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。完整 App／正式 API 尚待驗。
+- [x] PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547` 全 schema catalog：`tblSYSMonitorNodeLog` 與 `tblSYSMonitorLog` 同名或去底線等價 relation／type 均不存在，故無欄位、owner、鍵及 app SELECT 可核；未讀業務列或改庫，原廠 DDL 缺件已列公司端。
+- [ ] DEV 候選已完成局部型檢、12 項合成 setup 測試、靜態複審及 app-browser 指定合成操作；仍待完整 App、同日時間邊界與正式驗收，詳 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。
 - [x] 公司端完成 [SS604 Form／Service／Core／Agent 規格](docs/modules/SYS/監控節點日誌查詢_SS604.md) 與 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／migration 核對 Agent 寫入的 `tblSYSMonitorNodeLog` 是否已存在、欄位、型別、nullable/default、PK／index、owner 與 app 權限；公司桌機缺同版 Oracle DDL／受保護 profile，沒有猜 CREATE-only。先核實部署 Agent 是否已使用既有表，避免重複建表。
 - [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、NodeStatus 與 MonitorTime 起迄；限制使用者可查節點、日期跨度和分頁筆數，提供穩定排序。禁止瀏覽器傳送 AdditionalXml／任意 SQL，也不提供一般使用者寫入／刪除日誌端點。
 - [ ] 核對 NodeStatus／SendMail 正式 ValueList label、Agent 首次觀測及狀態變化紀錄語意、`MonitorTime Desc` 最新狀態查詢索引／查詢計畫。Agent 每次監控會讀該節點歷程而未限制只取一筆，需評估效能。
 
 ## HOME handoff：SYS SS603 監控程序日誌查詢（2026-12-03）
+- [x] 2026-12-04 app-browser 隔離站已補查詢、IP、反序日期與切換身份／空身份指定操作；範圍見 [SS603 模組](docs/modules/SYS/監控程序日誌查詢_SS603.md)。完整 App／正式 API 尚待驗。
+- [x] 家用端已唯讀核 catalog，`tblSYSMonitorLog` 及 SS604 的 `tblSYSMonitorNodeLog` 在該資料庫全 schema 無同名／去底線等價 relation／type；未讀業務列或改庫，來源 DDL 缺件已列公司端。
+- [ ] DEV 候選已完成局部型檢、14 項合成 setup 測試、靜態複審及 app-browser 指定合成操作；仍待完整 App、同日時間邊界與正式驗收，詳 [SS603 模組](docs/modules/SYS/監控程序日誌查詢_SS603.md)。
 - [x] 公司端完成 [SS603 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序日誌查詢_SS603.md) 與 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／既有 migration 確認 Agent 寫入的 `tblSYSMonitorLog` 是否已存在、欄型、nullable/default、PK／UK／index／partition，及 `SerialNo`／MonitorTime 索引；公司桌機無同版 DDL／受保護 Oracle profile，未猜 CREATE-only。Agent 寫狀態變更歷程，避免建出重複來源表。
 - [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、MonitorServiceName、MonitorServiceType、MonitorType、SerialNo 及 MonitorTime；沿用含界日期語意並驗證起迄。必須限制最大日期區間、分頁筆數及使用者可查節點，不能照搬舊 Core 無條件 `Select *`／無分頁行為。

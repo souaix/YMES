@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 type ConsumeLog = {
   equipmentNo: string; consumeNo: string; consumeSeq: string; creator: string | null; createDate: string | null
@@ -87,12 +87,16 @@ const pickerConsume = computed(() => (dev.value ? consumeBasis : consumeOptions.
   .sort((a, b) => a.consumeNo.localeCompare(b.consumeNo) || a.equipmentType.localeCompare(b.equipmentType)))
 const pickerTitle = computed(() => pickerMode.value === 'equipment' ? '選擇設備 (IssueState = 2)' : '選擇耗品 (ConsumeNo)')
 
-onUnmounted(() => { queryEpoch += 1; pickerEpoch += 1 })
-watch(() => props.apiBaseUrl, () => {
+onBeforeUnmount(() => { queryEpoch += 1; pickerEpoch += 1 })
+watch(() => [props.apiBaseUrl, props.currentUserNo, dev.value], () => {
   queryEpoch += 1
   loading.value = false
   pickerEpoch += 1
   pickerLoading.value = false
+  pickerMode.value = null
+  pickerText.value = ''
+  pickerPage.value = 1
+  pickerPageSize.value = pageSize
   pickerError.value = ''
   pickerHasMore.value = false
   equipmentOptions.value = []
@@ -100,9 +104,23 @@ watch(() => props.apiBaseUrl, () => {
   results.value = []
   hasQueried.value = false
   page.value = 1
+  resultPageSize.value = pageSize
   hasMore.value = false
   queryError.value = ''
-})
+  Object.assign(query, { equipmentChecked: false, equipmentNo: '', consumeChecked: false, consumeNo: '', fromChecked: false, from: localDateTimeValue(new Date()), toChecked: false, to: localDateTimeValue(new Date()) })
+  allLogs.value = readLogs()
+}, { flush: 'sync' })
+watch(() => [query.equipmentChecked, query.equipmentNo, query.consumeChecked, query.consumeNo,
+  query.fromChecked, query.from, query.toChecked, query.to], () => {
+  queryEpoch += 1
+  loading.value = false
+  results.value = []
+  hasQueried.value = false
+  page.value = 1
+  resultPageSize.value = pageSize
+  hasMore.value = false
+  queryError.value = ''
+}, { flush: 'sync' })
 
 function apiUrl(path: string, params: Record<string, string | number> = {}): URL {
   const base = (props.apiBaseUrl ?? '').trim()
@@ -156,6 +174,8 @@ function pageHeaders(response: Response, requestedPage: number): { page: number;
 }
 
 function openPicker(mode: Exclude<PickerMode, null>): void {
+  pickerEpoch += 1
+  pickerLoading.value = false
   pickerMode.value = mode
   pickerText.value = ''
   pickerPage.value = 1
@@ -165,15 +185,16 @@ function openPicker(mode: Exclude<PickerMode, null>): void {
   consumeOptions.value = []
   if (!dev.value) void loadPicker(1)
 }
+function closePicker(): void { pickerEpoch += 1; pickerLoading.value = false; pickerMode.value = null }
 function chooseEquipment(item: Equipment): void {
   query.equipmentNo = item.equipmentNo
   query.equipmentChecked = true
-  pickerMode.value = null
+  closePicker()
 }
 function chooseConsume(item: ConsumeBasis): void {
   query.consumeNo = item.consumeNo
   query.consumeChecked = true
-  pickerMode.value = null
+  closePicker()
 }
 function toggleEquipment(): void { if (!query.equipmentChecked) query.equipmentNo = '' }
 function toggleConsume(): void { if (!query.consumeChecked) query.consumeNo = '' }
@@ -212,7 +233,6 @@ function runDevQuery(): void {
 
 async function runQuery(targetPage = 1): Promise<void> {
   if (dev.value) { runDevQuery(); return }
-  const epoch = ++queryEpoch
   loading.value = false
   results.value = []
   hasQueried.value = false
@@ -222,6 +242,7 @@ async function runQuery(targetPage = 1): Promise<void> {
   const equipmentNo = query.equipmentChecked ? query.equipmentNo.trim().toUpperCase() : ''
   const consumeNo = query.consumeChecked ? query.consumeNo.trim() : ''
   query.equipmentNo = query.equipmentChecked ? equipmentNo : query.equipmentNo
+  const epoch = ++queryEpoch
   const from = query.fromChecked ? dateParam(query.from) : null
   const to = query.toChecked ? dateParam(query.to) : null
   if (query.fromChecked && !from) { queryError.value = '請確認有效的 From Date。'; return }
@@ -240,6 +261,7 @@ async function runQuery(targetPage = 1): Promise<void> {
   loading.value = true
   try {
     const { value, response } = await getJson<ConsumeLog[]>(apiUrl('', params))
+    await nextTick()
     if (epoch !== queryEpoch) return
     if (!Array.isArray(value)) throw new Error('API 回傳格式不符，請聯絡系統管理員。')
     results.value = value
@@ -249,6 +271,7 @@ async function runQuery(targetPage = 1): Promise<void> {
     hasMore.value = metadata.hasMore
     hasQueried.value = true
   } catch (cause) {
+    await nextTick()
     if (epoch !== queryEpoch) return
     queryError.value = cause instanceof Error ? cause.message : '查詢失敗，請稍後重試。'
   } finally {
@@ -270,6 +293,7 @@ async function loadPicker(targetPage = 1): Promise<void> {
   try {
     if (pickerMode.value === 'equipment') {
       const { value, response } = await getJson<Equipment[]>(apiUrl(path, params))
+      await nextTick()
       if (epoch !== pickerEpoch) return
       if (!Array.isArray(value)) throw new Error('設備查找回傳格式不符，請聯絡系統管理員。')
       equipmentOptions.value = value
@@ -279,6 +303,7 @@ async function loadPicker(targetPage = 1): Promise<void> {
       pickerHasMore.value = metadata.hasMore
     } else {
       const { value, response } = await getJson<ConsumeBasis[]>(apiUrl(path, params))
+      await nextTick()
       if (epoch !== pickerEpoch) return
       if (!Array.isArray(value)) throw new Error('耗品查找回傳格式不符，請聯絡系統管理員。')
       consumeOptions.value = value
@@ -288,6 +313,7 @@ async function loadPicker(targetPage = 1): Promise<void> {
       pickerHasMore.value = metadata.hasMore
     }
   } catch (cause) {
+    await nextTick()
     if (epoch !== pickerEpoch) return
     pickerError.value = cause instanceof Error ? cause.message : '查找失敗，請稍後重試。'
   } finally {
@@ -342,7 +368,7 @@ function formatDate(value: string | null): string { return value?.replace('T', '
 
     <div class="footer-actions"><button type="button" @click="emit('close')">Close (&amp;X)</button></div>
 
-    <div v-if="pickerMode" class="modal-backdrop" role="presentation" @click.self="pickerMode = null">
+    <div v-if="pickerMode" class="modal-backdrop" role="presentation" @click.self="closePicker">
       <section class="picker-dialog" role="dialog" aria-modal="true" aria-labelledby="wp304-picker-title">
         <h2 id="wp304-picker-title">{{ pickerTitle }}</h2>
         <div class="picker-search"><label>搜尋<input v-model="pickerText" class="query-input" autocomplete="off" @keydown.enter.prevent="searchPicker"></label><button v-if="!dev" type="button" :disabled="pickerLoading" @click="searchPicker">查詢</button></div>
@@ -359,7 +385,7 @@ function formatDate(value: string | null): string { return value?.replace('T', '
           </template>
         </div>
         <div v-if="!dev" class="dialog-pager"><span>第 {{ pickerPage }} 頁，每頁 {{ pickerPageSize }} 筆</span><button type="button" :disabled="pickerLoading || pickerPage <= 1" @click="loadPicker(pickerPage - 1)">上一頁</button><button type="button" :disabled="pickerLoading || !pickerHasMore" @click="loadPicker(pickerPage + 1)">下一頁</button></div>
-        <div class="dialog-actions"><button type="button" @click="pickerMode = null">Close</button></div>
+        <div class="dialog-actions"><button type="button" @click="closePicker">Close</button></div>
       </section>
     </div>
   </section>

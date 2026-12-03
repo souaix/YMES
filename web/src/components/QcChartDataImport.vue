@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { apiErrorMessage } from '../utils/apiError'
 import ActionConfirmationDialog from './ActionConfirmationDialog.vue'
 import { useActionConfirmation } from '../composables/useActionConfirmation'
@@ -11,10 +11,11 @@ interface ImportRow {
   data: Record<string, string>
   execute: string
   factorSerial: string
-  state: 'ready' | 'success' | 'failed'
+  state: 'ready' | 'success' | 'failed' | 'unknown'
 }
 interface ApiRowResult {
   rowNo?: number
+  qcItemNo?: string
   succeeded?: boolean
   execute?: string
   message?: string
@@ -33,6 +34,10 @@ const rows = ref<ImportRow[]>([])
 const fileName = ref('')
 const busy = ref(false)
 const hasExecuted = ref(false)
+const pendingWrite = ref(false)
+const unresolvedWrite = ref(false)
+let contextEpoch = 0
+let disposed = false
 const formatValue = ref(false)
 const rightDigits = ref(1)
 const error = ref('')
@@ -51,6 +56,15 @@ const templateHeaders = [
 ]
 const totalColumns = computed(() => sourceFields.value.length + 2)
 let nextRowId = 1
+watch(() => [props.apiBaseUrl, props.currentUserNo, devMock.value], () => {
+  contextEpoch++
+  if (pendingWrite.value) unresolvedWrite.value = true
+  resolveConfirmation(false)
+  rows.value = []; sourceFields.value = []; fileName.value = ''; selectedGridRows.value = []; anchorIndex.value = null
+  hasExecuted.value = false; notice.value = ''
+  error.value = unresolvedWrite.value ? '先前匯入結果不明，請先人工對帳；本頁不得重送。' : ''
+}, { flush: 'sync' })
+onBeforeUnmount(() => { disposed = true; contextEpoch++ })
 
 function makeRow(data: Record<string, string>): ImportRow {
   return { id: nextRowId++, data: { ...data }, execute: '', factorSerial: '', state: 'ready' }
@@ -83,18 +97,27 @@ function apiUrl(path: string): string {
   if (!props.apiBaseUrl.trim()) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(props.apiBaseUrl.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(apiUrl(path), { credentials: 'include', ...init })
-  if (response.status === 401) {
+async function request<T>(path: string, init: RequestInit = {}, options: { resolvedUrl?: string; redirectOn401?: boolean } = {}): Promise<T> {
+  const epoch = contextEpoch
+  const response = await fetch(options.resolvedUrl ?? apiUrl(path), { credentials: 'include', ...init })
+  await nextTick()
+  if (disposed || epoch !== contextEpoch) throw new Error('操作環境已變更。')
+  if (response.status === 401 && options.redirectOn401 !== false && !unresolvedWrite.value) {
     window.location.assign(`${import.meta.env.BASE_URL}login`)
     throw new Error('登入已逾期，請重新登入。')
   }
-  if (!response.ok) throw new Error(await apiErrorMessage(response))
+  if (!response.ok) {
+    const message = await apiErrorMessage(response)
+    if (disposed || epoch !== contextEpoch) throw new Error('操作環境已變更。')
+    throw new Error(message)
+  }
   const body = await response.text()
+  if (disposed || epoch !== contextEpoch) throw new Error('操作環境已變更。')
   return (body ? JSON.parse(body) : undefined) as T
 }
-function pickFile(): void { error.value = ''; notice.value = ''; fileInput.value?.click() }
+function pickFile(): void { if (busy.value || unresolvedWrite.value || confirmationMessage.value) return; error.value = ''; notice.value = ''; fileInput.value?.click() }
 function loadDevSample(): void {
+  if (busy.value || unresolvedWrite.value || confirmationMessage.value) return
   sourceFields.value = [...templateHeaders]
   const samples: Record<string, string>[] = [
     {
@@ -135,6 +158,8 @@ function loadDevSample(): void {
   notice.value = '載入 3 筆開發範例；此頁只使用瀏覽器假資料，不會寫入正式資料庫。'
 }
 async function handleFile(event: Event): Promise<void> {
+  if (busy.value || unresolvedWrite.value || confirmationMessage.value) return
+  const epoch = contextEpoch
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
@@ -159,6 +184,8 @@ async function handleFile(event: Event): Promise<void> {
         .filter(field => !['EXECUTE', 'FACTORSERIAL', 'SELECT', 'RESULT'].includes(field.toUpperCase()))
       imported = { fields, rows: records.map(record => makeRow(normalizeRecord(record))) }
     }
+    await nextTick()
+    if (disposed || epoch !== contextEpoch) return
     sourceFields.value = imported.fields
     rows.value = imported.rows
     hasExecuted.value = false
@@ -166,9 +193,10 @@ async function handleFile(event: Event): Promise<void> {
     anchorIndex.value = null
     notice.value = `載入 ${rows.value.length} 筆資料。請確認內容後按 Save。`
   } catch (reason) {
-    sourceFields.value = []
-    rows.value = []
-    error.value = reason instanceof Error ? reason.message : '讀取匯入檔案失敗。'
+    if (!disposed && epoch === contextEpoch) {
+      sourceFields.value = []; rows.value = []
+      error.value = reason instanceof Error ? reason.message : '讀取匯入檔案失敗。'
+    }
   } finally { busy.value = false }
 }
 function shouldFormatColumn(field: string): boolean {
@@ -205,29 +233,47 @@ function validateDemoRow(data: Record<string, string>): string {
   }
   return ''
 }
-function normalizeResults(payload: unknown): void {
-  const items = Array.isArray(payload) ? payload : (payload as { rows?: unknown[]; items?: unknown[] } | null)?.rows ?? (payload as { items?: unknown[] } | null)?.items ?? []
+function normalizeResults(payload: unknown, submitted: ImportRow[]): void {
+  const items = Array.isArray(payload) ? payload : (payload as { rows?: unknown; items?: unknown } | null)?.rows ?? (payload as { items?: unknown } | null)?.items
+  if (!Array.isArray(items) || items.length !== submitted.length) throw new Error('API 未回傳完整逐列結果。')
   const byIndex = new Map<number, ApiRowResult>()
-  items.forEach((item, index) => byIndex.set(Number((item as ApiRowResult).rowNo ?? index + 1), item as ApiRowResult))
-  rows.value.forEach((row, index) => {
-    const result = byIndex.get(index + 1)
-    const message = String(result?.execute ?? result?.message ?? '')
-    const succeeded = typeof result?.succeeded === 'boolean'
-      ? result.succeeded
-      : result?.result === 0 || result?.result === '0' || message.toLowerCase() === 'success'
+  for (const value of items) {
+    if (!value || typeof value !== 'object') throw new Error('API 逐列結果格式錯誤。')
+    const item = value as ApiRowResult
+    const n = item.rowNo
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > submitted.length || byIndex.has(n))
+      throw new Error('API 逐列序號不一致。')
+    const sentItem = Object.entries(submitted[n - 1].data).find(([key]) => key.toUpperCase() === 'QCITEMNO')?.[1]?.trim() ?? ''
+    if (typeof item.qcItemNo !== 'string' || item.qcItemNo !== sentItem || typeof item.succeeded !== 'boolean' ||
+        typeof item.execute !== 'string' || typeof item.factorSerial !== 'string' ||
+        (item.succeeded ? item.execute !== 'success' || !item.factorSerial.trim() : !item.execute.trim() || item.execute === 'success' || item.factorSerial !== ''))
+      throw new Error('API 逐列結果與送出資料不一致。')
+    byIndex.set(n, item)
+  }
+  submitted.forEach((row, index) => {
+    const result = byIndex.get(index + 1)!
+    const message = result.execute ?? ''
+    const succeeded = result.succeeded === true
     row.state = succeeded ? 'success' : 'failed'
-    row.execute = message || (succeeded ? 'success' : (result ? '匯入失敗' : 'API 未回傳此列結果'))
-    row.factorSerial = result?.factorSerial ?? ''
+    row.execute = message || (succeeded ? 'success' : '伺服器回報失敗，請核對結果')
+    row.factorSerial = result.factorSerial ?? ''
   })
 }
 async function save(): Promise<void> {
-  if (busy.value || confirmationMessage.value) return
+  if (busy.value || confirmationMessage.value || disposed) return
+  if (unresolvedWrite.value) { error.value = '先前匯入結果不明，請先人工對帳；本頁不得重送。'; return }
   if (hasExecuted.value) { error.value = '這批資料已執行，請選擇另一個檔案。'; return }
   if (!rows.value.length) { error.value = '請先載入匯入檔案。'; return }
-  if (!await requestConfirmation(`將匯入 ${rows.value.length} 筆管制圖資料。已存在的 QC Item/要因組合會更新既有管制圖。是否繼續？`)) return
+  const epoch = contextEpoch
+  const initial = JSON.stringify([rows.value.map(row => ({ id: row.id, data: row.data })), sourceFields.value, formatValue.value, rightDigits.value])
   busy.value = true
+  if (!await requestConfirmation(`將匯入 ${rows.value.length} 筆管制圖資料。已存在的 QC Item/要因組合會更新既有管制圖。是否繼續？`)) { busy.value = false; return }
+  await nextTick()
+  if (disposed || epoch !== contextEpoch || unresolvedWrite.value || initial !== JSON.stringify([rows.value.map(row => ({ id: row.id, data: row.data })), sourceFields.value, formatValue.value, rightDigits.value])) { busy.value = false; return }
   error.value = ''
   notice.value = ''
+  let attemptedWrite = false
+  const submitted = [...rows.value]
   try {
     formatLimits()
     if (devMock.value) {
@@ -238,20 +284,35 @@ async function save(): Promise<void> {
         row.factorSerial = result ? '' : `DEV-FS-${String(row.id).padStart(4, '0')}`
       }
     } else {
+      const resolvedUrl = apiUrl(`${apiRoot}/import`)
+      const body = JSON.stringify({ rows: submitted.map(row => ({ ...row.data })) })
+      const snapshot = JSON.stringify(submitted.map(row => ({ id: row.id, data: row.data })))
+      attemptedWrite = true; pendingWrite.value = true
       const response = await request<unknown>(`${apiRoot}/import`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: rows.value.map(row => row.data) }),
-      })
-      normalizeResults(response)
+        body,
+      }, { resolvedUrl, redirectOn401: false })
+      await nextTick()
+      if (disposed || epoch !== contextEpoch || snapshot !== JSON.stringify(submitted.map(row => ({ id: row.id, data: row.data }))) || submitted.some(row => !rows.value.includes(row)))
+        throw new Error('操作環境或送出資料已變更。')
+      normalizeResults(response, submitted)
     }
     hasExecuted.value = true
     const failures = rows.value.filter(row => row.state === 'failed').length
-    notice.value = `處理完成：${successCount.value} 筆成功${failures ? `，${failures} 筆失敗` : ''}。請選擇另一個檔案開始下一批。`
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '管制圖匯入失敗。' }
-  finally { busy.value = false }
+    notice.value = `處理完成：${successCount.value} 筆成功${failures ? `，${failures} 筆由伺服器回報失敗，請確認實際結果` : ''}。請選擇另一個檔案開始下一批。`
+  } catch (reason) {
+    if (attemptedWrite) {
+      unresolvedWrite.value = true
+      submitted.forEach(row => { row.state = 'unknown'; row.execute = '結果不明，請人工對帳'; row.factorSerial = '' })
+      if (!disposed) error.value = '匯入回應未確認，請先人工對帳；本頁不得重送。'
+    } else if (!disposed && epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '管制圖匯入失敗。'
+  } finally { pendingWrite.value = false; busy.value = false }
 }
 async function downloadTemplate(): Promise<void> {
+  if (busy.value || unresolvedWrite.value || confirmationMessage.value || disposed) return
+  const epoch = contextEpoch
+  busy.value = true
   error.value = ''
   notice.value = ''
   try {
@@ -260,6 +321,8 @@ async function downloadTemplate(): Promise<void> {
     if (devMock.value) blob = createXlsxTemplate(templateHeaders, 'QCChart', [templateHeaders.map(() => '')])
     else {
       const response = await fetch(apiUrl(`${apiRoot}/template`), { credentials: 'include' })
+      await nextTick()
+      if (disposed || epoch !== contextEpoch) return
       if (response.status === 401) { window.location.assign(`${import.meta.env.BASE_URL}login`); throw new Error('登入已逾期，請重新登入。') }
       if (!response.ok) throw new Error(await apiErrorMessage(response))
       const disposition = response.headers.get('Content-Disposition') ?? ''
@@ -268,6 +331,8 @@ async function downloadTemplate(): Promise<void> {
       else if (/\.xls\b/i.test(disposition) || /ms-excel/i.test(response.headers.get('Content-Type') ?? '')) downloadName = 'QCChart_Template.xls'
       blob = await response.blob()
     }
+    await nextTick()
+    if (disposed || epoch !== contextEpoch) return
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
     anchor.href = url
@@ -275,9 +340,11 @@ async function downloadTemplate(): Promise<void> {
     anchor.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
     notice.value = '範本已下載。'
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+  } catch (reason) { if (!disposed && epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+  finally { busy.value = false }
 }
 function setGridSelection(index: number, event: MouseEvent): void {
+  if (busy.value || confirmationMessage.value || unresolvedWrite.value) return
   if (event.shiftKey && anchorIndex.value !== null) {
     const low = Math.min(anchorIndex.value, index), high = Math.max(anchorIndex.value, index)
     selectedGridRows.value = Array.from({ length: high - low + 1 }, (_, offset) => low + offset)
@@ -292,14 +359,14 @@ function setGridSelection(index: number, event: MouseEvent): void {
   }
 }
 function removeSelectedRows(): void {
-  if (!selectedGridRows.value.length || hasExecuted.value) return
+  if (!selectedGridRows.value.length || hasExecuted.value || busy.value || confirmationMessage.value || unresolvedWrite.value) return
   const removedIds = new Set(selectedGridRows.value.map(index => rows.value[index]?.id))
   rows.value = rows.value.filter(row => !removedIds.has(row.id))
   selectedGridRows.value = []
   anchorIndex.value = null
 }
 function onGridKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Delete' && selectedGridRows.value.length && !hasExecuted.value) {
+  if (event.key === 'Delete' && selectedGridRows.value.length && !hasExecuted.value && !busy.value && !confirmationMessage.value && !unresolvedWrite.value) {
     event.preventDefault()
     removeSelectedRows()
   }
@@ -312,14 +379,14 @@ function onGridKeydown(event: KeyboardEvent): void {
       <div><h1>匯入管制圖內容</h1><span class="function-code">QC302</span></div>
       <span v-if="devMock" class="dev-indicator">DEV 假資料</span>
     </header>
-    <div class="format-toolbar">
-      <label class="format-check"><input v-model="formatValue" type="checkbox" /> Defined Format To:</label>
-      <input v-model.number="rightDigits" class="digits-input" type="number" min="1" max="13" :disabled="!formatValue || busy || hasExecuted" />
+    <div class="format-toolbar" :inert="Boolean(confirmationMessage)">
+      <label class="format-check"><input v-model="formatValue" type="checkbox" :disabled="busy || hasExecuted || unresolvedWrite" /> Defined Format To:</label>
+      <input v-model.number="rightDigits" class="digits-input" type="number" min="1" max="13" :disabled="!formatValue || busy || hasExecuted || unresolvedWrite" />
       <span class="toolbar-hint">小數點位數（1–13）</span>
-      <button v-if="devMock" class="dev-sample" type="button" @click="loadDevSample">載入開發範例</button>
+      <button v-if="devMock" class="dev-sample" type="button" :disabled="busy || unresolvedWrite" @click="loadDevSample">載入開發範例</button>
       <span class="file-label">{{ fileName || '尚未載入檔案' }}</span>
     </div>
-    <div class="chart-workspace">
+    <div class="chart-workspace" :inert="Boolean(confirmationMessage)">
       <div class="chart-grid-wrap">
         <div class="table-scroll" tabindex="0" aria-label="管制圖匯入資料表格">
           <table class="chart-grid">
@@ -328,7 +395,7 @@ function onGridKeydown(event: KeyboardEvent): void {
               <tr v-for="(row, index) in rows" :key="row.id" :class="[`row-${row.state}`, { 'row-selected': selectedGridRows.includes(index) }]" @click="setGridSelection(index, $event)">
                 <td class="execute-column" :title="row.execute">{{ row.execute }}</td>
                 <td v-for="field in sourceFields" :key="field" :title="row.data[field]">
-                  <input v-model="row.data[field]" :aria-label="`${field} 第 ${index + 1} 列`" :disabled="busy || hasExecuted" />
+                  <input v-model="row.data[field]" :aria-label="`${field} 第 ${index + 1} 列`" :disabled="busy || hasExecuted || unresolvedWrite" />
                 </td>
                 <td>{{ row.factorSerial }}</td>
               </tr>
@@ -337,15 +404,16 @@ function onGridKeydown(event: KeyboardEvent): void {
           </table>
         </div>
         <footer class="chart-status">
+          <span v-if="unresolvedWrite" class="error-text" role="alert">結果不明：請先人工對帳，本頁禁止重送；重新開啟後亦請先確認。</span>
           <span>資料列總數 {{ rowCount }}</span><span>已執行 {{ resultCount }}</span><span>成功 {{ successCount }}</span>
           <span v-if="notice" class="notice-text" role="status">{{ notice }}</span><span v-if="error" class="error-text" role="alert">{{ error }}</span>
         </footer>
       </div>
       <aside class="button-rail" aria-label="管制圖匯入功能">
-        <button type="button" @click="pickFile" :disabled="busy">File</button>
-        <button type="button" class="primary" @click="save" :disabled="busy || !rows.length || hasExecuted">Save</button>
-        <button type="button" @click="downloadTemplate" :disabled="busy">Template<br />DownLoad</button>
-        <div class="rail-bottom"><button type="button" @click="emit('close')">Close</button></div>
+        <button type="button" @click="pickFile" :disabled="busy || unresolvedWrite">File</button>
+        <button type="button" class="primary" @click="save" :disabled="busy || unresolvedWrite || !rows.length || hasExecuted">Save</button>
+        <button type="button" @click="downloadTemplate" :disabled="busy || unresolvedWrite">Template<br />DownLoad</button>
+        <div class="rail-bottom"><button type="button" :disabled="busy" @click="!busy && emit('close')">Close</button></div>
       </aside>
     </div>
     <ActionConfirmationDialog :message="confirmationMessage" @resolve="resolveConfirmation" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { createXlsxTemplate, parseFirstWorksheetXlsx, parseMaterialCsv } from './materialImportWorkbook'
 
 type ImportRecord = Record<string, string | number | boolean>
@@ -9,6 +9,8 @@ interface ImportRow {
   result: 0 | 1
   execute: string
   locked: boolean
+  uncertain: boolean
+  writeFailed: boolean
   checked: boolean
   data: Record<string, string>
 }
@@ -18,7 +20,11 @@ const props = withDefaults(defineProps<{ apiBaseUrl: string; currentUserNo?: str
 const emit = defineEmits<{ close: [] }>()
 const devMock = computed(() => import.meta.env.DEV && props.developmentPreview)
 const apiRoot = 'api/qc/variable-item-import'
-const storageKey = 'ymes-dev-mock:qc-variable-item-import:v1'
+function devStorageKey(): string {
+  const user = props.currentUserNo.trim()
+  if (!user) throw new Error('DEV 預覽需要登入使用者。')
+  return `ymes-dev-mock:qc-variable-item-import:v2:${encodeURIComponent(JSON.stringify([user, props.apiBaseUrl.trim()]))}`
+}
 const fields = [
   'QCItemNo', 'QCItemName', 'LotIsVaild', 'PlanNo', 'SampleSize', 'SpecLineType', 'ComponentCollect', 'CalType',
   'ChartType', 'MaxValue', 'MinValue', 'Unit', 'Description', 'LimitLotNum', 'MClassNo', 'Roundoff_Num', 'Creator', 'CreateDate',
@@ -36,20 +42,31 @@ const fieldLabels: Record<string, string> = {
 const rows = ref<ImportRow[]>([])
 const fileName = ref('')
 const busy = ref(false)
+const pendingWrite = ref(false)
+const unresolvedWrite = ref(false)
+let contextEpoch = 0
 const error = ref('')
 const notice = ref('')
 const fileInput = ref<HTMLInputElement | null>(null)
 const selectedGridRows = ref<number[]>([])
 const anchorIndex = ref<number | null>(null)
 const rowCount = computed(() => rows.value.length)
-const selectedCount = computed(() => rows.value.filter(row => row.selected && !row.locked).length)
+const selectedCount = computed(() => rows.value.filter(row => row.selected && !row.locked && !row.uncertain).length)
 const checkedCount = computed(() => rows.value.filter(row => row.checked).length)
 const templateHeaders = [...fields]
 let nextRowId = 1
+onBeforeUnmount(() => { contextEpoch++ })
+watch(() => [props.apiBaseUrl, props.currentUserNo, devMock.value], () => {
+  contextEpoch++
+  if (pendingWrite.value) unresolvedWrite.value = true
+  rows.value = []; fileName.value = ''; selectedGridRows.value = []; anchorIndex.value = null
+  notice.value = ''
+  error.value = unresolvedWrite.value ? '先前匯入結果不明，請先人工對帳；本頁不得重送。' : ''
+}, { flush: 'sync' })
 
 function emptyData(): Record<string, string> { return Object.fromEntries(fields.map(field => [field, ''])) }
 function makeRow(data: Record<string, string>, id = nextRowId++): ImportRow {
-  return { id, selected: false, result: 0, execute: '', locked: false, checked: false, data: { ...emptyData(), ...data } }
+  return { id, selected: false, result: 0, execute: '', locked: false, uncertain: false, writeFailed: false, checked: false, data: { ...emptyData(), ...data } }
 }
 function seedRows(): ImportRow[] {
   const examples: Record<string, string>[] = [
@@ -59,27 +76,45 @@ function seedRows(): ImportRow[] {
   ]
   return examples.map(data => makeRow(data))
 }
+function parseMockRows(value: string): ImportRow[] {
+    const parsed: unknown = JSON.parse(value)
+    if (!Array.isArray(parsed) || !parsed.every((value: unknown) => {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+      const row = value as Partial<ImportRow>
+      if (!Number.isSafeInteger(row.id) || (row.id ?? 0) < 1 || typeof row.selected !== 'boolean' ||
+          (row.result !== 0 && row.result !== 1) || typeof row.execute !== 'string' ||
+          typeof row.locked !== 'boolean' || typeof row.uncertain !== 'boolean' ||
+          typeof row.writeFailed !== 'boolean' || typeof row.checked !== 'boolean' ||
+          !row.data || typeof row.data !== 'object' || Array.isArray(row.data)) return false
+      return fields.every(field => typeof row.data?.[field] === 'string')
+    }) || new Set(parsed.map((row: ImportRow) => row.id)).size !== parsed.length) throw new Error('無效的 DEV 資料')
+    return parsed as ImportRow[]
+}
 function readMockRows(): ImportRow[] {
-  try {
-    const value = localStorage.getItem(storageKey)
-    if (value) {
-      const parsed = JSON.parse(value) as ImportRow[]
-      if (Array.isArray(parsed)) return parsed
-    }
-  } catch { /* initialize isolated DEV fixtures */ }
+  const value = localStorage.getItem(devStorageKey())
+  if (value !== null) return parseMockRows(value)
   const initial = seedRows()
   writeMockRows(initial)
   return initial
 }
-function writeMockRows(value: ImportRow[]): void { localStorage.setItem(storageKey, JSON.stringify(value)) }
+function writeMockRows(value: ImportRow[]): void {
+  const key = devStorageKey()
+  const existing = localStorage.getItem(key)
+  if (existing !== null) parseMockRows(existing)
+  localStorage.setItem(key, JSON.stringify(value))
+}
 function apiUrl(path: string): string {
   if (!props.apiBaseUrl.trim()) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(props.apiBaseUrl.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(apiUrl(path), { credentials: 'include', ...init })
-  if (response.status === 401) { window.location.assign(`${import.meta.env.BASE_URL}login`); throw new Error('登入已逾期，請重新登入。') }
+async function request<T>(path: string, init: RequestInit = {}, options: { resolvedUrl?: string; redirectOn401?: boolean } = {}): Promise<T> {
+  const epoch = contextEpoch
+  const response = await fetch(options.resolvedUrl ?? apiUrl(path), { credentials: 'include', ...init })
+  await nextTick()
+  if (epoch !== contextEpoch) throw new Error('操作環境已變更。')
+  if (response.status === 401 && options.redirectOn401 !== false && !unresolvedWrite.value) { window.location.assign(`${import.meta.env.BASE_URL}login`); throw new Error('登入已逾期，請重新登入。') }
   const body = await response.text()
+  if (epoch !== contextEpoch) throw new Error('操作環境已變更。')
   if (!response.ok) throw new Error(body || `API 請求失敗 (${response.status})`)
   return (body ? JSON.parse(body) : undefined) as T
 }
@@ -109,17 +144,36 @@ function rowsFromMatrix(matrix: string[][], skipTemplateExample: boolean): Impor
   return result
 }
 function normalizeResults(payload: unknown, submitted: ImportRow[], onlyCheck: boolean): void {
-  const items = Array.isArray(payload) ? payload : (payload as { rows?: unknown[]; items?: unknown[] } | null)?.rows ?? (payload as { items?: unknown[] } | null)?.items ?? []
-  const byIndex = new Map<number, ApiRowResult>(items.map((item, index) => [Number((item as ApiRowResult).rowNo ?? index + 1), item as ApiRowResult]))
+  const items = Array.isArray(payload) ? payload : (payload as { rows?: unknown; items?: unknown } | null)?.rows ?? (payload as { items?: unknown } | null)?.items
+  if (!Array.isArray(items) || items.length !== submitted.length) throw new Error('API 未回傳完整逐列結果。')
+  const byIndex = new Map<number, ApiRowResult>()
+  for (const value of items) {
+    if (!value || typeof value !== 'object') throw new Error('API 逐列結果格式錯誤。')
+    const item = value as ApiRowResult
+    const rowNo = item.rowNo
+    if (typeof rowNo !== 'number' || !Number.isInteger(rowNo) || rowNo < 1 || rowNo > submitted.length || byIndex.has(rowNo) ||
+        typeof item.qcItemNo !== 'string' || item.qcItemNo !== submitted[rowNo - 1].data.QCItemNo.trim() ||
+        typeof item.succeeded !== 'boolean' || (item.result !== 0 && item.result !== 1 && item.result !== '0' && item.result !== '1') ||
+        (Number(item.result) === 0) !== item.succeeded || (item.execute !== undefined && typeof item.execute !== 'string'))
+      throw new Error('API 逐列結果與本次送出的資料不一致。')
+    byIndex.set(rowNo, item)
+  }
   submitted.forEach((row, index) => {
-    const result = byIndex.get(index + 1)
-    const message = String(result?.execute ?? result?.message ?? '')
-    const succeeded = result?.succeeded ?? (result?.result === 0 || result?.result === '0' || message === '' || message.toLowerCase() === 'success')
+    const result = byIndex.get(index + 1)!
+    const succeeded = result.succeeded === true
     row.result = succeeded ? 0 : 1
-    row.execute = message || (succeeded ? (onlyCheck ? '' : 'success') : '資料檢查失敗')
+    row.execute = String(result.execute ?? result.message ?? '') || (succeeded ? (onlyCheck ? '' : 'success') : '伺服器回報失敗')
     row.checked = succeeded
-    if (!onlyCheck && succeeded) { row.locked = true; row.selected = false }
+    if (!onlyCheck) {
+      row.selected = false
+      row.writeFailed = !succeeded
+      if (succeeded) row.locked = true
+    }
   })
+}
+function markWriteUnknown(target: ImportRow[]): void {
+  unresolvedWrite.value = true
+  for (const row of target) { row.uncertain = true; row.selected = false; row.checked = false; row.result = 1; row.execute = '結果不明，請人工對帳後處理' }
 }
 function isInteger(value: string): boolean { return /^-?\d+$/.test(value.trim()) }
 function validateDemoRow(data: Record<string, string>): string {
@@ -150,12 +204,19 @@ function validateDemoRow(data: Record<string, string>): string {
   if (data.PlanNo !== (data.ComponentCollect === '1' ? 'DEV-PLAN-WAFER' : 'DEV-PLAN-LOT')) return 'PlanNo 不符合開發用抽樣計畫類型'
   return ''
 }
-function pickFile(): void { error.value = ''; notice.value = ''; fileInput.value?.click() }
+function pickFile(): void { if (busy.value || unresolvedWrite.value) return; if (devMock.value && !props.currentUserNo.trim()) { error.value = 'DEV 預覽需要登入使用者。'; return }; error.value = ''; notice.value = ''; fileInput.value?.click() }
 function loadDevSample(): void {
-  rows.value = readMockRows(); fileName.value = 'DEV 假資料（開發範例）'; selectedGridRows.value = []; anchorIndex.value = null
-  error.value = ''; notice.value = '載入 3 筆開發範例；DEV 假資料不會寫入正式資料庫。'
+  if (busy.value || unresolvedWrite.value) return
+  if (!props.currentUserNo.trim()) { error.value = 'DEV 預覽需要登入使用者。'; return }
+  try {
+    rows.value = readMockRows(); fileName.value = 'DEV 假資料（開發範例）'; selectedGridRows.value = []; anchorIndex.value = null
+    error.value = ''; notice.value = '載入 3 筆開發範例；DEV 假資料不會寫入正式資料庫。'
+  } catch { rows.value = []; fileName.value = ''; selectedGridRows.value = []; anchorIndex.value = null; error.value = '無法讀寫 DEV 資料，請檢查瀏覽器儲存空間。' }
 }
 async function handleFile(event: Event): Promise<void> {
+  if (busy.value || unresolvedWrite.value) return
+  if (devMock.value && !props.currentUserNo.trim()) { error.value = 'DEV 預覽需要登入使用者。'; return }
+  const epoch = contextEpoch
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
@@ -172,49 +233,82 @@ async function handleFile(event: Event): Promise<void> {
       const payload = await request<{ rows?: ImportRecord[] }>(`${apiRoot}/preview`, { method: 'POST', body: form })
       rows.value = (payload.rows ?? []).map(record => makeRow(normalizeData(record)))
     }
+    if (epoch !== contextEpoch) { rows.value = []; return }
     selectedGridRows.value = []; anchorIndex.value = null
     notice.value = `載入 ${rows.value.length} 筆資料。請勾選要檢查或儲存的列。`
-  } catch (reason) { rows.value = []; error.value = reason instanceof Error ? reason.message : '讀取匯入檔案失敗。' }
+  } catch (reason) { if (epoch === contextEpoch) { rows.value = []; error.value = reason instanceof Error ? reason.message : '讀取匯入檔案失敗。' } }
   finally { busy.value = false }
 }
 async function runRows(onlyCheck: boolean): Promise<void> {
-  const target = rows.value.filter(row => row.selected && !row.locked)
+  if (busy.value) return
+  if (devMock.value && !props.currentUserNo.trim()) { error.value = 'DEV 預覽需要登入使用者。'; return }
+  if (!onlyCheck && unresolvedWrite.value) { error.value = '先前匯入結果不明，請先人工對帳；本頁不得重送。'; return }
+  const target = rows.value.filter(row => row.selected && !row.locked && !row.uncertain)
   if (!target.length) { error.value = '請先勾選要處理的資料列。'; return }
-  if (!onlyCheck && !window.confirm(`將儲存 ${target.length} 筆勾選資料；若 QCItemNo 已存在，舊定義會依來源流程替換。是否繼續？`)) return
-  busy.value = true; error.value = ''; notice.value = ''
+  const epoch = contextEpoch
+  const snapshot = JSON.stringify(target.map(row => ({ id: row.id, data: row.data })))
+  if (!onlyCheck && !window.confirm(`將儲存 ${target.length} 筆勾選資料；若 QCItemNo 已存在，舊定義會依來源流程替換。${target.some(row => row.writeFailed) ? '所選含伺服器曾回報失敗的列，請先確認實際結果。' : ''}是否繼續？`)) return
+  busy.value = true
+  await nextTick()
+  if (epoch !== contextEpoch || snapshot !== JSON.stringify(target.map(row => ({ id: row.id, data: row.data }))) || target.some(row => !rows.value.includes(row) || !row.selected || row.locked || row.uncertain)) {
+    busy.value = false; error.value = '操作環境或選取資料已變更，請重新確認。'; return
+  }
+  let resolvedUrl = '', body = ''
+  try {
+    if (!devMock.value) { resolvedUrl = apiUrl(`${apiRoot}/${onlyCheck ? 'check' : 'import'}`); body = JSON.stringify({ rows: target.map(row => ({ ...row.data })) }) }
+  } catch (reason) { busy.value = false; error.value = reason instanceof Error ? reason.message : '請求未送出。'; return }
+  error.value = ''; notice.value = ''
+  let attemptedWrite = false
   try {
     if (devMock.value) {
-      target.forEach(row => {
+      const targetIds = new Set(target.map(row => row.id))
+      const next = rows.value.map(row => ({ ...row, data: { ...row.data } }))
+      next.filter(row => targetIds.has(row.id)).forEach(row => {
         const result = validateDemoRow(row.data)
         row.result = result ? 1 : 0
         row.execute = result || (!onlyCheck ? 'success' : '')
         row.checked = !result
         if (!result && !onlyCheck) { row.locked = true; row.selected = false }
       })
-      writeMockRows(rows.value)
+      writeMockRows(next)
+      rows.value.forEach((row, index) => Object.assign(row, next[index]))
     } else {
+      attemptedWrite = !onlyCheck
+      pendingWrite.value = attemptedWrite
       const response = await request<unknown>(`${apiRoot}/${onlyCheck ? 'check' : 'import'}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: target.map(row => row.data) }),
-      })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+      }, { resolvedUrl, redirectOn401: onlyCheck })
+      await nextTick()
+      if (epoch !== contextEpoch || snapshot !== JSON.stringify(target.map(row => ({ id: row.id, data: row.data }))) || target.some(row => !rows.value.includes(row))) {
+        if (attemptedWrite) { markWriteUnknown(target); error.value = '匯入結果不明，請先人工對帳；本頁不得重送。' }
+        return
+      }
       normalizeResults(response, target, onlyCheck)
     }
     const successes = target.filter(row => row.result === 0).length
     const failures = target.length - successes
     notice.value = onlyCheck
       ? `檢查完成：${successes} 筆通過${failures ? `，${failures} 筆錯誤` : ''}。`
-      : `儲存完成：${successes} 筆成功${failures ? `，${failures} 筆失敗` : ''}。`
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '匯入作業失敗。' }
-  finally { busy.value = false }
+      : `儲存完成：${successes} 筆成功${failures ? `，${failures} 筆由伺服器回報失敗，請確認實際結果` : ''}。`
+  } catch (reason) {
+    if (attemptedWrite) {
+      markWriteUnknown(target)
+      error.value = '匯入回應未確認，已送出的列結果不明；請先人工對帳，本頁不得重送。'
+    } else if (epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '檢查作業失敗。'
+  } finally { pendingWrite.value = false; busy.value = false }
 }
 async function downloadTemplate(): Promise<void> {
-  error.value = ''; notice.value = ''
+  if (busy.value || unresolvedWrite.value) return
+  const epoch = contextEpoch
+  busy.value = true; error.value = ''; notice.value = ''
   try {
     let blob: Blob
     let downloadName = 'VariablesQCItem_Template.xlsx'
     if (devMock.value) blob = createXlsxTemplate(templateHeaders, 'VariablesQCItem', [fields.map(() => '')])
     else {
       const response = await fetch(apiUrl(`${apiRoot}/template`), { credentials: 'include' })
+      await nextTick()
+      if (epoch !== contextEpoch) return
       if (response.status === 401) { window.location.assign(`${import.meta.env.BASE_URL}login`); throw new Error('登入已逾期，請重新登入。') }
       if (!response.ok) throw new Error(`範本下載失敗 (${response.status})`)
       const disposition = response.headers.get('Content-Disposition') ?? ''
@@ -223,14 +317,18 @@ async function downloadTemplate(): Promise<void> {
       else if (/\.xls\b/i.test(disposition) || /ms-excel/i.test(response.headers.get('Content-Type') ?? '')) downloadName = 'VariablesQCItem_Template.xls'
       blob = await response.blob()
     }
+    await nextTick()
+    if (epoch !== contextEpoch) return
     const url = URL.createObjectURL(blob); const anchor = document.createElement('a')
     anchor.href = url; anchor.download = downloadName; anchor.click(); URL.revokeObjectURL(url)
     notice.value = '範本已下載。'
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+  } catch (reason) { if (epoch === contextEpoch) error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+  finally { busy.value = false }
 }
-function selectAll(): void { rows.value.forEach(row => { if (!row.locked) row.selected = true }) }
-function unselectAll(): void { rows.value.forEach(row => { row.selected = false }) }
+function selectAll(): void { if (busy.value) return; rows.value.forEach(row => { if (!row.locked && !row.uncertain && !row.writeFailed) row.selected = true }) }
+function unselectAll(): void { if (busy.value) return; rows.value.forEach(row => { row.selected = false }) }
 function setGridSelection(index: number, event: MouseEvent): void {
+  if (busy.value) return
   const selected = [...selectedGridRows.value]
   if (event.shiftKey && anchorIndex.value !== null) {
     const low = Math.min(anchorIndex.value, index), high = Math.max(anchorIndex.value, index)
@@ -240,15 +338,16 @@ function setGridSelection(index: number, event: MouseEvent): void {
     anchorIndex.value = index
   } else { selectedGridRows.value = [index]; anchorIndex.value = index }
 }
-function multiSelect(): void { selectedGridRows.value.forEach(index => { const row = rows.value[index]; if (row && !row.locked) row.selected = true }) }
+function multiSelect(): void { if (busy.value) return; selectedGridRows.value.forEach(index => { const row = rows.value[index]; if (row && !row.locked && !row.uncertain && !row.writeFailed) row.selected = true }) }
 function removeSelectedRows(): void {
+  if (busy.value || unresolvedWrite.value) return
   if (!selectedGridRows.value.length) return
   const removed = new Set(selectedGridRows.value.map(index => rows.value[index]?.id))
   rows.value = rows.value.filter(row => !removed.has(row.id))
   selectedGridRows.value = []; anchorIndex.value = null
 }
-function onGridKeydown(event: KeyboardEvent): void { if (event.key === 'Delete' && selectedGridRows.value.length) { event.preventDefault(); removeSelectedRows() } }
-function resultText(row: ImportRow): string { return row.locked ? 'success' : row.execute }
+function onGridKeydown(event: KeyboardEvent): void { if (busy.value || unresolvedWrite.value) return; if (event.key === 'Delete' && selectedGridRows.value.length) { event.preventDefault(); removeSelectedRows() } }
+function resultText(row: ImportRow): string { return row.uncertain ? '結果不明，請人工對帳後處理' : row.locked ? 'success' : row.execute }
 </script>
 
 <template>
@@ -259,13 +358,13 @@ function resultText(row: ImportRow): string { return row.locked ? 'success' : ro
     </header>
     <div class="import-workspace">
       <div class="import-grid-wrap">
-        <div class="grid-filebar"><span class="grid-caption">Import Variables QCItem</span><button v-if="devMock" class="dev-sample" type="button" @click="loadDevSample">載入開發範例</button><span class="file-label">{{ fileName || '尚未載入檔案' }}</span></div>
+        <div class="grid-filebar"><span class="grid-caption">Import Variables QCItem</span><button v-if="devMock" class="dev-sample" type="button" :disabled="busy || unresolvedWrite" @click="loadDevSample">載入開發範例</button><span class="file-label">{{ fileName || '尚未載入檔案' }}</span></div>
         <div class="table-scroll" tabindex="0" aria-label="匯入資料表格">
           <table class="import-grid">
             <thead><tr><th class="check-cell">Select</th><th class="row-number">#</th><th v-for="field in visibleFields" :key="field">{{ fieldLabels[field] }}</th></tr></thead>
             <tbody>
               <tr v-for="(row, index) in rows" :key="row.id" :tabindex="0" :class="{ 'row-failed': row.result === 1, 'row-success': row.locked, 'row-selected': selectedGridRows.includes(index) }" @click="setGridSelection(index, $event)">
-                <td class="check-cell" @click.stop><input v-model="row.selected" type="checkbox" :disabled="row.locked" :aria-label="`選取第 ${index + 1} 列`" /></td>
+                <td class="check-cell" @click.stop><input v-model="row.selected" type="checkbox" :disabled="busy || row.locked || row.uncertain" :aria-label="`選取第 ${index + 1} 列`" /></td>
                 <td class="row-number">{{ index + 1 }}</td>
                 <td v-for="field in visibleFields" :key="field" :title="field === 'Execute' ? resultText(row) : row.data[field]">
                   <span v-if="field === 'Execute'">{{ resultText(row) }}</span><span v-else>{{ row.data[field] }}</span>
@@ -275,18 +374,18 @@ function resultText(row: ImportRow): string { return row.locked ? 'success' : ro
             </tbody>
           </table>
         </div>
-        <footer class="import-status"><span>資料列總數 {{ rowCount }}</span><span>已勾選 {{ selectedCount }}</span><span>已檢查 {{ checkedCount }}</span><span v-if="notice" class="notice-text">{{ notice }}</span><span v-if="error" class="error-text">{{ error }}</span></footer>
+        <footer class="import-status"><span v-if="unresolvedWrite" class="error-text" role="alert">結果不明：請先人工對帳，本頁禁止重送；重新開啟後亦請先確認。</span><span>資料列總數 {{ rowCount }}</span><span>已勾選 {{ selectedCount }}</span><span>已檢查 {{ checkedCount }}</span><span v-if="notice" class="notice-text">{{ notice }}</span><span v-if="error" class="error-text">{{ error }}</span></footer>
       </div>
       <aside class="button-rail" aria-label="匯入功能">
-        <button type="button" @click="pickFile" :disabled="busy">File</button>
+        <button type="button" @click="pickFile" :disabled="busy || unresolvedWrite">File</button>
         <button type="button" @click="runRows(true)" :disabled="busy || !rows.length">Check Data</button>
-        <button type="button" class="primary" @click="runRows(false)" :disabled="busy || !rows.length">Save</button>
-        <button type="button" @click="downloadTemplate" :disabled="busy">Template<br />DownLoad</button>
+        <button type="button" class="primary" @click="runRows(false)" :disabled="busy || unresolvedWrite || !rows.length">Save</button>
+        <button type="button" @click="downloadTemplate" :disabled="busy || unresolvedWrite">Template<br />DownLoad</button>
         <div class="rail-gap"></div>
-        <button type="button" @click="selectAll" :disabled="!rows.length">Select All</button>
-        <button type="button" @click="unselectAll" :disabled="!rows.length">UnSelect All</button>
-        <button type="button" @click="multiSelect" :disabled="!selectedGridRows.length">MultiSelect</button>
-        <div class="rail-bottom"><button type="button" @click="emit('close')">Close</button></div>
+        <button type="button" @click="selectAll" :disabled="busy || !rows.length">Select All</button>
+        <button type="button" @click="unselectAll" :disabled="busy || !rows.length">UnSelect All</button>
+        <button type="button" @click="multiSelect" :disabled="busy || !selectedGridRows.length">MultiSelect</button>
+        <div class="rail-bottom"><button type="button" :disabled="busy" @click="!busy && emit('close')">Close</button></div>
       </aside>
     </div>
     <input ref="fileInput" class="hidden-file" type="file" accept=".xls,.xlsx,.csv" @change="handleFile" />

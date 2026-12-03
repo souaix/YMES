@@ -42,6 +42,16 @@ type Fixture = { version: 1; nextNo: number; rows: Sop[]; plans: Plan[]; logs: P
 type DefinitionMode = 'add' | 'edit' | 'copy'
 type Dialog = 'definition' | 'delete' | 'plan' | 'plan-adjust' | 'reset' | null
 
+// DEV fixture guard only; the production schema/key contract is still unknown.
+function uniquePlanSerials(plans: Plan[]): boolean {
+  const seen = new Set<string>()
+  for (const row of plans) {
+    if (!row.serialNo.trim() || seen.has(row.serialNo)) return false
+    seen.add(row.serialNo)
+  }
+  return true
+}
+
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), {
   developmentPreview: false,
   initialSopNo: '',
@@ -137,7 +147,8 @@ function readFixture(): Fixture {
     }
     if (value?.version === 1 && Number.isSafeInteger(value.nextNo) && value.nextNo > 0
       && Array.isArray(value.rows) && value.rows.every(validSop) && new Set(value.rows.map(row => row.no)).size === value.rows.length
-      && Array.isArray(value.plans) && value.plans.every(validPlan) && Array.isArray(value.logs) && value.logs.every(validLog)) { storageReady = true; return value }
+      && Array.isArray(value.plans) && value.plans.every(validPlan) && uniquePlanSerials(value.plans)
+      && Array.isArray(value.logs) && value.logs.every(validLog)) { storageReady = true; return value }
   } catch { /* Preserve unreadable storage. */ }
   return { version: 1, nextNo: 1, rows: [], plans: [], logs: [] }
 }
@@ -185,7 +196,8 @@ const invalidInitialSop = computed(() => {
   return Boolean(props.initialSopNo) && storageReady && !allRows.some(row => row.no === props.initialSopNo)
 })
 const activeRow = computed(() => selectedNos.value.length === 1 && selectedNos.value[0] === activeNo.value ? rows.value.find(row => row.no === activeNo.value) ?? null : null)
-const planRows = computed(() => planTarget.value
+const planSerialsValid = computed(() => uniquePlanSerials(fixture.value.plans))
+const planRows = computed(() => planTarget.value && planSerialsValid.value
   ? fixture.value.plans.filter((row) => row.sopNo === planTarget.value?.no)
     .sort((a, b) => a.sopNo.localeCompare(b.sopNo) || a.equipmentNo.localeCompare(b.equipmentNo) || (a.pmSerialNo ?? 0) - (b.pmSerialNo ?? 0))
   : [])
@@ -337,12 +349,20 @@ function openPlanData() {
     setNotice('請先選取一筆 PM_ACC SOP。', 'error')
     return
   }
+  if (!planSerialsValid.value) {
+    setNotice('DEV 計畫序號空白或不唯一，請檢查假資料後重試。', 'error')
+    return
+  }
   planTarget.value = clone(activeRow.value)
   planDialogNotice.value = ''
   selectedPlanSerialNo.value = ''
   dialog.value = 'plan'
 }
 function openPlanAdjust() {
+  if (!planSerialsValid.value) {
+    planDialogNotice.value = 'DEV 計畫序號空白或不唯一，無法調整。'
+    return
+  }
   const target = selectedPlanRow.value
   if (!dev.value || dialog.value !== 'plan' || !target || !planTarget.value) {
     setNotice('請先在 Plan Data 選取一筆活動計畫。', 'error')
@@ -357,6 +377,7 @@ function openPlanAdjust() {
 function confirmPlanAdjust() {
   const target = planAdjustTarget.value
   if (!dev.value || dialog.value !== 'plan-adjust' || !target || !planTarget.value || !storageReady) return
+  if (!planSerialsValid.value) { planAdjustError.value = 'DEV 計畫序號空白或不唯一，沒有套用變更。'; return }
   const current = fixture.value.plans.find((row) => row.serialNo === target.serialNo && row.sopNo === planTarget.value?.no)
   if (!current || JSON.stringify([currentUser.value, current, fixture.value]) !== planAdjustSnapshot.value) {
     dialog.value = 'plan'
@@ -531,7 +552,8 @@ watch(() => props.initialSopNo, (value) => {
         <header class="dialog-head"><div><p class="eyebrow">PM_ACCPLAN · READ-ONLY DEV DATA</p><h2 id="plan-title">{{ planTarget?.no }} · Plan Data</h2></div><button class="quiet" @click="dialog = null">×</button></header>
         <div class="dialog-body">
           <p>WinForms 以目前 SOP No 與 Accessory Type 開啟 PM_ACCMaintenancePlan。此 Grid 僅顯示活動計畫；Plan Log 不在這個 Form。</p>
-          <div v-if="planRows.length" class="plan-grid-wrap">
+          <p v-if="!planSerialsValid" class="form-error" role="alert">DEV 計畫序號空白或不唯一，無法選取或調整。</p>
+          <div v-else-if="planRows.length" class="plan-grid-wrap">
             <table class="plan-grid">
               <thead><tr><th>PMACCSOPNo</th><th>ACCNo</th><th>PMSerialNo</th><th>FrequencyNo</th><th>PMSOPNo</th><th>PMEstDateTime</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th><th>SerialNo</th></tr></thead>
               <tbody>

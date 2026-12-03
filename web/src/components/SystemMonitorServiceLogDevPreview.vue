@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type ServiceLog = {
   serialNo: string; nodeIp: string; nodeName: string; serviceName: string
@@ -12,9 +12,9 @@ type QueryDraft = {
   useMonitorTime: boolean; fromTime: string; endTime: string
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const isDevPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const isDevPreview = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 
 function localDateTime(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0')
@@ -24,18 +24,33 @@ function localStamp(hoursAgo: number): string {
   const date = new Date(Date.now() - hoursAgo * 60 * 60 * 1000)
   return localDateTime(date).replace('T', ' ').slice(0, 19)
 }
-const startDefaultDate = new Date()
-startDefaultDate.setDate(startDefaultDate.getDate() - 14)
-startDefaultDate.setHours(0, 0, 0, 0)
-const endDefaultDate = new Date()
-endDefaultDate.setHours(23, 59, 59, 0)
-const queryForm = reactive<QueryDraft>({
-  useIp: false, nodeIp: '', useNodeName: false, nodeName: '', useServiceName: false, serviceName: '',
-  useMonitorType: false, monitorType: '', useMonitorTime: false,
-  fromTime: localDateTime(startDefaultDate), endTime: localDateTime(endDefaultDate),
-})
+function defaultQuery(): QueryDraft {
+  const start = new Date()
+  start.setDate(start.getDate() - 14)
+  start.setHours(0, 0, 0, 0)
+  const end = new Date()
+  end.setHours(23, 59, 59, 0)
+  return {
+    useIp: false, nodeIp: '', useNodeName: false, nodeName: '', useServiceName: false, serviceName: '',
+    useMonitorType: false, monitorType: '', useMonitorTime: false,
+    fromTime: localDateTime(start), endTime: localDateTime(end),
+  }
+}
+const queryForm = reactive<QueryDraft>(defaultQuery())
 const appliedQuery = ref<QueryDraft | null>(null)
 const hasQueried = ref(false)
+const queryError = ref('')
+watch(queryForm, () => {
+  appliedQuery.value = null
+  hasQueried.value = false
+  queryError.value = ''
+}, { deep: true, flush: 'sync' })
+watch(() => [props.developmentPreview, props.currentUserNo.trim()] as const, () => {
+  Object.assign(queryForm, defaultQuery())
+  appliedQuery.value = null
+  hasQueried.value = false
+  queryError.value = ''
+}, { flush: 'sync' })
 
 // Synthetic state-transition history. It is not loaded from the Agent, Oracle, or an API.
 const fixtureLogs: ServiceLog[] = [
@@ -80,7 +95,31 @@ const monitorTypeName = (value: number) => value === 0 ? '檔案／文件' : '�
 const statusName = (value: number) => ({ 0: '運作中', 1: '已停止', 2: '異常', 3: '不存在', 4: '其他' } as Record<number, string>)[value] ?? '其他'
 const statusClass = (value: number) => ({ 0: 'status-good', 1: 'status-muted', 2: 'status-bad', 3: 'status-warn', 4: 'status-muted' } as Record<number, string>)[value] ?? 'status-muted'
 
+function validLocalDateTime(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value)
+  if (!match) return false
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText = '0'] = match
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText)
+  if (year < 1 || Number(hourText) > 23 || Number(minuteText) > 59 || Number(secondText) > 59) return false
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
 function query(): void {
+  if (!isDevPreview.value) return
+  queryError.value = ''
+  if (queryForm.useMonitorTime && (!validLocalDateTime(queryForm.fromTime) || !validLocalDateTime(queryForm.endTime))) {
+    appliedQuery.value = null
+    hasQueried.value = false
+    queryError.value = '請輸入有效的監控起訖日期與時間。'
+    return
+  }
+  if (queryForm.useMonitorTime && queryForm.fromTime.slice(0, 10) > queryForm.endTime.slice(0, 10)) {
+    appliedQuery.value = null
+    hasQueried.value = false
+    queryError.value = '監控起日不可晚於迄日。'
+    return
+  }
   appliedQuery.value = { ...queryForm }
   hasQueried.value = true
 }
@@ -103,20 +142,22 @@ function updateTimeFilter(): void {
   <section class="log-page" :data-dev-preview="isDevPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS · SS603</div><h1>監控程序日誌查詢</h1><p>依節點、程序監控方式及日期，查閱 Agent 寫入的狀態變化歷程。</p></div>
-      <div class="heading-actions"><span class="dev-badge">DEV 合成資料</span><button class="btn ghost" @click="emit('close')">返回</button></div>
+      <div class="heading-actions"><span v-if="isDevPreview" class="dev-badge">DEV 合成資料</span><button class="btn ghost" @click="emit('close')">返回</button></div>
     </header>
+    <template v-if="isDevPreview">
     <div class="notice"><strong>狀態變化歷程</strong><span>Agent 每次執行後都更新目前狀態；只有狀態與前次不同時，才新增這張歷程表的記錄。</span></div>
 
     <section class="panel query-panel">
       <div class="panel-heading"><div><span class="section-kicker">LOG FILTER</span><h2>查詢條件</h2></div><span class="query-default">日期欄位預設最近 14 天，需勾選才套用</span></div>
       <div class="criteria-grid">
-        <div class="criterion"><label class="check-label"><input v-model="queryForm.useIp" type="checkbox" @change="!queryForm.useIp && clearTextFilter('ip')">節點 IP</label><input v-model="queryForm.nodeIp" :disabled="!queryForm.useIp" placeholder="例如 192.0.2.10" @input="updateTextFilter('ip')" @keyup.enter="query"></div>
-        <div class="criterion"><label class="check-label"><input v-model="queryForm.useNodeName" type="checkbox" @change="!queryForm.useNodeName && clearTextFilter('node')">節點名稱</label><input v-model="queryForm.nodeName" :disabled="!queryForm.useNodeName" placeholder="輸入節點名稱" @input="updateTextFilter('node')" @keyup.enter="query"></div>
-        <div class="criterion"><label class="check-label"><input v-model="queryForm.useServiceName" type="checkbox" @change="!queryForm.useServiceName && clearTextFilter('service')">監控程序名稱</label><input v-model="queryForm.serviceName" :disabled="!queryForm.useServiceName" placeholder="輸入程序名稱" @input="updateTextFilter('service')" @keyup.enter="query"></div>
+        <div class="criterion"><label class="check-label"><input v-model="queryForm.useIp" type="checkbox" @change="!queryForm.useIp && clearTextFilter('ip')">節點 IP</label><input v-model="queryForm.nodeIp" placeholder="例如 192.0.2.10" @input="updateTextFilter('ip')" @keyup.enter="query"></div>
+        <div class="criterion"><label class="check-label"><input v-model="queryForm.useNodeName" type="checkbox" @change="!queryForm.useNodeName && clearTextFilter('node')">節點名稱</label><input v-model="queryForm.nodeName" placeholder="輸入節點名稱" @input="updateTextFilter('node')" @keyup.enter="query"></div>
+        <div class="criterion"><label class="check-label"><input v-model="queryForm.useServiceName" type="checkbox" @change="!queryForm.useServiceName && clearTextFilter('service')">監控程序名稱</label><input v-model="queryForm.serviceName" placeholder="輸入程序名稱" @input="updateTextFilter('service')" @keyup.enter="query"></div>
         <div class="criterion"><label class="check-label"><input v-model="queryForm.useMonitorType" type="checkbox">監控方式</label><select v-model="queryForm.monitorType" @change="queryForm.useMonitorType = true"><option value="">不限</option><option value="0">檔案／文件</option><option value="1">介面</option></select></div>
         <div class="criterion time-criterion"><label class="check-label"><input v-model="queryForm.useMonitorTime" type="checkbox">監控時間</label><div class="date-range"><label><span>起</span><input v-model="queryForm.fromTime" type="datetime-local" step="1" :disabled="!queryForm.useMonitorTime" @change="updateTimeFilter"></label><span class="range-separator">至</span><label><span>迄</span><input v-model="queryForm.endTime" type="datetime-local" step="1" :disabled="!queryForm.useMonitorTime" @change="updateTimeFilter"></label></div></div>
       </div>
       <div class="query-footer"><span class="range-note">WinForms 會把起訖值格式化成日期傳入 Core，因此查詢包含起日 00:00:00 至迄日 23:59:59。</span><button class="btn primary" @click="query">查詢</button></div>
+      <p v-if="queryError" role="alert">{{ queryError }}</p>
     </section>
 
     <section class="panel results-panel">
@@ -132,6 +173,8 @@ function updateTimeFilter(): void {
 
     <aside class="handoff-note"><strong>正式 API handoff</strong><span>舊 Core 使用 Select *、字串拼接篩選條件，且不設分頁或筆數上限；正式 API 應要求受控日期範圍、參數化條件、授權範圍與分頁上限。</span></aside>
     <footer class="page-footer"><span>SS603 · MONITOR SERVICE LOG QUERY</span><span>Agent 的 NLog 文字檔是另一種診斷輸出，不是本頁查詢來源。</span></footer>
+    </template>
+    <p v-else role="status">監控程序日誌查詢尚未接入正式服務。</p>
   </section>
 </template>
 

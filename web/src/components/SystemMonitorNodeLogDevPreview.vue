@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type NodeLog = {
   serialNo: string
@@ -24,9 +24,9 @@ type QueryDraft = {
   endTime: string
 }
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const isDevPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const isDevPreview = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 
 function localDateTime(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0')
@@ -40,26 +40,26 @@ function localStamp(daysAgo: number, hour: number): string {
   return localDateTime(date).replace('T', ' ')
 }
 
-const fromDefault = new Date()
-fromDefault.setDate(fromDefault.getDate() - 14)
-fromDefault.setHours(0, 0, 0, 0)
-const endDefault = new Date()
-endDefault.setHours(23, 59, 59, 0)
+function defaultQuery(): QueryDraft {
+  const fromDefault = new Date()
+  fromDefault.setDate(fromDefault.getDate() - 14)
+  fromDefault.setHours(0, 0, 0, 0)
+  const endDefault = new Date()
+  endDefault.setHours(23, 59, 59, 0)
+  return { useIp: false, nodeIp: '', useNodeName: false, nodeName: '', useStatus: false, status: '',
+    useMonitorTime: false, fromTime: localDateTime(fromDefault), endTime: localDateTime(endDefault) }
+}
 
-const queryDraft = reactive<QueryDraft>({
-  useIp: false,
-  nodeIp: '',
-  useNodeName: false,
-  nodeName: '',
-  useStatus: false,
-  status: '',
-  useMonitorTime: false,
-  fromTime: localDateTime(fromDefault),
-  endTime: localDateTime(endDefault),
-})
+const queryDraft = reactive<QueryDraft>(defaultQuery())
 
 const appliedQuery = ref<QueryDraft | null>(null)
 const hasQueried = ref(false)
+const queryError = ref('')
+watch(queryDraft, () => { appliedQuery.value = null; hasQueried.value = false; queryError.value = '' }, { deep: true, flush: 'sync' })
+watch(() => [props.currentUserNo, isDevPreview.value], () => {
+  Object.assign(queryDraft, defaultQuery())
+  appliedQuery.value = null; hasQueried.value = false; queryError.value = ''
+}, { flush: 'sync' })
 
 // Synthetic first-observation/status-transition history; no Agent, database, or API is called.
 const fixtureLogs: NodeLog[] = [
@@ -104,7 +104,24 @@ const abnormalCount = computed(() => results.value.filter(row => row.nodeStatus 
 const statusName = (value: number) => ({ 0: 'OPEN（開啟）', 1: 'CLOSE（關閉）', 2: 'HOLD（暫停）', 3: 'NONEXISTENT（不存在）', 4: 'N/A（不適用）' } as Record<number, string>)[value] ?? String(value)
 const statusClass = (value: number) => ({ 0: 'status-good', 1: 'status-muted', 2: 'status-bad', 3: 'status-warn', 4: 'status-na' } as Record<number, string>)[value] ?? 'status-na'
 
+function validDay(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value)
+  if (!match) return false
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3])
+  if (year < 1) return false
+  const date = new Date(0)
+  date.setUTCHours(0, 0, 0, 0)
+  date.setUTCFullYear(year, month - 1, day)
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
 function query(): void {
+  if (!isDevPreview.value) return
+  appliedQuery.value = null; hasQueried.value = false; queryError.value = ''
+  if (queryDraft.useMonitorTime) {
+    if (!validDay(queryDraft.fromTime) || !validDay(queryDraft.endTime)) { queryError.value = '請輸入有效的監控起日與迄日。'; return }
+    if (queryDraft.fromTime.slice(0, 10) > queryDraft.endTime.slice(0, 10)) { queryError.value = '監控起日不可晚於迄日。'; return }
+  }
   appliedQuery.value = { ...queryDraft }
   hasQueried.value = true
 }
@@ -122,6 +139,7 @@ function clearTextFilter(field: 'ip' | 'node'): void {
 
 <template>
   <section class="node-log-page" :data-dev-preview="isDevPreview">
+    <template v-if="isDevPreview">
     <header class="page-heading">
       <div><div class="eyebrow">SYS · SS604</div><h1>監控節點日誌查詢</h1><p>查閱 Agent 首次觀測與節點狀態變更所留下的歷程。</p></div>
       <div class="heading-actions"><span class="dev-badge">DEV 合成資料</span><button class="btn ghost" @click="emit('close')">返回</button></div>
@@ -138,6 +156,7 @@ function clearTextFilter(field: 'ip' | 'node'): void {
         <div class="criterion time-criterion"><label class="check-label"><input v-model="queryDraft.useMonitorTime" type="checkbox">監控時間</label><div class="date-range"><label><span>起</span><input v-model="queryDraft.fromTime" type="datetime-local" step="1"></label><span class="range-separator">至</span><label><span>迄</span><input v-model="queryDraft.endTime" type="datetime-local" step="1"></label></div></div>
       </div>
       <div class="query-footer"><span class="range-note">WinForms 傳入 yyyy/MM/dd，Core 以起日 00:00:00 至迄日 23:59:59 查詢；控件時分秒不會傳入。</span><button class="btn primary" @click="query">查詢</button></div>
+      <p v-if="queryError" role="alert">{{ queryError }}</p>
     </section>
 
     <section class="panel results-panel">
@@ -153,6 +172,8 @@ function clearTextFilter(field: 'ip' | 'node'): void {
 
     <aside class="handoff-note"><strong>正式 API handoff</strong><span>舊 Core 使用 Select * 與字串拼接條件，沒有查詢筆數上限；正式 API 應採唯讀授權、參數化條件、節點範圍權限、日期區間限制與穩定分頁。</span></aside>
     <footer class="page-footer"><span>SS604 · MONITOR NODE LOG QUERY</span><span>DEV 資料只存在本頁記憶體，不連 API、Oracle 或資料庫。</span></footer>
+    </template>
+    <div v-else class="notice"><span>此功能僅提供登入身分的 DEV 合成預覽；正式 API 尚未接入。</span><button class="btn ghost" @click="emit('close')">返回</button></div>
   </section>
 </template>
 
