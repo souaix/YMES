@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM_ACCPLANSET 保養計畫設定（2026-12-03）
+- [x] 公司端完成 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)及 /YMES/PM/AccMaintenancePlanSet DEV；核對 THEIL Form／inline Designer、THEIL／標準 Service／Core 與工作日 Core。
+- [ ] 確認生產 InvokeSrv("wsPM.*") 對 CheckPlanWithWorkTime 的 Service assembly／DLL 路由及版本；THEIL 版本不執行 CheckWorkTime 篩選，標準版本用標準 GenPMCheckPlan 後才篩，兩者均未接 PlanLaunchDate／選取 ACC。確認正式契約再實作預覽／檢查 API。
+- [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
+- [ ] THEIL Core 對所選配件先刪同 SOP 活動列再插新列；零日期時仍會只刪不插。正式端預設拒絕空排程，並以原子交易涵蓋 SerialNo 預留與替換，明定舊列歷史、row-count、重複提交、併發與回滾。
+- [ ] 驗證工作日判定（含 ACTUALTIME=0、週末、缺 calendar）、月末／閏年／年度邊界，以及預覽與實際生成使用同一契約；限制配件／產生列數並採參數化查詢。
+- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。下一項公司端清冊為 PM_ACCSOP。
+
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
 - [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。
 - [x] 公司端完成 [PM_ACCPLANADJ 規格](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)及 /YMES/PM/AccMaintenancePlanAdjust DEV 月曆／日期調整／取消互動；核對 THEIL Form／Def、標準 wsPM／Core 與 THEIL ACC Service／Core。
