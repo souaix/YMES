@@ -6,6 +6,8 @@
 
 2026-12-03 全功能清冊／規格／Vue 路由交叉盤點：以 PowerShell 解析 553 個 Function rows，將 FunctionNo、功能名稱、FormName、ExecutionFile、FunctionKey 比對 579 個模組 MD 與 808 個 Vue／TS／JS 檔案。`P_GOLDENMAP FILE MANAGEMENT` 是已完成的 WPP05，清冊 FunctionNo 與 FunctionKey 不同，實際頁面已由 `function:WIP:WPP05` 路由至 `/YMES/WIP/GoldenMapFileManage`；不需重做。未找到其他缺少 Vue route 的來源可用業務畫面。剩餘例外為：INV `CUSRECEIVE` 找不到直接 Form／Service／Core；`WAFERBANK` vendor DLL 依先前決定取消；`COM_MESAPI` 未掛 MenuItem；`TESTDLLWIPLBL0610`／`TESTEXEWIPLBL0610` 為測試工具。INV `IVB01`「來料庫房管理」是另一個 Industry Base 功能，不能替代 CUSRECEIVE。這是全清冊索引／規格／路由的字串交叉檢查，不等同重新逐項驗收 553 個來源或 runtime。公司端下一項需等 CUSRECEIVE 同版來源可核對；整套 YMES 尚未完成，家用端正式 API／schema／migration／部署仍依家用待辦。
 
+2026-12-03 CUSRECEIVE 全機搜尋補記：除了 `D:\iMES`／`D:\TP-iMes`，另查可讀 C:／D: 程式與使用者目錄、File History、隱藏／忽略目錄、回收桶及額外 clone。Documents 下的 CSiMES clone 22 refs 裡，`XX_TBLINVCUSRECEIVE` 只在 `MEStc_THEIL_Acer.clsProduct.LoadCustomerBIN` 被 PDCUSTOMERDEVICE 用來查 BIN 選項；回收桶完整 THEIL clone 的 60 refs 也沒有 CUSRECEIVE Form／Service／Core。這仍是唯一找不到直接來源的清冊業務功能；精確搜尋紀錄與 IVB01 排除理由見 [來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。
+
 WPI05 來源複查（2026-12-03）：`D:\iMES`、`D:\TP-iMes`、`D:\backup` 及 CSiMES／THEIL Git 歷史未找到選單指定 `frmEQPAccessoryBasis`／`IC_FT_PKG` Service／Core 原始碼；查得的 `EP_AccessoryBasis` 是 EP203 通用配件主檔，使用 `wsEQP`／`TBLEQPACCESSORYBASIS`，不是 WPI05 WIP 領用單。WPI05 現有 DEV／規格依指定 DLL IL，來源差異及搜尋證據詳 [模組規格](modules/WIP/配件領用單維護作業.md)。
 
 前一接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」。

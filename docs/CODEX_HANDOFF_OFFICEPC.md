@@ -4,6 +4,8 @@
 
 2026-12-03 全清冊 route／spec 盤點補記：解析 553 個 Function rows，將 FunctionNo／功能名稱／FormName／ExecutionFile／FunctionKey 比對 579 個模組 MD 與 808 個 Vue／TS／JS 檔。WPP05 `P_GOLDENMAP FILE MANAGEMENT` 已以 FunctionKey `WPP05` 對應 `/YMES/WIP/GoldenMapFileManage`，非缺頁；`IVB01` 來料庫房管理也不是 CUSRECEIVE。沒有找到其他缺 Vue route 且來源可用的業務畫面。公司端仍待 CUSRECEIVE 同版 Form／Service／Core；WAFERBANK 已取消，COM_MESAPI 未掛選單，SSC01／TESTEXE 是測試工具。整套 YMES 尚未完成，家用端正式 API／schema／migration／部署及公司端 DDL／metadata 補件仍依待辦處理。此盤點為字串比對，未重新逐項驗收來源或 runtime。
 
+2026-12-03 CUSRECEIVE 全機搜尋補記：搜尋 C:／D: 可讀程式與使用者目錄、File History、隱藏／忽略來源、回收桶及 Documents 下額外的 CSiMES clone。額外 CSiMES clone 22 refs 中，`XX_TBLINVCUSRECEIVE` 只出現在 `MEStc_THEIL_Acer.clsProduct.LoadCustomerBIN`（PDCUSTOMERDEVICE BIN lookup）；回收桶完整 THEIL clone 的 60 refs 沒有直接 CUSRECEIVE Form／Service／Core。沒有以此 lookup 推測收料流程；詳細搜尋範圍見 [CUSRECEIVE 來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。
+
 WPI05 來源再盤點（2026-12-03）：完整搜尋 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 與 CSiMES／THEIL Git 歷史後，仍只有 `WP_I_EQP_AccessoryBasis.dll`，未找到對應 Form／`IC_FT_PKG` Service／Core 原始碼。找到的 `STD/MESWin/EQP/EP_AccessoryBasis` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），與 WPI05 WIP 領用單不同。WPI05 DEV／規格仍依 DLL IL；詳細證據見 [WPI05 模組規格](modules/WIP/配件領用單維護作業.md)。來源缺口已記錄，照清冊繼續其他未完成項目。
 
 INV `CUSRECEIVE` 再盤點（2026-12-03）：對 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、Documents／Downloads 做多種檔名、Form／Function 符號與 Git 歷史搜尋，仍無 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll` 或直接 Service／Core。沒有可核對來源，不猜畫面／schema；原接續 PM099 已完成，繼續盤點後續尚未完成項目。詳 [CUSRECEIVE 來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。

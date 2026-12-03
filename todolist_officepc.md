@@ -25,7 +25,8 @@
 
 - [x] 以 PowerShell 對完整清冊 553 個 Function rows，按 FunctionNo／名稱／FormName／ExecutionFile／FunctionKey 交叉比對 579 個模組 MD 與 808 個 Vue／TS／JS 檔；這比前一輪只檢查 525 個 FunctionKey 列完整。WPP05 `P_GOLDENMAP FILE MANAGEMENT` 已有 DEV 元件及 `/YMES/WIP/GoldenMapFileManage` route（以 FunctionKey `WPP05` 對應），不重做。詳 [全功能清冊補記](docs/MES_MENU_FUNCTION_INVENTORY.md)。此為索引／規格／route 字串檢查，不代表逐一重新驗收 553 個來源或 runtime。
 - [x] 確認未掛 MenuItem 的 `COM_MESAPI`、測試工具 `TESTDLLWIPLBL0610`／`TESTEXEWIPLBL0610` 不是缺少的業務畫面；`WAFERBANK` vendor DLL 依先前決定取消。`IVB01`「來料庫房管理」是另一個 Industry Base 功能，不替代 CUSRECEIVE。
-- [ ] 公司端目前仍有 INV `CUSRECEIVE` 來源缺口；需取得 `frmIV_CUSReceive_THEIL`／DLL，或找到其他命名但同版的 Form／Service／Core 才能復刻。多種檔名與符號搜尋未找到來源；不以 IVB01 推測 UI／schema。整套 YMES 未完成，正式 API／schema／migration／部署仍由家用端待辦追蹤。
+- [x] 再搜尋 C:／D: 程式與使用者目錄、File History、隱藏／忽略來源及回收桶；額外檢查 Documents 下的 CSiMES clone（22 refs）與回收桶完整 THEIL clone（60 refs）。`XX_TBLINVCUSRECEIVE` 在額外 CSiMES clone 僅命中 `clsProduct.LoadCustomerBIN` 的 PDCUSTOMERDEVICE BIN lookup，沒有收料 Form／Service／Core；詳 [CUSRECEIVE 來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。
+- [ ] 公司端目前仍有 INV `CUSRECEIVE` 來源缺口；需取得部署同版 `frmIV_CUSReceive_THEIL`／DLL，或能證明同版的其他命名 Form／Service／Core 才能復刻。不能把歷史 BIN 查詢當收料交易，也不以 IVB01 推測 UI／schema。整套 YMES 未完成，正式 API／schema／migration／部署仍由家用端待辦追蹤。
 
 ## OEP01 工單半成品關聯表來源補證
 - [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
