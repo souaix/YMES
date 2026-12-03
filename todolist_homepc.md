@@ -1036,8 +1036,8 @@
 
 ## HOME RT305 客戶產品作業站現況查詢唯讀 API handoff（2026-12-02）
 
-- [x] 依 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)唯讀核對正式 PostgreSQL 全 schema、owner／ACL 與既有 refs：七張核心／查找表存在且 app 有 SELECT，`TBLOEROBASIS` 無同名 relation；未讀業務資料或更動正式庫。
-- [ ] RO 主檔已有 Oracle source DDL／PG CREATE-only，缺本表逐欄 BYTE/CHAR、資料庫字元集及完整 trigger／constraint／index 字典紀錄，待公司補 metadata 後再評估建表；勿以 `BKTBLOEROBASIS` 代推或重索已有 DDL。
+- [x] 依 [RT305 規格](docs/modules/RPT/客戶產品作業站現況查詢_RT305.md)唯讀核對正式 PostgreSQL 全 schema、owner／ACL 與既有 refs：七張核心／查找表存在且 app 有 SELECT；當時 `TBLOEROBASIS` 無同名 relation，後來已由 SS303 的 0149 建立。當次未讀業務資料或更動正式庫。
+- [ ] RO 主檔已有 Oracle source DDL／PG CREATE-only，且 0149 已正式建表、當時 app 無 SELECT；不得重建。仍需補逐欄 BYTE/CHAR、字元集及完整 trigger／constraint／index 字典並核對正式查詢權限；勿以 `BKTBLOEROBASIS` 代推或重索已有 DDL。
 - [ ] 實作登入保護、參數化、有界 `POST /api/reports/wip-stage-daily/query`；支援必填 PS、Customer 多選、Product 單選、RO 多選、BaseLot／MO LIKE、Status 0–4 與可選 HotLot。客戶或產品至少一個；Status 至少一項。回傳已核准 OP metadata、WIP／Hold、客戶小計及總計；不新增寫入 endpoint。
 - [ ] Product join 舊 Core 僅以 ProductNo 關聯、沒有 ProductVersion 條件；產品彙總／版本相容策略與已核准 PS/OP 的實際套用口徑尚待核實，不可假定無倍增。若保留 `EnterpriseNo=UNIDISPLAY`，沿 WP208 已有 `TBLSYSPARAMETER` 參考核正式設定與 LotState=1 限制；不可接受任意 AdditionalXml／SQL。
 - [ ] RT305 沒有新業務表／schema DDL 需求；公司端已交付 DEV／來源核對，正式 PostgreSQL schema、API、整合／部署／驗收由家用端負責。
@@ -4472,7 +4472,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [x] 本機修復 `QcHoldDispGroupMaster.vue` 開啟修改／複製及 Apply 後對 reactive row 的 DataCloneError，使用純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-GRP 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5190 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC405 模組](docs/modules/QC/異常處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/異常處理群組.md`；公司端已完成 `/YMES/QC/HoldDispGroup` Vue DEV 頁，包含群組主檔及主處理/CC 使用者三 Grid。
-- [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes 與 migrations。Oracle source DDL/PG 空表 CREATE 已存在：`TBLQCHOLDDISPGROUPBASIS` 參照 `mestest_qc_first_group_lookups_source_ddl.sql` / `_create.sql`；`TBLUSRUSERGROUP` 參照 `mestest_equipment_engineer_group_member_source_ddl.sql` / `_create.sql`。兩表缺漏才新增 forward migration；本功能沒有新增表，不要在 Oracle 建表。
+- [ ] 比對 YMES PostgreSQL live schema、constraints、indexes 與來源 metadata；`TBLQCHOLDDISPGROUPBASIS` 已由 0175 建立，`TBLUSRUSERGROUP` 為既有共享表，不得重建。已交 source DDL／PG 參考沿用；仍需核來源語意、app 權限與功能授權。
 - [ ] 實作 `GET /api/qc/hold-disposition-groups?searchFieldName=GroupNo&searchFieldValue=`：回傳四狀態群組及 audit/DataStamp，搜尋只允許 GroupNo。FunctionKey 權限為 QC405。
 - [ ] 實作 `GET /api/qc/hold-disposition-groups/options/users?issueState=2`，等價 WinForms `wsUSR.LoadUserSecurity(IssueState=2)`，只回已核准使用者的 DepartmentNo/UserNo/UserName。若 YMES 已有安全的使用者查找 API，優先重用。
 - [ ] 實作 `GET /api/qc/hold-disposition-groups/{groupNo}/members`，回 `{primary: string[], cc: string[]}`。直接 UI 成員對應 `TBLUSRUSERGROUP.GroupType=5/6 AND AgentOf='NA'`；顯示可沿用已核准使用者資料，缺失/停用的既存關聯仍需可見並可移除。
@@ -4508,7 +4508,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 - [x] 本機獨立 QA host 直接引用候選 repository，app-browser 驗 First 4 列、Final 1 列與核准 lookup；狀態選單的 0／1／2／-1 與 99 空結果僅由測試頁客戶端過濾，不代表 repository 或 API 已實作狀態篩選。host／PG 已清理，詳 [QC407 模組](docs/modules/QC/最後處理群組.md)。
 - [x] QC406／407 共用未註冊唯讀候選已在隔離 PG14 合成資料測 12/12，並由另一代理靜態複審；候選與測試 SHA、首次 host 依賴失敗及清理證據見 [QC407 模組](docs/modules/QC/最後處理群組.md)。未實作搜尋／寫入或 Function／資料 ACL；其聚合三個 options 的介面與 UI 三支 endpoint 須對齊，授權後限量／分頁、來源缺表與效能仍待完成，不能接線。
-- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：`tblqcfinalgroup` 與共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 且 app 有 SELECT，未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC407／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
+- [x] 2026-12-02 建表前正式 PG14 `ymes` 全 schema 唯讀 catalog：當時 `tblqcfinalgroup` 與共用 `tblqcholddispgroupbasis` 不存在；後者已由 0175 建立，不得重建，前者狀態不可由此推定。`tblqcmclassbasis`／`tblopbasis` 當時在 YMES 且 app 有 SELECT；未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC407／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
 - [x] 本機修復 reactive 列的修改／複製開窗及 Apply 後快照；隔離假 API 的 Production 分流 app-browser 驗證修改兩次 Apply／確定、複製通用站及新增，目標 vue-tsc exit 0。詳 [QC407 模組](docs/modules/QC/最後處理群組.md)；未部署，正式 API／schema／權限仍待完成。
 - [ ] 閱讀 `docs/modules/QC/最後處理群組.md`、`docs/DATABASE_CONNECTION.md`；公司端已對照 `frmFinalGroup`、`frmFinalGroupDef`、`wsQC`、`clsQCBasis`、`clsBasis_UPD`，完成 QC → 異常設定 → 最後處理群組 Vue DEV 頁與 `/YMES/QC/FinalGroup` 路由。
 - [ ] 先比對 YMES PostgreSQL live schema、constraints、indexes、migrations；來源 CREATE 參考 `database/reference/mestest_qc_final_group_create.sql`，只在缺少時做 forward migration並保留 YMES 擴充欄位。
@@ -4525,7 +4525,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 - [x] 本機獨立 QA host 直接引用候選 repository，app-browser 驗 First 4 列、Final 1 列與核准 lookup；狀態選單的 0／1／2／-1 與 99 空結果僅由測試頁客戶端過濾，不代表 repository 或 API 已實作狀態篩選。host／PG 已清理，詳 [QC406 模組](docs/modules/QC/第一處理群組.md)。
 - [x] QC406／407 共用未註冊唯讀候選已在隔離 PG14 合成資料測 12/12，並由另一代理靜態複審；候選與測試 SHA、首次 host 依賴失敗及清理證據見 [QC406 模組](docs/modules/QC/第一處理群組.md)。未實作搜尋／寫入或 Function／資料 ACL；其聚合三個 options 的介面與 UI 三支 endpoint 須對齊，授權後限量／分頁、來源缺表與效能仍待完成，不能接線。
-- [x] 2026-12-02 正式 PG14 `ymes` 全 schema 唯讀 catalog：`tblqcfirstgroup` 與共用 `tblqcholddispgroupbasis` 不存在；`tblqcmclassbasis`／`tblopbasis` 在 YMES 且 app 有 SELECT，未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC406／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
+- [x] 2026-12-02 建表前正式 PG14 `ymes` 全 schema 唯讀 catalog：當時 `tblqcfirstgroup` 與共用 `tblqcholddispgroupbasis` 不存在；後者已由 0175 建立，不得重建，前者狀態不可由此推定。`tblqcmclassbasis`／`tblopbasis` 當時在 YMES 且 app 有 SELECT；未讀業務列或更改權限。既有 DDL 不重索，缺 BYTE/CHAR、charset 及完整 index/constraint/trigger metadata 已列公司 QC406／QC405；Issue/Job 摘要已有但 provider／交易與 callback 細節待補。
 - [x] 本機修復 `QcFirstGroupMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError，建立純量 row 快照。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-CLS／QA-OP 修改及兩次 Apply／確定、複製通用站、新增 QA-CLS2／QA-OP2／QA-GRP2；單元件 vue-tsc 通過，5191 已停止回查。候選未部署、未連正式 API／資料庫，詳 [QC406 模組](docs/modules/QC/第一處理群組.md)。
 
 - [ ] 閱讀 `docs/modules/QC/第一處理群組.md`、`docs/DATABASE_CONNECTION.md` 和本節。公司端已對照 WinForms/Form/Service/Core，完成 Vue DEV 畫面及 QC → 異常設定 → 第一處理群組路由。
@@ -4543,10 +4543,10 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 - [x] 2026-12-03 遠端 0173 以單一交易建立 `"YMES".tblqcreasonbasis_8d`（11 欄／reasonno PK）及 `"YMES".tblqcreasonsubtype_8d`（10 欄／reasonsubtype PK）空表，postcheck 通過、app 未獲表權限、四服務狀態不變；備份 SHA 與還原限制見 [QC111 模組](docs/modules/QC/8D原因基本資料.md)。來源 BYTE/CHAR、charset、trigger／同版及 ValueList、Function／資料授權、API 仍待處理，不可將建表視為完成。
 
-- [x] PPK／SSH 唯讀 catalog：8D ReasonBasis、ReasonSubType、SYSValueList 在全 schema 無同名或去底線別名；非 8D ReasonBasis 存在、owner postgres、app SELECT、PK(reasonno)，不得代替 8D 表；未讀業務列或改遠端。兩張 8D 原生 DDL／PG 參考已交，BYTE／CHAR 與原始 metadata、ReasonType provider 沿公司待辦補證，ValueList 沿 QC105／106 共用。
+- [x] 0173 套用前的 PPK／SSH 唯讀 catalog：當時 8D ReasonBasis、ReasonSubType、SYSValueList 在全 schema 無同名或去底線別名；兩張 8D 表後續已由 0173 建立，ValueList 現況不可由此推定。非 8D ReasonBasis 當時存在、owner postgres、app SELECT、PK(reasonno)，不得代替 8D 表；未讀業務列或改遠端。兩張 8D 原生 DDL／PG 參考已交，BYTE／CHAR 與原始 metadata、ReasonType provider 沿公司待辦補證，ValueList 沿 QC105／106 共用。
 
 - [ ] 閱讀 docs/modules/QC/8D原因基本資料.md、docs/DATABASE_CONNECTION.md 和本節。公司端已對照 frmReasonBasis_8D、兩個 Def Form、wsQC/clsQCBasis，完成 Vue DEV 雙 Grid 及 QC → 基本資料 → 8D 原因基本資料路由。
-- [ ] 先以家用端管理連線比對 YMES live schema、constraints、indexes 及 migrations。來源 PostgreSQL 空表 CREATE 參考 database/reference/mestest_qc_8d_reason_create.sql；缺表/欄位才新增 forward migration，不要盲目執行或移除 YMES 擴充欄位。
+- [ ] 以家用端管理連線比對 YMES live schema、constraints、indexes、權限及來源 metadata。兩張 8D 表已由 0173 建立，不得重建；不要盲目執行參考 CREATE 或移除 YMES 擴充欄位。
 - [ ] Oracle 原始 DDL 在 database/reference/mestest_qc_8d_reason_source_ddl.sql。兩表為 tblqcreasonbasis_8d、tblqcreasonsubtype_8d；各只有單一 PK unique index、沒有 FK。Subtype 的 ReasonType 為 numeric(1,0)，detail 的 ReasonType 為 varchar(50)；DataStamp nullable DEFAULT 0。維持來源型別，不要把兩表欄位型別強制統一。
 - [ ] 實作 GET /api/qc/8d-reason-subtypes?search=，回傳 ReasonSubType 搜尋結果及四狀態資料；GET /api/qc/8d-reasons?reasonSubType= 必須按子類別精確查詢。ReasonType 值已由 Oracle TBLSYSVALUELIST 核實為 1 Men、2 Machine_8D、3 Material、4 Method、5 Environment；API/options 使用同代碼並從 YMES 字典提供繁中顯示名（人員、設備、物料、方法、環境）。
 - [ ] 實作 POST/PUT/DELETE 子類別 API：新增 IssueState=0、DataStamp=0 並由伺服器設定 audit；PUT 僅允許 IssueState=0；DELETE 狀態 0/-1 實體刪除、狀態 2 改 -1、狀態 1 拒絕。PUT/DELETE/核准都需以 nullable DataStamp 做 CAS，版本衝突回 409。
