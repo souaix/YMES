@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：SYS SS602 監控程序設定（2026-12-03）
+- [x] 家用端修正 SS602 DEV 身分／環境隔離、單多選與篩選、主子目標快照及 Apply 後重複新增；單元件 vue-tsc、獨立靜態複審與 app-browser 合成操作結果及未驗項詳 [SS602 模組](docs/modules/SYS/監控程序設定_SS602.md)。這不是正式 API／資料庫驗證。
+- [x] 家用端以 PPK／SSH 唯讀查 `ymes`／5432／system ID `7483802566828922547` 的全 schema catalog：四張直接表及 SS601 兩張節點表均無同名或去底線等價 relation／type，故無該六表欄位或 app 權限可核；未讀業務列或改庫。可信同版 DDL 缺件已列公司端待辦。
 - [x] 公司端完成 [SS602 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序設定_SS602.md) 與 `/YMES/SYS/MonitorServiceBasis` Vue DEV 假資料頁；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 先以同版 Oracle DDL／metadata 或家用端受保護唯讀 catalog 核對 `tblSYSMonitorBasis`、`tblSYSMonitorFile`、`tblSYSMonitorInterFace`、`tblSYSMonitorErrorBasis`，並合併 SS601 的 `tblSYSMonitorNodeBasis`／`tblSYSMonitorNodeDetail`。確認欄位型別、null/default、PK／UK／index／FK、DataStamp 與 Agent 寫入狀態欄位，再按既有 YMES schema／migration 設計 CREATE／migration；桌機無受保護 Oracle profile，未猜 DDL。
 - [ ] 建立受授權、參數化的服務程序與三類明細查詢／CRUD API。保留複合父鍵、子識別鍵、DataStamp 並行控制及稽核；父程序刪除與三類明細應於單一 transaction 清理。不要接受任意 `AdditionalXml` where 條件。
