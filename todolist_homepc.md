@@ -2,6 +2,13 @@
 
 - [x] 2026-12-03 CUA `service_info` 多次逾時：root 執行 `mcp__cua_repl.js_reset` 後以 `cua.getState()` 恢復；僅重置 JS session bindings，未關閉瀏覽器分頁或原生程式。程序存在／MCP ready 不代表呼叫健康，根因未確定；只讀排查範圍及後續安全步驟見 [瀏覽器控制排查](docs/qa/browser-control-troubleshooting.md)。
 
+## HOME handoff：SYS SS601 監控節點設定（2026-12-03）
+- [x] 公司端已核對 [SS601 Form／Service／Core 規格](docs/modules/SYS/監控節點設定_SS601.md)，完成 /YMES/SYS/MonitorNodeBasis Vue DEV 假資料主檔與監控對象操作；沒有連 PostgreSQL、沒有正式 API/schema。
+- [ ] 先以既有同版 MESTEST DDL／metadata 或家用端可用的受保護唯讀 profile 核對 tblSYSMonitorNodeBasis、tblSYSMonitorNodeDetail、tblSYSMonitorBasis、tblSYSMonitorInterFace、tblSYSMonitorFile、tblSYSMonitorErrorBasis 與 tblUSRGroupBasis；確認 YMES catalog／migration、欄型、nullable/default、PK／unique/index/FK、DataStamp 及 app 權限。桌機沒有同版 Oracle DDL 或受保護 profile，因此未猜 CREATE-only SQL。
+- [ ] 確認主檔自然鍵與 Core unique rules：NodeIPAddress + Port、NodeName + ServerName；節點關係的來源／目標鍵、是否允許一對多，以及刪除目標節點時 legacy inner join 隱藏的 orphan relation 要保留相容或清理。
+- [ ] 正式 API 需授權並參數化：節點條件查詢、Add／Edit／Delete；關係 Add／Delete；禁止自我監控與重複關係；主檔 DataStamp 採樂觀並行檢查。主檔刪除依核准的相容策略在 transaction 清理四張其他相依表及來源明細。
+- [ ] 通知群組以服務端既有群組來源依 IssueState=2 篩選並驗證；不能接受瀏覽器傳入任意 SQL／AdditionalXml 或未驗證 NoticeGroupNo。
+
 ## HOME handoff：SYS SS508 連線狀況（2026-12-03）
 - [x] 家用端 DEV 合成預覽已修確認目標快照／刷新競態、背景 inert 與身份／環境切換重置；局部型檢、隔離 app-browser 合成 callback 與操作範圍見 [SS508 模組](docs/modules/SYS/連線狀況_SS508.md)。正式 session provider、Function/data ACL、API 與刪除驗證仍未完成，沒有操作正式 session 或 DB。
 - [x] 公司端完成 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)與 `/YMES/SYS/ConnectionMonitor` DEV：在線 session／license 假資料、刷新、idle 標示及僅作用於本頁的假 Delete。
