@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PM_ACCSOPBATCH「PM_ACC SOP 批次複製」已核對 THEIL Form／inline Designer、wsPM Service／clsPMBasis Core 與 XML helper，完成來源篩選、多選、目標年度／起始日驗證、頻率日期預覽及 DEV 假資料複製，詳 [規格](modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。Form 傳 `<eqpsop>` 但 Service 讀 `<accsop>`，目前程式可能收不到選取列卻回報 success；Core 逐筆執行且錯誤只累加 ErrMsg。桌機無受保護 Oracle profile，相關 DDL／metadata 缺件，未猜 CREATE。下一項依清冊為 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+最新接續點（2026-12-03）：`XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」已核對 THEIL Form／Designer 與 runtime 設定，完成日期／BeGroupMainten 篩選、群組／載具明細、多選確認 DEV，詳 [規格](modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)。Form 直接呼叫 `api/CarrierApi`，在本機 source roots 未找到 server Controller／Service／SQL/Core；資料寫入與物件名未知，未猜 Oracle schema。下一項依清冊為 `XX_PMACCBATCHMAINTENANCE_THEIL`「PM_ACC 批次保養」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
 **PRD PDI03「配件群組維護作業」公司端交付完成**：`D:\iMES`／`D:\TP-iMes` 找不到專用 Form／Designer 原始碼，但可讀部署 UI、IC_FT Service、Core DLL；以 x86 PowerShell 5.1 反射型別／方法並靜態解析 IL，未冒稱取得完整原始碼。完成 DEV 假資料群組樹、關聯 Grid、查詢、Add／Edit／Copy／Delete、核准狀態模擬與替代配件；`tblPRDAccessoryGroup`／`_Sub`／Release 及 EQP lookup 表缺可信 Oracle DDL／metadata，桌機無受保護 profile，未猜 CREATE。未連 PostgreSQL／未做正式 API/schema／migration／部署；後續 PDI01 已完成。
 

@@ -1,5 +1,10 @@
 # 家裡電腦接手清單
 
+## HOME handoff：XX_PMCARRIERBATCHMAINTENANCE_THEIL PM_載具批次保養（2026-12-03）
+- [x] 公司端完成 [PM_載具批次保養規格](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)與 `/YMES/PM/CarrierBatchMaintenance` DEV；核對 THEIL Form／Designer、consumer API DTO 及 wsSYS runtime parameters。
+- [ ] 取得正式 `CarrierApi` server 專案／部署版本，核對 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` Controller、Service、Repository／SQL、backing store 或 SAP 外部呼叫、權限、交易、部分成功／冪等與 RowsAffected。`D:\TP-iMes`、`D:\iMES`、YMES `src/` 目前只見 Form consumer，沒有 server endpoint source。
+- [ ] 確認實際 backing store 後再查可信 Oracle dictionary／PostgreSQL migration；目前 Form DTO 沒有 DB object 名，桌機沒有受保護 Oracle profile，未猜任何 CREATE SQL。DEV 假設 Confirm 寫 BeGroupMainten=Y 與 MaintenanceTime，需以 server source 改正。
+
 ## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
 - [x] 家用端修正 DEV 批次複製的跨帳號狀態、資料快照、損壞內容與鍵衝突防護，並修正合成日期預覽邊界；局部型檢、獨立複審與各版本 app-browser 合成操作紀錄見 [模組文件](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。未接正式 API，正式排程與交易仍待核。
 - [x] lookup 的遠端 YMES 唯讀 catalog：`tblPMFrequencyBasis`、`tblPMSOPBasis`、`tblEQPEquipmentType` 在非系統 schema 均未找到；`tblSYSYearDefinitionBasis`、`tblEQPEquipmentBasis`、`tblEQPAccessoryBasis` 已存在，app 對設備主檔有 CRUD，對年度與配件主檔無表級 CRUD／欄級 SELECT、INSERT、UPDATE。三個現有表欄位目前均無 default，仍須與來源逐欄比對；未查業務列或改權限。缺的來源 DDL 已列公司 PM506／SS205 與設備類別待辦，不能用年度推測草稿或設備類別未附原生 DDL 的 PG 參考檔直接建表。
@@ -25,7 +30,7 @@
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
 - [ ] THEIL Core 對所選配件先刪同 SOP 活動列再插新列；零日期時仍會只刪不插。正式端預設拒絕空排程，並以原子交易涵蓋 SerialNo 預留與替換，明定舊列歷史、row-count、重複提交、併發與回滾。
 - [ ] 驗證工作日判定（含 ACTUALTIME=0、週末、缺 calendar）、月末／閏年／年度邊界，以及預覽與實際生成使用同一契約；限制配件／產生列數並採參數化查詢。
-- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH 已接續完成；公司端目前接續 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`。
+- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH、PM_載具批次保養已接續完成；公司端目前接續 `XX_PMACCBATCHMAINTENANCE_THEIL`。
 
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
 - [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。
