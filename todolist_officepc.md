@@ -9,6 +9,11 @@
 - [x] 確認 `STD/MESWin/EQP/EP_AccessoryBasis/frmAccessoryBasis.vb` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），不屬 WPI05 `IC_FT_PKG` WIP 領用流程；不可拿來補 WPI05 來源。詳 [WPI05 規格](docs/modules/WIP/配件領用單維護作業.md)。
 - [x] WPI05 已有 DLL IL 對照、Vue DEV 與 handoff；缺少指定 Form／Service／Core 原始碼，先保留缺口並依清冊繼續其他未完成項目。
 
+## 2026-12-03 INV CUSRECEIVE 原始碼再盤點
+
+- [x] 擴大至 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、Documents／Downloads，搜尋 `CUSRECEIVE`／Form 名稱／Customer Receipt 等檔名與原始碼符號，並查 CSiMES／THEIL Git 歷史；仍未找到清冊列出的 Form、DLL、Service 或 Core。
+- [x] 不以相似收料／進料功能推測 DEV UI、資料表或 schema；原接續 PM099 已完成，繼續盤點清冊其他未完成功能。詳 [CUSRECEIVE 來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。
+
 ## 2026-12-03 SYS SS604 監控節點日誌查詢公司端交付
 - [x] PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer 同 SHA、Standard／Customer Production 的 CSiMES／THEIL wsSYS Service 同 SHA、Standard clsBasis_Query 同 SHA、CSiMES／THEIL Agent 同 SHA；追出首次觀測／狀態異動後寫 `tblSYSMonitorNodeLog` 的欄位與狀態語意。
 - [x] 完成 `/YMES/SYS/MonitorNodeLogQuery` DEV 假資料唯讀畫面：節點 IP／名稱／NodeStatus／日期篩選、狀態色彩、ExceptionInfo／SendMail／NoticeGroupNo；表現 Form 的日期只傳日及按查詢才顯示結果，沒有呼叫 Agent／Service／API／SQL。
