@@ -4231,6 +4231,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 完成後更新 migration/API 文件及本待辦，提交並 push；公司端 pull 後對照 QC201 Production 頁面及回應契約。
 
 ### QC112 品質原因產品指導書（公司端 2026-11-17 交接）
+- [x] 家用端唯讀確認產品 `curversion` 是 numeric(1,0)，修正 QC112 原先使用 boolean 比較及讀取導致產品查詢失敗的程式；真 repository／隔離 PostgreSQL 14 項、API build 與靜態複審通過，詳 [模組](docs/modules/QC/品質原因產品指導書.md)。尚未部署或驗正式 API。
 
 - [x] 2026-11-17 家用端 live audit：QC112 的 `tblsysfunction.functionkey` 與品質資料選單項目已存在；`tblprdproductbasis` 已存在，但來源 `tblqcreasonbasis` 與關聯 `tblqcreasonprdsopfile` 缺表。目錄中的五個 `FILESERVICE*`/`REASONPRDSOPFILEPATH` 參數均不存在於 YMES `tblsyselementbasis`；API 沒有 file-service code，容器只有 Data Protection volume，主機也未掛載 NFS/CIFS。使用者功能授權表未在目前 YMES schema 內盤點到。
 - [x] 閱讀 QC112 規格、公司端 handoff 與資料庫連線紀錄；核對 `/YMES/QC/ReasonProductSOPFile` route、選單及 API 契約。遠端已存在 QC112 Function/Menu 項目，不需另建。
