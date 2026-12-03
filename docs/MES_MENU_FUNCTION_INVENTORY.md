@@ -1,8 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：PM_ACCPLANADJ「PM_ACC 保養計畫調整」已核對 THEIL Form／Def、標準 wsPM 設備 Service／Core 與 THEIL ACC 專用方法，完成月曆／日期調整及取消風險 DEV，詳 [規格](modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。Form 實呼叫一般 EQP 計畫方法；THEIL ACC API 未被該 Form 呼叫。Core 取消 SQL 在新增 Log、刪活動列後又刪同序號全部 Log；註解版舊 helper 範例顯示順序交易，實際部署 helper 尚未核實，家用端須確認 log 清除／row-count rollback 風險及生產 alias／功能目標。DDL／metadata 缺件，未猜 CREATE。下一項依清冊為 PM_ACCPLANSET。
+最新接續點（2026-12-03）：PM_ACCPLANSET「PM_ACC 保養計畫設定」已核對 THEIL Form／inline Designer、THEIL 與標準 wsPM／Core、工作日 Core，完成三清單配件選取、排程預覽及提示流程 DEV，詳 [規格](modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。Upd 會刪除所選配件同 SOP 活動列再重建，但零日期時仍可能只刪不插；Form 的 CheckPlanWithWorkTime 未限定 Service，THEIL／標準方法使用的排程與工作日篩選不同。桌機無受保護 Oracle profile，DDL／metadata 缺件，未猜 CREATE。下一項依清冊為 PM_ACCSOP。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線、開立及結案已交付；PM_ACCPLANADJ 已完成，接續 PM_ACCPLANSET。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線、開立及結案已交付；PM_ACCPLANADJ、PM_ACCPLANSET 已完成，接續 PM_ACCSOP。
 
 2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 

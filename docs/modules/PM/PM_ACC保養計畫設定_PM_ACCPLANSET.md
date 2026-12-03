@@ -1,0 +1,76 @@
+# PM_ACCPLANSET「PM_ACC 保養計畫設定」復刻規格
+
+## 交付狀態
+
+- 公司端完成 Vue DEV 假資料互動及來源規格；路由為 /YMES/PM/AccMaintenancePlanSet。
+- 來源直接核對 THEIL WinForms Form／inline Designer、THEIL Service／Core、標準 Service／Core 及參照工作日 Core。
+- 公司端未連 PostgreSQL、未實作正式 API／schema／migration；本機受保護 Oracle profile 不存在，未連 MESTEST、未猜 DDL 或產生 CREATE SQL。
+- 家用端正式接手前，需先確認 CheckPlanWithWorkTime 的實際 Service 路由、正式表結構及批次交易行為。
+
+## 來源
+
+- Form／inline Designer：D:\TP-iMes\iMES_THEIL_TP\Customer\Production\MESWin\PM\PM_ACCMaintenancePlanSet_THEIL_BU1\frmACCMaintenancePlanSet_THEIL_BU1.vb
+- THEIL Service：...\Customer\Production\wsTHEIL\wsPM\wsPM.cs，UpdACCMaintenancePlan、CheckPlanWithWorkTime
+- THEIL Core：...\Customer\Production\MEStc_THEIL\tcPM\clsPMBasis.cs，UpdACCMaintenancePlan、GenACCMaintenancePlan
+- 標準 Service／Core：...\STD\MESws_STD\wsSTD\wsPM\wsPM.cs、...\STD\MESkc\kcPM\clsPMBasis.cs
+- 工作日檢查 Core：...\STD\MESkc\kcUSR\clsWorkTime.cs，CheckWorkTime
+- 開啟本畫面的上游 SOP Form：...\Customer\Production\MESWin\PM\PM_ACCTypeSOPBasis_THEIL_BU1\frmEQPTypeSOPBasis.vb
+
+Form 由 PM_ACC SOP 維護畫面以 PMEQPSOPNo、EquipmentType、FrequencyName、PMYearNo 開啟。表單大小為 616×645，Designer 內嵌於 Form 程式碼，沒有獨立 Designer 檔。
+
+## 畫面與互動
+
+- 顯示上游傳入的 SOP、配件類別與年度；參照工作日部門可選擇，Plan Launch Date 預設當日。
+- 三個依配件編號排序、可多選的清單分別顯示「尚未展計畫」、「已有活動計畫」及「本次選取」。雙箭頭移動選取；輸入完整配件編號後按 Enter 可精確加入。對已有計畫的配件重新展開時需再次確認。
+- 選參照工作日時執行 CheckPlanWithWorkTime；若回傳列，Form 顯示報表並詢問是否繼續。Save／Print 以 RichTextBox 內容輸出／列印。
+- Confirm 要求至少選一配件，且 PM Year 必須與 Plan Launch Date 年度相同。已開立工單的配件（Plan Log ExecuteState IN (2,3,4)）會逐筆提示是否再展；較早日期也另行確認。確認後呼叫 THEIL.wsPM.UpdACCMaintenancePlan。
+- Vue DEV 元件：web/src/components/PmAccPlanSetDevPreview.vue；獨立 localStorage key ymes.dev.pm.acc-plan-set.v1，不呼叫 API。含 SOP／年度／頻率選擇、三清單、多選、精確搜尋、重展提示、假行事曆預覽、工單與較早日期提示、報表下載／列印預覽、更新結果與重設。
+- Vue 的 schedule、work time 均為本機簡化假資料。畫面明示 Service 路徑不確定及下述零日期清除風險。
+
+## Service／Core 行為
+
+### UpdACCMaintenancePlan
+
+THEIL Service 讀取 SOP、Creator、可選 WorkTimeObjNo、PlanLaunchDate 與 Equipment/AccNo 清單，檢查至少一個配件後呼叫 THEIL Core。WinForms Form 實際只送 SOP、PlanLaunchDate、配件清單及 Creator，沒有送 WorkTimeObjNo。
+
+THEIL Core 讀取 XX_tblPMACCTypeSOPBasis 的年度、FrequencyNo、PMSOPNo，從 tblSYSYearDefinitionBasis 取年度區間，使用傳入 PlanLaunchDate 作起日，再依 tblPMFrequencyBasis 展開日期。頻率類型包括固定天數、每週固定星期、每月固定日期及每年固定月日；若起日早於或等於當日，起算日改為明日。
+
+Core 以配件數乘排程數預留 SerialNo，逐配件先刪該 SOP／配件目前所有 XX_tblPMACCMaintenancePlan 活動列，再插入新列。沒有把被覆蓋列搬入 Plan Log 的邏輯；未選取配件不動。資料列包含 Core 使用的 SerialNo、PMSerialNo、ACCNo、PMACCSOPNo、FrequencyNo、PMSOPNo、PMEstDateTime、CreateDate 及可選 Creator。
+
+**需家用端處理的來源風險：**日期數為 0 時，Core 仍排入舊活動列 DELETE，而沒有 INSERT，最後可能清空該配件計畫並回報成功。DEV 以明確確認模擬此結果；正式 API 應預先拒絕零日期或要求明確決策，並以正確交易及預期影響列數保護。
+
+### CheckPlanWithWorkTime 路徑歧異
+
+Form 呼叫未限定 THEIL 的 wsPM.CheckPlanWithWorkTime，部署時解析到哪個 Service 尚未確認。
+
+- THEIL Service 產生標準 GenPMCheckPlan(PMEQPSOPNo) 日期，並且把 CheckWorkTime 過濾程式註解掉，回傳未篩選列。
+- 標準 Service 亦用標準 GenPMCheckPlan，再呼叫 CheckWorkTime(1, WorkTimeObjNo, date, 1)；目前 Core 程式以回傳值不等於 0 刪除列，而 0 為非工作日，與附近註解意義有差異。
+- 兩路均未看到傳 PlanLaunchDate 或已選 AccNo；THEIL 路徑也未使用 ACC 專用頻率展開。Upd 則是 THEIL ACC 專用路徑且不接收 WorkTimeObjNo。
+
+因此不能由表單名稱推定工作日檢查使用 ACC 活動計畫，也不能保證畫面提醒和最後寫入日期一致。
+
+## 資料來源與 DDL 缺口
+
+已由程式確認使用／查詢的表或 lookup：
+
+- XX_tblPMACCTypeSOPBasis
+- XX_tblPMACCMaintenancePlan
+- XX_tblPMACCMaintenancePlanLog
+- tblPMFrequencyBasis
+- tblSYSYearDefinitionBasis
+- 配件 Basis／類別查詢與部門工作日曆來源
+
+桌機上筆電 attachment 路徑不存在，沒有可用的受保護 Oracle MESTEST profile；未輸出或猜測資料型別、鍵、索引、trigger，也未提供 CREATE-only SQL。家用端需從可核實的 live schema／既有 migration 確認正式資料結構。
+
+## 家用端 API／schema handoff
+
+1. 確認生產 InvokeSrv("wsPM.*") 對 CheckPlanWithWorkTime 的實際 assembly、DLL 版本及 method 路由；另外確認 Form 的 UpdACCMaintenancePlan 是否確定落到同一 THEIL ACC 版本。
+2. 取得上述主表、Log、SOP、頻率、年度、配件及工作日曆的可信欄位型別與 PK／UK／FK／index／trigger metadata，再比對 live PostgreSQL schema／migration。DDL 未核實前不要從欄位名猜 CREATE。
+3. 規劃以登入身分取 Creator 的預覽／檢查／展計畫端點。展計畫需重查 SOP 年度／頻率／配件有效性及已開工單狀態；參數化輸入，限制配件數與展開列數。
+4. 決定 work time check 要遵從已部署 WinForms 路徑或採用明確修正版契約；需明定週末、假日、缺行事曆資料、ACTUALTIME=0 及 WorkTimeObjNo 的判定，並確保檢查與實際展計畫用同一排程規則。
+5. 把 SerialNo 預留、覆蓋指定配件活動計畫及插入新計畫包在原子交易；定義舊列歷史保留方式、row-count、重複提交／併發鎖定與失敗回滾。零日期預設拒絕，避免來源 Core 只刪不插。
+6. 測試固定週期、星期對齊、月末日期、閏年、年度邊界、過去起日改從明日開始、已開工單確認、空排程、重展和並行更新。
+
+## 後續
+
+接續清冊的下一項為 PM_ACCSOP「PM_ACC SOP 設定」。桌機仍只完成來源核對、DEV 假資料、規格與家用端 handoff；Oracle 僅唯讀 metadata，不連 PostgreSQL、不實作正式 API。
