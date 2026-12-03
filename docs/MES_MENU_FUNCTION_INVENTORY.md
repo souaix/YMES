@@ -1,8 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：PM_ACCPLANSET「PM_ACC 保養計畫設定」已核對 THEIL Form／inline Designer、THEIL 與標準 wsPM／Core、工作日 Core，完成三清單配件選取、排程預覽及提示流程 DEV，詳 [規格](modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。Upd 會刪除所選配件同 SOP 活動列再重建，但零日期時仍可能只刪不插；Form 的 CheckPlanWithWorkTime 未限定 Service，THEIL／標準方法使用的排程與工作日篩選不同。桌機無受保護 Oracle profile，DDL／metadata 缺件，未猜 CREATE。下一項依清冊為 PM_ACCSOP。
+最新接續點（2026-12-03）：PM_ACCSOP「PM_ACC SOP 設定」已核對 THEIL Form／Def、wsPM Service／clsPMBasis Core 與 lookup，完成 SOP 清單、Def CRUD／Copy／Delete、計畫／Set 入口 DEV，詳 [規格](modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)。來源 Edit Service 將 Core 更新呼叫註解但仍回報 success，主查詢也未送入搜尋條件；Delete 先把活動計畫以 ExecuteState=5 歸檔。桌機無受保護 Oracle profile，客製表 DDL／metadata 缺件、未猜 CREATE。下一項依清冊為 PM_ACCSOPBATCH。
 
-2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線、開立及結案已交付；PM_ACCPLANADJ、PM_ACCPLANSET 已完成，接續 PM_ACCSOP。
+2026-12-03 盤點補記：USR UR301–UR304、SYS SS101–SS105、SS201–SS206、SS301–SS311、SS401–SS404、SS502–SS503、SSP01–SSP03、SSB01–SSB04、ISU IU101–IU104、IU201–IU203、IU202 已完成公司端 DEV／規格／handoff；SYS SS405–SS501 沒有清冊項目。AUT 的 AT101／AT102／ATB01／ATB02 也已有模組規格。OP104、OPI01、OPP01、PDI03、PDI01、GBOM 匯出及 PD_BATCHMODIFYAREA 已完成；PDCUSTOMERDEVICE 與 CUSRECEIVE 缺來源均有紀錄，BR_L_COOS_GEN 與 ACC STATE CHANGE DESCRIPTION 已交付；PM099 配件保養工單下線、開立及結案已交付；PM_ACCPLANADJ、PM_ACCPLANSET、PM_ACCSOP 已完成，接續 PM_ACCSOPBATCH。
 
 2026-12-03 復刻進度：ISU IU203「送簽者資料查詢」已核對 `frmCreatorIssue`／Detail、`wsISSUE.LoadIssueJobLog`／`LoadIssueByIssueMasterNo`、`clsIssue` 與 Done／Waiting 明細來源；完成固定登入者 Creator、IssueMasterNo／IssueNo／JobNo 精確條件、CreateDate／FinishDate 獨立區間、狀態清單與只讀歷程／待簽摘要 DEV。repo 缺 `TBLISUISSUEJOBLOG`／LogDetail／StateDetail Oracle DDL／metadata，桌機無受保護 Oracle profile，未猜 schema；未連 PostgreSQL／未做正式 API/schema。正式端需 session 固定 Creator、detail 再驗資料 ACL、參數化與分頁。詳 [IU203 規格](modules/ISU/送簽者資料查詢_IU203.md)，下一項 ISU IU202「簽核記錄查詢」。
 

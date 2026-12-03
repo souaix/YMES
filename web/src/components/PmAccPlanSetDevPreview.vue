@@ -10,7 +10,7 @@ type Fixture = { version: 1; nextSerial: number; plans: Plan[]; logs: PlanLog[] 
 type Department = { no: string; name: string; holidays: string[] }
 type Dialog = 'reexpand' | 'worktime' | 'workorders' | 'past' | 'empty' | 'print' | 'generate' | 'reset' | null
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), { developmentPreview: false, initialSopNo: '', currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
 const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
@@ -106,6 +106,9 @@ function dateLabel(value: string) { return value ? value.replaceAll('-', '/') : 
 
 const fixture = ref<Fixture>(readFixture())
 const activeSopNo = ref(sops[0].no)
+watch(() => props.initialSopNo, (value) => {
+  if (value && sops.some((row) => row.no === value)) activeSopNo.value = value
+}, { immediate: true })
 const launchDate = ref(dateText(new Date()))
 const workTimeNo = ref('')
 const unplannedSearch = ref('')

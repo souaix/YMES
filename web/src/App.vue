@@ -487,6 +487,7 @@ import PmAccWoBasisDevPreview from './components/PmAccWoBasisDevPreview.vue'
 import PmAccWoFinishDevPreview from './components/PmAccWoFinishDevPreview.vue'
 import PmAccPlanAdjustDevPreview from './components/PmAccPlanAdjustDevPreview.vue'
 import PmAccPlanSetDevPreview from './components/PmAccPlanSetDevPreview.vue'
+import PmAccSopDevPreview from './components/PmAccSopDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -1006,6 +1007,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:PM:XX_PMACC_WOFINISH', label: 'PM_ACC 配件保養工單結案（DEV 預覽）', shortLabel: '配件工單結案DEV', functionNo: 'XX_PMACC_WOFINISH', moduleNo: 'PM' },
         { id: 'function:PM:PM_ACCPLANADJ', label: 'PM_ACC 保養計畫調整（DEV 預覽）', shortLabel: '配件計畫調整DEV', functionNo: 'PM_ACCPLANADJ', moduleNo: 'PM' },
         { id: 'function:PM:PM_ACCPLANSET', label: 'PM_ACC 保養計畫設定（DEV 預覽）', shortLabel: '配件計畫設定DEV', functionNo: 'PM_ACCPLANSET', moduleNo: 'PM' },
+        { id: 'function:PM:PM_ACCSOP', label: 'PM_ACC SOP 設定（DEV 預覽）', shortLabel: '配件SOP設定DEV', functionNo: 'PM_ACCSOP', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1600,6 +1602,7 @@ const menuRoutes: Record<string, string> = {
   'function:PM:XX_PMACC_WOFINISH': appBasePath + '/PM/AccWorkOrderFinish',
   'function:PM:PM_ACCPLANADJ': appBasePath + '/PM/AccMaintenancePlanAdjust',
   'function:PM:PM_ACCPLANSET': appBasePath + '/PM/AccMaintenancePlanSet',
+  'function:PM:PM_ACCSOP': appBasePath + '/PM/AccSopBasis',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
@@ -1702,6 +1705,7 @@ const functionRoutes: Record<string, string> = {
   'ACC STATE CHANGE DESCRIPTION': appBasePath + '/EMS/AccessoryStateReason',
   'PM_ACCPLANADJ': appBasePath + '/PM/AccMaintenancePlanAdjust',
   'PM_ACCPLANSET': appBasePath + '/PM/AccMaintenancePlanSet',
+  'PM_ACCSOP': appBasePath + '/PM/AccSopBasis',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
@@ -2254,6 +2258,8 @@ const isPmAccWoBasisDevPage = computed(() => activeMasterKey.value === 'function
 const isPmAccWoFinishDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACC_WOFINISH')
 const isPmAccPlanAdjustDevPage = computed(() => activeMasterKey.value === 'function:PM:PM_ACCPLANADJ')
 const isPmAccPlanSetDevPage = computed(() => activeMasterKey.value === 'function:PM:PM_ACCPLANSET')
+const isPmAccSopDevPage = computed(() => activeMasterKey.value === 'function:PM:PM_ACCSOP')
+const pmAccPlanSetInitialSopNo = ref('')
 const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
 const isInvSemiProductInPage = computed(() => activeMasterKey.value === 'function:INV:SEMI PRODUCT IN')
@@ -2751,6 +2757,12 @@ function navigateHome(): void {
   pending8dMaintainReadOnly.value = false
   pending8dQueryReturnPath.value = ''
   window.history.pushState({}, '', appHomeRoute)
+  syncRouteState()
+}
+
+function openPmAccPlanSetFromSop(sopNo: string): void {
+  pmAccPlanSetInitialSopNo.value = sopNo
+  window.history.pushState({}, '', menuRoutes['function:PM:PM_ACCPLANSET'])
   syncRouteState()
 }
 
@@ -4779,7 +4791,16 @@ async function signOut(): Promise<void> {
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           :current-user-no="currentUser?.userNo || ''"
+          :initial-sop-no="pmAccPlanSetInitialSopNo"
           @close="navigateHome"
+        />
+        <PmAccSopDevPreview
+          v-else-if="isPmAccSopDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
+          @close="navigateHome"
+          @open-plan-set="openPmAccPlanSetFromSop"
         />
         <PmWoRelease
           v-else-if="isPmWoReleasePage"

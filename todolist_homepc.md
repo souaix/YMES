@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM_ACCSOP PM_ACC SOP 設定（2026-12-03）
+- [x] 公司端完成 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)與 /YMES/PM/AccSopBasis DEV；直接核對 THEIL Form／Def、wsPM Service／clsPMBasis Core、lookup 及計畫下游。
+- [ ] 先確認部署版 THEIL.wsPM.EditACCTypeSOPBasis 是否仍將 clsPMBasis.EditACCTypeSOPBasis 呼叫註解；目前 repo Service 解析 DataStamp 後沒有執行更新，仍記 EventLog 並回傳 success。不得把此 success 當成資料已更新；確認部署版本並決定正式修正與回應契約。
+- [ ] 取得 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog 可信 Oracle metadata，及核對既有 PostgreSQL migration／lookup live schema。桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。
+- [ ] 正式新增／編輯以登入者取 Creator／Reviser；Editable fields 採參數化更新及 DataStamp／row-count 防併發。主清單搜尋限定 PMEQPSOPNo 並補分頁；WinForms 目前計算搜尋條件卻未傳 request。
+- [ ] Delete 需原子執行 Plan Log 歸檔（ExecuteState=5、LogCreator／LogCreateDate）、刪活動計畫、刪 SOP 主檔；核實部署 ExecuteSQLNoneQuery_ChkRowCount 的 transaction、預期影響列數、rollback 與重複提交。
+- [ ] 普通 Copy 僅複製 SOP 設定並產生新 PMEQPSOPNo；Plan Data、PM_ACCPLANSET 與 PM_ACCSOPBATCH 為個別下游流程。下一項公司端依清冊為 PM_ACCSOPBATCH。
+
 ## HOME handoff：PM_ACCPLANSET 保養計畫設定（2026-12-03）
 - [x] 家用 DEV `9d24c6c9` 已補身分／環境、可見選取、目標與資料快照、日期及 storage 防護；局部型檢、獨立複審與禁網 app-browser 合成情境通過，包含隱藏勾選清除、指定配件移回、最終確認、空日期、工作日確認失效、切換身分及已有工單確認後展開。未配置的月底頻率及跨日長時間掛頁未驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。正式 Service route、ACL、排程與交易仍待核。
 - [x] 公司端完成 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)及 /YMES/PM/AccMaintenancePlanSet DEV；核對 THEIL Form／inline Designer、THEIL／標準 Service／Core 與工作日 Core。
