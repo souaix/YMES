@@ -40,6 +40,8 @@
 
 - SS509「網頁佈告欄（BULLETIN）」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/SYS/網頁佈告欄_SS509.md)。核對 CSiMES／THEIL 同雜湊 inline Form／Def、`wsSYS` 與 `clsSYSBulletin`／`clsBasis_UPD`；完成四狀態篩選、DEV 新增／編輯／刪除停用／直核或簽核路徑模擬。repo 無可信 `tblSYSBulletin` DDL，桌機受保護 Oracle attachment 不存在，未連線／未猜 CREATE。記錄狀態 1 刪除回 success 但不變、批次刪除共用 active DataStamp、簽核 SQL placeholder `Caption='111'` 需確認；下一項 SS510「表單控制項設定」。
 
+- SS510「表單控制項設定（SYS FUNCTION CONTROL）」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/SYS/表單控制項設定_SS510.md)。專案確認編譯 inline `frmSYSFunctionControl.vb`；CSiMES／THEIL Form／`wsSYS`／`clsSYSFunction` 同雜湊；完成合成 Module／Function 清單、manifest 掃描模擬、UpdateDBFlag／Description 編輯及本頁 Save。Core 確認 `tblSYSFunctionControl` relation，repo 無可信 DDL，桌機 Oracle attachment 不存在，未猜 CREATE。記錄 Generate 會載入 DLL／建 Form／寫登錄、UpdateDBFlag 對群組控制項授權的作用，以及 Upd 既存列只改 Description、FunctionNo+ControlName 對 Module/Form 鍵不一致；下一項依 FunctionKey 清冊 SS511「數據封存」。
+
 - SS502「簽核狀態變更（ISSUE CHANGE）」：[來源規格與家用端 API／schema handoff](modules/SYS/簽核狀態變更_SS502.md)。核對 inline Form／Designer、Standard／Customer Production wsSYS、Core clsSYSIssueTool／clsBasis_UPD；完成功能選取、條件編輯與預覽、逐列選取、狀態變更 DEV。repo 有兩個特殊 IssueTable 的來源 DDL／Create-only；桌機缺部署端完整 IssueOption=1 表清單，無受保護 Oracle profile 未 live 查。記錄自由格式 SQL 條件、dynamic TableName、預覽無上限、逐列非原子及 DataStamp 差異。下一項 SYS SS503「簽核控制表單」。
 
 - SS404「日誌總覽（LOG OVERVIEW）」：[來源規格與家用端 API／schema handoff](modules/SYS/日誌總覽_SS404.md)。核對 overview/detail inline Designer、Standard／Customer Production ShowLogSummary／各來源查詢 Service、Core clsSYSUserLog；完成一個月範圍查詢、四張摘要圖、分類明細四分頁 DEV。EventLog 沿用 WP109 DDL；ErrorLog、AutoRunLog、ERPTransactionLog DDL／metadata 缺件，桌機無 Oracle profile 未 live 查。記錄 Service/Core 未強制日期上限、詳情 5,000 筆無穩定排序及結束日補零遺漏風險。下一項 SYS SS502「簽核狀態變更」。

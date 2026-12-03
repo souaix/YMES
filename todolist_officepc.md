@@ -4,7 +4,7 @@
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
 - [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
 - [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。
-- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509 已接續完成；下一項依 FunctionKey 清冊 SS510「表單控制項設定」。
+- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509、SS510 已接續完成；下一項依 FunctionKey 清冊 SS511「數據封存」。
 
 ## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
 - [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
@@ -549,7 +549,7 @@
 - [x] 未連 PostgreSQL／實作正式 API／schema／migration／部署；未 build／test／browser。完成靜態檢閱與 `git diff --check` 後 commit/push；UR106「變更密碼」已接續完成。
 
 ## 2026-12-02 UR104 群組權限設定公司端交付
-- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRGroupPriv`／`TBLUSRGroupPrivControl`／`TBLUSRGroupPriv_Class` 全 schema 均無同名或去底線別名 relation，repo 無這三表同版來源 DDL；請提供部署版 Oracle DDL／dictionary（欄位、長度語意、default、PK／unique／FK／index／trigger／稽核欄）。`tblusrgroupbasis` 已存在但 app 無 SELECT，原生 DDL 沿 UR102；Function／Module／OP／ProductionSegment 與候選 AccessoryState 已存在，app 有 SELECT，僅確認部分欄位未認定語意 parity。候選 `TBLSYSFUNCTIONCONTROL`／`TBLEQPACCESSORYCATEGORY` 同名／去底線 relation 均缺，Category 既有 source DDL 沿 EP201 不重索；請確認該頁控制項與模治具類別／狀態 lookup 的實際 Core SQL／relation、Group PrivType 11 `NotSelected` 與未傳／空集合語意、替換 transaction／授權及停用清理規則。未讀業務列、未改遠端。
+- [ ] 家用端 PPK／SSH 唯讀 catalog：`TBLUSRGroupPriv`／`TBLUSRGroupPrivControl`／`TBLUSRGroupPriv_Class` 全 schema 均無同名或去底線別名 relation，repo 無這三表同版來源 DDL；請提供部署版 Oracle DDL／dictionary（欄位、長度語意、default、PK／unique／FK／index／trigger／稽核欄）。`tblusrgroupbasis` 已存在但 app 無 SELECT，原生 DDL 沿 UR102；Function／Module／OP／ProductionSegment 與候選 AccessoryState 已存在，app 有 SELECT，僅確認部分欄位未認定語意 parity。SS510 Core 已確認 `tblSYSFunctionControl` 為控制項設定實際 relation，但原生 DDL／metadata 仍缺；`TBLEQPACCESSORYCATEGORY` 同名／去底線 relation 均缺，Category 既有 source DDL 沿 EP201 不重索。請確認該頁模治具類別／狀態 lookup 的實際 Core SQL／relation、Group PrivType 11 `NotSelected` 與未傳／空集合語意、替換 transaction／授權及停用清理規則。未讀業務列、未改遠端。
 - [x] 核對標準 `frmGroupPrivilege`／Def／`frmGroupControlPrivilegeDef`、`wsUSR.LoadGroupPrivDefine`／`UpdGroupPriv`／`LoadGroupControlPriv`、`clsUSRGroup.ShowGroupPriv`／`UpdGroupPriv`／`LoadGroupControlPriv`；確認 PrivType 0 系統功能、1 作業站、2 製程段、11 模治具狀態，及控制項 `UpdateDBFlag=1` 篩選。
 - [x] 完成 `function:USR:GROUP PRIVILEGE` Vue DEV 合成群組、四類權限雙清單、搜尋、加入／移除、ControlPriv／控制項設定、Apply／Confirm／還原。
 - [x] 更新 [UR104 規格與家用端 API／schema handoff](docs/modules/USR/群組權限設定_UR104.md)、清冊與規格索引。`TBLUSRGroupPriv`、`TBLUSRGroupPrivControl`、`TBLUSRGroupPriv_Class` 原生同版 DDL／metadata 缺件；桌機無受保護 Oracle profile，未 live 查 MESTEST；未猜 CREATE-only。家用端核 live PG、Oracle DDL、權限及完整替換 transaction。
@@ -4929,3 +4929,12 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [ ] 桌機受保護 Oracle attachment 不存在；未連 MESTEST或猜 CREATE。若日後 profile 安全可用，再唯讀補 tblSYSBulletin 原生 DDL／dictionary，不讀業務列。
 - [ ] 下一個尚未復刻 FunctionKey 為 SS510 表單控制項設定；依清冊持續核對來源並完成 DEV 與交接。
 - 公司端未連 PostgreSQL、未建立 schema／migration、未實作正式 API、未 SSH／部署；本次未執行 build、測試或瀏覽器驗證。
+
+## 2026-12-03 SYS SS510 表單控制項設定公司端交付
+
+- [x] 以專案 Compile 確認主來源 frmSYSFunctionControl.vb（inline Designer）；比較 CSiMES／THEIL 主 Form、wsSYS Service、clsSYSFunction Core，雜湊一致。dated 0523 copy 不在 project Compile，且來源雜湊不同。
+- [x] 追查 LoadModule／LoadSystemFunction、SYSMenuItemSource 與 MainMenu.xml 路徑、Function 搜尋、DLL/Form control scan、Upd／Edit／Load Service/Core；確認 UpdateDBFlag=1 由 clsKit.ExeGroupControlPriv 套用群組 ControlName 授權。
+- [x] 完成 /YMES/SYS/SystemFunctionControl DEV 合成 Module／Function、控制項清單、manifest scan 模擬、flag／description 修改、Save／Discard；更新 SS510 規格、SS510→SS511 接續索引與 handoff；修正 UR104 對 tblSYSFunctionControl relation 尚未確認的舊註記。
+- [ ] Core 明確使用 tblSYSFunctionControl，但 repo 無可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在；未連 MESTEST或猜 CREATE。若 profile 安全可用，再唯讀補完整字典與限制。
+- [ ] 家用端應先核 live schema，再做 SS510 server ACL、control manifest、參數化 batch API、群組權限 consumer 與稽核；公司端沒有連 PostgreSQL、實作正式 API／schema、migration 或部署。
+- [ ] 本次完成靜態檢閱及 git diff --check；未執行 build／test/browser。下一項 SS511 數據封存。

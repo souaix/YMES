@@ -6349,3 +6349,12 @@ C:\Users\User
 - [ ] 編輯與狀態更新需以 DataStamp CAS；核准依正式 IssueJobMap／Issue 流程處理 0→2 或 0→1，核對原碼 Caption='111' placeholder、交易與錯誤補償。硬刪／停用需交易內重查狀態及版次。
 - [ ] 裁定狀態 1 刪除的舊 Core no-op／Service success 行為；正式 API 不得回報假成功。批次逐筆回傳成功／失敗或使用全有全無交易，修正舊 Form 多選刪除把作用中列 DataStamp 傳給每個目標的問題。
 - [ ] 公告消費 API 只回傳 IssueState=2 且 StartDate／EndDate 覆蓋 server current time 的列，穩定排序並明確定義邊界；不得讓未凍結／簽核中／停用內容出現在一般公告。
+
+## HOME 2026-12-03 SYS SS510 表單控制項設定 handoff
+
+- [ ] Pull 最新 main 並閱讀 docs/modules/SYS/表單控制項設定_SS510.md 及更新後 docs/modules/USR/群組權限設定_UR104.md。SS510 Core 已確認實際 relation 為 tblSYSFunctionControl；公司端沒有可信 Oracle DDL／metadata，未連 PostgreSQL、未猜 CREATE。
+- [ ] 家用端唯讀核對 YMES catalog／migrations 與 app 權限；依原生部署同版 Oracle DDL／dictionary 比對 tblSYSFunctionControl 欄位型別、長度語意、nullable/default、PK／unique／FK／index／trigger。不得用 Core 欄位清單猜 DDL，也不要另外建立重複 control registry。
+- [ ] 實作登入保護、FunctionKey SS510 ACL 的 module/function/control list 與 batch edit API；重用現有 Function／Menu API，檢查每個 ModuleNo、FunctionNo、FormName、ControlName 都在可信 manifest／已登錄資料內。全部 SQL 參數化，log 記錄變更者與差異。
+- [ ] UI 依來源管理 ControlType／ControlName 唯讀、UpdateDBFlag／Description 可改；僅 UpdateDBFlag=1 可進 Group Control Privilege 選取清單。核實現有 UR104 PrivType=0 關聯、server-side user/group ACL，避免未授權修改可直接影響多個 MES Form。
+- [ ] 不要從 browser/API 任意載入或反射執行 ExecutionFile。若需要 Generate，改用 build pipeline 產出的簽章／allowlist manifest，並決定 manifest 與實際部署 Form version 的同步方式。
+- [ ] 核對 source upsert 的 FunctionNo+ControlName existence predicate 與 FunctionNo+FormName+ControlName update predicate 不一致、既存列只更新 Description、無 DataStamp/CAS、CollectionSQL 多列 transaction/partial failure；以 live unique key 決定自然鍵並測試 batch atomicity。不得複製 source SQL 字串串接。
