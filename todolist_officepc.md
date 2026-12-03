@@ -5,8 +5,10 @@
 - [x] 完成 `/YMES/RPT/WaferDefectChart` DEV：查詢條件／必要欄位驗證、Customer／CP_PROBE OP lookup、Final／History、EndTestTime、結果 grid、單列 Fail Bin 圖表、CSV／SVG 假資料匯出；新增 [RTP03 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)，更新 App、索引、交接與兩端 TODO。
 - [ ] `tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 同版 Oracle DDL／metadata 缺件；本機受保護 Oracle attachment 不存在，未查 MESTEST、未猜 CREATE。家用端先比對 YMES live schema／migration，再確認正式唯讀 API 使用的表與 BIN 擴充邏輯。
 - [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；未執行 build／test/browser。下一項依清冊 RTP02「晶圓視覺化報表」。
+- [ ] PM_載具保養回收請一併協助尋找同部署版 `CarrierApi.GetRecycleGroupCandidates`／`CreateRecycleGroup` server Controller、Service、SQL／外部呼叫及部署版本；確認資料來源與 owner 後提供相關原生 DDL／metadata、CanSelect、分組編號、交易與重送語意。CarrierApi 專案線索沿用載具批次保養既有請求；不需憑證或業務資料。
 
 ## 2026-12-03 XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收 DEV 交付
+- [ ] 請協助尋找同部署版 `AccessoryApi.GetRecycleGroupCandidates`／`CreateRecycleGroup` server Controller、Service、SQL／外部呼叫與部署版本，確認資料來源後提供原生 DDL／metadata、CanSelect、分組編號、交易及重送語意；共用 AccessoryApi 專案線索沿用 PM_ACC 批次保養待辦，不需憑證或業務資料。
 - [x] 核對 THEIL frmACCRecycleGroup／Designer：AccessoryNo、GetAnsNo、GetGroupNo、CanSelect、掃碼／Enter／Add、雙擊加入、重複防護、Refresh、Confirm Group 與 AccessoryApi DTO。
 - [x] 完成 /YMES/PM/AccRecycleGroup DEV：候選／已選配件清單、掃碼／輸入、多選確認與登入者隔離 localStorage。新增 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)，更新 App 路由、索引、清冊、handoff 與兩端 TODO。
 - [ ] 本機未找到 AccessoryApi endpoint server Controller／Service／Repository／SQL／Core。家用端取得部署版 server source，核對候選與 CanSelect、群組建立 side effect、授權、部分成功、交易、冪等及 DTO。

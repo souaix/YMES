@@ -7,13 +7,18 @@
 - [ ] 確認 Bin Definition 唯一鍵與版本範圍。THEIL Form 依 WaferSerialNo 取 `BinResult=1`，但 summary row 也有 MONo／SlotNo；需檢查同 WaferSerialNo 是否可能命中多筆。核對 Core ComponentNo 條件重複拼接問題並以參數化條件修正。
 - [ ] 公司端未提供 CREATE-only DDL，也未連 PostgreSQL。部署端建立 API／migration 前依可信 Oracle DDL／metadata 與目前 YMES schema 核對，避免重複建立共用 Lot、Component、Customer 或 Bin 主檔。
 
+## 家用端登入與查詢授權驗證
+- [x] 新增真 ASP.NET cookie middleware 與 EP301 controller 的 loopback 合成測試，14 項涵蓋兩身分、偽造 actor／scope、缺 gate／拒絕／例外／取消時 source 不讀及 full-only 限制；獨立複審通過，詳 [測試說明](tests/isolated/authorization-cookie-http/README.md)。現有登入未建立可驗證的 Function／資料範圍 provider，尚未接正式授權或資料庫；不能把合成 gate 視為已完成。
+
 ## HOME handoff：XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收（2026-12-03）
+- [x] 家用端修正 DEV 身分切換、掃碼去重、確認快照及矛盾／跨頁資料保護；局部型檢、獨立複審與 app-browser 合成測試已完成，詳 [配件回收模組](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。正式 API 與資料交易仍待同版來源。
 - [x] 公司端完成 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)與 /YMES/PM/AccRecycleGroup DEV；核對 THEIL Form／Designer 與 AccessoryApi consumer 的候選欄位、掃碼／雙擊選取及 POST DTO。
 - [ ] 取得部署版 AccessoryApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務；確認 CanSelect、GetGroupNo 生成、資料來源／owner、授權、逐筆結果、交易／部分成功／冪等及 RowsAffected。
 - [ ] 確認實際資料物件後，再以可信 Oracle dictionary 或 PostgreSQL migrations 核對正式 schema；Form DTO 未透露表名，桌機無受保護 Oracle profile，未查 MESTEST 或猜 CREATE。DEV 合成 GetGroupNo／選取後不可再選只代表狀態模擬。
 - [ ] THEIL Form 直接使用 HttpClient；DEV_SILVA 同 Form 使用 COM_MesApiClient wrapper。請以部署版本確認實際 HTTP client／runtime settings。
 
 ## HOME handoff：XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收（2026-12-03）
+- [x] 家用端修正 DEV 掃碼選取、身分切換、確認快照與資料一致性保護；局部型檢、獨立靜態複審及 app-browser 合成測試結果與版本見 [模組紀錄](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)。正式 CarrierApi／資料交易仍待同版來源。
 - [x] 公司端完成 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)與 /YMES/PM/CarrierRecycleGroup DEV；核對 THEIL Form／Designer 與 CarrierApi consumer 的候選、掃碼／雙擊選取及 POST DTO。
 - [ ] 取得部署版 CarrierApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務，確認 CanSelect 條件、GetGroupNo 生成、實際 side effect、資料來源／owner、權限、交易／部分成功／冪等及 RowsAffected。
 - [ ] 來源確認實際資料物件後，再比對可信 Oracle dictionary／PostgreSQL migrations 並補家用端正式 schema／API handoff；Form DTO 未透露表名。公司端沒有受保護 Oracle profile，未查 MESTEST，未猜 CREATE。DEV 合成 GetGroupNo 與選取後不可再選只是狀態模擬。
@@ -2990,6 +2995,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端後續已完成 WPP03「P_EQP SETUP BASIS／設備設置單維護_晶片測試」；現在接續 WPP05。
 
 ## 公司端交接：WPP06 Bump MAP 檔案管理（2026-11-22）
+- [x] 已新增 State／History 各自 gate 的真 MVC/Npgsql 唯讀切片，31 項合成 MVC／隔離 PG 測試、API build 和獨立複審通過；未部署或接正式授權／UI。0145 當時 app 無表權限，本次未重查；檔案操作、正式資料範圍與查詢契約仍待確認，詳 [模組紀錄](docs/modules/WIP/Bump_MAP檔案管理.md)。
 - [x] 建立 `tests/isolated/wpp06-bumpmap-read` 未接線唯讀查詢候選，固定 State／History 五欄、參數化字面 prefix、時間及分頁上限；46 項 fake handler／command 合成檢查及本機一次性 PG14／Npgsql 真 SQL 13 項通過，完成獨立靜態複審並清理隔離叢集。未驗真 HTTP、登入／Function／資料範圍 ACL、正式 route／資料或 File Service；不同 collation、時間精度、跨頁併發及效能仍待核，詳 [WPP06 模組](docs/modules/WIP/Bump_MAP檔案管理.md)。
 
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
