@@ -1,5 +1,13 @@
 # WPP06 Bump MAP 檔案管理
 
+## 真 MVC 雙 gate 唯讀候選（2026-12-03）
+
+- `src/YMes.Api/Wip/BumpMap/` 的 controller、固定查詢與 Npgsql 來源，分別提供候選 `GET /api/wip/bump-map-files/state` 與 `/history`；固定五個 Grid 欄位、不回 FilePath，參數化字面 WaferLot prefix 或完整且最多 31 日時間區間、分頁與唯讀交易。時間要求無時區且為整秒、含起迄；PG 次秒、來源時間與 JSON 契約仍須核對。
+- State 與 History 使用獨立 permission gate；單邊授權不開啟另一邊。缺身分回 401、缺該 gate 或 source 回 503、gate 拒絕回 403。未修改 Program、註冊正式 gate／source、授權或部署；Bool gate 不具逐列 scope，正式整合須確認兩者各自的功能與資料範圍，或在 SQL 強制可信 scope。
+- 既有 `MapControllers` 在部署含 controller 的組件時會自動發現新路由；repo 搜尋未見同名 Bump MAP File controller，已登入且缺相應 gate／source 回 503。部署前仍須核全部消費者及正式契約；此 DEV 頁尚未接線。
+- 真 MVC／專屬 PG14 合成資料通過 31 項，包括雙 gate 各自缺失／拒絕、雙表分別撤測試角色 SELECT、來源欄位與排序、日期端點／次秒、字面 prefix、分頁、無寫路由與 source 預先取消；15583 叢集核身分後已清理。fixture 手工建立且省略部分來源 byte CHECK；假身分／gate 與 source-link 不代表正式授權、完整 schema 或 DLL byte。
+- 0145 建表時兩表 `ymes_app` 無表權限；**本次未重新查驗目前正式權限**，也未授權。不同 locale／Oracle BYTE、實際時間精度、跨頁併發、查詢執行中取消、效能及正式 Cookie／Function／資料 ACL 均未驗。Template、File Service、上傳／下載／報廢與跨系統交易不屬本切片。
+
 ## 2026-12-03 隔離 PostgreSQL 來源候選
 
 - `tests/isolated/wpp06-bumpmap-read/PostgresSource.cs` 加入未接正式路由的唯讀交易與五欄映射；舊 handler／command 46 項合成檢查重跑通過。另 `tests/isolated/wpp06-bumpmap-read-pg` 在全新本機 PostgreSQL 14.25／C locale、手工對照 0145 的兩張合成表，以真 Npgsql 查詢通過 13 項：State／History 排序、資料型別、字面 `%_`／Unicode、日期端點與小數秒、分頁、取消及測試角色撤 SELECT 後 fail closed。測試 role／gate 均為假，未使用正式 DB、憑證或權限。

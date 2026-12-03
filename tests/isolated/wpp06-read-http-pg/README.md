@@ -1,0 +1,19 @@
+# WPP06 real MVC and synthetic PostgreSQL test
+
+This source-links the actual WPP06 read controller, fixed SQL and Npgsql source into a test-only ASP.NET Core host. Header authentication and the separate State/History permission gates are synthetic: they do not implement production cookie authentication, FunctionKey WPP06, or row/field scope. Neither permission gate nor source is registered in the production app. No production database, production grant, deployment or file operations are used.
+
+This harness requires a **new disposable** PostgreSQL cluster at `127.0.0.1:15583`, database `ymes`, data directory `D:/YMes/.tools/pg14-local-qa-20261202/wpp06-http-pg-qa/data`, with `cluster-id.txt` and one-time `pgpass.txt` in its parent. Before test-only DDL/DML it verifies the live ID against that file, rejects a known production ID, and checks DB, address, port and data directory. Never use an existing or production cluster. The harness creates hand-transcribed synthetic tables and a SELECT-only test role and later changes its SELECT privileges; this is not a production migration. Provision a fresh cluster and clean it up separately after verifying live identity and filesystem paths.
+
+From the repository root, after provisioning the dedicated cluster and temporary credentials:
+
+```powershell
+dotnet restore tests/isolated/wpp06-read-http-pg/Wpp06ReadHttpPg.csproj --source D:\YMes\.tools\empty-nuget -p:NuGetAudit=false
+dotnet build tests/isolated/wpp06-read-http-pg/Wpp06ReadHttpPg.csproj --no-restore
+dotnet run --project tests/isolated/wpp06-read-http-pg/Wpp06ReadHttpPg.csproj --no-build --no-restore
+```
+
+On 2026-12-03 a dedicated PG14 cluster passed 31 true MVC and synthetic-data checks: anonymous/blank actor, separate missing and denied State/History gates, each gate functioning while the other is absent, server identity, missing source, gate exception, bounded-filter validation, five fields and key ordering, no-store, literal `%_`, Unicode prefix, pagination, inclusive second endpoints excluding a fractional tail, History timestamp order, no POST, independently revoked test-table SELECT and source pre-cancellation. Before cleanup the live ID, database, loopback port, data directory and path ancestors were checked; the cluster and temporary credentials were removed and port 15583 was no longer listening. Source-link compilation does not independently bind the compiled DLL to source hashes. The fixture omits some reference byte CHECK constraints and is not evidence of all schema constraints.
+
+The existing `MapControllers` discovers these controllers if deployed: candidate paths are `GET /api/wip/bump-map-files/state` and `/history`. Repo search found no existing same-name Bump MAP File controller, but all consumers and route conventions must be rechecked before integration. An authenticated request with its own gate or source absent returns 503. Enabling State must not imply History permission or vice versa. Each Boolean gate is only an abstract full-scope decision and cannot restrict rows; production must prove the corresponding full data scope or redesign queries to enforce trusted scope. Migration 0145 recorded no app grants when the tables were created; this work did not recheck present live grants or grant any privilege.
+
+The fixed five-column result omits paths and other non-grid columns. Nonempty literal WaferLot prefix or a complete at-most-31-day interval is required; times use unspecified DateTime, exact seconds and inclusive endpoints. Pagination, prefix collation, time zones, fractional seconds, Oracle BYTE semantics, cross-page concurrency, query cancellation during SQL, performance and exact production JSON/UI contract remain unverified. No template, file server, upload, scrap, download, real Function/data ACL or production UI integration is implemented. These tests do not prove real cookie authentication or deployed behavior.
