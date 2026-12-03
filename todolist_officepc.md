@@ -8,6 +8,7 @@
 - [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未做正式 API/schema。下一項依清冊 XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」。
 
 ## 2026-12-03 XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養 DEV 交付
+- [ ] PM_ACC 批次保養請協助尋找同部署版 AccessoryApi server 專案／repo 或 DLL/PDB 與呼叫設定，提供 GetGroupMaintenanceList／ConfirmGroupMaintenance 的 Controller、Service、SQL／SAP 邊界及版本線索；確認 backing store 後補相關原生 DDL／metadata、更新範圍、交易、錯誤與重送語意。不需憑證或業務資料；找不到請記錄缺件。
 - [x] 核對 THEIL `frmACCBatchMaintenance`／Designer 與 HTTP consumer；確認 dates、BeGroupMainten=Y、GetGroupNo／GetAnsNo、AccessoryCount／AccessoryNo、user／SAP parameters 與 API DTO。
 - [x] 完成 `/YMES/PM/AccBatchMaintenance` DEV：日期／Y 篩選、群組／配件雙 Grid、多選、確認後 refresh 與 localStorage 假資料。新增 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。
 - [ ] Form 直接呼叫 `api/AccessoryApi/GetGroupMaintenanceList`／`ConfirmGroupMaintenance`；本機 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 server Controller／Service／Repository／SQL/Core。家用端取得部署版 server source，確認真正的 side effect、資料來源、交易、授權／SAP 邊界、部分成功／冪等及 RowsAffected；DEV 設 BeGroupMainten=Y 並改時間只是明示假設。
@@ -15,6 +16,7 @@
 - [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。下一項依清冊 `XX_PMACCRECYCLEGROUP_THEIL`「PM_ACC 保養回收功能」。
 
 ## 2026-12-03 XX_PMCARRIERBATCHMAINTENANCE_THEIL PM_載具批次保養 DEV 交付
+- [ ] 請公司端協助尋找同部署版 `CarrierApi` 的 server repo、專案路徑或 DLL/PDB 與呼叫設定，提供 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` 的 Controller、Service、SQL／外部 SAP 呼叫及版本線索；確認 backing store 後再提供相關原生 DDL／metadata、查詢條件、更新範圍、交易與重送語意。不要提供憑證或業務資料；若無法取得請記錄缺件。
 - [x] 找到並核對 THEIL `frmCarrierBatchMaintenance`／Designer；確認日期、BeGroupMainten=Y、雙 Grid、多選、API request／response、使用者及 SAP runtime parameter。
 - [x] 完成 `/YMES/PM/CarrierBatchMaintenance` DEV：日期篩選、Y 過濾、群組／載具明細、批次確認、結果 refresh 與 localStorage 假資料。新增 [PM_載具批次保養規格](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)，更新清冊、索引、handoff 及兩端 TODO。
 - [ ] Form 直接呼叫 `api/CarrierApi/GetGroupMaintenanceList`／`ConfirmGroupMaintenance`；在 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 endpoint server Controller／Service／SQL/Core。家用端取得正式 server repo／部署版本後確認資料來源、更新欄位、授權、SAP 邊界、交易／冪等與 RowsAffected；目前 DEV 的 Y／時間更新只是可見假設。

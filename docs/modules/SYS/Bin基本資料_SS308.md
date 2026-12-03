@@ -1,5 +1,13 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 真 MVC 唯讀候選（2026-12-03）
+
+- `src/YMes.Api/Systems/BinReadController.cs`、`BinRead.cs`、`PostgresBinReadSource.cs` 將既有隔離候選的七欄固定 SQL 與 Npgsql 唯讀交易帶入候選 `GET /api/sys/bins`，按 BinOrder 升冪、NULL 最後、BinNo C 排序作穩定次序；參數化 BinNo 字面搜尋，頁碼 1–100000、每頁 1–100。沒有回傳總筆數，排序同值／NULL、大小寫、UTF-16 與 Oracle BYTE 語意及 UI 正式契約仍須確認。
+- 缺伺服器身分回 401，缺 gate／source 回 503，拒絕授權回 403；沒有改 Program、註冊 gate／source、授權、連正式資料庫或部署。Bool gate 無資料列範圍，正式接線須證明 SS308 完整資料範圍，否則應在 SQL 加入可信 scope；不能以測試 gate 代替正式授權。
+- 既有 `MapControllers` 若部署含此 controller 的組件會自動發現路由；repo 搜尋未見既有同名 Bin 主檔 controller，其他功能仍有獨立讀取同一 `tblsysbin` 的查詢。已登入但未配置 gate/source 的新路由回 503；接線前仍須核所有消費者及正式契約，本頁 DEV 尚未接新 API。
+- `tests/isolated/ss308-read-http-pg` 以真 MVC、假身分／gate、測試 role 與專屬 PG14 合成資料通過 22 項：fail closed、七欄／NULL／時間、排序及同序分頁、字面與 Unicode 搜尋、DataStamp NaN、無寫路由、撤 SELECT 與預先取消。叢集核對身分後已清理、15581 無 listener；手工合成 schema 與 source link 不證明正式 schema、DLL byte 或真 Cookie／Function／資料 ACL。
+- 本次沒有實作 Bin 新增／刪除、動態欄位 DDL、引用／使用量檢查或 UI 接線；其他 NaN、查詢執行中取消、跨頁併發與效能、其他 locale、Oracle 等價性及正式資料仍未驗。
+
 ## 2026-12-03 隔離唯讀 adapter
 
 - `tests/isolated/ss308-bin-read/PostgresSource.cs` 加入未註冊的固定七欄 PostgreSQL 唯讀交易與欄位映射；不接正式 route 或資料庫，不執行 Bin 動態欄位、新增／刪除或授權。原 fake handler／command 測試 27 項重新通過。

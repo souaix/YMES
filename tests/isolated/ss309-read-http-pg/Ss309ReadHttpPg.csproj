@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/SystemSettings/SerialRuleRead.cs" Link="SerialRuleRead.cs" />
+    <Compile Include="../../../src/YMes.Api/SystemSettings/PostgresSerialRuleSnapshot.cs" Link="PostgresSerialRuleSnapshot.cs" />
+    <Compile Include="../../../src/YMes.Api/SystemSettings/SerialRuleReadController.cs" Link="SerialRuleReadController.cs" />
+  </ItemGroup>
+</Project>

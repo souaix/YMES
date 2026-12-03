@@ -6,11 +6,13 @@
 - [ ] 來源確認實際資料物件後，再比對可信 Oracle dictionary／PostgreSQL migrations 並補家用端正式 schema／API handoff；Form DTO 未透露表名。公司端沒有受保護 Oracle profile，未查 MESTEST，未猜 CREATE。DEV 合成 GetGroupNo 與選取後不可再選只是狀態模擬。
 
 ## HOME handoff：XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養（2026-12-03）
+- [x] 家用端修正 DEV 身分／環境切換、查詢變更後選取、確認快照與損壞／跨頁資料保護；局部型檢、獨立複審及 app-browser 合成測試已完成。家用端未找到同版 AccessoryApi server；搜尋範圍與測試詳見 [模組紀錄](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)，正式 API／交易仍待來源。
 - [x] 公司端完成 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)與 `/YMES/PM/AccBatchMaintenance` DEV；核對 THEIL Form／Designer 與 `AccessoryApi` consumer DTO／wsSYS parameters。
 - [ ] 取得正式 `AccessoryApi` server repo／部署版本，核對 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` Controller、Service、Repository／SQL、backing store 或 SAP 外部呼叫、授權、交易、錯誤、部分成功／冪等、RowsAffected。`D:\TP-iMes`、`D:\iMES`、YMES `src/` 目前只見 Form client。
 - [ ] 確認真實 side effect／DB object 後再核可信 Oracle dictionary 或 PostgreSQL migration；目前沒有 table 名，桌機無受保護 Oracle profile，未猜 CREATE。DEV 假設寫 `BeGroupMainten=Y` 和 `MaintenanceTime`，需由 server source 修正為準確行為。
 
 ## HOME handoff：XX_PMCARRIERBATCHMAINTENANCE_THEIL PM_載具批次保養（2026-12-03）
+- [x] 家用端修正 DEV 跨身分／環境切換、篩選變更後的舊選取、目標確認及損壞／跨頁資料保護，並完成局部型檢、獨立複審與 app-browser 合成測試；結果與家用來源搜尋範圍見 [載具模組](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)。正式 CarrierApi 尚缺來源及接線。
 - [x] 公司端完成 [PM_載具批次保養規格](docs/modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)與 `/YMES/PM/CarrierBatchMaintenance` DEV；核對 THEIL Form／Designer、consumer API DTO 及 wsSYS runtime parameters。
 - [ ] 取得正式 `CarrierApi` server 專案／部署版本，核對 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` Controller、Service、Repository／SQL、backing store 或 SAP 外部呼叫、權限、交易、部分成功／冪等與 RowsAffected。`D:\TP-iMes`、`D:\iMES`、YMES `src/` 目前只見 Form consumer，沒有 server endpoint source。
 - [ ] 確認實際 backing store 後再查可信 Oracle dictionary／PostgreSQL migration；目前 Form DTO 沒有 DB object 名，桌機沒有受保護 Oracle profile，未猜任何 CREATE SQL。DEV 假設 Confirm 寫 BeGroupMainten=Y 與 MaintenanceTime，需以 server source 改正。
@@ -360,6 +362,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS309 序號規則設定 handoff（2026-12-02）
+- [x] 已新增獨立於 PS101 的序號規則主明細唯讀 MVC/Npgsql 切片，真 MVC／隔離 PostgreSQL 26 項合成測試、API build 與獨立複審通過；未部署、未接正式 gate/source 或 UI。正式明細表 app SELECT、Function／資料範圍 ACL 與查詢契約仍待核，詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。
 - [x] 未接線 SS309 主明細查詢候選已完成 27 項 fake 測試、同一 READ ONLY／REPEATABLE READ 真 adapter 的 16 項 disposable PG14 合成測試及獨立靜態複審，隔離叢集已清；其中 NaN 只測 Basis DataStamp，200／201 fake cap 使用重複鍵，不能證明真實資料可達。詳 [SS309 模組](docs/modules/SYS/序號規則設定_SS309.md)。正式 route、登入／Function／資料範圍 ACL、Detail 最小權限、source 版本、跨請求分頁與寫入交易仍待完成。
 - [ ] Pull 最新 `main`，閱讀 [SS309 規格](docs/modules/SYS/序號規則設定_SS309.md)。公司端已核 THEIL Form／Def、兩端 `wsSYS`、Core、THEIL QCSerial BU Service／Core，並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES catalog／migration／grants：保留既有 `tblsysserialrulebasis`／`tblsysserialruledetail` 與 WP801 CREATE-only，不重複建表；確認欄位型別／長度／NULL／defaults／PK／index／trigger／DataStamp 及 app grants。`TBLSYSSERIALCONFIG` 與 THEIL `XX_TBLSPCBULIST_THEIL` 沒有可信 source DDL／metadata，先核部署版 Oracle 同版證據及 YMES relation，不可從 Core SQL／DEV fixture 猜 schema。
@@ -368,6 +371,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；SS310 已接續完成，公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS308 Bin基本資料 handoff（2026-12-02）
+- [x] 已新增 Bin 清單真 MVC/Npgsql 唯讀切片，真 MVC／隔離 PostgreSQL 22 項合成測試、API build 與獨立複審通過；未部署、未註冊正式 gate/source 或接 UI。MVC 自動發現新路由且缺依賴時回 503，正式功能／資料範圍權限與原生查詢契約仍待核，詳 [SS308 模組](docs/modules/SYS/Bin基本資料_SS308.md)。
 - [x] 隔離唯讀候選通過 27 項 fake 測試及實際 PostgreSQL adapter 的 16 項 disposable PG14 合成測試，涵蓋 NULL、排序、字面搜尋、分頁與撤除測試角色 SELECT；NaN 僅測 DataStamp。測試叢集與一次性憑證已清理，詳見 [SS308 模組](docs/modules/SYS/Bin基本資料_SS308.md)。其他數值欄位 NaN、執行中取消、其他 collation、跨頁並行與效能未驗；fake gate 不代表正式登入、Function／資料範圍 ACL，正式 route／HTTP、原生查詢語意及新增刪除交易仍待完成。
 - [x] `0152_ss308_temp_sample_bin.sql` 已正式建立 `"YMES".tblwiptemp_samplebin`，13 欄／8 個 default、0 constraint／index、app 無權限，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取與 hash 驗證，尚未還原演練。來源 nonunique index 名稱／欄位待公司補充；正式 API 未開，Bin 數量／引用／交易與來源字元語意仍須補核。
 - [ ] Pull 最新 `main`，閱讀 [SS308 規格](docs/modules/SYS/Bin基本資料_SS308.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。

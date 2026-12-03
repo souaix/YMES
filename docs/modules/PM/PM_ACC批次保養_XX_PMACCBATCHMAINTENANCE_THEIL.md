@@ -41,3 +41,12 @@
 
 - 直接核對 THEIL Form／Designer／API consumer，並比對 Carrier 批次保養 Form；兩者共用 DTO／流程形狀，但分別呼叫 `CarrierApi` 與 `AccessoryApi`，不能據此假設 server 共用實作。
 - 靜態檢閱與 `git diff --check`；未執行 build／test/browser。
+## 家用端查證與 DEV 防護（2026-12-03）
+
+家用端在 YMES 多個 checkout 與 `D:\work\web-api-release` 的可讀原始碼／文件搜尋，未找到上述兩支 AccessoryApi server 方法；搜尋範圍以已查工作區為限，不能據此斷言其他位置或部署環境不存在。後端來源、實際資料對象與交易規則仍待提供，不猜資料表或 DDL。
+
+DEV 元件 SHA-256 `1938b9bbaaa492cc1381aaf4a0c2d501f5f5e0acbb260e8056b519b06d38ac22` 增加身份／DEV 切換清場、條件變更後清舊結果與選取、列示群組目標及快照重驗、確認窗背景 inert；本機假資料檢查欄位與群組識別，拒絕覆蓋損壞或已被其他頁更改的內容。無 GetGroupNo 的假群組可用 GetAnsNo 顯示明細，但不可確認。局部 vue-tsc 與 diff check 通過，並非完整 build。localStorage 原值比對與寫入非原子交易；正式 API、授權、RowsAffected 與寫入語意仍待驗證。
+
+上述 SHA 於本機 5326 禁網合成 app-browser 實測：勾選兩組後確認窗列出 AG-DEV-0101／0102，可取消，再確認顯示假 RowsAffected 2；模擬跨頁後重設拒絕覆蓋；qa-b 選取後更改起始日會清結果與選取，Refresh 恢復；開確認時切 qa-a 關窗清選；qa-corrupt 重設拒絕且原值檢查 PASS；關 DEV 顯示停用。未連 AccessoryApi、SAP 或正式 DB，其他分支與真正後端契約仍未驗。
+
+上述版本經獨立靜態複審，身份／DEV、條件失效、GetAnsNo fallback、確認目標與快照、inert 及 storage 失敗保護未見本輪阻擋；配件與載具使用不同的 DEV storage key。
