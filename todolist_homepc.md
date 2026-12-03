@@ -1,12 +1,14 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
+- [x] 家用端對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`XX_tblPMACCMaintenancePlanLog` 已核 repo migrations/reference 與遠端 YMES PostgreSQL 唯讀 catalog；全 schema 精確及去底線同名表均不存在，repo 無三表可信 DDL，未查業務列或修改資料庫。原生 DDL／metadata 已列公司端既有待辦，取得前不猜 CREATE。
 - [x] 公司端完成 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)與 `/YMES/PM/AccSopBatchCopy` DEV；核對 THEIL Form／inline Designer、wsPM Service、clsPMBasis Core 與 XML helper。
 - [ ] 先比對部署版 Form／Service：Form 送 `<eqpsop>`、Service 讀 `<accsop>`，照 repo 程式會把來源 SOP 清單讀成空表並仍回報 success。統一 XML／API DTO，拒絕空清單；成功與失敗逐 SOP 回報。
 - [ ] 依可信 Oracle dictionary／既有 migration 核對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`tblPMFrequencyBasis`、`tblSYSYearDefinitionBasis`、`tblPMSOPBasis` 及設備 lookup；確認完整欄位／byte-char、PK／UK／FK、index 順序、trigger 與頻率排程語意，再建立 CREATE-only migration。
 - [ ] 正式 API 以來源 SOP ID 清單、目標年度與 PlanLaunchDate 計算；確認同年複製、重複提交、無活動設備／零日期、序號併發與逐 SOP 失敗策略。SOP 與計畫新增需交易化，家用端核部署 helper 的 rollback／partial commit。
 
 ## HOME handoff：PM_ACCSOP PM_ACC SOP 設定（2026-12-03）
+- [x] 家用端已修正 DEV 入口切換時舊視窗與舊選取可能殘留的問題；局部型檢、獨立靜態複審與 app-browser 合成資料驗證結果及 SHA 見 [模組紀錄](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)。尚未接正式 API。
 - [x] 公司端完成 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)與 /YMES/PM/AccSopBasis DEV；直接核對 THEIL Form／Def、wsPM Service／clsPMBasis Core、lookup 及計畫下游。
 - [ ] 先確認部署版 THEIL.wsPM.EditACCTypeSOPBasis 是否仍將 clsPMBasis.EditACCTypeSOPBasis 呼叫註解；目前 repo Service 解析 DataStamp 後沒有執行更新，仍記 EventLog 並回傳 success。不得把此 success 當成資料已更新；確認部署版本並決定正式修正與回應契約。
 - [ ] 取得 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog 可信 Oracle metadata，及核對既有 PostgreSQL migration／lookup live schema。桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。

@@ -4,6 +4,7 @@
 - [x] 核對 THEIL Form／inline Designer、`wsPM.LoadACCTypeSOPBasis`／`ExeACCTypeSOPBatchCopy`、`clsPMBasis.AddACCTypeSOPBasis`／`ExeACCTypeSOPBatchCopy`／`GenACCMaintenancePlan` 及 XML helper。
 - [x] 完成 `/YMES/PM/AccSopBatchCopy`：年度／類別篩選、多選、目標年度與 PlanLaunchDate 驗證、排程預覽、DEV SOP／計畫列複製；由 PM_ACCSOP BatchCopy 按鈕或選單進入。新增 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)，更新索引、清冊、handoff 與兩端 TODO。
 - [ ] Form 封裝 `<eqpsop>`、Service 解析 `<accsop>`，來源清單可能被忽略且仍回報 success；家用端核部署版並統一 payload，空清單明確拒絕。Core 對每來源 SOP 分別執行 SQL，逐筆失敗累加 ErrMsg；家用端核交易／rollback／partial commit。
+- [ ] 請以同部署版 Form／Service assembly 與設定確認實際 XML 節點及空清單回應、錯誤訊息與成功狀態，並核 `ExecuteSQLNoneQuery_UPD` 逐 SOP 的交易／部分失敗／rollback、重送、編號及零日期規則；確認月／年固定日期在 PlanLaunchDate 與當日的判斷。SOP、Plan、頻率與年度表的 Oracle DDL／metadata 沿用本檔 PM_ACCPLANSET、PM099、PM506、SS205 既有請求，不重複索取；不需業務資料或憑證。
 - [ ] 桌機沒有受保護 Oracle profile，未取得客製 SOP／maintenance plan、年度／頻率表可信 Oracle DDL／metadata，未猜 CREATE、未連 MESTEST。家用端核 live PostgreSQL schema／既有 migration、欄位／鍵／索引／trigger，產出 CREATE-only migration。
 - [x] 靜態檢閱與 `git diff --check`；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。接著依清冊 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」。
 
