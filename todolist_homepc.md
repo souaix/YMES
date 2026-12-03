@@ -6383,3 +6383,9 @@ C:\Users\User
 - [ ] 若確認需要此設定 schema，核對欄位型別／BYTE-CHAR、NULL/default、PK／UK／FK、index、trigger；目的端密碼改用 server-side secret reference，設定 GET 不回密碼。舊 Core 以 Base64 解碼密碼（可逆），Form Confirm 與 Apply 對密碼輸入編碼不一致；不可複製此契約或字串 SQL。
 - [ ] FunctionKey `SS511` 授權保護 Archive Config／Basis／Relation API；server 驗證來源表與欄位 allowlist、唯一 Active 目的端、目的端不是 MES source。Archive／Delete 改由 server job 管理日期切片、父子順序、跨 DB 原子性、取消／重試／逐日結果與 event log；browser 不提供連線字串、SQL 或 DDL。
 - [ ] Schema compare 先提供唯讀差異；任何 DDL 修正須限制 identifier 與支援差異類型並有核准政策。原 Form 明示型別／長度 mismatch 不會由 Correct 修正；不要接受 browser 任意差異 SQL。
+
+## HOME 2026-12-03 SYS SS512 BASE64 密碼編解譯 handoff
+
+- [ ] Pull 最新 main 並閱讀 [SS512 規格](docs/modules/SYS/BASE64密碼編解譯_SS512.md)。公司端已核對 CSiMES／THEIL 同版單檔 Form／inline Designer，完成本機 UTF-8 Base64 Encode／Decode DEV；沒有 Service／Core／資料表，無正式 API／schema handoff。
+- [ ] 確認正式 Function `PASSWORD ECODE BASE64` 的選單與 server-side Function ACL。工具本身可完全在瀏覽器執行；不送輸入到 API，不放 local/session storage，不記錄到 analytics、console 或 error log。
+- [ ] Base64 可逆而不是密碼學保護。不得將 Base64 當成憑證儲存或傳輸保護；正式系統憑證使用 server-side secret management／適當密碼學機制。

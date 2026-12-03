@@ -5,7 +5,7 @@
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
 - [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
 - [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。
-- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509、SS510、SS511 已接續完成；下一項依 FunctionKey 清冊 SYS SS512「BASE64 密碼編解譯」。
+- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509、SS510、SS511 已接續完成；下一項依 FunctionKey 清冊 SYS SS513「外部集成測試」。
 
 ## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
 - [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
@@ -4942,7 +4942,7 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 完成 /YMES/SYS/SystemFunctionControl DEV 合成 Module／Function、控制項清單、manifest scan 模擬、flag／description 修改、Save／Discard；更新 SS510 規格、SS510→SS511 接續索引與 handoff；修正 UR104 對 tblSYSFunctionControl relation 尚未確認的舊註記。
 - [ ] Core 明確使用 tblSYSFunctionControl，但 repo 無可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在；未連 MESTEST或猜 CREATE。若 profile 安全可用，再唯讀補完整字典與限制。
 - [ ] 家用端應先核 live schema，再做 SS510 server ACL、control manifest、參數化 batch API、群組權限 consumer 與稽核；公司端沒有連 PostgreSQL、實作正式 API／schema、migration 或部署。
-- [ ] 本次完成靜態檢閱及 git diff --check；未執行 build／test/browser。下一項 SYS SS512「BASE64 密碼編解譯」。
+- [ ] 本次完成靜態檢閱及 git diff --check；未執行 build／test/browser。下一項 SYS SS513「外部集成測試」。
 
 ## 2026-12-03 SYS SS511 數據封存公司端交付
 
@@ -4950,4 +4950,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 規格、來源行為、Service/Core table/API、危險操作、密碼編碼差異及家用端 handoff 已寫入 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)，並更新 Function／spec catalog 與本交接檔。
 - [ ] `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 沒有 repo 原生 DDL／metadata；公司桌機受保護 Oracle attachment 不存在，未連 MESTEST／未猜 CREATE。取得 profile 後只讀補 Oracle dictionary，僅交付可信 DDL／CREATE-only。
 - [ ] 家用端先唯讀核 YMES catalog／migrations／權限，再依同版 Oracle DDL 決定是否需要 schema；設計不回傳目的端密碼的設定 API、可信 identifier allowlist、跨 DB 封存 job、逐日取消／重試／部分失敗及受控 schema compare。不得照搬舊 Core SQL 字串組合或可逆 Base64 密碼儲存。
-- [ ] SS511 的封存、刪除、DB schema correct 在 DEV 都是合成演示；未連 PostgreSQL、未做正式 API/schema／migration、未執行 DDL、未 SSH／部署。靜態 review 與 `git diff --check` 後，下一項依清冊 SS512「BASE64 密碼編解譯」。
+- [ ] SS511 的封存、刪除、DB schema correct 在 DEV 都是合成演示；未連 PostgreSQL、未做正式 API/schema／migration、未執行 DDL、未 SSH／部署。靜態 review 與 `git diff --check` 後，下一項依清冊 SS513「外部集成測試」。
+
+## 2026-12-03 SYS SS512 BASE64 密碼編解譯公司端交付
+
+- [x] 核對 CSiMES／THEIL 同 SHA 的單檔 `frmPasswordEncode_Base64`／inline Designer；Encoder／Decoder 都是 UTF-8 Base64 本機程式，沒有 active Service／Core／資料庫呼叫。
+- [x] 完成 `/YMES/SYS/PasswordEncodeBase64` DEV 雙向轉換、空值／格式錯誤處理、文字全選、Enter 焦點移動、清除輸入及返回時清空；明示 Base64 可逆且不會傳輸或保存輸入。
+- [x] 新增 [SS512 規格](docs/modules/SYS/BASE64密碼編解譯_SS512.md)，更新選單／規格索引與兩端 handoff。沒有 DDL／schema／migration／正式 API 工作。
+- [ ] 未執行 build／test/browser。靜態檢閱後依清冊下一項 SYS SS513「外部集成測試」。
