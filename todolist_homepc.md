@@ -6,6 +6,7 @@
 - [ ] 確認家用 YMES 使用的 session provider 與 live catalog；在有來源證明後再設計讀取／清除 API，不要猜建 `TBLLOGININFO` 或複製 session table。API 僅允許 SS508 server ACL 的操作員清除有效 opaque session key，逐筆回報 partial failure，Audit 不記完整 token。DEV 不建立正式 DB schema/API。
 
 ## HOME handoff：RTP01 WaferMap 報表查詢（2026-12-03）
+- [x] 家用端修正 DEV 查詢／選列／身分切換後舊結果及 MAP 殘留、日期驗證；局部型檢、靜態複審與 app-browser 合成操作詳 [模組](docs/modules/RPT/WaferMap報表查詢_RTP01.md)，未驗下載檔或正式 API。
 - [x] 公司端已核對 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)並完成 `/YMES/RPT/WaferMapReport` Vue DEV。正式唯讀 API handoff 包含 Customer／OP／MO／Lot／Component／EndTestTime、Final=`CurVersion=1`／History=所有版本、summary 分頁、複合 wafer key MAP payload，以及同 MO／OP／CustomerLotNo 與 slot 唯一的匯出檢查。
 - [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_PWIPWaferBin_Ext` 與 Customer／OP／System Parameter live schema／既有 migration。桌機未取得同版 Oracle DDL／metadata，未推測 CREATE-only；唯讀報表不新增業務表。
 - [ ] API 不接受 browser SQL／AdditionalXml；Lot 關聯需定義多 MO 行為。現行 Form 呼叫擴充 Bin Service 未傳 selected keys，而 Core 讀取整張 `tbl_PWIPWaferBin_Ext`，正式端改為依 `WaferSerialNo + MONo + SlotNo` 限定查詢；summary 的 N+1 LogGroupSerial count 可改為集合查詢。
@@ -4121,6 +4122,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 家用端完成 schema 比對、API、權限與 template 後 commit/push；公司端 pull 對接。公司端本段未執行 build、測試或瀏覽器驗收。
 
 ## 前一項公司端 handoff：QC218 計數品管項目產品原因對應設定（2026-11-17）
+- [x] 已完成品管項目、原因、產品三個受 gate 保護的真 MVC/Npgsql lookup 切片，54 項合成 HTTP 與新版 29 項隔離 PG 測試、API build 和獨立複審通過；正式 gate/source 未接線、mapping API 尚缺，同產品多目前版本 picker 歧義正在處理，詳 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)。
 - [x] 0176 已於遠端 YMES 建立 `tblqcitemprdreasonmap`，後檢及獨立 catalog／ACL 核對通過；為保持 QC215 匯入相容授予 app 表級 DELETE 與 qcitemno 欄級 SELECT。備份及共享角色權限影響見 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)；未做正式 QC215 匯入 DML，QC218 API 尚待完成。
 - [x] 家用端建立 [review-only 建表／QC215 相依測試](tests/isolated/qc218-create-review/README.md)：正式部署 DLL 的 QC215 確有可選表刪除分支；本機真 MVC／隔離 PG 證實空表無權或僅 DELETE 時匯入失敗並回滾，測試角色加 DELETE 與欄級 SELECT(qcitemno) 後成功。該 review-only 候選 SQL 無條件拒絕執行；後續正式建表與授權結果見上一項。
 
@@ -4236,6 +4238,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 完成後更新 migration/API 文件及本待辦，提交並 push；公司端 pull 後對照 QC201 Production 頁面及回應契約。
 
 ### QC112 品質原因產品指導書（公司端 2026-11-17 交接）
+- [x] 家用端唯讀確認產品 `curversion` 是 numeric(1,0)，修正 QC112 原先使用 boolean 比較及讀取導致產品查詢失敗的程式；真 repository／隔離 PostgreSQL 14 項、API build 與靜態複審通過，詳 [模組](docs/modules/QC/品質原因產品指導書.md)。尚未部署或驗正式 API。
 
 - [x] 2026-11-17 家用端 live audit：QC112 的 `tblsysfunction.functionkey` 與品質資料選單項目已存在；`tblprdproductbasis` 已存在，但來源 `tblqcreasonbasis` 與關聯 `tblqcreasonprdsopfile` 缺表。目錄中的五個 `FILESERVICE*`/`REASONPRDSOPFILEPATH` 參數均不存在於 YMES `tblsyselementbasis`；API 沒有 file-service code，容器只有 Data Protection volume，主機也未掛載 NFS/CIFS。使用者功能授權表未在目前 YMES schema 內盤點到。
 - [x] 閱讀 QC112 規格、公司端 handoff 與資料庫連線紀錄；核對 `/YMES/QC/ReasonProductSOPFile` route、選單及 API 契約。遠端已存在 QC112 Function/Menu 項目，不需另建。

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type BinCounts = Record<string, number>
 type SummaryRow = {
@@ -75,6 +75,21 @@ const viewerId = ref('')
 const viewerFontSize = ref(8)
 const queried = ref(false)
 const message = ref('至少啟用客戶、工單或生產批其中一項，再查詢。')
+
+function clearResults(): void {
+  rows.value = []
+  selectedIds.value = []
+  activeId.value = ''
+  viewerId.value = ''
+  queried.value = false
+}
+watch([criteria, enabled, versionMode], () => {
+  clearResults()
+  message.value = '查詢條件已變更，請重新查詢。'
+}, { deep: true, flush: 'sync' })
+watch(activeId, (id, previous) => {
+  if (id !== previous) viewerId.value = ''
+}, { flush: 'sync' })
 const customers = ['ACME', 'NOVA']
 const operations = ['CP-PROBE-01', 'CP-PROBE-02']
 const selectedRows = computed(() => rows.value.filter(row => selectedIds.value.includes(row.id)))
@@ -91,6 +106,7 @@ function toggleFilter(key: keyof typeof enabled): void {
   if (key === 'customerNo' || key === 'opNo' || key === 'moNo' || key === 'lotNo' || key === 'componentNo') criteria[key] = ''
 }
 function queryRows(): void {
+  clearResults()
   const primary = (enabled.customerNo && criteria.customerNo.trim()) || (enabled.moNo && criteria.moNo.trim()) || (enabled.lotNo && criteria.lotNo.trim())
   if (!primary) {
     rows.value = []
@@ -106,6 +122,10 @@ function queryRows(): void {
   }
   const from = enabled.fromEndTime ? new Date(criteria.fromEndTime).getTime() : Number.NEGATIVE_INFINITY
   const to = enabled.toEndTime ? new Date(criteria.toEndTime).getTime() : Number.POSITIVE_INFINITY
+  if ((enabled.fromEndTime && !Number.isFinite(from)) || (enabled.toEndTime && !Number.isFinite(to))) {
+    message.value = '啟用的 EndTestTime 條件必須為有效日期。'
+    return
+  }
   if (from > to) {
     message.value = 'EndTestTime 起點不可晚於迄點。'
     return

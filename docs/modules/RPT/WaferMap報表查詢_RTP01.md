@@ -49,3 +49,11 @@
 
 - 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
 - 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。
+
+## 2026-12-03 家用端 DEV 狀態修正
+
+- 查詢條件、啟用狀態或 Final／History 變更時同步清除結果、勾選、作用列與 MAP；切換作用列清除原 MAP，需重新 View。每次查詢先清舊結果，啟用時間空值／無效或起迄反序時提示且不保留可匯出的舊選取。
+- App 傳登入者編號，DEV 需非空身分並隨身分變更重新建立；切離 DEV 僅顯示正式 API 未完成。維持 RTP01 原有同 MO／OP／CustomerLot 及 Slot 唯一匯出限制，擴充 Bin toggle 只控制合成匯出欄位。
+- 局部 vue-tsc 通過；合成測試站固定 wrapper SHA `fd5dc5b8ce174552b8d550f950a42086ac756f0735687d831a816c52c4d4bf24`、DEV SHA `1f300ff67c46a17deb3b048d91515bfc36e52b128c5099e90e139813da486c84`，禁止頁面 API 連線。瀏覽器操作見下；未驗正式 DB、ACL 與 Excel 契約。
+- 時間精度待核：DEV 的 datetime-local 迄值採所選分鐘的 :00，來源預設為當日 23:59:59；來源是否把任意分鐘迄點擴為整分鐘未證實，現有 fixture 無秒，正式契約與含秒邊界待驗。
+- app-browser 於固定 SHA 合成站驗證：ACME 查兩筆、勾第一列 View MAP 顯示 WF-AC-0811-01；切第二列清舊文字，再 View 顯示 WF-AC-0811-02；History 清結果／勾選並停用 Export；啟用反序日期及清空起點各有錯誤提示；重查後切 QA-B 重置，關 DEV 顯示正式 API 未完成。未實際下載匯出檔。獨立靜態複審未見範圍內阻擋；Lot 推定第一筆 MO 僅合成近似，正式順序與關聯待核。

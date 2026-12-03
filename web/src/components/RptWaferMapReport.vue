@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue'
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), { developmentPreview: false, currentUserNo: '' })
 const emit = defineEmits<{ close: [] }>()
-const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo.trim()))
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./RptWaferMapReportDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :key="props.currentUserNo" @close="emit('close')" />
   <section v-else class="rtp01-unavailable">
     <p class="eyebrow">RPT / RTP01</p>
     <h1>WaferMap 報表查詢</h1>

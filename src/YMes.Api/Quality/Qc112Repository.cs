@@ -66,9 +66,9 @@ public sealed class Qc112Repository(
 
         using var connection = dataSource.OpenConnection();
         using var command = new NpgsqlCommand("""
-            SELECT productno, productname, issuestate::int, curversion
+            SELECT productno, productname, issuestate::int, curversion=1
             FROM "YMES".tblprdproductbasis
-            WHERE issuestate=2 AND curversion=TRUE
+            WHERE issuestate=2 AND curversion=1
               AND (@search='*' OR position(lower(@search) in lower(productno)) > 0)
             ORDER BY productno;
             """, connection);
@@ -245,7 +245,7 @@ public sealed class Qc112Repository(
             if (await reason.ExecuteScalarAsync(cancellationToken) is null)
                 throw new Qc112RuleException(StatusCodes.Status422UnprocessableEntity, "品質原因不存在或尚未核准。");
         }
-        await using (var product = new NpgsqlCommand("SELECT 1 FROM \"YMES\".tblprdproductbasis WHERE productno=@no AND issuestate=2 AND curversion=TRUE FOR SHARE;", connection, transaction))
+        await using (var product = new NpgsqlCommand("SELECT 1 FROM \"YMES\".tblprdproductbasis WHERE productno=@no AND issuestate=2 AND curversion=1 FOR SHARE;", connection, transaction))
         {
             AddVarchar(product, "no", productNo);
             if (await product.ExecuteScalarAsync(cancellationToken) is null)
