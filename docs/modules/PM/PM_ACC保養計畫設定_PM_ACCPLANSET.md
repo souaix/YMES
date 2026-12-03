@@ -80,3 +80,10 @@ Form 呼叫未限定 THEIL 的 wsPM.CheckPlanWithWorkTime，部署時解析到�
 ## 後續
 
 接續清冊的下一項為 PM_ACCSOP「PM_ACC SOP 設定」。桌機仍只完成來源核對、DEV 假資料、規格與家用端 handoff；Oracle 僅唯讀 metadata，不連 PostgreSQL、不實作正式 API。
+# 2026-12-03 公司 SOP 導航整合防護
+
+公司交付新增 `initialSopNo` 傳入：更新作用 SOP 不可保留前一 SOP 的配件與確認窗；不在本頁固定假資料中的 SOP 應明示無法開啟，不能靜默落到其他 SOP。DEV 元件 SHA-256 `f0d18fbc5374bc4a29b9fc06bb3261d32fb0bd6655f0850d4802c330fecef0a2` 已同步清除選取、視窗和產生快照；切使用者按有效傳入 SOP 初始化。局部 vue-tsc 通過。
+
+本機 5321 隔離 app-browser 實測：VALVE 加入 1002，切傳入 SENSOR 後選取清空；傳未知 SOP 只顯示無法開啟，恢復 VALVE 無舊選取。開 1002 既有工單確認時切 SENSOR，確認窗關閉且選取清除。僅固定合成資料，不代表正式 API、資料庫、排程或跨頁存儲交易已驗證。先前 9d24c6c9 實測紀錄仍只適用當時版本。
+
+後續 SHA-256 `26a96347db20c091dfcc4a6b6ed248597461074a2de4c8a84f1e51fdb333820f` 增加傳入 SOP 變更時清除舊成功提示（讀取錯誤提示保留），重設假資料時保留有效的傳入 SOP。局部 vue-tsc 通過。5321 隔離 app-browser 實測 VALVE 展開 ACC-V-1002 出現成功提示後，切傳入 SENSOR 會清提示；確認重設後仍顯示 `ACC-SOP-2026-SEN-02`。傳入由 A 改成空值時仍沿用目前 SOP，來源語意待核；這些結果僅為 DEV 合成資料，非正式 Service／DB。

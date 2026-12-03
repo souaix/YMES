@@ -6,12 +6,15 @@
 - [ ] 確認實際 backing store 後再查可信 Oracle dictionary／PostgreSQL migration；目前 Form DTO 沒有 DB object 名，桌機沒有受保護 Oracle profile，未猜任何 CREATE SQL。DEV 假設 Confirm 寫 BeGroupMainten=Y 與 MaintenanceTime，需以 server source 改正。
 
 ## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
+- [x] lookup 的遠端 YMES 唯讀 catalog：`tblPMFrequencyBasis`、`tblPMSOPBasis`、`tblEQPEquipmentType` 在非系統 schema 均未找到；`tblSYSYearDefinitionBasis`、`tblEQPEquipmentBasis`、`tblEQPAccessoryBasis` 已存在，app 對設備主檔有 CRUD，對年度與配件主檔無表級 CRUD／欄級 SELECT、INSERT、UPDATE。三個現有表欄位目前均無 default，仍須與來源逐欄比對；未查業務列或改權限。缺的來源 DDL 已列公司 PM506／SS205 與設備類別待辦，不能用年度推測草稿或設備類別未附原生 DDL 的 PG 參考檔直接建表。
+- [x] 家用端對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`XX_tblPMACCMaintenancePlanLog` 已核 repo migrations/reference 與遠端 YMES PostgreSQL 唯讀 catalog；全 schema 精確及去底線同名表均不存在，repo 無三表可信 DDL，未查業務列或修改資料庫。原生 DDL／metadata 已列公司端既有待辦，取得前不猜 CREATE。
 - [x] 公司端完成 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)與 `/YMES/PM/AccSopBatchCopy` DEV；核對 THEIL Form／inline Designer、wsPM Service、clsPMBasis Core 與 XML helper。
 - [ ] 先比對部署版 Form／Service：Form 送 `<eqpsop>`、Service 讀 `<accsop>`，照 repo 程式會把來源 SOP 清單讀成空表並仍回報 success。統一 XML／API DTO，拒絕空清單；成功與失敗逐 SOP 回報。
 - [ ] 依可信 Oracle dictionary／既有 migration 核對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`tblPMFrequencyBasis`、`tblSYSYearDefinitionBasis`、`tblPMSOPBasis` 及設備 lookup；確認完整欄位／byte-char、PK／UK／FK、index 順序、trigger 與頻率排程語意，再建立 CREATE-only migration。
 - [ ] 正式 API 以來源 SOP ID 清單、目標年度與 PlanLaunchDate 計算；確認同年複製、重複提交、無活動設備／零日期、序號併發與逐 SOP 失敗策略。SOP 與計畫新增需交易化，家用端核部署 helper 的 rollback／partial commit。
 
 ## HOME handoff：PM_ACCSOP PM_ACC SOP 設定（2026-12-03）
+- [x] 家用端已修正 DEV 入口切換時舊視窗與舊選取可能殘留的問題；局部型檢、獨立靜態複審與 app-browser 合成資料驗證結果及 SHA 見 [模組紀錄](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)。尚未接正式 API。
 - [x] 公司端完成 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)與 /YMES/PM/AccSopBasis DEV；直接核對 THEIL Form／Def、wsPM Service／clsPMBasis Core、lookup 及計畫下游。
 - [ ] 先確認部署版 THEIL.wsPM.EditACCTypeSOPBasis 是否仍將 clsPMBasis.EditACCTypeSOPBasis 呼叫註解；目前 repo Service 解析 DataStamp 後沒有執行更新，仍記 EventLog 並回傳 success。不得把此 success 當成資料已更新；確認部署版本並決定正式修正與回應契約。
 - [ ] 取得 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog 可信 Oracle metadata，及核對既有 PostgreSQL migration／lookup live schema。桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。
@@ -4327,6 +4330,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC405 異常處理群組（公司端 2026-11-17 交接）
 
+- [x] 已新增 QC405 群組清單真 MVC/Npgsql 唯讀切片並完成隔離 PostgreSQL 及真 MVC 19 項測試與靜態複審；尚未部署或接上正式 gate/source。MVC 自動發現路由後，既有 OP101 lookup 在缺依賴時由 404 變 503；正式 ACL、資料列範圍、app SELECT、其他端點及完整頁面驗收仍待完成，詳見 [QC405 模組](docs/modules/QC/異常處理群組.md)。
 - [x] 0175 已在正式 `YMES` 建立空的 `tblqcholddispgroupbasis`（10 欄及 GroupNo PK）、postcheck 通過且未授 app 表權限；備份與來源限制見 [QC405 模組](docs/modules/QC/異常處理群組.md)。不可重跑 0175；正式 API、資料範圍授權、成員及簽核仍未完成。
 - [x] QC405 群組清單已有未註冊的 [隔離唯讀候選](tests/isolated/qc405-group-read/README.md)：合成 gate／source 測試 21 項與一次性 PostgreSQL 14／Npgsql 合成 SQL 11 項通過，並完成獨立靜態複審；測試及清理範圍見 [PG 測試](tests/isolated/qc405-group-read-pg/README.md)。尚無正式 route、真登入／Function／資料範圍 ACL、使用者／成員端點或寫入；搜尋 collation、500 筆上限與 HTTP 413 契約仍須核實，不能將此候選視為正式 API 完成。
 - [x] 2026-12-02 建表前正式 PG14 `ymes` 全 schema 唯讀 catalog：當時共用 `tblqcholddispgroupbasis` 不存在，後續已依上方 0175 建立；`tblqcmclassbasis`／`tblopbasis` 已存在且 app 有 SELECT，既有權限未更動，未讀業務列。已知 Oracle DDL／PG CREATE-only 保留，缺逐欄 BYTE/CHAR、來源 charset 與完整 index/constraint/trigger metadata 已列公司 QC405。
@@ -6235,6 +6239,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。
 
 ## HOME 2026-12-02 UR201 部門基本資料 handoff
+- [x] 已新增部門清單真 MVC/Npgsql 唯讀切片，完成隔離 PostgreSQL 真 MVC 23 項測試與獨立靜態複審；未部署、未註冊正式 gate/source，正式功能權限、資料列範圍、UI 接線與查詢契約仍待確認。controller 被既有 MapControllers 自動發現，缺 gate/source 回 503；詳 [UR201 模組](docs/modules/USR/部門基本資料_UR201.md)。
 - [x] UR201–UR204 加入 DEV gate 與切換帳號／環境清除合成狀態；四元件 vue-tsc、獨立靜態複審通過。隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，UR201／202／203 的新增視窗切離會關閉；各頁 CRUD 及正式 API／資料庫未完成驗收。
 - [x] PPK／SSH 唯讀盤點：Department 已存在，14 欄、4 項 defaults 與 PK 符合來源 CREATE-only，app 有 SELECT、無表級 DML 或欄級 INSERT／UPDATE；未讀業務列或改遠端，詳模組。
 

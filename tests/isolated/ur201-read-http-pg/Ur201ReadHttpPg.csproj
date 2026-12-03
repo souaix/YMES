@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/Users/DepartmentRead.cs" Link="DepartmentRead.cs" />
+    <Compile Include="../../../src/YMes.Api/Users/DepartmentReadController.cs" Link="DepartmentReadController.cs" />
+  </ItemGroup>
+</Project>

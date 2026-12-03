@@ -75,3 +75,14 @@ repo 目前只有 PM_ACC 表名／欄位使用證據，沒有上述客製主檔�
 ## 後續
 
 下一項依選單清冊為 PM_ACCSOPBATCH「PM_ACC SOP 批次複製」。公司端仍只做來源核對、DEV 假資料與 handoff，不連 PostgreSQL、不實作正式 API/schema；Oracle 僅在本機受保護 profile 存在時唯讀查 metadata。
+## 家用 DEV 防護（2026-12-03）
+
+`PmAccSopDevPreview.vue` SHA-256 `a748383c110e464e02c11e01e74faa8d23bd53abfb682a83ced2f4d4ace408c5`：帳號／DEV 切換同步清理草稿及視窗；搜尋只保留可見勾選，單筆操作依唯一可見選取；編輯／複製及刪除保留目標快照，對話框背景 inert。DEV localStorage 加入資料欄位及重複 SOP 編號檢查、已讀原值比對與保存失敗保護，來源 Edit no-op 仍明示。局部 vue-tsc 及 diff check 通過，並非全量前端建置；跨分頁 localStorage 讀取與寫入不是原子交易，正式 API、DDL 與權限未完成。
+
+本機隔離站 5323 對 `a748383c…` 的 app-browser 測試：搜尋清隱藏選取；多選限制單筆操作，刪除確認列兩筆並取消；Edit no-op 保留原值，複製新列 Creator 為 qa-a；開確認窗後切 qa-b 關窗清選取。另對合成 `rows:[null]` 測試：新增停用、確認重設拒絕覆蓋，QA 比對原值 PASS。未測正式 Service／DB。
+
+後續候選 SHA-256 `7144f66e513fff73a6d868971e332198b09ae2753b5ba4d1c886f19b8008a809` 補保存後先清篩選再選新列，避免隱藏勾選，並拒絕 DEV 流水號超過安全整數上限；局部 vue-tsc 通過。各版測試範圍分開記錄。
+
+`7144f66e…` 於 5323 隔離 app-browser 實測：以 VLV 篩選、複製原列並改為 2028／FREQ-30D 後儲存，搜尋自動清空，五列可見，只有新列 `ACC-SOP-2028-VAL-0005` 勾選且 Creator 為 qa-a。這是合成假資料與 localStorage，未驗正式 DB、Service 或資料權限。
+
+後續 SHA-256 `6b5d2b052827a6284d1996bf9481709ec6f1a41f2a283b0ac834c21958f43156` 修正入口 SOP 變更時關閉舊視窗、清除舊目標與搜尋；有效入口唯一選中對應假列，未知入口停用。局部 vue-tsc 通過。5323 app-browser 實測 VALVE 開 Plan Data 後切 SENSOR，舊窗關閉且唯一選 SENSOR；未知入口顯示無法開啟；VALVE 切空入口清選取，資料操作停用；VLV 篩選後切 SENSOR 會清搜尋並選 SENSOR。這些為合成預覽，非正式權限或資料庫驗證。
