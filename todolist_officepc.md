@@ -4,6 +4,7 @@
 - [x] 核對 THEIL 主 Form／inline Designer、Def、wsPM Add/Edit/Delete/Load／BatchCopy Service 與 clsPMBasis Core；確認 lookup 與 PM_ACC 計畫下游。
 - [x] 完成 /YMES/PM/AccSopBasis 假資料 SOP 清單、Add／Copy、來源 Edit no-op 提示、multi-delete／Plan Log ExecuteState=5 歸檔、Plan Data／Set 入口與重設；新增 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)並更新索引、清冊、handoff 及兩端 TODO。
 - [ ] 來源 Edit Service 將 Core 更新呼叫註解但仍回報 success；搜尋條件亦未送入主查詢 request。桌機受保護 Oracle profile 不存在，客製 SOP／Plan／Plan Log DDL／metadata 未取得、未猜 CREATE。家用端先核部署版本並確認修正契約。
+- [ ] 請以同部署版 Form／Service assembly 與設定核實 `EditACCTypeSOPBasis` 是否仍為 no-op 但回 success、搜尋條件是否確實未傳，以及修正後允許更新欄位、DataStamp／row-count 衝突與回應；另核 Add／Copy 的 `PMEQPSOPNo` 產生與重送語意。請核 `DelACCTypeSOPBasis` 實際呼叫的 `ExecuteSQLNoneQuery_ChkRowCount` 版本、活動 Plan 寫入 Log（ExecuteState=5）後刪 Plan／SOP 的交易、影響列數與失敗回復，及逐筆多選刪除中途失敗時已成功項目的處理；不需業務資料或憑證。`XX_tblPMACCTypeSOPBasis` DDL／metadata 沿用本檔 PM_ACCPLANSET、ACC Plan／Log 沿用 PM099 開立段，`TBLPMFrequencyBasis`／`TBLPMSOPBasis` 沿用 PM506、`TBLSYSYearDefinitionBasis` 沿用 SS205；repo 已有設備狀態／配件類別 source DDL，不重複索取。請核部署版 `LoadAccessoryType`、設備狀態控制 lookup 的實際來源及狀態預設規則，若另有未交對象再提供其同版結構。
 - [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。接著依清冊 PM_ACCSOPBATCH。
 
 ## 2026-12-03 PM_ACCPLANSET PM_ACC 保養計畫設定 DEV 交付
