@@ -4,6 +4,7 @@
 - [x] 新增真 ASP.NET cookie middleware 與 EP301 controller 的 loopback 合成測試，14 項涵蓋兩身分、偽造 actor／scope、缺 gate／拒絕／例外／取消時 source 不讀及 full-only 限制；獨立複審通過，詳 [測試說明](tests/isolated/authorization-cookie-http/README.md)。現有登入未建立可驗證的 Function／資料範圍 provider，尚未接正式授權或資料庫；不能把合成 gate 視為已完成。
 
 ## HOME handoff：XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收（2026-12-03）
+- [x] 家用端修正 DEV 身分切換、掃碼去重、確認快照及矛盾／跨頁資料保護；局部型檢、獨立複審與 app-browser 合成測試已完成，詳 [配件回收模組](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。正式 API 與資料交易仍待同版來源。
 - [x] 公司端完成 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)與 /YMES/PM/AccRecycleGroup DEV；核對 THEIL Form／Designer 與 AccessoryApi consumer 的候選欄位、掃碼／雙擊選取及 POST DTO。
 - [ ] 取得部署版 AccessoryApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務；確認 CanSelect、GetGroupNo 生成、資料來源／owner、授權、逐筆結果、交易／部分成功／冪等及 RowsAffected。
 - [ ] 確認實際資料物件後，再以可信 Oracle dictionary 或 PostgreSQL migrations 核對正式 schema；Form DTO 未透露表名，桌機無受保護 Oracle profile，未查 MESTEST 或猜 CREATE。DEV 合成 GetGroupNo／選取後不可再選只代表狀態模擬。
