@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-03 RTP03 晶圓缺陷報表 DEV 交付
+- [x] 核對 THEIL inline Form／Designer、`IC_CP_PKG.wsWIP.LoadProbingLog_Ext`／`LoadCPWIPWaferBinDefine`、Core `clsLot` 查詢、動態 BIN 與 Fail Bin Pareto 流程。
+- [x] 完成 `/YMES/RPT/WaferDefectChart` DEV：查詢條件／必要欄位驗證、Customer／CP_PROBE OP lookup、Final／History、EndTestTime、結果 grid、單列 Fail Bin 圖表、CSV／SVG 假資料匯出；新增 [RTP03 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)，更新 App、索引、交接與兩端 TODO。
+- [ ] `tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 同版 Oracle DDL／metadata 缺件；本機受保護 Oracle attachment 不存在，未查 MESTEST、未猜 CREATE。家用端先比對 YMES live schema／migration，再確認正式唯讀 API 使用的表與 BIN 擴充邏輯。
+- [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；未執行 build／test/browser。下一項依清冊 RTP02「晶圓視覺化報表」。
+
 ## 2026-12-03 XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收 DEV 交付
 - [x] 核對 THEIL frmACCRecycleGroup／Designer：AccessoryNo、GetAnsNo、GetGroupNo、CanSelect、掃碼／Enter／Add、雙擊加入、重複防護、Refresh、Confirm Group 與 AccessoryApi DTO。
 - [x] 完成 /YMES/PM/AccRecycleGroup DEV：候選／已選配件清單、掃碼／輸入、多選確認與登入者隔離 localStorage。新增 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)，更新 App 路由、索引、清冊、handoff 與兩端 TODO。

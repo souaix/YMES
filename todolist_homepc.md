@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME handoff：RTP03 晶圓缺陷報表（2026-12-03）
+- [x] 公司端完成 [RTP03 Form／Service／Core 規格](docs/modules/RPT/晶圓缺陷報表_RTP03.md)與 `/YMES/RPT/WaferDefectChart` DEV；已核對針測篩選、Final／History、EndTestTime、動態 BIN 擴充及 Fail Bin 定義。DEV 使用合成資料，未呼叫正式 API。
+- [ ] 先唯讀比對 YMES live catalog／existing migrations：`tbl_CPWIPWAFERBINSUMMARY`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_CPSYSBin`、`tblSYSParameter`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 與 Customer／OP lookup。公司桌機無受保護 Oracle profile；四張 bin 表的同版 Oracle DDL／metadata 未在 repo 找到，勿依 Core `SELECT *` 推測欄位或 CREATE SQL。查明既有 relation 後再決定需否新增 schema；本唯讀報表不預期新增業務表。
+- [ ] 依來源建立登入授權保護的唯讀查詢 API：Customer／MO／Lot 三者至少一項、OP 多選、Component、Final（CurVersion=1）／History（不限制版本）、EndTestTime 日期範圍；參數化查詢、限制跨度／筆數、分頁與穩定排序。回傳動態 `binCounts`，依 `P_WAFERMAP_EXTTESTINFO` 確認 BIN101+ 映射。
+- [ ] 確認 Bin Definition 唯一鍵與版本範圍。THEIL Form 依 WaferSerialNo 取 `BinResult=1`，但 summary row 也有 MONo／SlotNo；需檢查同 WaferSerialNo 是否可能命中多筆。核對 Core ComponentNo 條件重複拼接問題並以參數化條件修正。
+- [ ] 公司端未提供 CREATE-only DDL，也未連 PostgreSQL。部署端建立 API／migration 前依可信 Oracle DDL／metadata 與目前 YMES schema 核對，避免重複建立共用 Lot、Component、Customer 或 Bin 主檔。
+
 ## HOME handoff：XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收（2026-12-03）
 - [x] 公司端完成 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)與 /YMES/PM/AccRecycleGroup DEV；核對 THEIL Form／Designer 與 AccessoryApi consumer 的候選欄位、掃碼／雙擊選取及 POST DTO。
 - [ ] 取得部署版 AccessoryApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務；確認 CanSelect、GetGroupNo 生成、資料來源／owner、授權、逐筆結果、交易／部分成功／冪等及 RowsAffected。

@@ -187,6 +187,7 @@ import RptOnlineReasonTopTen from './components/RptOnlineReasonTopTen.vue'
 import RptScriptReport from './components/RptScriptReport.vue'
 import RptSubscriptionManagement from './components/RptSubscriptionManagement.vue'
 import RptReportMap from './components/RptReportMap.vue'
+import RptWaferDefectChart from './components/RptWaferDefectChart.vue'
 import AutoRunScheduleDevPreview from './components/AutoRunScheduleDevPreview.vue'
 import AutoRunHistoryDevPreview from './components/AutoRunHistoryDevPreview.vue'
 import B2BScheduleDevPreview from './components/B2BScheduleDevPreview.vue'
@@ -1048,6 +1049,10 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:RPT:B_WAFER MAP TEST CHART', label: 'Wafer Map 電性測試圖表', shortLabel: 'Wafer Map', functionNo: 'B_WAFER MAP TEST CHART', moduleNo: 'RPT' },
       ],
     }, {
+      id: 'menu:RPT:CP TEST', label: '芯片測試報表', shortLabel: '芯片測試', children: [
+        { id: 'function:RPT:P_WAFER DEFECT CHART', label: '晶圓缺陷報表', shortLabel: '晶圓缺陷', functionNo: 'P_WAFER DEFECT CHART', moduleNo: 'RPT' },
+      ],
+    }, {
       id: 'menu:RPT:BILL BOARD', label: '看板', shortLabel: '看板', children: [
         { id: 'function:RPT:BILLBOARD OPOUTPUT SUMMARY', label: '作業站時段產出看板', shortLabel: '時段產出', functionNo: 'BILLBOARD OPOUTPUT SUMMARY', moduleNo: 'RPT' },
         { id: 'function:RPT:BILLBOARD OPOUTPUT SUMMARY GAUGE', label: '作業站時段產出_良率儀表板', shortLabel: '良率儀表板', functionNo: 'BILLBOARD OPOUTPUT SUMMARY GAUGE', moduleNo: 'RPT' },
@@ -1214,6 +1219,7 @@ const menuSource = ref<'loading' | 'api' | 'fallback' | 'error'>('fallback')
 const menuError = ref('')
 
 const menuRoutes: Record<string, string> = {
+  'function:RPT:P_WAFER DEFECT CHART': appBasePath + '/RPT/WaferDefectChart',
   'function:RPT:QC DAILY OUTPUT': appBasePath + '/RPT/QcDailyOutput',
   'function:RPT:QC WEEKLY OUTPUT': appBasePath + '/RPT/QcWeeklyOutput',
   'function:RPT:ONLINE PRODUCTION': appBasePath + '/RPT/OnlineProduction',
@@ -2160,6 +2166,7 @@ const isRt306ProductYieldWipStatePage = computed(() => activeMasterKey.value ===
 const isRt308MoPackingStatePage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING STATUS STATE REPORT')
 const isRt309MoPackingLogPage = computed(() => activeMasterKey.value === 'function:RPT:MO PACKING STATUS LOG REPORT')
 const isRt401YieldReportPage = computed(() => activeMasterKey.value === 'function:RPT:YIELD REPORT')
+const isRtp03WaferDefectChartPage = computed(() => activeMasterKey.value === 'function:RPT:P_WAFER DEFECT CHART')
 const isRt402ProductYieldPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT YIELD')
 const isRt403ProductOutputMonthPage = computed(() => activeMasterKey.value === 'function:RPT:PRODUCT OUTPUT MONTH')
 const isRt404LotHistoryDetailPage = computed(() => activeMasterKey.value === 'function:RPT:LOT HISTORY DETAIL')
@@ -5276,6 +5283,7 @@ async function signOut(): Promise<void> {
         <RptSplitMergeDraw v-else-if="isRt407SplitMergeDrawPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcDailyOutput v-else-if="isRt408QcDailyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcWeeklyOutput v-else-if="isRt409QcWeeklyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptWaferDefectChart v-else-if="isRtp03WaferDefectChartPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineProduction v-else-if="isRt701OnlineProductionPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineCycleTime v-else-if="isRt702OnlineCycleTimePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineYield v-else-if="isRt703OnlineYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
