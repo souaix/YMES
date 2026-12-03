@@ -6338,3 +6338,13 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] 核實 `tblUSRWorkTimeTemplate` 的活躍樣板關聯、`tblUSRWorkTime` 的 ObjType／ObjNo／WorkDate 複合鍵、WorkYear／WorkMonth、Confirm 語意及既有資料；確認 Confirm 更新是否應限定 WorkYear，避免舊 Core `SetWorkTimeConfirm` 擴大到其他年份。
 - [ ] 建立按授權 SiteNo、年份、月份查詢的唯讀 API；整月替換需同一交易，驗證月份完整日期集合、每日唯一、樣板仍啟用與權限範圍。server 重算 ActualTime、處理跨午夜規則、寫入 Confirm/audit 並回傳逐日結果；不接受 browser 傳入的確認狀態。
 - [ ] 只有取得同版可信 Oracle DDL／metadata 且確認 live table 不存在後，才考慮 PostgreSQL migration。家用端負責 live schema／正式 API／整合驗收；公司桌機只交 Vue DEV／規格，未連 PostgreSQL。
+C:\Users\User
+
+## HOME 2026-12-03 SYS SS509 網頁佈告欄 handoff
+
+- [ ] Pull 最新 main 並閱讀 docs/modules/SYS/網頁佈告欄_SS509.md。公司端已完成 SS509 Vue DEV 與 Form／Service／Core 規格，未連 PostgreSQL、未做正式 API/schema。
+- [ ] 以家用端唯讀 catalog 核對 YMES 所有 schema 與既有 migration；取得部署同版 Oracle tblSYSBulletin 完整 DDL／dictionary 後逐欄比對型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger 與 DataStamp，不以 Caption＋CreateDate 推定主鍵。家用端無原生 DDL 時先記錄缺件，不猜建表。
+- [ ] 實作登入保護的 SS509 列表／新增／編輯／刪除／簽核與公告展示 API。伺服器重新驗 FunctionKey、欄位、狀態、使用者授權和有效期間；全部 SQL 使用參數化，前端檢查不能代替 server validation。
+- [ ] 編輯與狀態更新需以 DataStamp CAS；核准依正式 IssueJobMap／Issue 流程處理 0→2 或 0→1，核對原碼 Caption='111' placeholder、交易與錯誤補償。硬刪／停用需交易內重查狀態及版次。
+- [ ] 裁定狀態 1 刪除的舊 Core no-op／Service success 行為；正式 API 不得回報假成功。批次逐筆回傳成功／失敗或使用全有全無交易，修正舊 Form 多選刪除把作用中列 DataStamp 傳給每個目標的問題。
+- [ ] 公告消費 API 只回傳 IssueState=2 且 StartDate／EndDate 覆蓋 server current time 的列，穩定排序並明確定義邊界；不得讓未凍結／簽核中／停用內容出現在一般公告。

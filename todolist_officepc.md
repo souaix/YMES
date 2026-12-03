@@ -4,7 +4,7 @@
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
 - [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
 - [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。
-- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。下一項依 FunctionKey 清冊 SS509「網頁佈告欄」。
+- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509 已接續完成；下一項依 FunctionKey 清冊 SS510「表單控制項設定」。
 
 ## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
 - [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
@@ -4921,3 +4921,11 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 - [ ] 家用端確認現有登入 cookie／`[Authorize]` 只證明登入，`/api/navigation/menu-tree` 的 repository 並未依登入者套群組權限，不能以 menu 顯示、Function seed 或 PostgreSQL 表 SELECT 充當 EP301 授權。2026-12-03 PPK 僅查 `ymes` catalog：`tblusrusergroup`、`tblusrgroupbasis` 已存在但 `ymes_app` 無 SELECT；`TBLUSRGroupPriv`／`TBLUSRGroupPrivControl`／`TBLUSRGroupPriv_Class` 全 schema 無同名或去底線別名 relation；未讀使用者、群組或其他業務列。
 - [ ] 請提供部署同版 `LoadUserPriv`／`ChkUserSecurity` 等實際 Function 授權路徑的 Core／Service 或去識別 SQL，核對使用者→群組的 GroupType、AgentOf／代理有效日期、群組簽核狀態、`PrivType=0`／`PrivNo` 與 `TBLSYSFUNCTION.PrivOption` 的套用、無權限／多群組／管理員例外；確認 EP301（FunctionNo `CARRIER CATEGORY`）清單查詢是否需特定 Function 權限、可見範圍與 CRUD／簽核各自的權限及去識別合成測例。三張 GroupPriv 原生 DDL／dictionary 缺件已列 UR104，請沿原待辦提供，不重索 UserGroup 或已存在表 DDL；勿提供憑證及真實帳號或業務列。
+
+## 2026-12-03 SYS SS509 網頁佈告欄公司端交付
+
+- [x] 核對 CSiMES／THEIL 同雜湊的 frmBulletin、frmBulletinDef inline Designer、wsSYS Service、clsSYSBulletin 與 clsBasis_UPD Core；完成 /YMES/SYS/Bulletin DEV 假資料清單、四狀態篩選、標題查詢、新增／未凍結編輯／刪除停用／簽核模擬。
+- [x] 規格與來源風險寫入 docs/modules/SYS/網頁佈告欄_SS509.md；更新 MODULE_REPLICATION_SPEC_INDEX、MES_MENU_FUNCTION_INVENTORY、公司 handoff 與家用端 API/schema 待辦。
+- [ ] 桌機受保護 Oracle attachment 不存在；未連 MESTEST或猜 CREATE。若日後 profile 安全可用，再唯讀補 tblSYSBulletin 原生 DDL／dictionary，不讀業務列。
+- [ ] 下一個尚未復刻 FunctionKey 為 SS510 表單控制項設定；依清冊持續核對來源並完成 DEV 與交接。
+- 公司端未連 PostgreSQL、未建立 schema／migration、未實作正式 API、未 SSH／部署；本次未執行 build、測試或瀏覽器驗證。
