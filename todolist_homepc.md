@@ -48,7 +48,7 @@
 ## HOME handoff：SYS SS604 監控節點日誌查詢（2026-12-03）
 - [x] 2026-12-04 app-browser 隔離站已補查詢、IP／HOLD、反序日期、切身份及關 DEV 指定操作；範圍見 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。完整 App／正式 API 尚待驗。
 - [x] PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547` 全 schema catalog：`tblSYSMonitorNodeLog` 與 `tblSYSMonitorLog` 同名或去底線等價 relation／type 均不存在，故無欄位、owner、鍵及 app SELECT 可核；未讀業務列或改庫，原廠 DDL 缺件已列公司端。
-- [ ] DEV 候選已完成局部型檢、12 項合成 setup 測試、靜態複審及 app-browser 指定合成操作；仍待完整 App、同日時間邊界與正式驗收，詳 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。
+- [ ] DEV 候選已完成局部型檢、14 項合成 setup 測試、靜態複審及 app-browser 指定合成操作（含同日反序時間與跨日含界）；仍待完整 App 與正式驗收，詳 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。
 - [x] 公司端完成 [SS604 Form／Service／Core／Agent 規格](docs/modules/SYS/監控節點日誌查詢_SS604.md) 與 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／migration 核對 Agent 寫入的 `tblSYSMonitorNodeLog` 是否已存在、欄位、型別、nullable/default、PK／index、owner 與 app 權限；公司桌機缺同版 Oracle DDL／受保護 profile，沒有猜 CREATE-only。先核實部署 Agent 是否已使用既有表，避免重複建表。
 - [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、NodeStatus 與 MonitorTime 起迄；限制使用者可查節點、日期跨度和分頁筆數，提供穩定排序。禁止瀏覽器傳送 AdditionalXml／任意 SQL，也不提供一般使用者寫入／刪除日誌端點。

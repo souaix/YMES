@@ -31,6 +31,11 @@ function check(label, test) { test(); count++; console.log('PASS ' + label) }
 async function main() {
   check('initially not queried', () => assert.equal(s.hasQueried, false))
   s.query(); check('unfiltered returns six synthetic rows', () => assert.equal(s.results.length, 6))
+  const firstThreeDays = ['DEV-NODE-0001', 'DEV-NODE-0002', 'DEV-NODE-0003'].map(id => {
+    const row = s.results.find(item => item.serialNo === id)
+    assert.ok(row, 'synthetic fixture must include ' + id)
+    return row.monitorTime.slice(0, 10)
+  })
   s.queryDraft.nodeIp = '192.0.2.10'; s.queryDraft.useIp = true
   check('draft change clears old results', () => { assert.equal(s.hasQueried, false); assert.equal(s.results.length, 0) })
   s.query(); check('exact IP returns three', () => assert.equal(s.results.length, 3))
@@ -44,6 +49,18 @@ async function main() {
   check('reversed days rejected', () => { assert.equal(s.hasQueried, false); assert.ok(s.queryError) })
   s.queryDraft.fromTime = '2026-12-03T23:00'; s.queryDraft.endTime = '2026-12-03T01:00'; s.query()
   check('same day accepted regardless of time', () => { assert.equal(s.hasQueried, true); assert.equal(s.queryError, '') })
+  s.queryDraft.useIp = false; s.queryDraft.useStatus = false
+  s.queryDraft.fromTime = firstThreeDays[1] + 'T23:59:59'; s.queryDraft.endTime = firstThreeDays[1] + 'T00:00:00'; s.query()
+  check('same day with reversed times includes that day and excludes adjacent days', () => {
+    assert.equal(s.hasQueried, true)
+    assert.equal(s.queryError, '')
+    assert.deepEqual(Array.from(s.results, row => row.serialNo), ['DEV-NODE-0002'])
+  })
+  s.queryDraft.fromTime = firstThreeDays[0] + 'T23:59:59'; s.queryDraft.endTime = firstThreeDays[2] + 'T00:00:00'; s.query()
+  check('different boundary days include both full endpoint days', () => {
+    assert.equal(s.hasQueried, true)
+    assert.deepEqual(Array.from(s.results, row => row.serialNo), ['DEV-NODE-0001', 'DEV-NODE-0002', 'DEV-NODE-0003'])
+  })
   props.currentUserNo = 'QA-B'; await vue.nextTick()
   check('identity change resets query', () => { assert.equal(s.hasQueried, false); assert.equal(s.queryDraft.nodeIp, ''); assert.equal(s.queryDraft.useMonitorTime, false) })
   s.query(); props.developmentPreview = false; await vue.nextTick()
