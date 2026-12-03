@@ -1,5 +1,7 @@
 # 公司端待辦
 
+- [ ] PM_ACC 批次保養請協助尋找同部署版 `AccessoryApi` server 專案／repo 或 DLL/PDB 與呼叫設定，提供 `GetGroupMaintenanceList`／`ConfirmGroupMaintenance` 的 Controller、Service、SQL／SAP 邊界及版本線索；確認 backing store 後補相關原生 DDL／metadata、更新範圍、交易、錯誤與重送語意。不需憑證或業務資料；找不到請記錄缺件。
+
 ## 2026-12-03 XX_PMACCBATCHMAINTENANCE_THEIL PM_ACC 批次保養 DEV 交付
 - [x] 核對 THEIL `frmACCBatchMaintenance`／Designer 與 HTTP consumer；確認 dates、BeGroupMainten=Y、GetGroupNo／GetAnsNo、AccessoryCount／AccessoryNo、user／SAP parameters 與 API DTO。
 - [x] 完成 `/YMES/PM/AccBatchMaintenance` DEV：日期／Y 篩選、群組／配件雙 Grid、多選、確認後 refresh 與 localStorage 假資料。新增 [PM_ACC 批次保養規格](docs/modules/PM/PM_ACC批次保養_XX_PMACCBATCHMAINTENANCE_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。
