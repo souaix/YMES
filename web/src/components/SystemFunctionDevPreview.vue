@@ -42,6 +42,7 @@ const initialRows: FunctionRow[] = [
   ['SYS OBJECT FILE FORM', '系統物件對應表', 'SYS', 5, 0, 0, 'frmObjectFileForm', 'SS_ObjectFileForm.dll', 'SS105'],
   ['SYS PARAMETER', '系統參數', 'SYS', 6, 0, 0, 'frmSYSParameterBasis', 'SS_ParameterBasis.dll', 'SS201'],
   ['SYS FUNCTION CONTROL', '表單控制項設定', 'SYS', 7, 0, 0, 'frmSYSFunctionControl', 'SS_FunctionControl.dll', 'SS510'],
+  ['DATA ARCHIVE', '數據封存', 'SYS', 14, 0, 0, 'frmDataArchive', 'SS_DataArchive.dll', 'SS511'],
   ['MES PARAMETER', 'MES參數', 'SYS', 8, 0, 0, 'frmMesParameter', 'SS_MesParameter.dll', 'SS202'],
   ['ERP SETTING', '外部系統整合設定', 'SYS', 9, 0, 0, 'frmERPSetting', 'SS_ERPSetting.dll', 'SS203'],
   ['UNIT BASIS', '單位設定', 'SYS', 10, 0, 0, 'frmUnitBasis', 'SS_UnitBasis.dll', 'SS204'],
