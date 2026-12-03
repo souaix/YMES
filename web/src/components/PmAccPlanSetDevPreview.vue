@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type Frequency = { no: string; name: string; kind: 0 | 1 | 2 | 3; period: number; fixed: string }
 type Sop = { no: string; year: number; type: string; frequencyNo: string; frequencyName: string; pmSopNo: string }
@@ -10,7 +10,7 @@ type Fixture = { version: 1; nextSerial: number; plans: Plan[]; logs: PlanLog[] 
 type Department = { no: string; name: string; holidays: string[] }
 type Dialog = 'reexpand' | 'worktime' | 'workorders' | 'past' | 'empty' | 'print' | null
 
-const props = withDefaults(defineProps<{ developmentPreview?: boolean }>(), { developmentPreview: false })
+const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string }>(), { developmentPreview: false, initialSopNo: '' })
 const emit = defineEmits<{ close: [] }>()
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview)
 const storageKey = 'ymes.dev.pm.acc-plan-set.v1'
@@ -85,6 +85,9 @@ function dateLabel(value: string) { return value ? value.replaceAll('-', '/') : 
 
 const fixture = ref<Fixture>(readFixture())
 const activeSopNo = ref(sops[0].no)
+watch(() => props.initialSopNo, (value) => {
+  if (value && sops.some((row) => row.no === value)) activeSopNo.value = value
+}, { immediate: true })
 const launchDate = ref(dateText(new Date()))
 const workTimeNo = ref('')
 const unplannedSearch = ref('')

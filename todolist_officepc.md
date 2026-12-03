@@ -1,10 +1,16 @@
 # 公司端待辦
 
+## 2026-12-03 PM_ACCSOP PM_ACC SOP 設定 DEV 交付
+- [x] 核對 THEIL 主 Form／inline Designer、Def、wsPM Add/Edit/Delete/Load／BatchCopy Service 與 clsPMBasis Core；確認 lookup 與 PM_ACC 計畫下游。
+- [x] 完成 /YMES/PM/AccSopBasis 假資料 SOP 清單、Add／Copy、來源 Edit no-op 提示、multi-delete／Plan Log ExecuteState=5 歸檔、Plan Data／Set 入口與重設；新增 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)並更新索引、清冊、handoff 及兩端 TODO。
+- [ ] 來源 Edit Service 將 Core 更新呼叫註解但仍回報 success；搜尋條件亦未送入主查詢 request。桌機受保護 Oracle profile 不存在，客製 SOP／Plan／Plan Log DDL／metadata 未取得、未猜 CREATE。家用端先核部署版本並確認修正契約。
+- [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。接著依清冊 PM_ACCSOPBATCH。
+
 ## 2026-12-03 PM_ACCPLANSET PM_ACC 保養計畫設定 DEV 交付
 - [x] 核對 THEIL Form／inline Designer、THEIL／標準 wsPM Service／Core 與 CheckWorkTime；完成 /YMES/PM/AccMaintenancePlanSet 三清單、多選配件、日期預覽、重展／工單／日期提示、假行事曆及報表互動。
 - [x] 新增 [PM_ACCPLANSET 規格](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)，更新索引、清冊、handoff 與兩端 TODO。記錄 CheckPlanWithWorkTime 路由歧異及零日期只刪不插風險。
 - [ ] 桌機指定 Oracle attachment 不存在；未連 MESTEST、未猜 DDL／CREATE-only。家用端需核正式 Service 路由、表結構及交易契約。
-- [x] 靜態檢閱及 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。接著依清冊 PM_ACCSOP。
+- [x] 靜態檢閱及 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未實作正式 API/schema。後續 PM_ACCSOP 已交付，接著依清冊 PM_ACCSOPBATCH。
 
 ## 2026-12-03 PM_ACCPLANADJ PM_ACC 保養計畫調整 DEV 交付
 - [x] 直接核對 THEIL Form／Def、標準 wsPM.Load/Edit/MoveEQPMaintenancePlan 與標準 clsPMBasis，再比對 THEIL Load/Edit/MoveACCMaintenancePlan／XX_tblPMACC... Core；確認 Form 實際呼叫一般設備計畫方法，ACC 專用 API 未被呼叫。
