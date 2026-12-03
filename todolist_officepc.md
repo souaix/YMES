@@ -1,11 +1,18 @@
 # 公司端待辦
 
+## 2026-12-03 SYS SS603 監控程序日誌查詢公司端交付
+- [x] PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer 同 SHA、CSiMES Standard／Customer Production／THEIL wsSYS Service 同 SHA、Standard／THEIL Query Core 同 SHA、CSiMES／THEIL Agent 同 SHA；追出 `tblSYSMonitorLog` 新增、狀態變化條件及寫入欄位。
+- [x] 完成 `/YMES/SYS/MonitorServiceLogQuery` DEV 假資料唯讀畫面：節點 IP／名稱／程序名稱／MonitorType／日期條件、狀態色彩、SendMail／NoticeGroupNo／ExceptionInfo、SerialNo 排序。保留 Form 日期只傳日、Core 含界整日的行為；沒有呼叫 Service、Agent、NLog、API 或 SQL。
+- [x] 新增 [SS603 規格與家用端唯讀 API/schema handoff](docs/modules/SYS/監控程序日誌查詢_SS603.md)，更新 App fallback menu／route、規格索引、選單清冊、兩端 TODO 與桌機交接。
+- [ ] `tblSYSMonitorLog` 同版可信 Oracle DDL／metadata 缺件；本桌機受保護 Oracle profile／attachment 不存在，未連 MESTEST、未猜欄型或 CREATE-only。確認此 Agent 寫入表與家用端現有 schema／migration，勿盲目重建。
+- [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema／migration／部署；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。舊 Core `Select *` 無條件上限，家用端唯讀 API handoff 要求必填日期範圍、授權與分頁。下一項 SYS SS604「監控節點日誌查詢」。
+
 ## 2026-12-03 SYS SS602 監控程序設定公司端交付
 - [x] PowerShell 5.1 核對 CSiMES／THEIL 六個 Form／Designer 同 SHA、CSiMES Standard／Customer Production／THEIL wsSYS 同 SHA、Standard／THEIL Query／Core 同 SHA；追查四張設定表、CRUD／DataStamp、Agent 狀態／排程、檔案／HTTP／異常規則消費。
 - [x] 完成 `/YMES/SYS/MonitorServiceBasis` DEV 假資料：主檔搜尋與 Add／Edit／Copy／Delete，File／InterFace／Error 明細 CRUD、身份欄位鎖定、DataStamp 示意、Agent 狀態唯讀及異常表欄位合成目錄。沒有呼叫 Service、SQL、HTTP、檔案系統或 Agent。
 - [x] 新增 [SS602 規格與家用端 handoff](docs/modules/SYS/監控程序設定_SS602.md)，更新規格索引、選單清冊、兩端 TODO 與公司端交接。
 - [ ] `tblSYSMonitorBasis`、`tblSYSMonitorFile`、`tblSYSMonitorInterFace`、`tblSYSMonitorErrorBasis` 缺同版可信 Oracle DDL／metadata；本桌機受保護 Oracle profile／attachment 不存在，未連 MESTEST、未猜欄型或 CREATE-only。家用端需合併核對 SS601 節點相關表。
-- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；靜態檢閱與 `git diff --check` 完成，未執行 build／test/browser。Agent 動態錯誤 SQL 風險已交接。下一項 SYS SS603「監控程序日誌查詢」。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；靜態檢閱與 `git diff --check` 完成，未執行 build／test/browser。Agent 動態錯誤 SQL 風險已交接。SS603 已接續完成。
 
 ## 2026-12-03 SYS SS601 監控節點設定公司端交付
 - [x] 家用端 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：全 schema（含非系統）的 `pg_class` relation 與 `pg_type` 中，六張監控表同名／去底線等價物件均缺；`YMES.tblusrgroupbasis` 已存在、10 欄、PK `(groupno)`，app 表級 CRUD 與 10 欄欄級 SELECT 均無。未讀業務列或改庫，不涵蓋其他資料庫。群組沿用既有參考，不重索 DDL 或重建；六張監控表缺件維持下列待辦。

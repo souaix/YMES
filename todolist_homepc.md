@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME handoff：SYS SS603 監控程序日誌查詢（2026-12-03）
+- [x] 公司端完成 [SS603 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序日誌查詢_SS603.md) 與 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
+- [ ] 以家用端唯讀 catalog／既有 migration 確認 Agent 寫入的 `tblSYSMonitorLog` 是否已存在、欄型、nullable/default、PK／UK／index／partition，及 `SerialNo`／MonitorTime 索引；公司桌機無同版 DDL／受保護 Oracle profile，未猜 CREATE-only。Agent 寫狀態變更歷程，避免建出重複來源表。
+- [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、MonitorServiceName、MonitorServiceType、MonitorType、SerialNo 及 MonitorTime；沿用含界日期語意並驗證起迄。必須限制最大日期區間、分頁筆數及使用者可查節點，不能照搬舊 Core 無條件 `Select *`／無分頁行為。
+- [ ] 確認 ServiceStatus、MonitorType、SendMail 的正式 ValueList labels、`ServiceStatus=4` 意義、Agent 同一狀態重複記錄／初始狀態語意，以及 NLog 文字檔是否另有受控診斷需求。SS603 API 只查 Agent 歷程表，不混入 NLog 檔案，不提供一般使用者寫入／刪除日誌端點。
+
 ## HOME handoff：SYS SS602 監控程序設定（2026-12-03）
 - [x] 公司端完成 [SS602 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序設定_SS602.md) 與 `/YMES/SYS/MonitorServiceBasis` Vue DEV 假資料頁；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 先以同版 Oracle DDL／metadata 或家用端受保護唯讀 catalog 核對 `tblSYSMonitorBasis`、`tblSYSMonitorFile`、`tblSYSMonitorInterFace`、`tblSYSMonitorErrorBasis`，並合併 SS601 的 `tblSYSMonitorNodeBasis`／`tblSYSMonitorNodeDetail`。確認欄位型別、null/default、PK／UK／index／FK、DataStamp 與 Agent 寫入狀態欄位，再按既有 YMES schema／migration 設計 CREATE／migration；桌機無受保護 Oracle profile，未猜 DDL。

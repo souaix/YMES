@@ -1,6 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+最新接續點（2026-12-03）：SYS SS603「監控程序日誌查詢」已完成 CSiMES／THEIL Form、三套 wsSYS Service、Standard／THEIL Query Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 查詢。Agent 只在程序狀態變化時寫 `tblSYSMonitorLog`；WinForms 日期參數會忽略時分秒，查完整起迄日期。資料表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；舊 Core 無條件掃描及分頁上限，正式 API 必須設日期範圍、授權和分頁。詳 [SS603 規格與家用端 handoff](modules/SYS/監控程序日誌查詢_SS603.md)。下一項 SYS SS604「監控節點日誌查詢」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+
+前一接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」。
 
 前一接續點（2026-12-03）：SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對與 /YMES/SYS/MonitorNodeBasis Vue DEV 主檔／監控對象互動，詳 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。兩張直接表及刪除相依資料表的可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE。下一項 SYS SS602「監控程序設定」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 

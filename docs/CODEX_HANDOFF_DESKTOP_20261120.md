@@ -2,11 +2,15 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SS602「監控程序設定」已完成 CSiMES／THEIL Form、CSiMES Standard／Customer Production／THEIL Service、Standard／THEIL Query／Core 與 CSiMES Agent 核對；完成 `/YMES/SYS/MonitorServiceBasis` Vue DEV 主檔及 File／InterFace／Error 明細。四張直接表同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／未猜 CREATE。Agent 的異常規則會拼接表／欄識別字，家用端需 allowlist／參數化。詳 [SS602 規格](modules/SYS/監控程序設定_SS602.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。下一項 SYS SS603「監控程序日誌查詢」。
+SYS SS603「監控程序日誌查詢」已核對 CSiMES／THEIL Form、CSiMES Standard／Customer Production／THEIL Service、Standard／THEIL Query Core 與 CSiMES／THEIL Agent；完成 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成歷程查詢。`tblSYSMonitorLog` 同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。Agent 只在狀態變化時寫歷程；舊 Core 無條件上限，家用端須新增唯讀授權、日期範圍與分頁。詳 [SS603 規格](modules/SYS/監控程序日誌查詢_SS603.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。下一項 SYS SS604「監控節點日誌查詢」。
 
 ## 前一接續狀態（2026-12-03）
 
-SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對、Vue DEV 主檔與監控對象互動。直接表 DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／未猜 CREATE。詳 [SS601 規格](modules/SYS/監控節點設定_SS601.md)。SS602 已接續完成。
+SYS SS602「監控程序設定」已完成 CSiMES／THEIL Form、Service、Query、Core 與 Agent 核對，Vue DEV 主檔及 File／InterFace／Error 明細。四張直接表缺可信同版 DDL／metadata，未連 MESTEST／未猜 CREATE；Agent 動態錯誤 SQL 風險已交家用端。詳 [SS602 規格](modules/SYS/監控程序設定_SS602.md)。SS603 已接續完成。
+
+## 更前接續狀態（2026-12-03）
+
+SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對、Vue DEV 主檔與監控對象互動。直接表 DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／未猜 CREATE。詳 [SS601 規格](modules/SYS/監控節點設定_SS601.md)。SS602、SS603 已接續完成。
 
 ## 前一接續狀態（2026-12-03）
 
