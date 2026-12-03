@@ -1,6 +1,6 @@
 # RTP01 WaferMap 報表查詢
 
-狀態：公司端 Vue DEV 假資料與來源規格完成；家用端正式唯讀 API／schema 尚未核對。
+狀態：公司端 Vue DEV 假資料與來源規格完成；家用端已做下列唯讀 catalog 盤點，正式 API、完整 schema 相容性及授權尚未完成。
 
 ## 來源與範圍
 
@@ -47,8 +47,8 @@
 
 ## 未驗證
 
-- 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
-- 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。
+- 公司交付當時未連 MESTEST 或 YMES PostgreSQL，亦未實作／驗收正式 API、schema 或 migration；後續家用端的 DEV 驗證與唯讀 catalog 結果見下。
+- 公司交付當時未執行 build／test/browser；家用端後續 DEV 驗證按版本記錄如下，不代表正式驗收。
 
 ## 2026-12-03 家用端 DEV 狀態修正
 
@@ -57,3 +57,11 @@
 - 局部 vue-tsc 通過；合成測試站固定 wrapper SHA `fd5dc5b8ce174552b8d550f950a42086ac756f0735687d831a816c52c4d4bf24`、DEV SHA `1f300ff67c46a17deb3b048d91515bfc36e52b128c5099e90e139813da486c84`，禁止頁面 API 連線。瀏覽器操作見下；未驗正式 DB、ACL 與 Excel 契約。
 - 時間精度待核：DEV 的 datetime-local 迄值採所選分鐘的 :00，來源預設為當日 23:59:59；來源是否把任意分鐘迄點擴為整分鐘未證實，現有 fixture 無秒，正式契約與含秒邊界待驗。
 - app-browser 於固定 SHA 合成站驗證：ACME 查兩筆、勾第一列 View MAP 顯示 WF-AC-0811-01；切第二列清舊文字，再 View 顯示 WF-AC-0811-02；History 清結果／勾選並停用 Export；啟用反序日期及清空起點各有錯誤提示；重查後切 QA-B 重置，關 DEV 顯示正式 API 未完成。未實際下載匯出檔。獨立靜態複審未見範圍內阻擋；Lot 推定第一筆 MO 僅合成近似，正式順序與關聯待核。
+
+## 2026-12-03 家用唯讀 catalog 與來源缺口
+
+- 家用端透過既有 PPK／SSH 管道對 PostgreSQL `ymes`／5432、system identifier `7483802566828922547` 做 READ ONLY catalog 查詢；不讀業務列、不修改資料庫或權限。`tbl_PWIPWaferBin_Ext` 在全 schema 大小寫／去底線等價的 `pg_class` 各類 relation 與 `pg_type` 中均未見。沿用先前 RTP02／RTP03 盤點，`TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE` 的等價 relation／type 均缺；repo reference／migrations 尚未找到這四表可信 DDL，不得猜建。
+- 本輪新核 `YMES.tblwiplotstate` 為 postgres 擁有的普通表、app 有表級 SELECT、PK 為 `(lotno, opno, status)`；`YMES.tblentcustomerbasis` 也是 postgres 擁有的普通表、app 有表級 SELECT、PK 為 `(customerno)`。本輪對這兩表未查欄數、其他 index、trigger 或欄級 ACL，亦未逐欄核對來源。
+- 沿用 RTP03 既有只讀結果：LotBasis、ComponentState、SYSParameter、CustomerBasis、OPBasis 與 OPProperty 已存在且 app 有表級 SELECT；該結果不等於已逐欄對照或驗證實際報表權限。具體既有 PK／index／非系統 trigger 範圍見 [RTP03 模組](晶圓缺陷報表_RTP03.md)。
+- 探索性候選 `YMES.tblwipcont_component` 存在、owner postgres、app 無表級 SELECT、無 PK；本輪未核其欄級 ACL、其他 index 或 trigger，亦未證實 RTP01 實際 join 此表。先前 RTP02 盤點的 `tbloemoproperty` 與 `tblwipcomponentbasis` 存在但 app 無表級 SELECT、欄級 ACL 未核；MOProperty／ComponentBasis 是否為 RTP01 實際匯出 join 仍待來源確認。不可因候選表存在而推定來源或自行擴權。
+- 公司補件沿用 [RTP02](晶圓視覺化報表_RTP02.md)／[RTP03](晶圓缺陷報表_RTP03.md) 對 Summary、Map、BinDefine、SystemBin、WaferParameter、Ext 的既有待辦，不重索已交文件。模板只確知 FunctionNo `P_BinSummary And WaferMAP` 經 `wsSYS.GetTemplateFile`／`funLoadFileExtension` 取得；實體儲存表、模板內容／副檔名與授權路徑尚未證實，不猜表。MAP 壓縮內容與長度、三欄 wafer key 唯一性與資料範圍、多 MO 順序、Ext 限所選 keys、含秒邊界及真 XLS／XLSX 版面均待核；正式 API 和 Excel 匯出未完成。
