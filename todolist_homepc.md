@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
+- [x] lookup 的遠端 YMES 唯讀 catalog：`tblPMFrequencyBasis`、`tblPMSOPBasis`、`tblEQPEquipmentType` 在非系統 schema 均未找到；`tblSYSYearDefinitionBasis`、`tblEQPEquipmentBasis`、`tblEQPAccessoryBasis` 已存在，app 對設備主檔有 CRUD，對年度與配件主檔無表級 CRUD／欄級 SELECT、INSERT、UPDATE。三個現有表欄位目前均無 default，仍須與來源逐欄比對；未查業務列或改權限。缺的來源 DDL 已列公司 PM506／SS205 與設備類別待辦，不能用年度推測草稿或設備類別未附原生 DDL 的 PG 參考檔直接建表。
 - [x] 家用端對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`XX_tblPMACCMaintenancePlanLog` 已核 repo migrations/reference 與遠端 YMES PostgreSQL 唯讀 catalog；全 schema 精確及去底線同名表均不存在，repo 無三表可信 DDL，未查業務列或修改資料庫。原生 DDL／metadata 已列公司端既有待辦，取得前不猜 CREATE。
 - [x] 公司端完成 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)與 `/YMES/PM/AccSopBatchCopy` DEV；核對 THEIL Form／inline Designer、wsPM Service、clsPMBasis Core 與 XML helper。
 - [ ] 先比對部署版 Form／Service：Form 送 `<eqpsop>`、Service 讀 `<accsop>`，照 repo 程式會把來源 SOP 清單讀成空表並仍回報 success。統一 XML／API DTO，拒絕空清單；成功與失敗逐 SOP 回報。
@@ -6233,6 +6234,7 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 - [ ] `UpdINVInfo` 會覆寫 `OrgState`，正式 schema 應另存原始狀態與狀態事件。家用端負責 live schema、migration、正式 API、ERP integration、恢復與整合驗收；公司端只交付 DEV／來源 handoff，未連 PostgreSQL、未實作 API。
 
 ## HOME 2026-12-02 UR201 部門基本資料 handoff
+- [x] 已新增部門清單真 MVC/Npgsql 唯讀切片，完成隔離 PostgreSQL 真 MVC 23 項測試與獨立靜態複審；未部署、未註冊正式 gate/source，正式功能權限、資料列範圍、UI 接線與查詢契約仍待確認。controller 被既有 MapControllers 自動發現，缺 gate/source 回 503；詳 [UR201 模組](docs/modules/USR/部門基本資料_UR201.md)。
 - [x] UR201–UR204 加入 DEV gate 與切換帳號／環境清除合成狀態；四元件 vue-tsc、獨立靜態複審通過。隔離 app-browser 逐頁驗切離 DEV 隱藏假資料，UR201／202／203 的新增視窗切離會關閉；各頁 CRUD 及正式 API／資料庫未完成驗收。
 - [x] PPK／SSH 唯讀盤點：Department 已存在，14 欄、4 項 defaults 與 PK 符合來源 CREATE-only，app 有 SELECT、無表級 DML 或欄級 INSERT／UPDATE；未讀業務列或改遠端，詳模組。
 
