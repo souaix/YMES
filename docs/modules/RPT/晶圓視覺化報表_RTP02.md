@@ -46,3 +46,10 @@
 
 - 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
 - 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。
+
+## 2026-12-03 家用端 DEV 狀態修正
+
+- 條件、啟用狀態或 Final／History 變更時同步清除結果、勾選、作用列與 Wafer Map，需重新查詢才能檢視或匯出；切換作用列清除先前地圖，避免以舊晶圓圖執行 SVG 匯出。查詢時清除本次 Bin 色彩暫存，與來源重新查詢的行為一致。
+- 已啟用的時間必須有效，雙邊反序會提示且不保留舊結果；未啟用的時間不限制查詢。App 傳入登入者編號，DEV 預覽要求非空身分並隨身分更換重新建立；關閉 DEV 時顯示正式 API 未完成。
+- 單元件 `vue-tsc --noEmit` 與指定檔案 `git diff --check` 通過；合成隔離站固定 wrapper SHA `609dad3eb9bdb859927e268b1dc17761bbda56a8d72ddb6074cf9cddcae5602d`、DEV SHA `618a2e947407023326f6540a8be77d895d88ca49485dc9c6a7c5d82b7055934a`，禁止頁面 API 連線。瀏覽器操作見下一條；未驗正式 DB、授權或 XLSX 契約。
+- app-browser 於上述固定 SHA 的合成隔離站驗證：ACME 查詢兩筆、勾首列並單片檢視顯示 WF-AC-0811-01；切第二列清圖並停用 SVG，再檢視顯示 WF-AC-0811-02；切 History 清結果及勾選並停用匯出；日期反序顯示錯誤；重查後切 QA-B 清條件與結果，關 DEV 顯示正式 API 未完成。未實際下載匯出檔，未驗全部色彩與版面。

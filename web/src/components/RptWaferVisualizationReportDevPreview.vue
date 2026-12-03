@@ -67,6 +67,22 @@ const draftColor = ref(defaultColors.BIN1)
 const pageLayout = ref<'single' | 'multi'>('single')
 const hasQueried = ref(false)
 
+function clearResults(): void {
+  rows.value = []
+  selectedIds.value = []
+  activeId.value = ''
+  mapRowId.value = ''
+  hasQueried.value = false
+}
+
+watch([criteria, enabled, resultMode], () => {
+  clearResults()
+  message.value = '查詢條件已變更，請重新查詢。'
+}, { deep: true, flush: 'sync' })
+watch(activeId, (id, previous) => {
+  if (id !== previous) mapRowId.value = ''
+}, { flush: 'sync' })
+
 const customers = ['ACME', 'NOVA', 'ORBIT']
 const operations = ['CP-PROBE-01', 'CP-PROBE-02']
 const selectedRows = computed(() => rows.value.filter(row => selectedIds.value.includes(row.id)))
@@ -107,6 +123,8 @@ function onToggle(key: keyof typeof enabled): void {
   if (key === 'customerNo' || key === 'opNo' || key === 'moNo' || key === 'lotNo' || key === 'componentNo') criteria[key] = ''
 }
 function queryRows(): void {
+  clearResults()
+  for (const key of Object.keys(binColors)) delete binColors[key]
   const primaryEnabled = (enabled.customerNo && criteria.customerNo.trim()) || (enabled.moNo && criteria.moNo.trim()) || (enabled.lotNo && criteria.lotNo.trim())
   if (!primaryEnabled) {
     message.value = '至少啟用並填入客戶、工單或批號其中一項，避免送出無條件查詢。'
@@ -118,6 +136,14 @@ function queryRows(): void {
   }
   const from = enabled.fromTime ? new Date(criteria.fromTime).getTime() : Number.NEGATIVE_INFINITY
   const to = enabled.toTime ? new Date(criteria.toTime).getTime() : Number.POSITIVE_INFINITY
+  if ((enabled.fromTime && (!criteria.fromTime || !Number.isFinite(from))) || (enabled.toTime && (!criteria.toTime || !Number.isFinite(to)))) {
+    message.value = '已啟用的時間條件必須為有效日期與時間。'
+    return
+  }
+  if (from > to) {
+    message.value = '測試開始時間起不可晚於測試結束時間迄。'
+    return
+  }
   rows.value = sourceRows.filter(row => {
     if (resultMode.value === 'final' && row.curVersion !== 1) return false
     if (enabled.customerNo && row.customerNo !== criteria.customerNo) return false
