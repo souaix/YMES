@@ -4107,7 +4107,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] 家用端完成 schema 比對、API、權限與 template 後 commit/push；公司端 pull 對接。公司端本段未執行 build、測試或瀏覽器驗收。
 
 ## 前一項公司端 handoff：QC218 計數品管項目產品原因對應設定（2026-11-17）
-- [x] 家用端建立 [review-only 建表／QC215 相依測試](tests/isolated/qc218-create-review/README.md)：正式部署 DLL 的 QC215 確有可選表刪除分支；本機真 MVC／隔離 PG 證實空表無權或僅 DELETE 時匯入失敗並回滾，測試角色加 DELETE 與欄級 SELECT(qcitemno) 後成功。候選 SQL 無條件拒絕執行；正式表／授權尚未變更，完整發行方案仍在驗證。
+- [x] 0176 已於遠端 YMES 建立 `tblqcitemprdreasonmap`，後檢及獨立 catalog／ACL 核對通過；為保持 QC215 匯入相容授予 app 表級 DELETE 與 qcitemno 欄級 SELECT。備份及共享角色權限影響見 [QC218 模組](docs/modules/QC/計數品管項目產品原因對應設定.md)；未做正式 QC215 匯入 DML，QC218 API 尚待完成。
+- [x] 家用端建立 [review-only 建表／QC215 相依測試](tests/isolated/qc218-create-review/README.md)：正式部署 DLL 的 QC215 確有可選表刪除分支；本機真 MVC／隔離 PG 證實空表無權或僅 DELETE 時匯入失敗並回滾，測試角色加 DELETE 與欄級 SELECT(qcitemno) 後成功。該 review-only 候選 SQL 無條件拒絕執行；後續正式建表與授權結果見上一項。
 
 - [x] 以 PPK／SSH 唯讀核對 QC218：產品 mapping 在全 schema 缺同名／別名；全域 mapping 六欄及 PK `(qcitemno,reasonno)` 所核型別長度／NULL／default 與來源 DDL 對應，app 有 SELECT；三張 lookup 存在且 app 可讀。未讀業務列或改遠端；BYTE／CHAR 及完整 dictionary 待公司補證，詳 QC218 模組。
 
