@@ -166,7 +166,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 - RT801「生產批作業站製程特性值調整記錄」：[功能規格與家用端 API handoff](modules/RPT/生產批作業站製程特性值調整記錄_RT801.md)。核對 `frmCont_Attrib_AdjustLogQuery`、`wsWIP.LoadLotLog_ReportJoinLotBasis`／`LoadCont_Attrib_AdjustLog` 及 `clsWIP` Core；完成 DEV 假 LotNo 查詢與 Production 登入保護唯讀報工／批／元件異動分頁 UI。正式 API 已部署；公司端尚未 app-browser 驗收。記錄 LogGroupSerial optional 導致 API 可全表讀取、舊 SQL 字串串接、明細 Service finally 遮蔽錯誤及 Oracle 空字串／PostgreSQL NULL 差異。
 
-- 使用者最新優先序（2026-11-27）：WIP「在製品管理」先於其他尚未開始的模組。公司端優先復刻可核對來源的 WIP 功能；家用端優先完成待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WPI05 的 WinForms DLL、Service DLL 與 Core DLL 已找到，Form IL 和主要操作可供核對；2026-12-02 擴大掃描 hidden／ignored 原始碼後仍未找到清冊指定的 `frmEQPAccessoryBasis`／`IC_FT_PKG` 原始碼，但在 `IC_CP_PKG` 找到相似 Service／Core source，因 package 不同只作交叉比對。缺來源時記錄剩餘缺項並繼續其他可執行工作，之後若有可做的 WIP 項目先插隊。RT416／RT417／RT502／RT503／RT504／RT608 已完成。
+- 使用者最新優先序（2026-11-27）：WIP「在製品管理」先於其他尚未開始的模組。公司端優先復刻可核對來源的 WIP 功能；家用端優先完成待辦中可執行的 WIP schema／API／migration／整合／驗收工作，再處理非 WIP 項目。WPI05 的 WinForms DLL、Service DLL 與 Core DLL 已找到，Form IL 和主要操作可供核對；2026-12-03 再掃描 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 與 CSiMES／THEIL Git 歷史，仍未找到清冊指定的 Form／`IC_FT_PKG` Service／Core 原始碼。雖找到 EP203 `EP_AccessoryBasis`（`wsEQP`／`TBLEQPACCESSORYBASIS`），它是通用配件主檔，與 WPI05 領用單流程不同；不能當成 WPI05 來源。缺來源時記錄剩餘缺項並繼續其他可執行工作，之後若有可做的 WIP 項目先插隊。RT416／RT417／RT502／RT503／RT504／RT608 已完成。
 
 - WP106「使用者登入（上工）資訊」：[模組規格](modules/WIP/使用者登入資訊.md)。migration 0097 已按 WP104／WP305 source DDL 在正式 YMES schema 建立三張空表，`ymes_app` 僅 SELECT；登入保護的有界唯讀 API 與正式 UI 查詢／分頁已接通。SignOut 寫入與正式 lookup 等待公司端交付原始交易／篩選規則；部署及 app-browser 驗收狀態見 [資料庫連線紀錄](DATABASE_CONNECTION.md)，家用端追蹤見 [待辦](../todolist_homepc.md)。
 

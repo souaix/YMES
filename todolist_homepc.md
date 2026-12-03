@@ -1114,7 +1114,7 @@
 - [x] `TBLEMSEQPACCSTATE` 已以 0167 在遠端建立空表與來源 EquipmentNo 非唯一索引，postcheck 通過且四服務一致；未授 app 表權限。部署前 YMES schema dump 已完整解碼並核 SHA，未還原演練；詳 [配件狀態監控設備模組](docs/modules/EMS/配件狀態監控設備.md)，不得重跑 0167。
 - [ ] `TBLEMSACCESSORYSTATELOG`、`TBLEQPACCSTATECONTROL`、`TBLEMSEQPACCSTATE` 已由 0165／0166／0167 建立；來源 BYTE／CHAR 與完整 constraint／index／trigger 字典仍待公司補證，不重交既有 DDL。`TBLEMSACCVIOLATESTATUSCONTROL` 的原生物件／DDL 仍待核，已列公司待辦。
 - [ ] 已存在的 `TBLEQPACCESSORYBASIS` 在 source DDL 中 `ISSUESTATE`、`CURVERSION`、`DATASTAMP`、`ACCESSORYSTATE` 有 default 0，正式 PostgreSQL 均無 default；先評估共用 writer／其他模組後再決定是否另做遷移，不重建既有表。
-- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-02 擴大搜尋 `D:\iMES`／`D:\TP-iMes` 後，指定 DLL 存在；`IC_CP_PKG` 有相似 Service／Core source，但不是選單指定的 `IC_FT_PKG` package。公司端仍未找到 exact Form／Service／Core 原始碼；如家用端有核准的 exact source，提供 package／路徑後再逐行補核。
+- [ ] 公司端已交付 WPI05 DLL IL 核對、Vue DEV 假資料頁與規格：[WPI05 模組文件](docs/modules/WIP/配件領用單維護作業.md)。2026-12-03 再搜尋 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、目標方法符號及 CSiMES／THEIL Git 歷史後，仍未找到 WPI05 指定 Form／`IC_FT_PKG` Service／Core 原始碼。找到的 `EP_AccessoryBasis` 是 EP203 通用配件主檔（`wsEQP`／`TBLEQPACCESSORYBASIS`），不是 WPI05 領用單。若家用端有另一份經核准的 exact source，提供 package／路徑後再逐行補核。
 - [ ] 結案與取消需以資料庫交易涵蓋配件目前狀態／歷程、WIP 領用單及設備設置單；核配件互斥控制、重送與並發條件。直接狀態寫入需由 server 驗證 FunctionNo 權限。
 - [ ] 不要以通用 `TBLEQPACCESSORYBASIS` 配件主檔代替 WIP 領用單；無可信 DDL 時不新增 migration／表。
 
