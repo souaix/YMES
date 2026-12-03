@@ -5291,7 +5291,7 @@ async function signOut(): Promise<void> {
         <RptSplitMergeDraw v-else-if="isRt407SplitMergeDrawPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcDailyOutput v-else-if="isRt408QcDailyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptQcWeeklyOutput v-else-if="isRt409QcWeeklyOutputPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <RptWaferMapReport v-else-if="isRtp01WaferMapReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <RptWaferMapReport v-else-if="isRtp01WaferMapReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptWaferVisualizationReport v-else-if="isRtp02WaferVisualizationReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptWaferDefectChart v-else-if="isRtp03WaferDefectChartPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <RptOnlineProduction v-else-if="isRt701OnlineProductionPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
