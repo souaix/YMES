@@ -80,7 +80,7 @@
 ## HOME handoff：SYS SS601 監控節點設定（2026-12-03）
 - [x] 家用端 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：全 schema（含非系統）`pg_class` 各類 relation 及 `pg_type` 中，六張監控相關表同名／去底線等價物件均缺。`YMES.tblusrgroupbasis` 已有 10 欄、PK `(groupno)`，app 表級 CRUD 及 10 欄欄級 SELECT 全 false；未讀業務列或改庫，不涵蓋其他資料庫。既有群組 CREATE 參考及限制見 [SS601 模組](docs/modules/SYS/監控節點設定_SS601.md)，不重建該表。
 - [x] 公司端已核對 [SS601 Form／Service／Core 規格](docs/modules/SYS/監控節點設定_SS601.md)，完成 /YMES/SYS/MonitorNodeBasis Vue DEV 假資料主檔與監控對象操作；沒有連 PostgreSQL、沒有正式 API/schema。
-- [x] 家用 DEV 單元件 `82f05ff8` 修正非 DEV／空身份 gate 與身分清場、可見單／多選、Apply 後轉編輯、主／關聯目標快照與重驗、頁內 inert／草稿及來源鍵歧義；局部 vue-tsc、獨立靜態審與 55330 禁網合成 browser 指定操作通過，詳模組。browser 未測搜尋後新增、目標 ServerName 更新、明細刪除、關閉草稿與完整 App；App 側欄未被頁內 inert 保護，正式鍵／ACL／DB 未驗。
+- [x] 家用 DEV 單元件 `82f05ff8` 修正非 DEV／空身份 gate 與身分清場、可見單／多選、Apply 後轉編輯、主／關聯目標快照與重驗、頁內 inert／草稿及來源鍵歧義；局部 vue-tsc、13 項合成測試、獨立靜態審及 app-browser 指定操作通過，包含搜尋後新增、目標 ServerName 更新、明細刪除與關閉草稿。詳模組；完整 App 未驗，側欄未被頁內 inert 保護，正式鍵／ACL／DB 未驗。
 - [ ] 取得六張監控表同版 MESTEST DDL／metadata 後核對欄型、nullable/default、PK／unique/index/FK 及 DataStamp；既有 `tblUSRGroupBasis` 參考沿用，不重索或重建。桌機沒有六表同版 Oracle DDL 或受保護 profile，因此未猜 CREATE-only SQL。
 - [ ] 確認主檔自然鍵與 Core unique rules：NodeIPAddress + Port、NodeName + ServerName；節點關係的來源／目標鍵、是否允許一對多，以及刪除目標節點時 legacy inner join 隱藏的 orphan relation 要保留相容或清理。
 - [ ] 正式 API 需授權並參數化：節點條件查詢、Add／Edit／Delete；關係 Add／Delete；禁止自我監控與重複關係；主檔 DataStamp 採樂觀並行檢查。主檔刪除依核准的相容策略在 transaction 清理四張其他相依表及來源明細。
