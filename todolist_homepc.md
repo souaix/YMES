@@ -381,6 +381,8 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；下一個公司端待辦 SYS SS403「外部系統整合交易紀錄」。
 
 ## HOME SYS SS401 事件記錄 handoff（2026-12-02）
+- [x] tests-only SS401 真 MVC／Npgsql 以同一 READ ONLY／REPEATABLE READ 快照先限筆數及文字 bytes，再讀事件；31 項合成 PG 測試、獨立靜態複審及 app-browser 200／403／413 均通過，專屬叢集與憑證已清理。假 gate／身分不代表正式 ACL；資料庫計長仍有成本，未接正式 API/DB、未授 SELECT，詳 [SS401 模組](docs/modules/SYS/事件記錄_SS401.md)。
+
 - [ ] Pull 最新 `main`，閱讀 [SS401 規格](docs/modules/SYS/事件記錄_SS401.md)。公司端已核 inline WinForms、兩端 `wsSYS`、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀核 YMES live catalog、migration 0064、`ymes_app` grants、欄位／索引／constraint／trigger 與其他 `tblsyseventlog` 寫入者；WP109 metadata／CREATE-only 已在 repo，表已納共享 EventLog provider，不要重複建表。
 - [ ] 查詢 API 參數化並保留 KeyValue 前綴 LIKE 語意、escape wildcard，設定明確時間範圍與分頁；修正舊 Form 查詢加 `%`、Core Delete 卻用等號的 Delete All 差異。
@@ -4228,6 +4230,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 ## 家用電腦現在接手
 
 ### QC201 計數品管項目（公司端 2026-11-17 交接）
+
+- [ ] 2026-12-03 `SaveParameters` 已存 `PlanNo` 的精確鍵窄修已於真 QC201 repository／disposable PG 的合成資料驗證，含未核准原鍵 422 且資料／stamp 不變、核准原鍵成功、大小寫歧義與 legacy 子列；55323 假身分 QA 頁另由 app-browser 驗兩組結果。獨立靜態複審通過，候選尚未部署；其他 QC201 路徑及 QC212／214／215／301／302 的正規化、跨 writer 併發與 ACL 尚未解，詳 [QC201 模組](docs/modules/QC/計數品管項目.md)及 `tests/isolated/qc103-shared-key-pg/README.md`。
+- [ ] 2026-12-03 本機補十個寫入 action 的 NameIdentifier fail-closed；真 MVC／合成認證與記憶體 repository 54 項檢查通過，讀取和只讀 CopyPreview／Simulation 既有處理保留。app-browser 合成測試中缺身分／只有名稱新增均 401 且替身無寫入，合法 QA-A 新增 200 且 actor 正確，只有名稱查詢 200。此版尚未部署，未驗真 cookie、正式 ACL／資料庫或 workflow；完整限制與先前正式 GUI／部署結果分列於 [QC201 模組](docs/modules/QC/計數品管項目.md)。
 
 - [x] 閱讀 `docs/modules/QC/計數品管項目.md`、公司端 QC201 區段及 `docs/DATABASE_CONNECTION.md`；確認 Vue route/menu 使用 FunctionNo `QCITEM_A`、API 權限使用 FunctionKey `QC201`。本專案目前沒有 user-function ACL 對照，依使用者「角色/權限先不管」決策，端點沿用登入保護。
 - [x] 比對 YMES live PostgreSQL schema 與 migrations：主表 `tblqcitemforattributes` 已存在且有 YMES 擴充欄位；四張直接子表 `tblqcitemparameter`、`tblqcitemfactor`、`tblqcitemreasonmap`、`tblqcsampleplanchange` 原本缺少。2026-11-17 建立並套用 `0021_qc201_attribute_qc_item.sql`，套用前備份已驗證；只建四張子表並補本 API 所需 CRUD 權限，未 drop/recreate 或複製 Oracle 業務資料。

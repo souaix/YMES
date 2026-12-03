@@ -68,7 +68,7 @@ public sealed partial class Qc201Repository
     public Qc201ChildSnapshot<Qc201ParameterRow> SaveParameters(string no,Qc201RowsRequest<Qc201ParameterRow> request,string actor) =>
         WriteChild(no,"parameters",request,actor,ReadParameters,(c,t,parent,old,rows)=>
         {
-            _=QcSamplingPlanReference.ReadGeneral(c,t,parent.PlanNo??"",parent.ComponentCollect,2,Rule);
+            _=QcSamplingPlanReference.ReadGeneral(c,t,parent.PlanNo??"",parent.ComponentCollect,2,Rule,preservePlanNo:true);
             var normalized=rows.Select(x=>new Qc201ParameterRow { ParameterNo=Code(x.ParameterNo,"ParameterNo",20,true)!,ParameterValue=TextValue(x.ParameterValue,"ParameterValue",255,false) }).ToList();
             Unique(normalized.Select(x=>x.ParameterNo),"ParameterNo");
             ReplaceParameters(c,t,parent.QcItemNo,normalized);

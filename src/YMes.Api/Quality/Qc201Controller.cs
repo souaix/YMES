@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace YMes.Api.Quality;
@@ -17,16 +18,21 @@ public sealed class Qc201Controller(Qc201Repository repository, ILogger<Qc201Con
     [HttpGet("item")]
     public IActionResult Item([FromQuery] string qcItemNo) => Execute(() => Ok(repository.Get(qcItemNo)));
     [HttpPost]
+    [Qc201ActorRequired]
     public IActionResult Create([FromBody] Qc201ItemWriteRequest request) => Execute(() => Ok(repository.Create(request,Actor)));
     [HttpPut("item")]
+    [Qc201ActorRequired]
     public IActionResult Update([FromQuery] string qcItemNo,[FromBody] Qc201UpdateRequest request) => Execute(() => Ok(repository.Update(qcItemNo,request,Actor)));
     [HttpDelete("item")]
+    [Qc201ActorRequired]
     public IActionResult Delete([FromQuery] string qcItemNo,[FromBody] Qc201DeleteRequest request) => Execute(() => { repository.Delete(qcItemNo,request,Actor);return NoContent(); });
     [HttpPost("copy-preview")]
     public IActionResult CopyPreview([FromQuery] string qcItemNo,[FromBody] Qc201CopyWriteRequest request) => Execute(() => Ok(repository.CopyPreview(qcItemNo,request)));
     [HttpPost("copy")]
+    [Qc201ActorRequired]
     public IActionResult Copy([FromQuery] string qcItemNo,[FromBody] Qc201CopyWriteRequest request) => Execute(() => Ok(repository.Copy(qcItemNo,request,Actor)));
     [HttpPost("approve")]
+    [Qc201ActorRequired]
     public IActionResult Approve([FromQuery] string qcItemNo,[FromBody] Qc201ApproveRequest request) => Execute(() => Ok(repository.Approve(qcItemNo,request,Actor)));
 
     [HttpGet("options")]
@@ -47,22 +53,27 @@ public sealed class Qc201Controller(Qc201Repository repository, ILogger<Qc201Con
     [HttpGet("parameters")]
     public IActionResult Parameters([FromQuery] string qcItemNo) => Execute(() => Ok(repository.GetParameters(qcItemNo)));
     [HttpPut("parameters")]
+    [Qc201ActorRequired]
     public IActionResult SaveParameters([FromQuery] string qcItemNo,[FromBody] Qc201RowsRequest<Qc201ParameterRow> request) => Execute(() => Ok(repository.SaveParameters(qcItemNo,request,Actor)));
     [HttpGet("factors")]
     public IActionResult Factors([FromQuery] string qcItemNo,[FromQuery] string? factorOnline=null) => Execute(() => Ok(repository.GetFactors(qcItemNo,factorOnline)));
     [HttpPut("factors")]
+    [Qc201ActorRequired]
     public IActionResult SaveFactors([FromQuery] string qcItemNo,[FromBody] Qc201RowsRequest<Qc201FactorRow> request) => Execute(() => Ok(repository.SaveFactors(qcItemNo,request,Actor)));
     [HttpGet("reasons")]
     public IActionResult ItemReasons([FromQuery] string qcItemNo) => Execute(() => Ok(repository.GetReasonMaps(qcItemNo)));
     [HttpPut("reasons")]
+    [Qc201ActorRequired]
     public IActionResult SaveReasons([FromQuery] string qcItemNo,[FromBody] Qc201RowsRequest<Qc201ReasonRow> request) => Execute(() => Ok(repository.SaveReasons(qcItemNo,request,Actor)));
     [HttpGet("operations")]
     public IActionResult Operations([FromQuery] string qcItemNo) => Execute(() => Ok(repository.GetOperations(qcItemNo)));
     [HttpPut("operations")]
+    [Qc201ActorRequired]
     public IActionResult SaveOperations([FromQuery] string qcItemNo,[FromBody] Qc201RowsRequest<Qc201OperationRow> request) => Execute(() => Ok(repository.SaveOperations(qcItemNo,request,Actor)));
     [HttpGet("samplePlanChanges")]
     public IActionResult SamplePlanChanges([FromQuery] string qcItemNo) => Execute(() => Ok(repository.GetSamplePlanChanges(qcItemNo)));
     [HttpPut("samplePlanChanges")]
+    [Qc201ActorRequired]
     public IActionResult SaveSamplePlanChanges([FromQuery] string qcItemNo,[FromBody] Qc201RowsRequest<Qc201SamplePlanChangeRow> request) => Execute(() => Ok(repository.SaveSamplePlanChanges(qcItemNo,request,Actor)));
     [HttpPost("simulate")]
     public IActionResult Simulate([FromQuery] string qcItemNo,[FromBody] Qc201SimulationRequest request) => Execute(() => Ok(repository.Simulation(qcItemNo,request)));
@@ -91,5 +102,15 @@ public sealed class Qc201Controller(Qc201Repository repository, ILogger<Qc201Con
             logger.LogError("QC201 database access failed for {Actor}: {ErrorType}",Actor,ex.GetType().Name);
             return Problem(statusCode:503,title:"計數品管項目服務暫時無法使用",detail:"無法存取主檔、明細、鎖定權限或真實目錄，請重新查詢確認資料；不以缺少的相依來源當作空設定。");
         }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class Qc201ActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }

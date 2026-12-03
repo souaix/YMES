@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <PropertyGroup Condition="'$(Qc201Baseline)' == 'true'"><DefineConstants>$(DefineConstants);QC201_BASELINE</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/Quality/QcSamplingPlanReference.cs" Link="QcSamplingPlanReference.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc201Repository.cs" Link="Qc201Repository.cs" />
+    <Compile Condition="'$(Qc201Baseline)' != 'true'" Include="../../../src/YMes.Api/Quality/Qc201Repository.Relations.cs" Link="Qc201Repository.Relations.cs" />
+    <Compile Condition="'$(Qc201Baseline)' == 'true'" Include="Qc201Repository.Relations.baseline.cs.txt" Link="Qc201Repository.Relations.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc201Models.cs" Link="Qc201Models.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/QcItemIdentityGuard.cs" Link="QcItemIdentityGuard.cs" />
+  </ItemGroup>
+</Project>
