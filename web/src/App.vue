@@ -492,6 +492,7 @@ import PmAccSopBatchCopyDevPreview from './components/PmAccSopBatchCopyDevPrevie
 import PmCarrierBatchMaintenanceDevPreview from './components/PmCarrierBatchMaintenanceDevPreview.vue'
 import PmAccBatchMaintenanceDevPreview from './components/PmAccBatchMaintenanceDevPreview.vue'
 import PmCarrierRecycleGroupDevPreview from './components/PmCarrierRecycleGroupDevPreview.vue'
+import PmAccRecycleGroupDevPreview from './components/PmAccRecycleGroupDevPreview.vue'
 import PmWoFinish from './components/PmWoFinish.vue'
 import QcAttributeItemGroup from './components/QcAttributeItemGroup.vue'
 import QcPmiItemGroup from './components/QcPmiItemGroup.vue'
@@ -1016,6 +1017,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL', label: 'PM_載具批次保養（DEV 預覽）', shortLabel: '載具批次保養DEV', functionNo: 'XX_PMCARRIERBATCHMAINTENANCE_THEIL', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL', label: 'PM_ACC 批次保養（DEV 預覽）', shortLabel: '配件批次保養DEV', functionNo: 'XX_PMACCBATCHMAINTENANCE_THEIL', moduleNo: 'PM' },
         { id: 'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL', label: 'PM_載具保養回收功能（DEV 預覽）', shortLabel: '載具回收DEV', functionNo: 'XX_PMCARRIERRECYCLEGROUP_THEIL', moduleNo: 'PM' },
+        { id: 'function:PM:XX_PMACCRECYCLEGROUP_THEIL', label: 'PM_ACC 保養回收功能（DEV 預覽）', shortLabel: '配件回收DEV', functionNo: 'XX_PMACCRECYCLEGROUP_THEIL', moduleNo: 'PM' },
         { id: 'function:PM:PMWO COMPLETE', label: '保養工單完成與回報', shortLabel: '完工回報', functionNo: 'PMWO COMPLETE', moduleNo: 'PM' },
       ],
     }, {
@@ -1615,7 +1617,9 @@ const menuRoutes: Record<string, string> = {
   'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL': appBasePath + '/PM/CarrierBatchMaintenance',
   'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL': appBasePath + '/PM/AccBatchMaintenance',
   'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL': appBasePath + '/PM/CarrierRecycleGroup',
+  'function:PM:XX_PMACCRECYCLEGROUP_THEIL': appBasePath + '/PM/AccRecycleGroup',
   'function:PM:PMWO COMPLETE': appBasePath + '/PM/WorkOrderFinish',
+  'function:PM:PM_JACK': appBasePath + '/PM/WorkOrderFinish',
   'function:PM:SUBSTITUTION VENDOR': appBasePath + '/PM/SubstitutionVendor',
   'function:PM:SUBSTITUTION TYPE BASIS': appBasePath + '/PM/SubstitutionType',
   'function:PM:SUBSTITUTION BASIS': appBasePath + '/PM/SubstitutionBasis',
@@ -1722,6 +1726,8 @@ const functionRoutes: Record<string, string> = {
   'XX_PMCARRIERBATCHMAINTENANCE_THEIL': appBasePath + '/PM/CarrierBatchMaintenance',
   'XX_PMACCBATCHMAINTENANCE_THEIL': appBasePath + '/PM/AccBatchMaintenance',
   'XX_PMCARRIERRECYCLEGROUP_THEIL': appBasePath + '/PM/CarrierRecycleGroup',
+  'XX_PMACCRECYCLEGROUP_THEIL': appBasePath + '/PM/AccRecycleGroup',
+  'PM_JACK': appBasePath + '/PM/WorkOrderFinish',
   'I_ACCGROUPMAINTAIN': appBasePath + '/PRD/AccessoryGroups',
   'I_EQUIPMENT RELEASE': appBasePath + '/PRD/EquipmentRelease',
   'PD_BATCHMODIFYAREA': appBasePath + '/PRD/BatchModifyArea',
@@ -2279,8 +2285,9 @@ const isPmAccSopBatchCopyDevPage = computed(() => activeMasterKey.value === 'fun
 const isPmCarrierBatchMaintenanceDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMCARRIERBATCHMAINTENANCE_THEIL')
 const isPmAccBatchMaintenanceDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACCBATCHMAINTENANCE_THEIL')
 const isPmCarrierRecycleGroupDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMCARRIERRECYCLEGROUP_THEIL')
+const isPmAccRecycleGroupDevPage = computed(() => activeMasterKey.value === 'function:PM:XX_PMACCRECYCLEGROUP_THEIL')
 const pmAccPlanSetInitialSopNo = ref('')
-const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE')
+const isPmWoFinishPage = computed(() => activeMasterKey.value === 'function:PM:PMWO COMPLETE' || activeMasterKey.value === 'function:PM:PM_JACK')
 const isInvProductInPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN')
 const isInvSemiProductInPage = computed(() => activeMasterKey.value === 'function:INV:SEMI PRODUCT IN')
 const isInvProductInLogPage = computed(() => activeMasterKey.value === 'function:INV:FGD PRODUCT IN LOG' || activeMasterKey.value === 'function:INV:SEMI PRODUCT IN LOG')
@@ -4851,6 +4858,13 @@ async function signOut(): Promise<void> {
         />
         <PmCarrierRecycleGroupDevPreview
           v-else-if="isPmCarrierRecycleGroupDevPage"
+          class="framework-content"
+          :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
+          @close="navigateHome"
+        />
+        <PmAccRecycleGroupDevPreview
+          v-else-if="isPmAccRecycleGroupDevPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
           :current-user-no="currentUser?.userNo || ''"
