@@ -40,3 +40,15 @@
 
 - 直接核對 Form／inline Designer、THEIL Service、THEIL Core 及 XML helper；未找到此客製模組的 Oracle DDL。桌機指定的受保護 attachment 不存在，未使用聊天中任何密碼作連線。
 - 靜態檢閱與 `git diff --check`；未執行 build／test/browser。
+## 家用唯讀 catalog 盤點（2026-12-03）
+
+`XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`XX_tblPMACCMaintenancePlanLog` 在 YMES PostgreSQL 全 schema 精確及去底線等價 relation 均未找到，repo migrations／reference 無三表可信 DDL，無可核欄位、鍵、索引與 trigger。`tblPMFrequencyBasis`、`tblPMSOPBasis`、`tblEQPEquipmentType` 在非系統 schema 未找到；`tblSYSYearDefinitionBasis`、`tblEQPEquipmentBasis`、`tblEQPAccessoryBasis` 已存在，app 對設備主檔有 CRUD，對年度與配件主檔無表級 CRUD／欄級 SELECT、INSERT、UPDATE。三個現有表欄位目前均無 default，須逐欄比對可信來源。缺件已有公司待辦；未查業務列、不改權限、不憑猜測建表。
+## 家用 DEV 防護與隔離實測（2026-12-03）
+
+`PmAccSopBatchCopyDevPreview.vue` `5c03a3366e5aa9e71b8210be30148dae6dea1660fc3138962df83f252a9d6e4a` 增加 DEV／身分同步清場、可見選取、來源與條件快照確認、背景 inert；與 SOP 共用 localStorage 的資料形狀、重複 SOP 編號和流水號檢查，損壞內容及原值變更拒絕覆蓋。localStorage 跨分頁讀取與寫入仍非原子交易，不等同正式並發防護。
+
+上述 SHA 於 5324 合成 app-browser：qa-a 篩選選列後切 qa-b 清篩選與選取；選 VLV，目標 2027／2027-01-01 時確認窗列 24 筆，可取消，再確認建立 1 SOP 與 24 筆假計畫；模擬跨頁變更後重設拒絕覆蓋；`rows:[null]` 的 qa-corrupt 重設拒絕且 QA 原值檢查 PASS；開確認後切 DEV 關窗並顯示 DEV 限制。這些只涵蓋該 SHA 的本機假資料，未驗正式 Service、DB 或 ACL。
+
+後續 SHA-256 `30140d7c43d03036b077baeb04e1695c2e388e56faa10d59a9cea2f6ad10fdf5` 將合成日期範圍定為 `max(PlanLaunchDate, 明日)` 至假年度末 12/31 兩端含入；月／年固定日不得早於該起日。真實年度 EndDate 及部署版日期演算法尚待核實，不代表正式契約；局部 vue-tsc 通過，並非全量 build。
+
+`30140d7c…` 本機 5324 隔離 app-browser 測試：qa-a seed 的 SENSOR 每週方案、2029-12-31 起預覽 1 台／1 日期（2029-12-31），確認窗列 1 筆後取消；VALVE 每月 15 日方案、2029-12-20 起預覽 0 日期，未顯示起日前日期。獨立靜態複審未見本輪範圍阻擋；仍須驗證正式 Service／DB、權限、真正年度 EndDate 與排程分支。
