@@ -2,6 +2,8 @@
 
 最新接續點（2026-12-03）：SYS SS604「監控節點日誌查詢」已核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core 與 Agent，並完成 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 查詢。Agent 首次觀測或節點狀態變化才寫 `tblSYSMonitorNodeLog`；WinForms 日期忽略時分秒。資料表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；舊 Core 字串拼接、全量掃描且無排序／分頁，正式 API 必須設節點授權、日期範圍與穩定分頁。詳 [SS604 規格與家用端 handoff](modules/SYS/監控節點日誌查詢_SS604.md)。接著依清冊盤點尚未完成的功能；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
+WPI05 來源複查（2026-12-03）：`D:\iMES`、`D:\TP-iMes`、`D:\backup` 及 CSiMES／THEIL Git 歷史未找到選單指定 `frmEQPAccessoryBasis`／`IC_FT_PKG` Service／Core 原始碼；查得的 `EP_AccessoryBasis` 是 EP203 通用配件主檔，使用 `wsEQP`／`TBLEQPACCESSORYBASIS`，不是 WPI05 WIP 領用單。WPI05 現有 DEV／規格依指定 DLL IL，來源差異及搜尋證據詳 [模組規格](modules/WIP/配件領用單維護作業.md)。
+
 前一接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」。
 
 前一接續點（2026-12-03）：SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對與 /YMES/SYS/MonitorNodeBasis Vue DEV 主檔／監控對象互動，詳 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。兩張直接表及刪除相依資料表的可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE。下一項 SYS SS602「監控程序設定」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。

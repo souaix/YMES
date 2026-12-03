@@ -3,6 +3,12 @@
 ## OEP01 工單半成品關聯表來源補證
 - [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
 
+## 2026-12-03 WPI05 原始碼再盤點
+
+- [x] 擴大掃描 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 的 hidden／ignored 檔案，並查詢 CSiMES／THEIL Git 歷史與 Form／Service／Core 方法符號；找到的 WPI05 目標仍只有 DLL，歷史內亦沒有相應原始碼。
+- [x] 確認 `STD/MESWin/EQP/EP_AccessoryBasis/frmAccessoryBasis.vb` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），不屬 WPI05 `IC_FT_PKG` WIP 領用流程；不可拿來補 WPI05 來源。詳 [WPI05 規格](docs/modules/WIP/配件領用單維護作業.md)。
+- [x] WPI05 已有 DLL IL 對照、Vue DEV 與 handoff；缺少指定 Form／Service／Core 原始碼，先保留缺口並依清冊繼續其他未完成項目。
+
 ## 2026-12-03 SYS SS604 監控節點日誌查詢公司端交付
 - [x] PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer 同 SHA、Standard／Customer Production 的 CSiMES／THEIL wsSYS Service 同 SHA、Standard clsBasis_Query 同 SHA、CSiMES／THEIL Agent 同 SHA；追出首次觀測／狀態異動後寫 `tblSYSMonitorNodeLog` 的欄位與狀態語意。
 - [x] 完成 `/YMES/SYS/MonitorNodeLogQuery` DEV 假資料唯讀畫面：節點 IP／名稱／NodeStatus／日期篩選、狀態色彩、ExceptionInfo／SendMail／NoticeGroupNo；表現 Form 的日期只傳日及按查詢才顯示結果，沒有呼叫 Agent／Service／API／SQL。
