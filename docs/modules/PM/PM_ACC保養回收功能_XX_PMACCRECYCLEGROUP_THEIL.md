@@ -43,3 +43,10 @@
 
 - 已靜態核對 THEIL Form／Designer、API client 與 DEV_SILVA 同功能 client 差異；本機沒有 endpoint server source，Service／Core、SQL、儲存物件與 DDL 缺項已記錄。
 - 已完成 git diff --check；未執行 build／test／browser。
+## 家用 DEV 防護（2026-12-03）
+
+`PmAccRecycleGroupDevPreview.vue` SHA-256 `bb60d0b94d083984d56d90c2124935ce19f760a1006e6c5aeb8878fc128d61b3` 補身份／DEV 切換清掃碼、選取與確認窗；掃碼依忽略大小寫的唯一合成候選識別，損壞、重複或 CanSelect 為 true 但已帶 GetAnsNo／GetGroupNo 的矛盾假列拒載並保留原值。加入、開確認及提交前檢查可選狀態及兩欄去除首尾空白後為空；確認窗列實際目標、保存前重驗快照與 localStorage 原值，並防假群組號碰撞。保留重複掃碼的明確提示。局部 vue-tsc／diff check 通過，非全量 build。
+
+上述是 DEV 保守保護，跨分頁 localStorage 讀取與寫入非原子，不能推定正式 AccessoryApi 的 CanSelect、空白、群組號、授權或交易規則；正式後端、資料物件與 schema 尚待來源。
+
+上述 SHA 於本機 5328 禁網合成 app-browser 實測：小寫 0101 重掃提示重複且仍 1 筆，再加 0102；確認窗列兩筆，取消後再確認建立，兩筆假狀態變 N。模擬跨頁變更後選 0103 建立拒絕覆蓋；qa-b 開確認時切 qa-a 關窗清選；qa-corrupt 的 OLD-GROUP／OLD-ANS 矛盾假資料顯示讀取錯誤、Add 停用，Refresh 後原值比對 PASS；關 DEV 顯示停用。未連 AccessoryApi、SAP 或正式 DB，其他分支與正式契約未驗。
