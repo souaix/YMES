@@ -1,5 +1,12 @@
 # 家裡電腦接手清單
 
+## HOME handoff：SYS SS602 監控程序設定（2026-12-03）
+- [x] 公司端完成 [SS602 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序設定_SS602.md) 與 `/YMES/SYS/MonitorServiceBasis` Vue DEV 假資料頁；未連 YMES PostgreSQL、未做正式 API/schema。
+- [ ] 先以同版 Oracle DDL／metadata 或家用端受保護唯讀 catalog 核對 `tblSYSMonitorBasis`、`tblSYSMonitorFile`、`tblSYSMonitorInterFace`、`tblSYSMonitorErrorBasis`，並合併 SS601 的 `tblSYSMonitorNodeBasis`／`tblSYSMonitorNodeDetail`。確認欄位型別、null/default、PK／UK／index／FK、DataStamp 與 Agent 寫入狀態欄位，再按既有 YMES schema／migration 設計 CREATE／migration；桌機無受保護 Oracle profile，未猜 DDL。
+- [ ] 建立受授權、參數化的服務程序與三類明細查詢／CRUD API。保留複合父鍵、子識別鍵、DataStamp 並行控制及稽核；父程序刪除與三類明細應於單一 transaction 清理。不要接受任意 `AdditionalXml` where 條件。
+- [ ] `ServiceStatus`、`LastMonitorTime`、`ExceptionInfo` 是 Agent 回報欄位，不開放一般設定 API 寫入；定義 Agent 與使用者 CRUD 共用 DataStamp／稽核欄位的併行契約。
+- [ ] Error 規則的 `MonitorTableName`／`Error*Column` 為動態 SQL 識別字。建立伺服器端資料表／欄位 allowlist 與授權，將 `ErrorDescription` 參數化；禁止直接採信瀏覽器傳來的 raw identifier、SQL、schema metadata 或 AdditionalXml。評估並修補 Agent 現存動態 SQL 風險。
+- [ ] 確認部署 Agent 的 RequestMethod／RequestHeaders ValueList 全集；目前核對到 Agent 僅處理 POST=0，Headers 0=SOAP／1=JSON。確認 ServiceStatus=4 的正式語意及完整狀態 ValueList。HTTP 目標與檔案路徑須由 server-side Agent 依受控網段／路徑政策執行，瀏覽器不探測資源。
 - [x] 2026-12-03 CUA `service_info` 多次逾時：root 執行 `mcp__cua_repl.js_reset` 後以 `cua.getState()` 恢復；僅重置 JS session bindings，未關閉瀏覽器分頁或原生程式。程序存在／MCP ready 不代表呼叫健康，根因未確定；只讀排查範圍及後續安全步驟見 [瀏覽器控制排查](docs/qa/browser-control-troubleshooting.md)。
 
 ## HOME handoff：SYS SS601 監控節點設定（2026-12-03）

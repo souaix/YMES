@@ -1,6 +1,8 @@
 # MES Oracle 選單與功能目錄
 
-最新接續點（2026-12-03）：SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對與 /YMES/SYS/MonitorNodeBasis Vue DEV 主檔／監控對象互動，詳 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。兩張直接表及刪除相依資料表的可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE。下一項 SYS SS602「監控程序設定」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+最新接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
+
+前一接續點（2026-12-03）：SYS SS601「監控節點設定」已完成 Form／Service／Query／Core 核對與 /YMES/SYS/MonitorNodeBasis Vue DEV 主檔／監控對象互動，詳 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。兩張直接表及刪除相依資料表的可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE。下一項 SYS SS602「監控程序設定」；公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
 前一接續點（2026-12-03）：SYS SS513「外部集成測試」已核對 CSiMES／THEIL 同 SHA Form／Service／Core 並完成本機 DEV 假資料模擬與交接。批次來源會執行設定 SQL、呼叫外部服務及可選 Lot Reverse；DEV 完全不執行這些 side effect。`tblSYSIntegratedTesting`／ERP setting 同版 Oracle DDL／metadata 尚缺，未猜 CREATE；詳 [SS513 規格](modules/SYS/外部集成測試_SS513.md)。SS512、SS511 已完成，下一項 SYS SS601「監控節點設定」。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 

@@ -1,6 +1,8 @@
 # MES WinForms 復刻規格索引
 
-- SS601「監控節點設定」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/SYS/監控節點設定_SS601.md)。核對 CSiMES／THEIL 同 SHA Form，CSiMES Standard／Customer Production／THEIL 同 SHA Service 及 Standard／THEIL 同 SHA Query／Core；完成監控節點 CRUD／複製與監控對象關係 DEV。Core 主刪除會清理其他監控資料，明細查詢以目標節點 inner join，缺目標的殘留關係不顯示。相關資料表可信 Oracle DDL／metadata 缺件，未猜 CREATE；下一項 SYS SS602「監控程序設定」。
+- SS602「監控程序設定」：[Form／Service／Core／Agent 規格與家用端 API／schema handoff](modules/SYS/監控程序設定_SS602.md)。核對 CSiMES／THEIL 六個 Form 同 SHA、三套 wsSYS Service 同 SHA、Standard／THEIL Query／Core 同 SHA；完成程序主檔、檔案／介面與異常規則 DEV。Agent 只接受 IIS＋介面、Service＋檔案配對；動態錯誤 SQL 必須服務端限制識別字與參數化。直接表 DDL／metadata 缺件，桌機沒有受保護 Oracle profile，未猜 CREATE；下一項 SYS SS603「監控程序日誌查詢」。
+
+- SS601「監控節點設定」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/SYS/監控節點設定_SS601.md)。核對 CSiMES／THEIL 同 SHA Form，CSiMES Standard／Customer Production／THEIL 同 SHA Service 及 Standard／THEIL 同 SHA Query／Core；完成監控節點 CRUD／複製與監控對象關係 DEV。Core 主刪除會清理其他監控資料，明細查詢以目標節點 inner join，缺目標的殘留關係不顯示。相關資料表可信 Oracle DDL／metadata 缺件，未猜 CREATE；SS602 已接續完成。
 
 - SS513「外部集成測試」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/SYS/外部集成測試_SS513.md)。核對 CSiMES／THEIL 同 SHA Form／Service／Core，追出 LoadERPSetting／IntegratedData CRUD、外部 Web Service dispatch、整批 initial／call／ExecuteUndo／recovery 次序；完成安全 DEV 模擬 UI。Core 會分號拆開並執行設定 SQL，這會改動資料；DEV 不呼叫 wsSYS／wsWIP／COM_ERP、網路或 SQL。`tblSYSIntegratedTesting` 與 ERP setting 可信 Oracle DDL／metadata 缺件，未猜 CREATE；SS601 已接續完成。
 - SS512「BASE64 密碼編解譯」：[Form／本機邏輯與家用端交接](modules/SYS/BASE64密碼編解譯_SS512.md)。核對 CSiMES／THEIL 同 SHA 的 inline Form／Designer；UTF-8 Encode／Decode 均在本機，沒有 Service／Core／資料表。完成雙向 Base64 DEV、UTF-8 文字、輸入驗證、清除／返回及可逆編碼警語；不送出／保存輸入。無 DDL／API／schema 工作；SS513 已接續完成。
