@@ -4650,6 +4650,7 @@ async function signOut(): Promise<void> {
           v-else-if="isRt904KpiTreeBasisPage"
           class="framework-content"
           :development-preview="isDevelopmentPreview"
+          :current-user-no="currentUser?.userNo || ''"
           @close="navigateHome"
         />
         <KpiTreeQuery

@@ -1,5 +1,11 @@
 # SYS SS202「MES參數」公司端復刻規格與家用端 handoff
 
+## 2026-12-03 隔離主表唯讀候選
+
+- `tests/isolated/ss202-parameter-read` 提供未註冊的主表清單 handler、固定 16 欄參數化 SELECT 及唯讀 transaction；缺 actor／gate／source 時 fail closed。只把 TableName／FieldName／Condition／FunctionName 作資料，沒有執行 SQLCMD 或設定中的字串。四狀態、ParameterNo 字面搜尋、ParameterClass／ParameterNo 排序及有界分頁的細節仍需核正式 UI／來源契約；欄位可能含內部設定，正式可見範圍須先授權。
+- 假 source／gate 27 項與 disposable PostgreSQL 14.25／Npgsql 真 SQL 合成資料 12 項通過，包含 NULL、數字／日期、字面搜尋、狀態、排序分頁及撤銷測試 SELECT；詳細範圍見兩套測試 README。隔離叢集 ID `7714862251705808504` 已核身分、路徑、DB／port 後停止，資料及一次性憑證已清，15576 無 listener。
+- 未接正式路由、資料庫或正式授權；fake gate 不代表 SS202 Function 權限、列／欄可見範圍或真登入。SQLCMD／mapping 缺可信 DDL，CRUD、動態值預覽、簽核、HTTP、跨頁並發、非 C locale 及效能仍待完成；不可將本候選視為正式 API 或變更現有 QC 共用表與權限。
+
 ## 家用端 PostgreSQL 唯讀盤點（2026-12-02）
 
 家用端 PPK／SSH 在 `ymes`／5432／system identifier `7483802566828922547` 執行 `BEGIN READ ONLY` 查全 schema catalog，未讀業務列或修改遠端。`"YMES".tblsysmesparameter` 已存在、owner postgres、16 欄；型別／nullable／default／PK `(parameterno)` 與 `database/reference/mestest_qc_factor_maintain_create.sql` 一致，僅 PK index、無 catalog FK／user trigger。`ymes_app` 有 table SELECT、無 table INSERT／UPDATE／DELETE，但有 `parameterno` **column UPDATE**，不能稱為完全無寫權限；該權限及既有 QC 依賴應保留，未在本次修改。
