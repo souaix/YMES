@@ -43,3 +43,10 @@
 
 - 靜態核對 THEIL Form／Designer、`wsSYS` runtime parameter 呼叫及同功能 `DEV_SILVA` client 差異。後端 API source 缺失已記錄；沒有從相似 Carrier／Accessory menu 推斷其 SQL。
 - 完成靜態檢閱與 `git diff --check`；未執行 build／test/browser。
+## 家用端查證與 DEV 防護（2026-12-03）
+
+家用端對 YMES 各 checkout 與 `D:\work\web-api-release` 可讀 `.cs`／`.vb`／`.sql` 搜尋，未發現 `CarrierApi` 兩個方法或 controller；此結論僅限已查工作區，不代表其他位置或部署環境不存在。正式 server 實作、資料來源與交易仍待提供，不推測資料表或 DDL。
+
+DEV 元件 SHA-256 `e72973c8c09ea599214097771ecedec788bf97e666ee7415832500fe46b6125d` 增加身份／DEV 切換清場、變更查詢條件時清舊結果與選取、明列群組確認目標並快照重驗、背景 inert，以及本機假資料形狀／群組識別、損壞與跨頁原值檢查。無 GetGroupNo 時可依 GetAnsNo 顯示假明細，但不可確認該群組。局部 vue-tsc／diff check 通過，並非完整 build。localStorage 原值檢查與寫入非原子交易，正式 API、授權、RowsAffected 與實際寫入仍未驗證。
+
+上述 SHA 在本機 5325 禁網合成 app-browser 實測：兩組確認窗列出 0101／0102 且可取消，再確認顯示假 RowsAffected 2 並重新查詢；模擬跨頁變更後重設拒絕覆蓋；qa-b 勾選後改起始日清資料與選取，Refresh 恢復查詢；開確認切 qa-a 關窗清選；qa-corrupt 重設拒絕且原值檢查 PASS；關 DEV 顯示停用。未連 CarrierApi、ERP／SAP 或正式 DB，其他條件、錯誤及真正後端契約均未驗。
