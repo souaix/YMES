@@ -1,0 +1,3 @@
+# Preserve the exact bytes of the QC218 SQL that was applied and its disabled rollback.
+0176_qc218_product_reason_map.sql -text
+0176_qc218_product_reason_map.rollback.sql -text

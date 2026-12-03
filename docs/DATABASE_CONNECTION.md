@@ -1768,3 +1768,14 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 
 - PowerShell 5.1＋ODP.NET 唯讀確認 MESTEST owner 下 `TBL_PWIPGOLDENMAPFILESTATE`、`TBL_PWIPGOLDENMAPFILELOG` 均存在；`ALL_SYNONYMS` 沒有同名 synonym 或指向這兩張表的 synonym。Log 有 8 欄、均 NOT NULL，PK `(PRODUCTNO, PRODUCTVERSION, UPLOADDATE)`，唯一 table index 是 PK index；沒有 FK／trigger／comments／column defaults。六個 `VARCHAR2` 都是 BYTE 語意，資料庫字元集為 AL32UTF8。
 - Oracle Log source DDL／metadata 與 PostgreSQL CREATE-only reference 分別在 `database/reference/mestest_wip_wpp05_golden_map_log_source_ddl.sql`、`mestest_wip_wpp05_golden_map_log_metadata.txt`、`mestest_wip_wpp05_golden_map_log_create.sql`。CREATE-only byte checks 僅在核對目標 UTF-8 encoding 與 live schema 後供家用端評估；公司端未連 YMES PostgreSQL、未建立正式 migration／API，沒有查業務資料或執行 Oracle DDL／DML。
+
+
+### 2026-12-03：QC218 產品原因對應表正式建立
+
+- 2026-12-03，依預檢、新建備份、單次 forward 與獨立 postcheck 的執行回報，正式 `YMES.tblqcitemprdreasonmap` 已建立 7 欄與 PK `(qcitemno, productno, reasonno)`；單一交易內對 `ymes_app` 授表級 `DELETE` 與僅 `qcitemno` 欄級 `SELECT`。不重建既有表、沒有回填資料；沒有執行正式 QC215 DML，不能由此宣稱正式匯入驗收完成。
+- 這兩項權限授予共用資料庫角色：表級 `DELETE` 可刪該表任意列，欄級 `SELECT` 可讀所有列的 `qcitemno`，不是 endpoint、function 或列級範圍隔離。正式 QC218 API、資料範圍授權及來源 BYTE／CHAR、charset、trigger inventory、部署版本與 Oracle DATE 秒精度差異仍待核。
+- 實際送出的 SQL 原始 bytes 保存為 [0176 migration](../database/migrations/0176_qc218_product_reason_map.sql)，SHA-256 `e61da420dee37c85cadf1af14a466c25b2bb24794f953c5df38f806346b7d2fb`；檔首「not yet deployed」是原始送出前註解，正式結果以本紀錄為準，不修改歷史 bytes。對應 [rollback](../database/migrations/0176_qc218_product_reason_map.rollback.sql) SHA-256 `c8cd2bb8171dc89da251dee61d97ccaf9a1ec07781f411042bfa1b0ab8ac464a` 固定拒絕自動回滾；若需回復，須另審資料、依賴與流量，不能自動 DROP／REVOKE 或直接重跑。
+- 本次套用前的新備份 `/opt/ymes/backups/ymes-before-qc218-product-reason-nW73i3lf.dump`，大小 1,138,603 bytes，SHA-256 `4209a9a990254beb5db531a64b8c231dc8daaf952ed2ae489d6b47113367752f`；僅備份 `YMES` schema，已完整解碼與 hash 驗證，**未做還原演練**，亦非 cluster/global roles 完整備份。套用與 postcheck 成功、前後四個 container ID／health 及 API image／DLL 不變。
+- 正式候選的相同 SQL 僅替換三項目標身分後在 disposable PostgreSQL 14 做正反向驗證並清理；包含 role graph、ACL、alias、default ACL 交易回滾及 QC215 所需 `DELETE` + `SELECT(qcitemno)` 合成驗證。這不是正式資料、完整 runner 或備份還原測試。
+
+- 正式 app-browser 使用既有登入進入「品質資料 → 品管設定 → 計數品管項目匯入」，頁面與按鈕可載入；未上傳檔案、未執行正式 QC215 DML，因此未驗正式匯入成功或資料變更。
