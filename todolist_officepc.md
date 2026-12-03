@@ -1,5 +1,7 @@
 # 公司端待辦
 
+- [ ] RTP02 晶圓視覺化請依同部署版 Form／Designer 與 Service 確認結束時間選擇的秒數和傳入值：預設是否為 23:59:59、使用者選定其他 HH:mm 時是否涵蓋整分鐘、Core `EndTestTime <=` 的實際精度；不需業務資料或憑證。
+
 ## 2026-12-03 RTP02 晶圓視覺化報表 DEV 交付
 - [x] 核對 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot`、Program Bin lookup 與 `clsWaferExportHanlder` 單片／多片匯出限制。
 - [x] 完成 `/YMES/RPT/WaferVisualizationReport` DEV：checkbox 篩選、Final／History、日期、結果選取、Wafer Map、Bin 色彩、Single／Multi Page 假匯出；新增 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)，更新 App、索引、handoff 與兩端 TODO。
