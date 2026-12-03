@@ -1,5 +1,12 @@
 # RTP03 晶圓缺陷報表
 
+## 家用端唯讀 catalog 與 DEV 修正候選（2026-12-03）
+
+- 家用 PPK／SSH 對 PostgreSQL `ymes`／5432／system ID `7483802566828922547` 使用 `BEGIN READ ONLY` 及身分／data directory guard，只讀 catalog，未讀業務列或改遠端。十個名稱在全 schema 的 relation（r/p/v/m/f，忽略大小寫和底線）比對中，`tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 未見；本次未查 `pg_type`，不能推定 type 也不存在。
+- `YMES` 的 LotBasis、ComponentState、SYSParameter、CustomerBasis、OPBasis、OPProperty 均為普通表、owner postgres、`ymes_app` 有表級 SELECT；各表 PK 分別為 BaseLotNo、(LotNo, ComponentNo)、ParameterNo、CustomerNo、OPNo、(OPNo, PropertyNo)。LotBasis 另有 MONo index，ComponentState 另有 S_GLotID／S_CassetteNo indexes，其他四表僅 PK index，六表無非系統 trigger。只核關鍵欄存在，尚未完成 Oracle 逐欄對照；SYSParameter 未見同名欄位不代表未有相應參數列，此次未讀業務資料。
+- DEV 候選於查詢條件／Final-History 變更時清結果、選取與圖表；改選列時清舊圖，匯出前檢查圖表與選列一致。App 傳入目前身分，DEV 預覽僅在非空身分且開發區可用，身分變化重新建立預覽；lookup 開啟時背景 inert。wrapper／DEV 局部 `vue-tsc --noEmit` 通過，不等於 App 或完整 web 型檢。
+- 以隔離 5324 app-browser 和合成資料驗 wrapper SHA `578fa6e579dd8d0d2ee0290967a1554893d88bf5d90ab07cb4a41b596be20f6e`、DEV SHA `17ca4bb3caee2e90e7375a9005519fb5b82716b9220464bd98be3d6bfd7b7a51`：ACME 查詢兩筆，第一列 View Chart 顯示 `WF-AC-0811-01`；改選第二列後舊圖消失、CSV 停用／SVG 消失，再 View Chart 顯示 `WF-AC-0811-02`；切 History 清結果並停匯出；重查後切 QA-B 清條件及結果，關 DEV 顯示正式 API 未完成。Customer lookup 曾開啟及選擇。未實際下載或核檔名／內容，亦未驗 OP lookup inert；測試不代表正式 API／資料授權驗收。host 已停止、5324 無 listener。
+
 狀態：公司端 Vue DEV 假資料完成；正式唯讀 API 與家用端 schema 核對未完成。
 
 ## 來源與範圍
