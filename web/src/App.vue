@@ -214,6 +214,7 @@ import UserAgentDeleteDevPreview from './components/UserAgentDeleteDevPreview.vu
 import UserAgentCurrentDevPreview from './components/UserAgentCurrentDevPreview.vue'
 import UserAgentShowDevPreview from './components/UserAgentShowDevPreview.vue'
 import SystemModuleDevPreview from './components/SystemModuleDevPreview.vue'
+import SystemConnectionMonitor from './components/SystemConnectionMonitor.vue'
 import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
 import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
 import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
@@ -1216,6 +1217,13 @@ const fallbackMenuTree: MenuNode[] = [
       ],
     }],
   },
+  {
+    id: 'module:SYS', label: '系統管理', shortLabel: '系統', moduleNo: 'SYS', children: [{
+      id: 'menu:SYS:TOOLS', label: '工具', shortLabel: '工具', children: [
+        { id: 'function:SYS:CONNECTIONMONITOR', label: '連線狀況', shortLabel: '連線狀況', functionNo: 'CONNECTIONMONITOR', moduleNo: 'SYS' },
+      ],
+    }],
+  },
 ]
 
 const menuTree = ref<MenuNode[]>(fallbackMenuTree)
@@ -1300,6 +1308,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:LOG OVERVIEW': appBasePath + '/SYS/LogOverview',
   'function:SYS:ISSUE CHANGE': appBasePath + '/SYS/IssueStateChange',
   'function:SYS:ISSUE FORM': appBasePath + '/SYS/IssueFormControl',
+  'function:SYS:CONNECTIONMONITOR': appBasePath + '/SYS/ConnectionMonitor',
   'function:ISU:ISSUE GROUP': appBasePath + '/ISU/IssueGroup',
   'function:ISU:ISSUE JOB': appBasePath + '/ISU/IssueJob',
   'function:ISU:ISSUE JOB MAP': appBasePath + '/ISU/IssueJobMap',
@@ -2242,6 +2251,7 @@ const isSs403ErpTransactionLogPage = computed(() => activeMasterKey.value === 'f
 const isSs404SystemLogOverviewPage = computed(() => activeMasterKey.value === 'function:SYS:LOG OVERVIEW')
 const isSs502IssueStateChangePage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE CHANGE')
 const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:SYS:ISSUE FORM')
+const isSs508ConnectionMonitorPage = computed(() => activeMasterKey.value === 'function:SYS:CONNECTIONMONITOR')
 const isIu101IssueGroupPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE GROUP')
 const isIu102IssueJobPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB')
 const isIu103IssueJobMapPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB MAP')
@@ -5353,6 +5363,7 @@ async function signOut(): Promise<void> {
         <SystemLogOverviewDevPreview v-else-if="isSs404SystemLogOverviewPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueStateChangeDevPreview v-else-if="isSs502IssueStateChangePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemConnectionMonitor v-else-if="isSs508ConnectionMonitorPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobMapDevPreview v-else-if="isIu103IssueJobMapPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
