@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：SYS SS509「網頁佈告欄」已核對 CSiMES／THEIL 同雜湊 Form／Def、`wsSYS` 與 `clsSYSBulletin`／`clsBasis_UPD`，完成 DEV 四狀態公告清單、編輯、刪除／停用與兩種簽核路徑；詳 [SS509 規格](modules/SYS/網頁佈告欄_SS509.md)。`tblSYSBulletin` 缺可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。記錄狀態 1 刪除回 success 但無變更、批次刪除共用作用中列 DataStamp、簽核 SQL `Caption='111'` placeholder 待確認。未連 PostgreSQL／未做正式 API/schema；下一項 SS510「表單控制項設定」，持續依清冊開發。
+最新接續點（2026-12-03）：SYS SS510「表單控制項設定」已核對專案編譯的 inline Form／Designer、CSiMES／THEIL 同雜湊 `wsSYS`／`clsSYSFunction`，完成合成 Function／Control 清單、UpdateDBFlag 與 Description 編輯及 DEV manifest 掃描／儲存；詳 [SS510 規格](modules/SYS/表單控制項設定_SS510.md)。Core 確認 `tblSYSFunctionControl` 是實際 relation，但無可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。記錄 Generate 會載入 DLL／建立 Form／寫登錄、UpdateDBFlag 控制群組權限，以及 Upd 既存列只改 Description、FunctionNo+ControlName 與 Module／Form predicate 不一致。未連 PostgreSQL／未做正式 API/schema；下一項 SS511「數據封存」，持續依清冊開發。
 
 前次接續點（2026-12-03）：XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」已核對 THEIL Form／Designer 與 AccessoryApi consumer；完成掃碼／輸入、雙擊選取、CanSelect 防護與 Confirm Group DEV，詳 [規格](modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。本機未找到 AccessoryApi server Controller／Service／SQL/Core，CanSelect 規則、群組 side effect 與資料物件未知，未猜 DDL。PM_JACK 與已完成 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；已將 PM_JACK 路由到既有 WorkOrderFinish 頁面，不另複刻相同 UI。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
