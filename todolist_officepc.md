@@ -2,6 +2,13 @@
 
 - [ ] PM_載具保養回收請一併協助尋找同部署版 `CarrierApi.GetRecycleGroupCandidates`／`CreateRecycleGroup` server Controller、Service、SQL／外部呼叫及部署版本；確認資料來源與 owner 後提供相關原生 DDL／metadata、CanSelect、分組編號、交易與重送語意。CarrierApi 專案線索沿用載具批次保養既有請求；不需憑證或業務資料。
 
+## 2026-12-03 XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收 DEV 交付
+- [x] 核對 THEIL frmACCRecycleGroup／Designer：AccessoryNo、GetAnsNo、GetGroupNo、CanSelect、掃碼／Enter／Add、雙擊加入、重複防護、Refresh、Confirm Group 與 AccessoryApi DTO。
+- [x] 完成 /YMES/PM/AccRecycleGroup DEV：候選／已選配件清單、掃碼／輸入、多選確認與登入者隔離 localStorage。新增 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)，更新 App 路由、索引、清冊、handoff 與兩端 TODO。
+- [ ] 本機未找到 AccessoryApi endpoint server Controller／Service／Repository／SQL／Core。家用端取得部署版 server source，核對候選與 CanSelect、群組建立 side effect、授權、部分成功、交易、冪等及 DTO。
+- [ ] 資料物件／owner 未知，桌機無受保護 Oracle profile；未查 MESTEST，未猜 DDL／CREATE-only。確認後端資料來源後再交可信 schema handoff。THEIL Form 使用 HttpClient；DEV_SILVA 同 Form 使用 COM_MesApiClient wrapper，部署版本待核。
+- [x] 靜態檢閱與 git diff --check；未執行 build／test/browser，未連 PostgreSQL／未做正式 API/schema。PM_JACK 與 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；App 已將 PM_JACK 路由至既有 WorkOrderFinish 頁，不另複刻 UI。
+
 ## 2026-12-03 XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收 DEV 交付
 - [x] 核對 THEIL frmCarrierRecycleGroup／Designer：候選載具雙 Grid、掃碼／Enter／Add、雙擊加入、CanSelect 檢查、重複防護、Confirm Group 與 Refresh；確認 Form 直接呼叫 CarrierApi。
 - [x] 完成 /YMES/PM/CarrierRecycleGroup DEV：候選／已選清單、輸入掃碼、雙擊加入、確認模擬群組、結果更新與登入者隔離 localStorage。新增 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。

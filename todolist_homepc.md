@@ -3,6 +3,12 @@
 ## 家用端登入與查詢授權驗證
 - [x] 新增真 ASP.NET cookie middleware 與 EP301 controller 的 loopback 合成測試，14 項涵蓋兩身分、偽造 actor／scope、缺 gate／拒絕／例外／取消時 source 不讀及 full-only 限制；獨立複審通過，詳 [測試說明](tests/isolated/authorization-cookie-http/README.md)。現有登入未建立可驗證的 Function／資料範圍 provider，尚未接正式授權或資料庫；不能把合成 gate 視為已完成。
 
+## HOME handoff：XX_PMACCRECYCLEGROUP_THEIL PM_ACC 保養回收（2026-12-03）
+- [x] 公司端完成 [PM_ACC 保養回收規格](docs/modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)與 /YMES/PM/AccRecycleGroup DEV；核對 THEIL Form／Designer 與 AccessoryApi consumer 的候選欄位、掃碼／雙擊選取及 POST DTO。
+- [ ] 取得部署版 AccessoryApi server project，核對 GetRecycleGroupCandidates／CreateRecycleGroup Controller、Service、Repository／SQL 或外部服務；確認 CanSelect、GetGroupNo 生成、資料來源／owner、授權、逐筆結果、交易／部分成功／冪等及 RowsAffected。
+- [ ] 確認實際資料物件後，再以可信 Oracle dictionary 或 PostgreSQL migrations 核對正式 schema；Form DTO 未透露表名，桌機無受保護 Oracle profile，未查 MESTEST 或猜 CREATE。DEV 合成 GetGroupNo／選取後不可再選只代表狀態模擬。
+- [ ] THEIL Form 直接使用 HttpClient；DEV_SILVA 同 Form 使用 COM_MesApiClient wrapper。請以部署版本確認實際 HTTP client／runtime settings。
+
 ## HOME handoff：XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收（2026-12-03）
 - [x] 家用端修正 DEV 掃碼選取、身分切換、確認快照與資料一致性保護；局部型檢、獨立靜態複審及 app-browser 合成測試結果與版本見 [模組紀錄](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)。正式 CarrierApi／資料交易仍待同版來源。
 - [x] 公司端完成 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)與 /YMES/PM/CarrierRecycleGroup DEV；核對 THEIL Form／Designer 與 CarrierApi consumer 的候選、掃碼／雙擊選取及 POST DTO。
@@ -46,7 +52,7 @@
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
 - [ ] THEIL Core 對所選配件先刪同 SOP 活動列再插新列；零日期時仍會只刪不插。正式端預設拒絕空排程，並以原子交易涵蓋 SerialNo 預留與替換，明定舊列歷史、row-count、重複提交、併發與回滾。
 - [ ] 驗證工作日判定（含 ACTUALTIME=0、週末、缺 calendar）、月末／閏年／年度邊界，以及預覽與實際生成使用同一契約；限制配件／產生列數並採參數化查詢。
-- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養已接續完成；公司端目前接續 `XX_PMACCRECYCLEGROUP_THEIL`。
+- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH、PM_載具批次保養、PM_ACC 批次保養已接續完成；兩個保養回收功能已完成；PM_JACK 與 PM303 共用 frmPMWoFinish；公司端已將 PM_JACK 路由至既有 WorkOrderFinish 頁，不另複刻 UI。
 
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
 - [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。
