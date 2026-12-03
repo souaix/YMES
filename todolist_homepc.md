@@ -6394,6 +6394,9 @@ C:\Users\User
 
 ## HOME 2026-12-03 SYS SS512 BASE64 密碼編解譯 handoff
 
+- [x] DEV 預覽以非空登入身分 gate 並切身分／DEV 清場；輸入改變清舊結果，Base64 僅接受四種 ASCII 空白且保留解碼首 BOM；孤立 UTF-16 surrogate 明確拒絕，與 .NET 預設替換有意不同。局部 vue-tsc、12 項合成函式斷言及獨立靜態複審通過；不推定異常 UTF-8 全部相容。
+- [x] 55327 app-browser 合成測試（wrapper `a1b4a079`／DEV `9ac6f360`）：中文😀 的 UTF-8 Base64 往返、NBSP 拒絕並清舊輸出、首 BOM 字元碼點 `[65279,65]`、改原文清舊編碼、QA-B 清空四欄及關 DEV 顯示正式頁未啟用。未用真密碼；測試站已停止。正式 Function ACL 及正式啟用仍待核。
+
 - [ ] Pull 最新 main 並閱讀 [SS512 規格](docs/modules/SYS/BASE64密碼編解譯_SS512.md)。公司端已核對 CSiMES／THEIL 同版單檔 Form／inline Designer，完成本機 UTF-8 Base64 Encode／Decode DEV；沒有 Service／Core／資料表，無正式 API／schema handoff。
 - [ ] 確認正式 Function `PASSWORD ECODE BASE64` 的選單與 server-side Function ACL。工具本身可完全在瀏覽器執行；不送輸入到 API，不放 local/session storage，不記錄到 analytics、console 或 error log。
 - [ ] Base64 可逆而不是密碼學保護。不得將 Base64 當成憑證儲存或傳輸保護；正式系統憑證使用 server-side secret management／適當密碼學機制。
