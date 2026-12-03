@@ -1,0 +1,5 @@
+{
+  "extends": "../../../web/tsconfig.json",
+  "compilerOptions": { "types": [] },
+  "include": ["../../../web/src/env.d.ts", "../../../web/src/components/ManufacturingOrderMaster.vue"]
+}

@@ -7,6 +7,9 @@
 - [x] 更新 [PDCUSTOMERDEVICE 規格與家用端 handoff](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)、索引、清冊、公司／家用 TODO。Core 有表名與欄位但桌機 Oracle profile 不存在，未猜欄型／CREATE SQL；家用端須核 live schema、參照資料與交易式 API。
 - [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱與 `git diff --check`，未執行 build／test／browser。下一步複查 INV `CUSRECEIVE` 的 CSiMES Git 歷史。
 
+## OEP01 工單半成品關聯表來源補證
+- [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
+
 ## 2026-12-03 WPI05 原始碼再盤點
 
 - [x] 擴大掃描 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 的 hidden／ignored 檔案，並查詢 CSiMES／THEIL Git 歷史與 Form／Service／Core 方法符號；找到的 WPI05 目標仍只有 DLL，歷史內亦沒有相應原始碼。

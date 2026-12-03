@@ -3904,7 +3904,9 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 - [ ] [OE208](docs/modules/OE/工單結案.md) 工單結案共用 OE201 DDL。正式 API 需以 WIP／庫房與 ERP 資料檢查結案，保留舊狀態與版本條件。
 - [ ] [OE209](docs/modules/OE/工單元件資料維護作業.md) 工單元件維護共用 OE201 元件 DDL，新增異動紀錄表參考。正式 API 須處理序號、同秒異動、單位轉換及同交易保存稽核。
 - [ ] [OEB01](docs/modules/OE/工單挑片資料查詢.md) 正式唯讀挑片資料與安全的動態測項欄位。已提供測試 Recipe 表及既有挑片配置 DDL 連結。
-- [ ] [OEP01](docs/modules/OE/工單開立_晶片測試.md) 共用工單表，補半成品關聯表的 Oracle DDL 及 CREATE-only。正式 PKG 交易需覆蓋挑片、元件分派、發料及版本驗證。
+- [x] [OEP01](docs/modules/OE/工單開立_晶片測試.md) 半成品關聯表 Oracle DDL 與 PostgreSQL CREATE-only 已交付；家用端唯讀核遠端 `ymes` 全 schema 無同名／去底線等價表。建立前需核對來源版本、trigger、其他 index／FK 與字元語意；公司端缺件已列待辦，不重索已交 DDL。
+- [ ] OEP01 半成品關聯表依可信來源確認後建立並驗證；正式 PKG 交易需覆蓋挑片、元件分派、發料及版本驗證。
+- [x] 工單共用 DEV 預覽修正帳號／環境變更後舊草稿與確認續作；46 項合成測試、局部型檢、獨立複審及 app-browser 指定流程見 [OEP01 模組](docs/modules/OE/工單開立_晶片測試.md)。已保存合成 localStorage 仍跨測試帳號共用，不是正式身分隔離。
 - [ ] [QC103](docs/modules/QC/抽樣計劃.md#公司端-formcore-與函式目錄查證2026-11-19) 已有 FUNSA、Type 4／6 旗標及 QC301 一般／Wafer 選表來源。QC107 實際字典值與部署開關仍待交付，QC108 標準 FUNQR 方法名單均對應空實作。
 - [ ] [PD206](docs/modules/PRD/產品抽樣頻率規則.md#父主檔生命週期來源查證) 已補產品、設備與站點刪除／停用及 WIP 萬用鍵順序。父資料暫不存在及競態處理仍須由 YMES 明定。
 

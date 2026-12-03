@@ -18,7 +18,7 @@ export interface WorkOrderComponent {
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import ActionConfirmationDialog from './ActionConfirmationDialog.vue'
 import { useActionConfirmation } from '../composables/useActionConfirmation'
 
@@ -32,11 +32,14 @@ interface ComponentDraft { component: WorkOrderComponent; status: 'existing' | '
 const props = defineProps<{
   orders: WorkOrderChoice[]
   developmentPreview: boolean
+  isCurrentScope: () => boolean
   saveComponents: (moNo: string, dataStamp: number, components: WorkOrderComponent[]) => boolean
 }>()
 const emit = defineEmits<{ close: [] }>()
 const isDev = computed(() => import.meta.env.DEV && props.developmentPreview)
 const { confirmationMessage, requestConfirmation, resolveConfirmation } = useActionConfirmation()
+let mounted = true
+onBeforeUnmount(() => { mounted = false; resolveConfirmation(false) })
 const productNo = ref('')
 const customerNo = ref('')
 const selectedNo = ref('')
@@ -60,9 +63,11 @@ function resetDraft(): void {
 }
 
 async function query(): Promise<void> {
+  const currentScope = props.isCurrentScope
   const row = choices.value.find(item => item.moNo === selectedNo.value)
   if (!row) { error.value = '請選擇符合條件的工單。'; return }
   if (changes.value && !await requestConfirmation('捨棄未儲存的元件異動？')) return
+  if (!mounted || !currentScope() || !isDev.value) return
   notice.value = ''
   if (!row.processes.some(process => process.haveComponent) || !row.components.length ||
     row.components.some(component => !!component.inventoryNo?.trim())) {
@@ -102,6 +107,7 @@ function remove(row: ComponentDraft, index: number): void {
 }
 
 async function confirmChanges(): Promise<void> {
+  const currentScope = props.isCurrentScope
   const current = order.value
   if (!isDev.value || !current || !changes.value) return
   const active = draft.value.filter(row => row.status !== 'deleted')
@@ -121,6 +127,7 @@ async function confirmChanges(): Promise<void> {
   }
   if (active.length > Math.floor(current.moQty)) { error.value = '元件筆數不可超過工單量。'; return }
   if (!await requestConfirmation('確定儲存工單元件異動？')) return
+  if (!mounted || !currentScope() || !isDev.value) return
   const next = active.map(row => row.status === 'new' ? {
     ...row.component, componentNo: row.component.componentNo.trim().toUpperCase(), unitNo: row.component.unitNo.trim().toUpperCase(),
   } : { ...row.component })
@@ -134,7 +141,9 @@ async function confirmChanges(): Promise<void> {
 }
 
 async function close(): Promise<void> {
-  if (!changes.value || await requestConfirmation('捨棄未儲存的元件異動？')) emit('close')
+  const currentScope = props.isCurrentScope
+  if (!changes.value) { if (mounted && currentScope()) emit('close'); return }
+  if (await requestConfirmation('捨棄未儲存的元件異動？') && mounted && currentScope() && isDev.value) emit('close')
 }
 </script>
 

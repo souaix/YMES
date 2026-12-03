@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import ActionConfirmationDialog from './ActionConfirmationDialog.vue'
 import { useActionConfirmation } from '../composables/useActionConfirmation'
 
@@ -15,10 +15,12 @@ interface Issue {
 }
 interface Preview { materials: Material[]; issues: Issue[] }
 
-const props = defineProps<{ orders: WorkOrderChoice[]; initialMoNo?: string; developmentPreview: boolean; stockOnly?: boolean }>()
+const props = defineProps<{ orders: WorkOrderChoice[]; initialMoNo?: string; developmentPreview: boolean; stockOnly?: boolean; isCurrentScope: () => boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const isDev = computed(() => import.meta.env.DEV && props.developmentPreview)
 const { confirmationMessage, requestConfirmation, resolveConfirmation } = useActionConfirmation()
+let mounted = true
+onBeforeUnmount(() => { mounted = false; resolveConfirmation(false) })
 const storageKey = 'ymes-dev-oe206-materials-v1'
 const fixtures: Preview = {
   materials: [
@@ -152,9 +154,11 @@ function saveEditor(): void {
 
 async function deleteMaterials(): Promise<void> {
   if (!isDev.value) return
+  const currentScope = props.isCurrentScope
   const rows = visible.value.filter(row => selectedKeys.value.includes(rowKey(row)))
   const selection = rows.length ? rows : active.value ? [active.value] : []
   if (!selection.length || !await requestConfirmation('確定刪除 ' + selection.length + ' 筆用料？')) return
+  if (!mounted || !currentScope() || !isDev.value) return
   const removed = new Set<string>()
   error.value = ''
   for (const row of selection) {
