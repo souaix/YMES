@@ -27,7 +27,7 @@ type Plan = { serialNo: string; sopNo: string; equipmentNo: string; date: string
 type PlanLog = { serialNo: string; sopNo: string; equipmentNo: string; date: string; executeState: number; logCreator: string; logDate: string }
 type Fixture = { version: 1; nextNo: number; rows: Sop[]; plans: Plan[]; logs: PlanLog[] }
 type DefinitionMode = 'add' | 'edit' | 'copy'
-type Dialog = 'definition' | 'delete' | 'plan' | null
+type Dialog = 'definition' | 'delete' | 'plan' | 'reset' | null
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), {
   developmentPreview: false,
@@ -42,6 +42,8 @@ const emit = defineEmits<{
 const dev = computed(() => import.meta.env.DEV && props.developmentPreview && Boolean(props.currentUserNo?.trim()))
 const currentUser = computed(() => props.currentUserNo?.trim() ?? '')
 const storageKey = computed(() => 'ymes.dev.pm.acc-sop-basis.v1:' + encodeURIComponent(currentUser.value))
+let storageSnapshot: string | null = null
+let storageReady = false
 
 const typeOptions = [
   { value: 'VALVE', label: 'VALVE · 閥件' },
@@ -93,11 +95,38 @@ function seedFixture(): Fixture {
   }
 }
 function readFixture(): Fixture {
+  storageSnapshot = null; storageReady = false
+  if (!dev.value) return { version: 1, nextNo: 1, rows: [], plans: [], logs: [] }
   try {
-    const value = JSON.parse(window.localStorage.getItem(storageKey.value) ?? 'null') as Fixture | null
-    if (value?.version === 1 && Array.isArray(value.rows) && Array.isArray(value.plans) && Array.isArray(value.logs)) return value
-  } catch { /* Use isolated DEV seed data. */ }
-  return seedFixture()
+    const raw = window.localStorage.getItem(storageKey.value); storageSnapshot = raw
+    if (raw === null) { storageReady = true; return seedFixture() }
+    const value = JSON.parse(raw) as Fixture | null
+    const strings = (row: Record<string, unknown>, keys: string[]) => keys.every(key => typeof row[key] === 'string')
+    const numeric = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+    const optNumber = (v: unknown) => v === '' || numeric(v)
+    const validSop = (item: unknown) => {
+      if (!item || typeof item !== 'object') return false
+      const row = item as Record<string, unknown>
+      return strings(row, ['no','equipmentType','frequencyNo','pmsopNo','equipmentState','creator','createDate','reviser','reviseDate','description'])
+        && !!row.no && numeric(row.year) && optNumber(row.hurryTime) && optNumber(row.overDueTime) && optNumber(row.beforeDay)
+        && numeric(row.toleranceQty) && numeric(row.dataStamp)
+        && ['autoCreateWo','createAndReleaseWo','lockEquipment','autoEmail'].every(key => typeof row[key] === 'boolean')
+    }
+    const validPlan = (item: unknown) => {
+      if (!item || typeof item !== 'object') return false
+      const row = item as Record<string, unknown>
+      return strings(row, ['serialNo','sopNo','equipmentNo','date']) && numeric(row.state)
+    }
+    const validLog = (item: unknown) => {
+      if (!item || typeof item !== 'object') return false
+      const row = item as Record<string, unknown>
+      return strings(row, ['serialNo','sopNo','equipmentNo','date','logCreator','logDate']) && numeric(row.executeState)
+    }
+    if (value?.version === 1 && Number.isSafeInteger(value.nextNo) && value.nextNo > 0
+      && Array.isArray(value.rows) && value.rows.every(validSop) && new Set(value.rows.map(row => row.no)).size === value.rows.length
+      && Array.isArray(value.plans) && value.plans.every(validPlan) && Array.isArray(value.logs) && value.logs.every(validLog)) { storageReady = true; return value }
+  } catch { /* Preserve unreadable storage. */ }
+  return { version: 1, nextNo: 1, rows: [], plans: [], logs: [] }
 }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
 function blankDefinition(): Sop {
@@ -122,26 +151,35 @@ const dialog = ref<Dialog>(null)
 const definitionMode = ref<DefinitionMode>('add')
 const form = ref<Sop>(blankDefinition())
 const planTarget = ref<Sop | null>(null)
-const notice = ref('')
-const noticeKind = ref<'success' | 'warning' | 'error' | 'info'>('info')
+const notice = ref(dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : '')
+const noticeKind = ref<'success' | 'warning' | 'error' | 'info'>(dev.value && !storageReady ? 'error' : 'info')
 const errorText = ref('')
+const sourceSnapshot = ref('')
+const deleteSnapshot = ref('')
+const deleteTargets = ref<string[]>([])
 
 const rows = computed(() => [...fixture.value.rows]
   .sort((a, b) => a.no.localeCompare(b.no))
   .filter((row) => row.no.toLowerCase().includes(searchText.value.trim().toLowerCase())))
-const activeRow = computed(() => fixture.value.rows.find((row) => row.no === activeNo.value) ?? null)
+const invalidInitialSop = computed(() => {
+  const allRows = fixture.value.rows
+  return Boolean(props.initialSopNo) && storageReady && !allRows.some(row => row.no === props.initialSopNo)
+})
+const activeRow = computed(() => selectedNos.value.length === 1 && selectedNos.value[0] === activeNo.value ? rows.value.find(row => row.no === activeNo.value) ?? null : null)
 const planRows = computed(() => planTarget.value ? fixture.value.plans.filter((row) => row.sopNo === planTarget.value?.no) : [])
 const logRows = computed(() => planTarget.value ? fixture.value.logs.filter((row) => row.sopNo === planTarget.value?.no) : [])
 
 function saveFixture(next: Fixture, message: string) {
   try {
-    window.localStorage.setItem(storageKey.value, JSON.stringify(next))
+    if (!dev.value || !storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('invalid or stale storage')
+    const raw = JSON.stringify(next)
+    window.localStorage.setItem(storageKey.value, raw); storageSnapshot = raw
     fixture.value = next
     notice.value = message
     noticeKind.value = 'success'
     return true
   } catch {
-    notice.value = '瀏覽器無法保存 DEV 假資料；目前資料未更新。'
+    notice.value = 'DEV 假資料無法保存或已在其他頁面變更；原始內容未覆蓋。'
     noticeKind.value = 'error'
     return false
   }
@@ -151,7 +189,9 @@ function setNotice(message: string, kind: typeof noticeKind.value = 'info') {
   noticeKind.value = kind
 }
 function openDefinition(mode: DefinitionMode, row: Sop | null = null) {
+  if (!dev.value || dialog.value || (mode !== 'add' && (!row || row !== activeRow.value))) return
   definitionMode.value = mode
+  sourceSnapshot.value = row ? JSON.stringify(row) : ''
   errorText.value = ''
   form.value = row ? clone(row) : blankDefinition()
   if (mode === 'copy' && row) {
@@ -178,6 +218,9 @@ function changeLockEquipment(value: boolean) {
   form.value.equipmentState = value ? (form.value.equipmentState || 'EQP-RUN') : ''
 }
 function saveDefinition() {
+  if (!dev.value || dialog.value !== 'definition' || !storageReady) return
+  try { if (window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error() } catch { errorText.value = 'DEV 假資料已變更或無法讀取，請重新開啟頁面。'; return }
+  if (definitionMode.value !== 'add' && (!activeRow.value || JSON.stringify(activeRow.value) !== sourceSnapshot.value)) { errorText.value = '來源 SOP 已變更，請重新選取。'; return }
   const value = clone(form.value)
   if (!value.year || !value.equipmentType || !value.frequencyNo || !value.pmsopNo) {
     errorText.value = 'PM Year、Accessory Type、Frequency 與 PM SOP 都是必填欄位。'
@@ -207,31 +250,38 @@ function saveDefinition() {
     return
   }
   const next = clone(fixture.value)
+  if (!Number.isSafeInteger(next.nextNo) || next.nextNo >= Number.MAX_SAFE_INTEGER) { errorText.value = 'DEV SOP 編號已達上限，未新增。'; return }
   const serial = String(next.nextNo++).padStart(4, '0')
   value.no = 'ACC-SOP-' + value.year + '-' + value.equipmentType.slice(0, 3) + '-' + serial
+  if (next.rows.some(row => row.no === value.no)) { errorText.value = '產生的 DEV SOP 編號已存在，未新增。'; return }
   value.creator = currentUser.value
   value.createDate = nowText()
   value.reviser = ''
   value.reviseDate = ''
   value.dataStamp = 1
   next.rows.push(value)
-  if (!saveFixture(next, (definitionMode.value === 'copy' ? '已建立 SOP 副本 ' : '已新增 SOP ') + value.no + '（DEV 假資料）。')) return
+  if (!saveFixture(next, (definitionMode.value === 'copy' ? '已建立 SOP 副本 ' : '已新增 SOP ') + value.no + '（DEV 假資料）。')) { errorText.value = notice.value; return }
+  searchText.value = ''
   activeNo.value = value.no
   selectedNos.value = [value.no]
   dialog.value = null
 }
 function openDelete() {
+  if (!dev.value || dialog.value) return
   if (!selectedNos.value.length) {
     setNotice('請先勾選要刪除的 SOP。', 'error')
     return
   }
+  deleteTargets.value = [...selectedNos.value]
+  deleteSnapshot.value = JSON.stringify([currentUser.value, deleteTargets.value, fixture.value])
   dialog.value = 'delete'
 }
 function confirmDelete(confirmed: boolean) {
-  dialog.value = null
-  if (!confirmed) return
+  if (!dev.value || dialog.value !== 'delete') return
+  if (!confirmed) { dialog.value = null; return }
+  if (deleteSnapshot.value !== JSON.stringify([currentUser.value, selectedNos.value, fixture.value])) { dialog.value = null; setNotice('刪除目標已變更，請重新選取。', 'error'); return }
   const next = clone(fixture.value)
-  const targets = new Set(selectedNos.value)
+  const targets = new Set(deleteTargets.value)
   const removedPlans = next.plans.filter((row) => targets.has(row.sopNo))
   const logDate = nowText()
   next.logs.push(...removedPlans.map((row) => ({
@@ -245,39 +295,47 @@ function confirmDelete(confirmed: boolean) {
   })))
   next.plans = next.plans.filter((row) => !targets.has(row.sopNo))
   next.rows = next.rows.filter((row) => !targets.has(row.no))
-  if (!saveFixture(next, '已模擬刪除 ' + targets.size + ' 筆 SOP，並將 ' + removedPlans.length + ' 筆活動計畫以 ExecuteState=5 歸檔。')) return
+  if (!saveFixture(next, '已模擬刪除 ' + targets.size + ' 筆 SOP，並將 ' + removedPlans.length + ' 筆活動計畫以 ExecuteState=5 歸檔。')) { dialog.value = null; return }
+  dialog.value = null
   selectedNos.value = []
   activeNo.value = ''
 }
 function toggleRow(no: string) {
+  if (!dev.value || dialog.value || !rows.value.some(row => row.no === no)) return
   selectedNos.value = selectedNos.value.includes(no) ? selectedNos.value.filter((value) => value !== no) : [...selectedNos.value, no]
-  activeNo.value = no
+  activeNo.value = selectedNos.value.length === 1 ? selectedNos.value[0] : ''
 }
 function chooseRow(row: Sop) {
+  if (!dev.value || dialog.value || !rows.value.includes(row)) return
   activeNo.value = row.no
-  if (!selectedNos.value.includes(row.no)) selectedNos.value = [row.no]
+  selectedNos.value = [row.no]
 }
 function openPlanData() {
-  if (!activeRow.value) {
+  if (!dev.value || dialog.value || !activeRow.value) {
     setNotice('請先選取一筆 PM_ACC SOP。', 'error')
     return
   }
-  planTarget.value = activeRow.value
+  planTarget.value = clone(activeRow.value)
   dialog.value = 'plan'
 }
 function openPlanSet() {
-  if (!activeRow.value) {
+  if (!dev.value || (dialog.value && dialog.value !== 'plan') || !activeRow.value || (dialog.value === 'plan' && JSON.stringify(planTarget.value) !== JSON.stringify(activeRow.value))) {
     setNotice('請先選取一筆 PM_ACC SOP。', 'error')
     return
   }
   emit('openPlanSet', activeRow.value.no)
 }
 function openBatchCopy() {
+  if (!dev.value || dialog.value) return
   emit('openBatchCopy')
   setNotice('BatchCopy 是獨立 PM_ACCSOPBATCH 畫面；目前依排程接續開發。', 'info')
 }
 function resetDevData() {
-  try { window.localStorage.removeItem(storageKey.value) } catch { /* Ignore DEV storage errors. */ }
+  if (!dev.value || dialog.value !== 'reset') return
+  try {
+    if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error()
+    window.localStorage.removeItem(storageKey.value); storageSnapshot = null
+  } catch { dialog.value = null; setNotice('DEV 假資料無法重設或已在其他頁面變更，原始內容未覆蓋。', 'error'); return }
   fixture.value = seedFixture()
   activeNo.value = ''
   selectedNos.value = []
@@ -285,19 +343,33 @@ function resetDevData() {
   dialog.value = null
   setNotice('已重設本頁 DEV 假資料。', 'success')
 }
+watch(rows, value => {
+  const visible = new Set(value.map(row => row.no)); selectedNos.value = selectedNos.value.filter(no => visible.has(no))
+  activeNo.value = selectedNos.value.length === 1 ? selectedNos.value[0] : ''
+}, { flush: 'sync' })
+watch(() => [props.developmentPreview, props.currentUserNo] as const, () => {
+  fixture.value = readFixture(); searchText.value = ''; activeNo.value = ''; selectedNos.value = []; dialog.value = null
+  planTarget.value = null; sourceSnapshot.value = ''; deleteSnapshot.value = ''; deleteTargets.value = []; errorText.value = ''; form.value = blankDefinition()
+  notice.value = dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : ''; noticeKind.value = dev.value && !storageReady ? 'error' : 'info'
+  if (dev.value && props.initialSopNo && fixture.value.rows.some(row => row.no === props.initialSopNo)) { activeNo.value = props.initialSopNo; selectedNos.value = [props.initialSopNo] }
+}, { flush: 'sync' })
 watch(() => props.initialSopNo, (value) => {
-  if (value && fixture.value.rows.some((row) => row.no === value)) {
+  dialog.value = null; planTarget.value = null; sourceSnapshot.value = ''; deleteSnapshot.value = ''; deleteTargets.value = []
+  selectedNos.value = []; activeNo.value = ''; searchText.value = ''; errorText.value = ''; form.value = blankDefinition()
+  if (storageReady) { notice.value = ''; noticeKind.value = 'info' }
+  if (dev.value && value && fixture.value.rows.some((row) => row.no === value)) {
     activeNo.value = value
     selectedNos.value = [value]
   }
-}, { immediate: true })
+}, { immediate: true, flush: 'sync' })
 </script>
 
 <template>
-  <main v-if="dev" class="acc-sop-page">
+  <main v-if="dev && !invalidInitialSop" class="acc-sop-page">
+    <div :inert="Boolean(dialog)">
     <header class="page-head">
       <div><p class="eyebrow">PM_ACCSOP · DEV PREVIEW</p><h1>PM_ACC SOP 設定</h1><p>維護配件類別、年度、頻率、保養 SOP 與工單自動化政策。</p></div>
-      <div class="head-actions"><span class="dev-tag">隔離 localStorage 假資料</span><button class="quiet" @click="resetDevData">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
+      <div class="head-actions"><span class="dev-tag">隔離 localStorage 假資料</span><button class="quiet" @click="dialog = 'reset'">重設假資料</button><button class="quiet" @click="emit('close')">返回</button></div>
     </header>
 
     <aside class="source-warning">
@@ -308,7 +380,7 @@ watch(() => props.initialSopNo, (value) => {
     <section class="toolbar panel">
       <label class="search-box"><span>PMEQPSOPNo</span><input v-model="searchText" placeholder="依 SOP 編號篩選"><button class="quiet" @click="searchText = searchText.trim()">查詢</button></label>
       <div class="toolbar-actions">
-        <button class="primary" @click="openDefinition('add')">新增 SOP</button>
+        <button class="primary" :disabled="!storageReady" @click="openDefinition('add')">新增 SOP</button>
         <button class="quiet" :disabled="!activeRow" @click="openDefinition('edit', activeRow)">編輯</button>
         <button class="quiet" :disabled="!selectedNos.length" @click="openDelete">刪除所選</button>
         <button class="quiet" :disabled="!activeRow" @click="openDefinition('copy', activeRow)">複製</button>
@@ -341,6 +413,8 @@ watch(() => props.initialSopNo, (value) => {
       </div>
       <footer class="table-footer"><span>已選 {{ selectedNos.length }} 筆；ToleranceQty 在來源表格中隱藏。</span><span>刪除會先把活動計畫列移入 Plan Log（ExecuteState 5）。</span></footer>
     </section>
+
+    </div>
 
     <div v-if="dialog" class="overlay" @click.self="dialog = null">
       <section v-if="dialog === 'definition'" class="dialog definition-dialog" role="dialog" aria-modal="true" aria-labelledby="definition-title">
@@ -376,8 +450,14 @@ watch(() => props.initialSopNo, (value) => {
 
       <section v-else-if="dialog === 'delete'" class="dialog small-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
         <header class="dialog-head"><div><p class="eyebrow">DELETE SELECTED</p><h2 id="delete-title">刪除所選 SOP？</h2></div><button class="quiet" @click="confirmDelete(false)">×</button></header>
-        <div class="dialog-body"><p>將刪除 {{ selectedNos.length }} 筆 SOP。Core 會先把該 SOP 的活動計畫複製至 Plan Log，ExecuteState 設為 5，再刪除活動計畫與 SOP 主檔。</p><div class="selected-list"><span v-for="no in selectedNos" :key="no">{{ no }}</span></div></div>
+        <div class="dialog-body"><p>將刪除 {{ deleteTargets.length }} 筆 SOP。Core 會先把該 SOP 的活動計畫複製至 Plan Log，ExecuteState 設為 5，再刪除活動計畫與 SOP 主檔。</p><div class="selected-list"><span v-for="no in deleteTargets" :key="no">{{ no }}</span></div></div>
         <footer class="dialog-actions"><button class="quiet" @click="confirmDelete(false)">取消</button><button class="danger" @click="confirmDelete(true)">確認刪除</button></footer>
+      </section>
+
+      <section v-else-if="dialog === 'reset'" class="dialog small-dialog" role="alertdialog" aria-modal="true" aria-label="重設 DEV 假資料">
+        <header class="dialog-head"><h2>重設 DEV 假資料？</h2></header>
+        <div class="dialog-body"><p>將移除目前使用者的此頁假資料並還原預設。</p></div>
+        <footer class="dialog-actions"><button class="quiet" @click="dialog = null">取消</button><button class="danger" @click="resetDevData">確認重設</button></footer>
       </section>
 
       <section v-else-if="dialog === 'plan'" class="dialog plan-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-title">
@@ -391,7 +471,7 @@ watch(() => props.initialSopNo, (value) => {
       </section>
     </div>
   </main>
-  <main v-else class="disabled-preview"><h1>PM_ACC SOP 設定</h1><p>此模組只在 Vue DEV 假資料模式提供預覽。</p></main>
+  <main v-else class="disabled-preview"><h1>PM_ACC SOP 設定</h1><p>{{ dev && invalidInitialSop ? '傳入的 SOP 不在本頁 DEV 假資料中，無法開啟。' : '此模組只在 Vue DEV 假資料模式提供預覽。' }}</p></main>
 </template>
 
 <style scoped>
