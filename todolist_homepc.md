@@ -6406,6 +6406,8 @@ C:\Users\User
 - [ ] Base64 可逆而不是密碼學保護。不得將 Base64 當成憑證儲存或傳輸保護；正式系統憑證使用 server-side secret management／適當密碼學機制。
 
 ## HOME 2026-12-03 SYS SS513 外部集成測試 handoff
+- [ ] 家用 DEV 修正候選保留工作樹、未提交：wrapper `4b9f4f13`／DEV `0b01293f` 與 App 該頁身分接線；可見編輯／刪除目標快照重驗、非負安全整數、模擬快照與取消／卸載清理、Request 變更清舊結果及切身分清場，兩元件局部 vue-tsc 通過，release_audit 獨立靜態複審未見本輪阻擋。app-browser `service_info` 逾時，尚未驗 browser；需以禁網合成資料重測。頁內 inert 不涵蓋 App 側欄，側欄／Back／refresh 可能繞過草稿確認；正式 API、外部執行與 ACL 未接／未驗。不得執行 SQL 或外部系統測試。
+
 - [ ] Pull 最新 main 並閱讀 [SS513 規格](docs/modules/SYS/外部集成測試_SS513.md)。公司端已核對 CSiMES／THEIL 同 SHA Form／Service／Core，完成只有記憶體假資料的 DEV。頁面沒有連外部 API、執行 SQL、呼叫 wsSYS／wsWIP／COM_ERP 或做 Lot Reverse。
 - [ ] 依部署同版唯讀 catalog／既有 migration 核對 `tblSYSIntegratedTesting` 與 `LoadERPSetting` 實際設定 relation 的 schema、PK／UK／FK、index、trigger、欄型與 nullable/default；不要依 Core SQL 推 CREATE。公司桌機缺受保護 Oracle profile，沒有可信來源 DDL／metadata，未提供猜測 CREATE SQL。
 - [ ] 舊 Core 以字串拼接查詢與 CRUD；`SelfTestDataInitial`／`SelfTestDataRecovery` 內容會由 server 分號拆句後執行。新 API 要參數化，執行端不得接收 browser SQL、任意 URL、SOAP body 或 MethodName；只允許 server 核准的測試模板與外部 host allowlist，提供 SS513 Function ACL、執行者、逐項結果、timeout、cancel、cleanup／undo 與稽核。真正外部測試須另定環境核准政策，勿從 DEV 模擬開放生產執行。
