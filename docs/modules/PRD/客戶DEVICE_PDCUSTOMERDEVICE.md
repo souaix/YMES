@@ -1,5 +1,15 @@
 # PDCUSTOMERDEVICE 客戶 DEVICE 維護
 
+## 家用端 catalog 盤點
+
+- PPK／SSH 在 `ymes`／5432／system ID `7483802566828922547` 唯讀查全 schema：`XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`、`XX_TBLINVCUSRECEIVE` 與 `XX_TBLINVWAFERBANK_INK` 均無同名或去底線等價 relation／type；來源 DDL／metadata 缺件已列公司端待辦。
+- `"YMES".tblmtlmaterialbasis`（110 欄，PK materialno）、`tblmtlmaterialproperty`（11 欄，PK material／propertyno）、`tblentcustomerbasis`（41 欄，PK customerno）已存在，owner postgres，app 表級 CRUD 均有；不重建這些表。只核 metadata，未讀業務資料，亦未逐欄比對 Oracle、核 SAP lookup、實際 join 或正式功能／資料權限。
+
+## 家用端 DEV 候選驗證
+
+- 候選 `d6059cae63b480f051eeac6878ceca38b276f047d5edef9bcdff39121dc4779a` 修正複合鍵、身份／環境切換、篩選與多選、主子目標快照、未存草稿與數量轉換。局部 vue-tsc、獨立靜態複審與 [24 項合成 Vue setup 測試](../../../tests/isolated/customer-device-memory/README.md) 通過。
+- 2026-12-04 app-browser 於隔離合成站操作：多選停用編輯、取消選擇後目標正確、篩選清除選取、刪除合成 B 保留隱藏 A、BIN 刪除確認可取消、身分切換關閉並清除草稿及關 DEV 停用。另驗合成主檔與 BIN 新增、修改儲存，放棄 BIN 草稿時取消保留編輯，確認放棄後原有數量不變。仍需完整 App 驗證；頁內 inert 不涵蓋 App 側欄，真登入、正式 API、資料庫與功能權限尚未驗證。
+
 ## 清冊識別與完成狀態
 
 - FunctionNo：`PDCUSTOMERDEVICE`；功能名稱「客戶DEVICE」；FormName `frmCustomerDevice`；ExecutionFile `PD_CustomerDevice_THEIL_BU1.dll`。

@@ -18,6 +18,8 @@
 - [ ] 此頁 Adjust 透過 ObjectFileHandler 開啟 `PM_ACCMaintenancePlanAdjust`；依部署設定核實實際 DLL／Service 路由後沿 PM_ACCPLANADJ 既有待辦確認正式日期調整 API／transaction、DataStamp／affected rows 與取消／歷史語意。公司端 DEV 更新只作用於假資料，未實作或驗收正式 API/schema。
 
 ## HOME handoff：PRD PDCUSTOMERDEVICE 客戶 DEVICE（2026-12-03）
+- [ ] 家用端 DEV 候選修正身份／環境、複合鍵、篩選／多選、主子資料目標與數量精度；局部型檢、獨立複審、24 項合成 Vue setup 及 app-browser 指定合成操作通過，包括主檔與 BIN 新增修改和草稿取消；尚待完整 App、正式 API／資料庫驗證。詳 [模組](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。
+- [x] 家用端 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：兩張 CusDevice 主明細與 `XX_TBLINVCUSRECEIVE`、`XX_TBLINVWAFERBANK_INK` 均無同名／去底線等價 relation 或 type，缺件已列公司端。物料主檔／屬性與客戶主檔已存在且 app 有表級 CRUD，無須重建；本次僅核 metadata，未讀業務列或改庫。
 - [x] 公司端從 `D:\iMES\CSiMES` Git 歷史找到清冊對應 WinForms／Service／Core，完成 [規格](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md) 與 `/YMES/PRD/CustomerDevice` Vue DEV 假資料頁。Core 表為 `XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`；Form／Service／Core 原始碼 commit 為 `31c529dcf2f232f084a160c51548e8a0a5cb417e`。
 - [ ] 以家用端唯讀 catalog／migration 核對上述兩張主／明細表及 lookup 參照表 live schema，包含欄型、長度、nullable/default、key、index、owner 與權限；桌機 Oracle profile 不存在，未猜型別或 CREATE SQL。
 - [ ] 依規格實作授權與參數化 API、分頁、主／BIN CRUD 及主檔刪除時同交易刪除明細。確認 DataSerial server-side 唯一性、併發／affected rows，並接好客戶主檔、SAP 客戶料號、收料 BINNUM 與 GroupDevice 物料查詢；公司端未連 PostgreSQL、未實作或驗收正式 API。
