@@ -221,7 +221,9 @@ import SystemDataArchive from './components/SystemDataArchive.vue'
 import SystemPasswordEncodeBase64 from './components/SystemPasswordEncodeBase64.vue'
 import SystemIntegratedTesting from './components/SystemIntegratedTesting.vue'
 import SystemMonitorNodeBasisDevPreview from './components/SystemMonitorNodeBasisDevPreview.vue'
+import SystemMonitorNodeLogDevPreview from './components/SystemMonitorNodeLogDevPreview.vue'
 import SystemMonitorServiceBasisDevPreview from './components/SystemMonitorServiceBasisDevPreview.vue'
+import SystemMonitorServiceLogDevPreview from './components/SystemMonitorServiceLogDevPreview.vue'
 import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
 import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
 import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
@@ -1234,7 +1236,9 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:SYS:PASSWORD ECODE BASE64', label: 'BASE64 密碼編解譯', shortLabel: 'BASE64 密碼工具', functionNo: 'PASSWORD ECODE BASE64', moduleNo: 'SYS' },
         { id: 'function:SYS:INTEGRATED TESTING', label: '外部集成測試', shortLabel: '集成測試', functionNo: 'INTEGRATED TESTING', moduleNo: 'SYS' },
         { id: 'function:SYS:MONITOR NODE BASIS', label: '監控節點設定', shortLabel: '監控節點', functionNo: 'MONITOR NODE BASIS', moduleNo: 'SYS' },
+        { id: 'function:SYS:MONITOR NODE LOG QUERY', label: '監控節點日誌查詢', shortLabel: '節點日誌', functionNo: 'MONITOR Node LOG QUERY', moduleNo: 'SYS' },
         { id: 'function:SYS:MONITOR SERVICE BASIS', label: '監控程序設定', shortLabel: '監控程序', functionNo: 'MONITOR SERVICE BASIS', moduleNo: 'SYS' },
+        { id: 'function:SYS:MONITOR SERVICE LOG QUERY', label: '監控程序日誌查詢', shortLabel: '程序日誌', functionNo: 'MONITOR Service LOG QUERY', moduleNo: 'SYS' },
       ],
     }],
   },
@@ -1329,7 +1333,9 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:PASSWORD ECODE BASE64': appBasePath + '/SYS/PasswordEncodeBase64',
   'function:SYS:INTEGRATED TESTING': appBasePath + '/SYS/IntegratedTesting',
   'function:SYS:MONITOR NODE BASIS': appBasePath + '/SYS/MonitorNodeBasis',
+  'function:SYS:MONITOR NODE LOG QUERY': appBasePath + '/SYS/MonitorNodeLogQuery',
   'function:SYS:MONITOR SERVICE BASIS': appBasePath + '/SYS/MonitorServiceBasis',
+  'function:SYS:MONITOR SERVICE LOG QUERY': appBasePath + '/SYS/MonitorServiceLogQuery',
   'function:ISU:ISSUE GROUP': appBasePath + '/ISU/IssueGroup',
   'function:ISU:ISSUE JOB': appBasePath + '/ISU/IssueJob',
   'function:ISU:ISSUE JOB MAP': appBasePath + '/ISU/IssueJobMap',
@@ -2281,7 +2287,9 @@ const isSs511DataArchivePage = computed(() => activeMasterKey.value === 'functio
 const isSs512PasswordEncodeBase64Page = computed(() => activeMasterKey.value === 'function:SYS:PASSWORD ECODE BASE64')
 const isSs513IntegratedTestingPage = computed(() => activeMasterKey.value === 'function:SYS:INTEGRATED TESTING')
 const isSs601MonitorNodeBasisPage = computed(() => activeMasterKey.value === 'function:SYS:MONITOR NODE BASIS')
+const isSs604MonitorNodeLogPage = computed(() => activeMasterKey.value === 'function:SYS:MONITOR NODE LOG QUERY')
 const isSs602MonitorServiceBasisPage = computed(() => activeMasterKey.value === 'function:SYS:MONITOR SERVICE BASIS')
+const isSs603MonitorServiceLogPage = computed(() => activeMasterKey.value === 'function:SYS:MONITOR SERVICE LOG QUERY')
 const isIu101IssueGroupPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE GROUP')
 const isIu102IssueJobPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB')
 const isIu103IssueJobMapPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB MAP')
@@ -5407,7 +5415,9 @@ async function signOut(): Promise<void> {
         <SystemPasswordEncodeBase64 v-else-if="isSs512PasswordEncodeBase64Page" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemIntegratedTesting v-else-if="isSs513IntegratedTestingPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemMonitorNodeBasisDevPreview v-else-if="isSs601MonitorNodeBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemMonitorNodeLogDevPreview v-else-if="isSs604MonitorNodeLogPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <SystemMonitorServiceBasisDevPreview v-else-if="isSs602MonitorServiceBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemMonitorServiceLogDevPreview v-else-if="isSs603MonitorServiceLogPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobMapDevPreview v-else-if="isIu103IssueJobMapPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
