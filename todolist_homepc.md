@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM_ACCPLAN 保養計畫資料視窗（2026-12-03）
+- [x] 公司端依 THEIL Form／Service／Core 完成 PM_ACCSOP「Plan Data」活動計畫 Grid 與隔離 DEV 日期調整，詳 [PM_ACCPLAN 規格](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。此 Form 不讀 Plan Log；`PM_ACCPLAN` 與設備故障原因映射共用 FunctionKey `PM403`，但 FunctionNo／Form 不同。
+- [ ] 以家用端唯讀 catalog／migrations 核對 `XX_TBLPMACCMAINTENANCEPLAN` live schema、既有 owner／權限與索引；可信同版 Oracle DDL／metadata 依 PM_ACCSOP／PM_ACCPLANSET 公司端待辦，不重複索取或猜建表。
+- [ ] 提供登入者授權、參數化、限量／分頁 GET，以 `PMEQPSOPNo` 限定目前 SOP 可見的活動計畫；回傳規格所列欄位，穩定排序 `PMACCSOPNo, ACCNo, PMSerialNo`。不接受瀏覽器 `AdditionalXml`／任意 SQL，也不在此 query 混讀 Plan Log。
+- [ ] 此頁 Adjust 透過 ObjectFileHandler 開啟 `PM_ACCMaintenancePlanAdjust`；依部署設定核實實際 DLL／Service 路由後沿 PM_ACCPLANADJ 既有待辦確認正式日期調整 API／transaction、DataStamp／affected rows 與取消／歷史語意。公司端 DEV 更新只作用於假資料，未實作或驗收正式 API/schema。
+
 ## HOME handoff：PRD PDCUSTOMERDEVICE 客戶 DEVICE（2026-12-03）
 - [x] 公司端從 `D:\iMES\CSiMES` Git 歷史找到清冊對應 WinForms／Service／Core，完成 [規格](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md) 與 `/YMES/PRD/CustomerDevice` Vue DEV 假資料頁。Core 表為 `XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`；Form／Service／Core 原始碼 commit 為 `31c529dcf2f232f084a160c51548e8a0a5cb417e`。
 - [ ] 以家用端唯讀 catalog／migration 核對上述兩張主／明細表及 lookup 參照表 live schema，包含欄型、長度、nullable/default、key、index、owner 與權限；桌機 Oracle profile 不存在，未猜型別或 CREATE SQL。

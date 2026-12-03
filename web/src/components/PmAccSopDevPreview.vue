@@ -23,11 +23,24 @@ type Sop = {
   description: string
   dataStamp: number
 }
-type Plan = { serialNo: string; sopNo: string; equipmentNo: string; date: string; state: number }
+type Plan = {
+  serialNo: string
+  sopNo: string
+  equipmentNo: string
+  date: string
+  state: number
+  pmSerialNo?: number
+  frequencyNo?: string
+  pmsopNo?: string
+  creator?: string
+  createDate?: string
+  reviser?: string
+  reviseDate?: string
+}
 type PlanLog = { serialNo: string; sopNo: string; equipmentNo: string; date: string; executeState: number; logCreator: string; logDate: string }
 type Fixture = { version: 1; nextNo: number; rows: Sop[]; plans: Plan[]; logs: PlanLog[] }
 type DefinitionMode = 'add' | 'edit' | 'copy'
-type Dialog = 'definition' | 'delete' | 'plan' | 'reset' | null
+type Dialog = 'definition' | 'delete' | 'plan' | 'plan-adjust' | 'reset' | null
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; initialSopNo?: string; currentUserNo?: string }>(), {
   developmentPreview: false,
@@ -84,10 +97,10 @@ function seedFixture(): Fixture {
       { no: 'ACC-SOP-2027-VLV-01', year: 2027, equipmentType: 'VALVE', frequencyNo: 'FREQ-30D', pmsopNo: 'SOP-VLV-010', hurryTime: 12, overDueTime: 24, beforeDay: 5, autoCreateWo: true, createAndReleaseWo: true, lockEquipment: true, equipmentState: 'EQP-PM', autoEmail: true, toleranceQty: 0, creator: 'E1103', createDate: created, reviser: '', reviseDate: '', description: '假資料示例：自動開單並立即下線。', dataStamp: 1 },
     ],
     plans: [
-      { serialNo: '261128-000000101', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1001', date: '2026-12-15', state: 1 },
-      { serialNo: '261128-000000102', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1001', date: '2027-01-15', state: 1 },
-      { serialNo: '261128-000000103', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1004', date: '2026-12-15', state: 1 },
-      { serialNo: '261128-000000201', sopNo: 'ACC-SOP-2026-SEN-02', equipmentNo: 'ACC-S-2001', date: '2026-12-07', state: 1 },
+      { serialNo: '261128-000000101', pmSerialNo: 1, sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1001', date: '2026-12-15', frequencyNo: 'FREQ-MONTH-15', pmsopNo: 'SOP-VLV-010', creator: 'E1048', createDate: created, reviser: '', reviseDate: '', state: 1 },
+      { serialNo: '261128-000000102', pmSerialNo: 2, sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1001', date: '2027-01-15', frequencyNo: 'FREQ-MONTH-15', pmsopNo: 'SOP-VLV-010', creator: 'E1048', createDate: created, reviser: '', reviseDate: '', state: 1 },
+      { serialNo: '261128-000000103', pmSerialNo: 1, sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1004', date: '2026-12-15', frequencyNo: 'FREQ-MONTH-15', pmsopNo: 'SOP-VLV-010', creator: 'E1048', createDate: created, reviser: '', reviseDate: '', state: 1 },
+      { serialNo: '261128-000000201', pmSerialNo: 1, sopNo: 'ACC-SOP-2026-SEN-02', equipmentNo: 'ACC-S-2001', date: '2026-12-07', frequencyNo: 'FREQ-WEEK-MON', pmsopNo: 'SOP-SEN-020', creator: 'E1048', createDate: created, reviser: '', reviseDate: '', state: 1 },
     ],
     logs: [
       { serialNo: '261101-000000023', sopNo: 'ACC-SOP-2026-VLV-01', equipmentNo: 'ACC-V-1005', date: '2026-11-15', executeState: 4, logCreator: 'E1048', logDate: '2026-11-20 10:15:00' },
@@ -151,6 +164,12 @@ const dialog = ref<Dialog>(null)
 const definitionMode = ref<DefinitionMode>('add')
 const form = ref<Sop>(blankDefinition())
 const planTarget = ref<Sop | null>(null)
+const planDialogNotice = ref('')
+const selectedPlanSerialNo = ref('')
+const planAdjustTarget = ref<Plan | null>(null)
+const planAdjustDate = ref('')
+const planAdjustSnapshot = ref('')
+const planAdjustError = ref('')
 const notice = ref(dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : '')
 const noticeKind = ref<'success' | 'warning' | 'error' | 'info'>(dev.value && !storageReady ? 'error' : 'info')
 const errorText = ref('')
@@ -166,8 +185,11 @@ const invalidInitialSop = computed(() => {
   return Boolean(props.initialSopNo) && storageReady && !allRows.some(row => row.no === props.initialSopNo)
 })
 const activeRow = computed(() => selectedNos.value.length === 1 && selectedNos.value[0] === activeNo.value ? rows.value.find(row => row.no === activeNo.value) ?? null : null)
-const planRows = computed(() => planTarget.value ? fixture.value.plans.filter((row) => row.sopNo === planTarget.value?.no) : [])
-const logRows = computed(() => planTarget.value ? fixture.value.logs.filter((row) => row.sopNo === planTarget.value?.no) : [])
+const planRows = computed(() => planTarget.value
+  ? fixture.value.plans.filter((row) => row.sopNo === planTarget.value?.no)
+    .sort((a, b) => a.sopNo.localeCompare(b.sopNo) || a.equipmentNo.localeCompare(b.equipmentNo) || (a.pmSerialNo ?? 0) - (b.pmSerialNo ?? 0))
+  : [])
+const selectedPlanRow = computed(() => planRows.value.find((row) => row.serialNo === selectedPlanSerialNo.value) ?? null)
 
 function saveFixture(next: Fixture, message: string) {
   try {
@@ -316,7 +338,52 @@ function openPlanData() {
     return
   }
   planTarget.value = clone(activeRow.value)
+  planDialogNotice.value = ''
+  selectedPlanSerialNo.value = ''
   dialog.value = 'plan'
+}
+function openPlanAdjust() {
+  const target = selectedPlanRow.value
+  if (!dev.value || dialog.value !== 'plan' || !target || !planTarget.value) {
+    setNotice('請先在 Plan Data 選取一筆活動計畫。', 'error')
+    return
+  }
+  planAdjustTarget.value = clone(target)
+  planAdjustDate.value = target.date
+  planAdjustSnapshot.value = JSON.stringify([currentUser.value, target, fixture.value])
+  planAdjustError.value = ''
+  dialog.value = 'plan-adjust'
+}
+function confirmPlanAdjust() {
+  const target = planAdjustTarget.value
+  if (!dev.value || dialog.value !== 'plan-adjust' || !target || !planTarget.value || !storageReady) return
+  const current = fixture.value.plans.find((row) => row.serialNo === target.serialNo && row.sopNo === planTarget.value?.no)
+  if (!current || JSON.stringify([currentUser.value, current, fixture.value]) !== planAdjustSnapshot.value) {
+    dialog.value = 'plan'
+    planAdjustTarget.value = null
+    planDialogNotice.value = '計畫資料已變更，請重新選取後再調整。'
+    return
+  }
+  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(planAdjustDate.value)
+  if (!match) { planAdjustError.value = '請輸入有效的計畫日期。'; return }
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  if (date.getUTCFullYear() !== Number(match[1]) || date.getUTCMonth() + 1 !== Number(match[2]) || date.getUTCDate() !== Number(match[3])) {
+    planAdjustError.value = '請輸入有效的計畫日期。'
+    return
+  }
+  const next = clone(fixture.value)
+  const updated = next.plans.find((row) => row.serialNo === target.serialNo && row.sopNo === planTarget.value?.no)
+  if (!updated) { planAdjustError.value = '找不到所選計畫，沒有套用變更。'; return }
+  updated.date = planAdjustDate.value
+  updated.reviser = currentUser.value
+  updated.reviseDate = nowText()
+  const successMessage = `已模擬調整 ${target.serialNo} 的計畫日期為 ${formatDate(updated.date)}（DEV 假資料）。`
+  if (!saveFixture(next, successMessage)) { planAdjustError.value = notice.value; return }
+  planDialogNotice.value = successMessage
+  planAdjustError.value = ''
+  dialog.value = 'plan'
+  planAdjustTarget.value = null
+  planAdjustSnapshot.value = ''
 }
 function openPlanSet() {
   if (!dev.value || (dialog.value && dialog.value !== 'plan') || !activeRow.value || (dialog.value === 'plan' && JSON.stringify(planTarget.value) !== JSON.stringify(activeRow.value))) {
@@ -463,11 +530,32 @@ watch(() => props.initialSopNo, (value) => {
       <section v-else-if="dialog === 'plan'" class="dialog plan-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-title">
         <header class="dialog-head"><div><p class="eyebrow">PM_ACCPLAN · READ-ONLY DEV DATA</p><h2 id="plan-title">{{ planTarget?.no }} · Plan Data</h2></div><button class="quiet" @click="dialog = null">×</button></header>
         <div class="dialog-body">
-          <p>WinForms 以目前 SOP No 與 Accessory Type 開啟 PM_ACCMaintenancePlan；以下只顯示本頁隔離假計畫資料。</p>
-          <h3>活動計畫</h3><div v-if="planRows.length" class="plan-table"><div v-for="row in planRows" :key="row.serialNo"><b>{{ row.serialNo }}</b><span>{{ row.equipmentNo }}</span><time>{{ formatDate(row.date) }}</time></div></div><p v-else class="empty-state">目前沒有活動計畫假資料。</p>
-          <h3>Plan Log</h3><div v-if="logRows.length" class="plan-table"><div v-for="row in logRows" :key="row.serialNo"><b>{{ row.serialNo }}</b><span>{{ row.equipmentNo }} · ExecuteState {{ row.executeState }} · {{ row.logCreator }}</span><time>{{ formatDate(row.date) }}</time></div></div><p v-else class="empty-state">目前沒有歷史假資料。</p>
+          <p>WinForms 以目前 SOP No 與 Accessory Type 開啟 PM_ACCMaintenancePlan。此 Grid 僅顯示活動計畫；Plan Log 不在這個 Form。</p>
+          <div v-if="planRows.length" class="plan-grid-wrap">
+            <table class="plan-grid">
+              <thead><tr><th>PMACCSOPNo</th><th>ACCNo</th><th>PMSerialNo</th><th>FrequencyNo</th><th>PMSOPNo</th><th>PMEstDateTime</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th><th>SerialNo</th></tr></thead>
+              <tbody>
+                <tr v-for="row in planRows" :key="row.serialNo" :class="{ selected: row.serialNo === selectedPlanSerialNo }" @click="selectedPlanSerialNo = row.serialNo">
+                  <td>{{ row.sopNo }}</td><td>{{ row.equipmentNo }}</td><td>{{ row.pmSerialNo ?? '—' }}</td><td>{{ row.frequencyNo || planTarget?.frequencyNo || '—' }}</td><td>{{ row.pmsopNo || planTarget?.pmsopNo || '—' }}</td><td>{{ formatDate(row.date) }}</td><td>{{ row.creator || '—' }}</td><td>{{ row.createDate || '—' }}</td><td>{{ row.reviser || '—' }}</td><td>{{ row.reviseDate || '—' }}</td><td class="mono">{{ row.serialNo }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-else class="empty-state">目前沒有活動計畫假資料。</p>
+          <p class="plan-help" aria-live="polite">{{ planDialogNotice || '選取一列後可調整預估保養日期。實際 Service／資料交易仍由家用端依來源版本確認。' }}</p>
         </div>
-        <footer class="dialog-actions"><button class="quiet" @click="dialog = null">關閉</button><button class="primary" @click="openPlanSet">開啟 Set</button></footer>
+        <footer class="dialog-actions"><button class="quiet" @click="dialog = null">關閉</button><button class="primary" :disabled="!selectedPlanRow" @click="openPlanAdjust">調整計畫日期</button></footer>
+      </section>
+
+      <section v-else-if="dialog === 'plan-adjust'" class="dialog small-dialog" role="dialog" aria-modal="true" aria-labelledby="plan-adjust-title">
+        <header class="dialog-head"><div><p class="eyebrow">PM_ACCPLAN · DEV 假資料</p><h2 id="plan-adjust-title">調整保養計畫日期</h2></div><button class="quiet" @click="dialog = 'plan'">×</button></header>
+        <div class="dialog-body">
+          <p>{{ planAdjustTarget?.equipmentNo }} · {{ planAdjustTarget?.serialNo }}</p>
+          <label class="date-adjust-field">PMEstDateTime<input v-model="planAdjustDate" type="date"></label>
+          <p v-if="planAdjustError" class="form-error" role="alert">{{ planAdjustError }}</p>
+          <p>只更新目前使用者的隔離假資料；不呼叫 Service 或正式 API。</p>
+        </div>
+        <footer class="dialog-actions"><button class="quiet" @click="dialog = 'plan'">取消</button><button class="primary" @click="confirmPlanAdjust">套用假資料</button></footer>
       </section>
     </div>
   </main>
@@ -478,4 +566,17 @@ watch(() => props.initialSopNo, (value) => {
 .acc-sop-page{min-height:100%;padding:22px;background:#f5f7fb;color:#243247;font:13px/1.5 Inter,"Segoe UI",sans-serif}.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:15px}.page-head h1{margin:2px 0;color:#16263b;font-size:25px;letter-spacing:-.025em}.page-head p{margin:0;color:#66758b;font-size:11px}.eyebrow{margin:0;color:#8794a7;font-size:9px;font-weight:800;letter-spacing:.15em}.head-actions,.toolbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.dev-tag,.count-pill{padding:5px 9px;border-radius:999px;background:#e8f2ff;color:#2a5c93;font-size:9px;font-weight:800}.panel{border:1px solid #dfe6ee;border-radius:11px;background:#fff;box-shadow:0 3px 12px #1b2d4610}.source-warning{display:grid;grid-template-columns:145px 1fr;gap:10px;margin-bottom:12px;padding:11px 13px;border:1px solid #f0d7a8;border-radius:9px;background:#fff8e9;color:#765a28;font-size:10px}.source-warning b{color:#664719}.toolbar{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px;padding:12px}.search-box{display:flex;align-items:end;gap:7px;min-width:340px;color:#69778b;font-size:10px}.search-box span{display:grid;gap:4px}.search-box input{width:210px}.search-box input,.field-grid input,.field-grid select,.inline-field input,.inline-field select,.description-field textarea{min-height:35px;padding:7px 9px;border:1px solid #d5dee9;border-radius:7px;background:#fff;color:#26364b;font:inherit}.toolbar-actions{justify-content:flex-end}.table-panel{overflow:hidden}.table-heading{display:flex;align-items:center;justify-content:space-between;padding:14px 15px 11px}.table-heading h2{margin:3px 0 0;color:#293a51;font-size:16px}.table-scroll{max-height:calc(100vh - 285px);overflow:auto;border-top:1px solid #e8edf3}.table-scroll table{width:100%;min-width:1860px;border-collapse:separate;border-spacing:0;font-size:10px}.table-scroll th{position:sticky;top:0;z-index:1;padding:9px 8px;background:#f3f6fa;color:#68778c;text-align:left;font-size:9px;white-space:nowrap}.table-scroll td{max-width:280px;padding:9px 8px;border-top:1px solid #edf0f4;color:#485a70;white-space:nowrap}.table-scroll tbody tr{cursor:pointer}.table-scroll tbody tr:hover{background:#f9fbfe}.table-scroll tbody tr.active{background:#eef5ff}.select-cell{width:34px;text-align:center}.select-cell input{accent-color:#2765a5}.mono{font-family:Consolas,monospace;color:#314d6e!important}.date-cell{font-variant-numeric:tabular-nums}.number{text-align:right}.description-cell{max-width:230px!important;overflow:hidden;text-overflow:ellipsis}.boolean{display:inline-flex;min-width:34px;justify-content:center;padding:2px 6px;border-radius:999px;background:#f0f2f5;color:#7d8796;font-size:9px;font-weight:700}.boolean.yes{background:#e9f7ef;color:#27704a}.table-footer{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;color:#77869a;font-size:9px}.notice{margin:0 0 12px;padding:9px 12px;border-radius:8px;font-size:11px}.notice.success{background:#eaf7ef;color:#236742}.notice.warning{background:#fff4de;color:#835d20}.notice.error{background:#fff0ee;color:#a33730}.notice.info{background:#edf4fc;color:#365f8e}.overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:18px;background:#0c172a70}.dialog{display:flex;flex-direction:column;width:min(820px,100%);max-height:min(90vh,850px);overflow:hidden;border:1px solid #dce4ed;border-radius:13px;background:#fff;box-shadow:0 24px 70px #08132650}.small-dialog{width:min(520px,100%)}.plan-dialog{width:min(720px,100%)}.dialog-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid #e6ebf1}.dialog-head h2{margin:4px 0 0;color:#26384f;font-size:18px}.dialog-body{display:grid;gap:13px;overflow:auto;padding:16px 18px;color:#53647a;font-size:11px}.dialog-body p,.dialog-body h3{margin:0}.dialog-body h3{padding-bottom:4px;border-bottom:1px solid #e8edf3;color:#344861;font-size:12px}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.field-grid label,.inline-field,.description-field{display:grid;gap:5px;color:#64738a;font-size:10px;font-weight:700}.field-grid select,.field-grid input{width:100%}.field-grid select:disabled{background:#f3f5f8;color:#8a95a4}.policy-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}.policy-grid fieldset{display:flex;align-content:start;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;margin:0;padding:10px;border:1px solid #e1e7ee;border-radius:8px}.policy-grid legend{padding:0 5px;color:#4c5d73;font-size:10px;font-weight:800}.policy-grid fieldset>label{display:inline-flex;align-items:center;gap:4px;color:#58687d;font-size:10px}.policy-grid input[type=radio]{accent-color:#2765a5}.inline-field{width:100%;grid-template-columns:110px 1fr;align-items:center;margin-top:3px}.inline-field input,.inline-field select{min-width:0;width:100%}.inline-field select:disabled{background:#f3f5f8}.sub-policy{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:7px;width:100%;padding-top:7px;border-top:1px solid #edf0f4;color:#65748a;font-size:9px}.sub-policy label{display:flex;align-items:center;gap:3px}.sub-policy input{accent-color:#2765a5}.email-field p{width:100%;margin:0;color:#8995a6;font-size:9px}.description-field textarea{width:100%;resize:vertical}.form-error{padding:8px 10px;border-radius:7px;background:#fff0ee;color:#a33730}.edit-warning{display:grid;gap:3px;padding:9px 11px;border:1px solid #f0d7a8;border-radius:7px;background:#fff8e9;color:#785a27}.edit-warning b{color:#624617}.audit-preview{padding-top:3px;color:#8794a7;font-size:9px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 17px;border-top:1px solid #e6ebf1}.selected-list,.plan-table{display:grid;gap:6px}.selected-list span,.plan-table>div{display:grid;grid-template-columns:1fr 1fr auto;gap:9px;padding:8px 10px;border:1px solid #e5eaf1;border-radius:7px;background:#fbfcfe;color:#455971;font-size:10px}.plan-table b{font-family:Consolas,monospace}.plan-table time{font-variant-numeric:tabular-nums}.empty-state{padding:18px;text-align:center;color:#8491a2}.primary,.quiet,.danger{min-height:34px;padding:0 12px;border-radius:7px;font:inherit;font-size:10px;font-weight:750;cursor:pointer}.primary{border:1px solid #2866a4;background:#2866a4;color:#fff}.primary:hover{background:#205384}.quiet{border:1px solid #d6e0ea;background:#fff;color:#3d5068}.quiet:hover{background:#f5f8fb}.danger{border:1px solid #b43d37;background:#b43d37;color:#fff}.quiet:disabled,.primary:disabled{opacity:.45;cursor:not-allowed}.disabled-preview{padding:24px;color:#536175}
 @media(max-width:1120px){.toolbar{align-items:flex-start;flex-direction:column}.toolbar-actions{justify-content:flex-start}.table-scroll{max-height:none}.policy-grid{grid-template-columns:1fr 1fr}.email-field{grid-column:1/-1}}
 @media(max-width:760px){.acc-sop-page{padding:13px}.page-head{align-items:flex-start;flex-direction:column}.toolbar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.toolbar-actions button{width:100%}.search-box{min-width:0;width:100%;align-items:flex-end;flex-wrap:wrap}.search-box input{flex:1;width:auto}.source-warning{grid-template-columns:1fr}.table-footer{flex-direction:column}.field-grid,.policy-grid{grid-template-columns:1fr}.email-field{grid-column:auto}.dialog-body{padding:13px}.plan-table>div{grid-template-columns:1fr}.dialog-actions{padding:10px 13px}}
+</style>
+
+<style scoped>
+.plan-grid-wrap{max-height:52vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+.plan-grid{width:100%;min-width:1280px;border-collapse:separate;border-spacing:0;font-size:10px}
+.plan-grid th{position:sticky;top:0;z-index:1;padding:9px 8px;background:#f3f6fa;color:#68778c;text-align:left;font-size:9px;white-space:nowrap}
+.plan-grid td{padding:9px 8px;border-top:1px solid #edf0f4;color:#485a70;white-space:nowrap}
+.plan-grid tbody tr{cursor:pointer}
+.plan-grid tbody tr:hover{background:#f9fbfe}
+.plan-grid tbody tr.selected{background:#eef5ff}
+.plan-help{padding:8px 10px;border-radius:7px;background:#f3f6fa;color:#6e7c90}
+.date-adjust-field{display:grid;gap:6px;color:#64738a;font-size:10px;font-weight:700}
+.date-adjust-field input{min-height:36px;padding:7px 9px;border:1px solid #d5dee9;border-radius:7px;background:#fff;color:#26364b;font:inherit}
 </style>

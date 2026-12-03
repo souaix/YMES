@@ -8,7 +8,15 @@
 - [x] 從 `D:\iMES\CSiMES` Git 歷史 `31c529dcf2f232f084a160c51548e8a0a5cb417e` 找到 Form／Designer、`wsTHEIL_Acer.wsPRD` Service、`MEStc_THEIL_Acer.clsProduct` Core 與對應 DLL；先前只搜當前工作樹而記錄缺來源，現已更正。
 - [x] 完成 `/YMES/PRD/CustomerDevice` Vue DEV 假資料雙 Grid、主檔 Add／Edit／Delete、BIN Add／Edit／Copy／Delete、Customer／Material／BIN／TH Product lookup；保留原清冊未掛 MenuItem，不呼叫正式服務。
 - [x] 更新 [PDCUSTOMERDEVICE 規格與家用端 handoff](docs/modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)、索引、清冊、公司／家用 TODO。Core 有表名與欄位但桌機 Oracle profile 不存在，未猜欄型／CREATE SQL；家用端須核 live schema、參照資料與交易式 API。
-- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱與 `git diff --check`，未執行 build／test／browser。下一步複查 INV `CUSRECEIVE` 的 CSiMES Git 歷史。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱與 `git diff --check`，未執行 build／test／browser。其後已複查 INV `CUSRECEIVE` 的 all-ref 精確路徑歷史；現接續 PM `PM_ACCPLAN`。
+
+## 2026-12-03 PM_ACCPLAN PM_ACC 保養計畫資料 DEV 交付
+
+- [x] 核對 THEIL `frmACCMaintenancePlan`／inline Designer、PM_ACCSOP ObjectFile launcher、`wsTHEIL.wsPM.LoadACCMaintenancePlan` 及 `MEStc_THEIL.clsPMBasis.LoadACCMaintenancePlan`；確認 Form 只以 SOP No 查活動計畫，Grid 排序 PMACCSOPNo／ACCNo／PMSerialNo，Adjust 把作用列傳入另一個 ObjectFile。
+- [x] 完成 PM_ACCSOP 的 Plan Data 子視窗 Grid、欄位、作用列選取及 DEV 假資料日期調整。Correction：來源此 Form 不載入 Plan Log，Add／Edit 隱藏、Delete 為註解；Set 是父 PM_ACCSOP 的獨立按鈕。
+- [x] 新增 [PM_ACCPLAN 規格與家用端 handoff](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)，更新 PM_ACCSOP 規格、索引、選單清冊、公司交接與兩端 TODO。PM403 重複 FunctionKey 依 FunctionNo／FormName 區分。
+- [ ] `XX_TBLPMACCMAINTENANCEPLAN` 同版 Oracle DDL／metadata 缺件；桌機受保護 Oracle profile 不存在，未查 MESTEST、未猜欄型／CREATE-only。沿用 PM_ACCSOP／PM_ACCPLANSET 已列出的 DDL 請求，不重複索取。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱及 `git diff --check`，未執行 build／test／browser。下一步依清冊盤點其他尚缺 DEV／規格。
 
 ## OEP01 工單半成品關聯表來源補證
 - [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
@@ -21,7 +29,7 @@
 
 ## 2026-12-03 INV CUSRECEIVE 原始碼再盤點
 
-- [x] 擴大至 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、Documents／Downloads，搜尋 `CUSRECEIVE`／Form 名稱／Customer Receipt 等檔名與原始碼符號，並查 CSiMES／THEIL Git 歷史；仍未找到清冊列出的 Form、DLL、Service 或 Core。
+- [x] 擴大至 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、Documents／Downloads，搜尋 `CUSRECEIVE`／Form 名稱／Customer Receipt 等檔名與原始碼符號；CSiMES／THEIL all-ref 精確路徑歷史及目前兩份 `Customer\Production` 以 `XX_TBLINVCUSRECEIVE` 等符號的窄範圍內容搜尋都沒有結果。較慢的 `git log -S` 內容搜尋已中止，故不能斷言所有不同命名的來源皆不存在。
 - [x] 不以相似收料／進料功能推測 DEV UI、資料表或 schema；原接續 PM099 已完成，繼續盤點清冊其他未完成功能。詳 [CUSRECEIVE 來源盤點](docs/modules/INV/收料_CUSRECEIVE_來源盤點.md)。
 
 ## 2026-12-03 SYS SS604 監控節點日誌查詢公司端交付

@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：PRD `PDCUSTOMERDEVICE` 已從 `D:\iMES\CSiMES` Git 歷史找到 WinForms／Service／Core，完成 Vue DEV 雙 Grid、主／BIN 假資料 CRUD 與 [模組 handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。原始碼 commit `31c529dcf2f232f084a160c51548e8a0a5cb417e`；直接路徑 `/YMES/PRD/CustomerDevice`，保持原清冊「未掛入 MenuItem」。Core 確認兩張 `XX_tblPRDCusDevice_*` 表及 lookup 參照表；桌機 Oracle profile 不存在，未猜欄型／CREATE SQL。未連 PostgreSQL、未做正式 API/schema。下一步複查 INV `CUSRECEIVE` 是否也在 CSiMES 歷史有來源，再依清冊繼續。
+最新接續點（2026-12-03）：PM `PM_ACCPLAN` 活動計畫資料視窗已核對 THEIL Form／inline Designer、`wsTHEIL.wsPM.LoadACCMaintenancePlan` 與 `MEStc_THEIL.clsPMBasis.LoadACCMaintenancePlan`；在 PM_ACCSOP 的 Plan Data 子視窗補足來源欄位 Grid、選取列與 DEV 假日期調整。詳 [PM_ACCPLAN 規格與家用端 handoff](modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。FunctionKey `PM403` 與設備故障原因映射重複，依 FormName 區分；不新增獨立 MenuItem／路由，且 Plan Log 不屬於此視窗。INV `CUSRECEIVE` 已做 CSiMES／THEIL all-ref 精確路徑歷史複查，仍無指定 Form／DLL 路徑；較慢的符號內容歷史搜尋中止，因此來源缺口保留並依清冊略過，詳 [來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。桌機 Oracle profile 不存在，未猜 schema；未連 PostgreSQL／未做正式 API/schema。下一項依清冊盤點尚未完成的 DEV／規格。
 
 WPI05 來源再盤點（2026-12-03）：完整搜尋 `D:\iMES`、`D:\TP-iMes`、`D:\backup` 與 CSiMES／THEIL Git 歷史後，仍只有 `WP_I_EQP_AccessoryBasis.dll`，未找到對應 Form／`IC_FT_PKG` Service／Core 原始碼。找到的 `STD/MESWin/EQP/EP_AccessoryBasis` 是 EP203 配件基本資料（`wsEQP`／`TBLEQPACCESSORYBASIS`），與 WPI05 WIP 領用單不同。WPI05 DEV／規格仍依 DLL IL；詳細證據見 [WPI05 模組規格](modules/WIP/配件領用單維護作業.md)。來源缺口已記錄，照清冊繼續其他未完成項目。
 

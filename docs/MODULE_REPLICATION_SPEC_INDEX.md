@@ -1,5 +1,7 @@
 # MES WinForms 復刻規格索引
 
+最新接續點（2026-12-03）：INV `CUSRECEIVE` 的本機及 CSiMES／THEIL all-ref 路徑歷史複查仍未找到指定 Form／DLL 路徑；一項耗時的符號內容歷史搜尋已中止，因此來源缺口保留、不猜畫面或 schema。已接續完成 PM `PM_ACCPLAN` 活動計畫資料視窗：核對 THEIL Form／inline Designer、`LoadACCMaintenancePlan` Service／Core，並在 PM_ACCSOP 的 Plan Data 子視窗完成 Grid 與 DEV 日期調整。詳 [PM_ACCPLAN 規格](modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。桌機無受保護 Oracle profile，未查 MESTEST／未猜 CREATE；下一項依清冊盤點。
+
 - SS604「監控節點日誌查詢」：[Form／Service／Core／Agent 規格與家用端唯讀 API/schema handoff](modules/SYS/監控節點日誌查詢_SS604.md)。核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core、CSiMES／THEIL Agent；完成節點 IP／名稱／狀態／日期篩選與狀態歷程 DEV。Agent 首次觀測或狀態改變才寫 `tblSYSMonitorNodeLog`；Form 日期截為整日。DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE；舊 Core 無排序／分頁、字串拼接與全量讀取。
 
 - SS603「監控程序日誌查詢」：[Form／Service／Core／Agent 規格與家用端唯讀 API/schema handoff](modules/SYS/監控程序日誌查詢_SS603.md)。核對 CSiMES／THEIL Form、三套 wsSYS、Standard／THEIL Query Core、CSiMES／THEIL Agent 同 SHA；完成節點／程序／監控方式／日期篩選與狀態歷程 DEV。Agent 只在狀態改變時寫 `tblSYSMonitorLog`；Form 將日期控件時間截成整日查詢。DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE；後續依清冊盤點。
@@ -20,6 +22,7 @@
 - `XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」：[WinForms／CarrierApi consumer 規格與家用端 handoff](modules/PM/PM_載具批次保養_XX_PMCARRIERBATCHMAINTENANCE_THEIL.md)。完成日期／BeGroupMainten 篩選、群組與載具明細、多選確認 DEV。WinForms 直接呼叫 `api/CarrierApi`；在 `D:\TP-iMes`、`D:\iMES`、`D:\YMES` 未找到 server Controller／Service／SQL/Core，資料寫入、交易與物件名未知，未猜 DDL。後續 `XX_PMACCBATCHMAINTENANCE_THEIL` 已接續完成，兩個保養回收功能均已交付；PM_JACK 導向 PM303 既有頁面。
 - PM_ACCSOPBATCH「PM_ACC SOP 批次複製」：[THEIL Form／Service／Core 規格與家用端 API／schema handoff](modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。完成來源年度／配件篩選、SOP 多選、目標年／起始日驗證、日期展開預覽及 DEV 假資料複製。發現 Form 傳 `<eqpsop>`、Service 讀 `<accsop>`，照目前來源選取清單可能為空但仍回報 success；需核部署版與交易契約。桌機無 Oracle profile，DDL／metadata 缺件，未猜 CREATE；未連 PostgreSQL／未做正式 API/schema。下一項依清冊為 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」。
 - PM_ACCSOP「PM_ACC SOP 設定」：[THEIL Form／Service／Core 規格與家用端 handoff](modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)。完成 PM_ACC SOP 清單、Def 欄位、lookup、Copy、刪除歸檔及計畫／Set 入口 DEV。原始碼 Edit Service 將 Core 更新呼叫註解卻回報 success；主清單搜尋條件也未送進 request。桌機無受保護 Oracle profile，客製表 DDL／metadata 缺件，未猜 CREATE。
+- PM_ACCPLAN「PM_ACC 保養計畫資料」：[Form／Service／Core 規格與家用端唯讀／調整 handoff](modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。核對 THEIL `frmACCMaintenancePlan`、PM_ACCSOP ObjectFile launcher、`LoadACCMaintenancePlan` Service／Core；完成活動計畫 Grid、作用列選取與 DEV 日期調整。此 Form 不顯示 Plan Log，Add／Edit 隱藏，Delete 註解；Adjust 另開 ObjectFile，實際部署版本需家用端核實。`XX_TBLPMACCMAINTENANCEPLAN` 同版 DDL／metadata 缺件，未猜 CREATE。
 - PM_ACCPLANSET「PM_ACC 保養計畫設定」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。完成三清單配件選取、排程預覽、重展／工單／工作日確認及隔離假資料 DEV。THEIL Upd 會刪除後重建選定配件活動列，但空排程仍可能只刪不插；Form 的 CheckPlanWithWorkTime 路由與 THEIL／標準篩選邏輯歧異。桌機無受保護 Oracle profile，DDL／metadata 缺件，未猜 CREATE；家用端先核部署路由及交易契約。
 - PM_ACCPLANADJ「PM_ACC 保養計畫調整」：[Form／雙 Service-Core 路徑規格與家用端 handoff](modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。直接核對 THEIL Form／Def、一般 wsPM 設備計畫路徑與另存的 THEIL ACC 專用 API／Core；完成設備月曆、日期調整及取消風險 DEV。Form 現用一般方法名會寫標準設備計畫表，ACC 專用方法未被呼叫；Core 取消批次最後又刪同序號 Log，註解版舊 helper 推演有歷史誤刪／row-count rollback 風險，部署 helper 尚待核實。家用端需先核 deployment alias／真正業務表；DDL／metadata 缺件，未猜 CREATE。
 
@@ -67,9 +70,9 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 
 本索引追蹤從舊 MES WinForms 與 Oracle schema 還原出的畫面、操作規則、資料表及 YMES API 規格。每個功能以獨立 Markdown 規格記錄；未從程式碼或資料庫確認的內容標示「待查」，不以畫面推測成正式規則。
 
-最新接續點（2026-12-03）：PRD `PDCUSTOMERDEVICE` 已從 CSiMES Git 歷史找到原始 Form／Service／Core，完成 Vue DEV 與 [規格／handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。下一項重新盤點 INV `CUSRECEIVE` 的 CSiMES Git 歷史來源；之前只查當前 clone／有限歷史所得的缺來源結論尚待複核。其後依清冊接續未完成項目。
+前一接續點（2026-12-03）：PRD `PDCUSTOMERDEVICE` 已從 CSiMES Git 歷史找到原始 Form／Service／Core，完成 Vue DEV 與 [規格／handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。其後已對 INV `CUSRECEIVE` 做 all-ref 路徑歷史複查；精確路徑仍無命中，長時間符號內容搜尋已中止，來源缺口保留，詳下方盤點。
 - ACC STATE CHANGE DESCRIPTION「配件狀態變更原因輸入」：[功能規格](modules/EMS/配件狀態變更原因輸入_ACC_STATE_CHANGE_DESCRIPTION.md)。核對配件狀態監控兩種呼叫端、inline Form／Designer、`wsEQP.LoadAccessoryBasis`、`wsEMS.LoadAccessoryState`／`ChangeAccessoryState`、`wsQC` ReasonType=8 lookups、`clsAccState.ChangeACCState` 及權限／現況檢查。DEV 頁復刻原因分類、跨類別勾選、Get Description、手動改字與 OK 驗證，以合成狀態／歷程預覽；此功能無原生 MenuItem。既有 Oracle source DDL 覆蓋配件主檔／狀態／狀態 Log 及兩張 QC 原因表；`TBLEMSACCESSORYREASONS` 缺可信 DDL，桌機無受保護 Oracle profile，未 live 查；家用端須核 live schema、狀態權限、current-state compare 與狀態／Log／原因三表交易。
-- CUSRECEIVE「收料」：[來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。清冊列 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`；2026-12-03 擴至 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software`、使用者 Documents／Downloads、所有 `.vb`／`.cs` 專案內容與 CSiMES／THEIL Git 歷史後仍無直接 Form／Service／Core／DLL。沒有可驗證來源，未臆造 DEV UI 或 schema。原接續 PM `XX_PMACC_WOBASISRELEASE` 已完成（PM099），後續依清冊選下一個未完成項目。
+- CUSRECEIVE「收料」：[來源盤點](modules/INV/收料_CUSRECEIVE_來源盤點.md)。清冊列 `frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL.dll`；本機檔名／符號搜尋及 CSiMES／THEIL all-ref 精確路徑查詢未找到對應直接來源。一次較長的 `git log -S` 符號內容搜尋已中止，不能推論其他命名來源不存在；目前不臆造 DEV UI 或 schema，待取得 DLL／同版來源再補。PM099 已完成，PM `PM_ACCPLAN` 後續已交付。
 
 - SS402「錯誤記錄（ERROR LOG）」：[來源規格與家用端 API／schema handoff](modules/SYS/錯誤記錄_SS402.md)。核對 inline Designer Form、Standard／Customer Production `wsSYS.LoadErrorLog`／`DelErrorLog`、Core `clsSYSUserLog`；完成等值查詢、日期範圍、全選、刪除選取與 Delete All DEV。repo 缺 `TBLSYSERRORLOG` DDL／metadata／CREATE-only，桌機沒有受保護 Oracle profile，未 live 查；未連 PostgreSQL／未猜 schema。記錄 ErrorCode／ErrorType 欄位只由 writer 證實、午夜 EndDate 延伸可日刪、逐筆刪除鍵無唯一識別、Core SQL 字串拼接及無分頁。下一項 SYS SS403「外部系統整合交易紀錄」。
 
@@ -317,7 +320,7 @@ RT605／RT606 live catalog 核對確認 Split／Merge 主表與 WIP summary 表�
 - PRDGBOMEXPORT_OLD／PRDGBOMEXPORT「產品 GBOM 資料匯出」：[功能規格](modules/PRD/產品GBOM資料匯出_PRDGBOMEXPORT_OLD.md)。已確認兩個代碼共用 `frmGBOMEx`／`UR_GBOMEx.dll` 啟動器，部署子程式 `WIPGBOMExport.exe` 有多行查詢、雙 Grid 與 ClosedXML 批次／目前匯出；完成 `/YMES/PRD/GbomExport` DEV 假資料頁。獨立 EXE 原始碼、完整 SQL 物件名稱與可信 Oracle DDL／metadata 缺席；一個硬編碼 FTP credential 曾意外顯示於本地工具輸出，未提交 repo，應視為已曝光並輪替；Oracle 連線字串未輸出或使用。
 - PD_BATCHMODIFYAREA「產品作業區域批次修改」：[功能規格](modules/PRD/產品作業區域批次修改_PD_BATCHMODIFYAREA.md)。已核對 Form／Designer／API client，完成 OPNO 查詢、AREANO lookup／輸入及 DEV 批次修改。client 只提供三個 API_NO／DTO，來源樹沒有 handler／SQL／Service-Core 實作；家用端需確認 update row scope、交易與 affected-row 回報。
 - PDCUSTOMERDEVICE「客戶DEVICE」：[WinForms／Service／Core 規格與 handoff](modules/PRD/客戶DEVICE_PDCUSTOMERDEVICE.md)。從 CSiMES Git history 找到 `frmCustomerDevice`、`wsTHEIL_Acer.wsPRD` 與 `MEStc_THEIL_Acer.clsProduct`，完成兩個 Grid、主／BIN CRUD、Copy、lookup 的 DEV 假資料預覽；原清冊未掛入 MenuItem，僅提供 direct DEV path。Core 確認 `XX_tblPRDCusDevice_M`／`XX_tblPRDCusDevice_BIN` 與 lookup 表名，桌機受保護 Oracle profile 不在，未猜型別或 CREATE SQL；家用端需查 live schema 並做交易式 API。
-- PDCUSTOMERDEVICE 已交付；下一項複查 INV `CUSRECEIVE` 的 CSiMES Git 歷史原始碼，再依清冊順序接續。
+- PDCUSTOMERDEVICE 已交付；其後已完成 INV `CUSRECEIVE` all-ref 精確路徑歷史複查並保留來源缺口。PM `PM_ACCPLAN` 活動計畫資料視窗也已接續完成 DEV 與規格交接。
 
  - WP101「生產批開立」：[功能規格](modules/WIP/生產批開立.md)。已核對 WinForms／wsWIP／clsLot、七張 Oracle WIP 表與下線／刪除交易；Vue DEV 路由 /YMES/WIP/LotBasisCreate 完成。Oracle source DDL 與 PostgreSQL CREATE-only 參考已交付；家用端需比對 live schema/migrations 並實作含物料扣帳、CloseLot、StartLot 和逐批下線的正式 API。
 - WP102「生產批開立_批次」：[功能規格](modules/WIP/生產批開立_批次.md)。已對照 WinForms／THEIL Service／Core，唯讀查得 Lot Property TEMP 與正式表 DDL；Vue DEV 路由 /YMES/WIP/LotBasisBatch 完成。WP102 CREATE-only 僅含新增需求 TBLWIPLOTPROPERTY_TEMP，正式 TBLWIPLOTPROPERTY 沿用 WP101；家用端待核對 live schema 並實作逐批結果、序號保留與交易式下線 API。

@@ -8,10 +8,10 @@
 
 - 以 PowerShell 遞迴檔名搜尋 `D:\TP-iMes` 與 `D:\iMES`，沒有找到名稱包含 `CUSReceive` 的原始碼、專案檔或 DLL；因此也沒有可核對的 Form／Designer、Service／Core 或部署 binary。
 - 另以來源內容搜尋 `D:\TP-iMes\DEV_SILVA\STD\MESWin`、`MESws_STD`、`MESkc` 的 `.vb`／`.cs`／專案檔，沒有找到 `CUSRECEIVE`／`frmIV_CUSReceive_THEIL`。
-- 2026-12-03 再查 `D:\iMES`、`D:\TP-iMes`、`D:\backup`、`D:\software` 及目前使用者 `Documents`／`Downloads`：以 `CUSRECEIVE`、`frmIV_CUSReceive_THEIL`、`CUSReceive`、`CustomerReceipt` 等符號搜尋程式內容及多種檔名變體，均無命中；CSiMES／THEIL Git 歷史也沒有對應路徑紀錄。此輪仍無直接來源或部署 DLL。
+- 2026-12-03 Git 路徑複查：在 CSiMES／THEIL 的所有本機 refs 以 `git log --all --full-history --name-only` 查詢 `CUSReceive`／`CUSRECEIVE`／`frmIV_CUSReceive_THEIL`／`IV_CUSReceive_THEIL` 等路徑，沒有精確命中。另在兩份目前 `Customer\Production` 樹以 `XX_TBLINVCUSRECEIVE`、`frm.*CUS.*Receive`、`CustomerReceive` 等符號做窄範圍原始碼搜尋，無結果。通用 `Receive`／`Receipt` 路徑歷史只有無關的外包收料流程及 receiver DLL。另一次針對 `frmIV_CUSReceive_THEIL` 的 `git log -S` 內容搜尋耗時過久而中止，不能據此宣稱所有可能以其他名稱命名的來源都不存在；目前仍未找到可核對的直接 Form／Service／Core 或部署 DLL。
 - 因缺少直接來源，沒有以其他「收料」或原物料入庫 Form 推測畫面、欄位、狀態、表名、DDL 或 API，也沒有新增 Vue 假頁。
 
 ## 後續
 
 - 如取得 `IV_CUSReceive_THEIL.dll` 或對應同版原始碼，需先確認它是否為獨立收料頁、由何種外部流程呼叫，以及實際 Service／Core 交易後再復刻。
-- 原先排在 CUSRECEIVE 後面的 PM `XX_PMACC_WOBASISRELEASE` 已於 2026-12-03 完成公司端來源核對、DEV 與 handoff（PM099）；本項仍因沒有可核對來源而跳過，之後依最新清冊接續其他未完成項目。公司端只做來源、DEV 與規格 handoff，不連 PostgreSQL、不做正式 API/schema。
+- 本項因沒有可核對來源而暫不仿製；需取得該 Form／DLL 或找到其他命名的同版來源後才能補做。PM099 已完成，最新可做接續項為 PM `PM_ACCPLAN`，其 Form／Service／Core 來源已核對並完成 DEV／handoff。公司端只做來源、DEV 與規格 handoff，不連 PostgreSQL、不做正式 API/schema。

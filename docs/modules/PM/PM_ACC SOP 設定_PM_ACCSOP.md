@@ -24,7 +24,7 @@ Form 標題為 EQP Type SOP Basis，畫面大小 1008×591。Form 與 Def 的 De
 - Add 開啟空白 Def；Edit 載入所選列；Copy 載入既有欄位後新增另一筆主檔，重新產生 PMEQPSOPNo 並使用目前登入者／時間。
 - Delete 對所選各列先顯示一次確認，再逐筆呼叫 THEIL Delete service；任一筆失敗會停止後續列，之前成功的項目不會由 Form 回復，至少一筆成功時重載清單。
 - Plan Data 以目前 PMEQPSOPNo 與 EquipmentType 開啟 PM_ACC 計畫畫面；Set 另外傳 PMEQPSOPNo、EquipmentType、FrequencyName、PMYearNo 開啟 PM_ACCPLANSET；BatchCopy 開啟獨立 PM_ACCSOPBATCH 畫面，沒有把目前列參數傳入該視窗。
-- DEV 元件：web/src/components/PmAccSopDevPreview.vue，獨立 localStorage key ymes.dev.pm.acc-sop-basis.v1；Plan Data 顯示隔離的活動計畫／Plan Log 假資料，Set 會帶目前 SOP 跳到 PM_ACCPLANSET。BatchCopy 是另一個 FunctionKey，依清冊接續復刻。
+- DEV 元件：`web/src/components/PmAccSopDevPreview.vue`，使用者隔離 localStorage key `ymes.dev.pm.acc-sop-basis.v1`。Plan Data 子視窗依 [PM_ACCPLAN 規格](PM_ACC保養計畫資料_PM_ACCPLAN.md)顯示活動計畫 Grid，選取列可模擬日期調整；此 Form 不載入或顯示 Plan Log。刪除 SOP 時產生的 Plan Log 假資料只供刪除歸檔行為使用。Set 會帶目前 SOP 跳到 PM_ACCPLANSET。
 
 ## Def 欄位、lookup 與驗證
 
