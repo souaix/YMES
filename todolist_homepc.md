@@ -4086,6 +4086,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ## 最新公司端 handoff：QC301 管制圖內容（2026-11-17）
 
+- [ ] 2026-12-03 靜態檢查：QC301 Approve 將既有 chart 的 `PlanNo` 交 `ValidatePlan`，後者先 Trim 再交共用抽樣計畫 lookup；若資料庫同時含空白有別的原鍵，存在驗證到不同計畫的風險。此情境尚未重現、未修復，既有回歸不代表已涵蓋。需釐清原鍵與歧義、缺父、nullable CAS、回滾及並行鎖序；本次隔離測試準備被自動安全審查中止，未提供更具體的動作原因，未重試或繞過。詳 [QC301 模組](docs/modules/QC/管制圖內容.md)。
+
 - [x] `git fetch origin` 後 `main` 與 `origin/main` 同為 `d763983`；已讀 `docs/modules/QC/管制圖內容.md`、`docs/DATABASE_CONNECTION.md` 與本節。FunctionNo=`QC CHART BASIS`、FunctionKey=`QC301`；Vue DEV 頁 `/YMES/QC/ChartBasis` 位於品質資料 → 計量規格設定 → 管制圖內容。
 - [x] 以家用端 PPK/SSH 查 YMES PostgreSQL live schema/migrations：QC Chart Basis/Detail/DetailLog/Rule 四表已由 0024 建立；QC301 Sampling Parameter 表缺少，已建立 forward migration `0025_qc301_chart_sampling_parameter.sql` 並套用。套用前完整備份 `/opt/ymes/backups/ymes_before_0025_qc301_20261117.dump` 通過 `pg_restore --list`，`ymes_app` 具 SELECT/INSERT/UPDATE/DELETE。QC Item/Factor live table 已存在；`TBLQCITEMRULE`、`TBLQCRULEBASIS`、`TBLQCSAMPLINGPLAN`、`TBLQCSAMPLINGPARAMETER`、量測日誌及 Issue/Job 共用表尚未建立，不在本 migration 重建。
 - [x] 實作登入保護的 QC301 API 路由與 DTO：`GET /api/qc/chart-bases/qc-items`、清單/Detail/Rule 查詢、basis 新增修改刪除、Approve/Disapprove、Rule replacement、Copy2 及 Sampling Plan lookups。Dynamic FactorNo 使用 FactorOnline 白名單與 JSONB；共用表未建立時回 503，不略過預設規則、抽樣參數或量測紀錄檢查。API 全域要求登入；FunctionKey/角色 ACL 依使用者先前指示暫緩。Rule 編輯回傳新 DataStamp 並更新前端快取。
