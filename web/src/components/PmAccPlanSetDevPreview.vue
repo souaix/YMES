@@ -106,9 +106,7 @@ function dateLabel(value: string) { return value ? value.replaceAll('-', '/') : 
 
 const fixture = ref<Fixture>(readFixture())
 const activeSopNo = ref(sops[0].no)
-watch(() => props.initialSopNo, (value) => {
-  if (value && sops.some((row) => row.no === value)) activeSopNo.value = value
-}, { immediate: true })
+const unsupportedInitialSop = computed(() => Boolean(props.initialSopNo) && !sops.some(row => row.no === props.initialSopNo))
 const launchDate = ref(dateText(new Date()))
 const workTimeNo = ref('')
 const unplannedSearch = ref('')
@@ -197,12 +195,18 @@ function saveFixture(next: Fixture, message: string) {
   }
 }
 function resetContext() {
-  fixture.value = readFixture(); activeSopNo.value = sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
+  fixture.value = readFixture(); activeSopNo.value = sops.some(row => row.no === props.initialSopNo) ? props.initialSopNo : sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
   unplannedSearch.value = ''; plannedSearch.value = ''; unplannedSelection.value = []; plannedSelection.value = []; selectedListSelection.value = []
   selectedAccNos.value = []; pendingReexpand.value = []; generationSnapshot.value = ''; dialog.value = null; lastResult.value = null; resetWorkTime()
   notice.value = dev.value && !storageReady ? 'DEV 假資料無法讀取，原始內容未覆蓋。' : ''; noticeKind.value = dev.value && !storageReady ? 'error' : 'info'
 }
 watch(() => [props.developmentPreview, props.currentUserNo] as const, resetContext, { flush: 'sync' })
+watch(() => props.initialSopNo, value => {
+  dialog.value = null; selectedAccNos.value = []; selectedListSelection.value = []; plannedSelection.value = []; unplannedSelection.value = []
+  pendingReexpand.value = []; generationSnapshot.value = ''; lastResult.value = null; resetWorkTime()
+  if (storageReady) { notice.value = ''; noticeKind.value = 'info' }
+  if (value && sops.some(row => row.no === value)) activeSopNo.value = value
+}, { immediate: true, flush: 'sync' })
 watch(unplannedRows, rows => { const ids = new Set(rows.map(row => row.no)); unplannedSelection.value = unplannedSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
 watch(plannedRows, rows => { const ids = new Set(rows.map(row => row.no)); plannedSelection.value = plannedSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
 watch(selectedRows, rows => { const ids = new Set(rows.map(row => row.no)); selectedListSelection.value = selectedListSelection.value.filter(id => ids.has(id)) }, { flush: 'sync' })
@@ -288,9 +292,9 @@ function acceptWorkTime(accepted: boolean) {
   noticeKind.value = accepted ? 'info' : 'error'
 }
 const generationState = () => JSON.stringify([currentUser.value, activeSopNo.value, launchDate.value, workTimeNo.value, selectedAccNos.value, fixture.value, generatedDates.value, workTimeChecked.value, workTimeAccepted.value])
-function generationCurrent(): boolean { return dev.value && Boolean(generationSnapshot.value) && generationSnapshot.value === generationState() }
+function generationCurrent(): boolean { return dev.value && !unsupportedInitialSop.value && Boolean(generationSnapshot.value) && generationSnapshot.value === generationState() }
 function requestGenerate() {
-  if (!dev.value || dialog.value) return
+  if (!dev.value || unsupportedInitialSop.value || dialog.value) return
   if (!selectedAccNos.value.length) {
     notice.value = '請先選擇至少一個配件。'
     noticeKind.value = 'error'
@@ -402,7 +406,7 @@ function resetDevData() {
   try {
     if (!storageReady || window.localStorage.getItem(storageKey.value) !== storageSnapshot) throw new Error('invalid or stale storage')
     window.localStorage.removeItem(storageKey.value); storageSnapshot = null; fixture.value = seedFixture()
-    activeSopNo.value = sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
+    activeSopNo.value = sops.some(row => row.no === props.initialSopNo) ? props.initialSopNo : sops[0].no; launchDate.value = dateText(new Date()); workTimeNo.value = ''
     selectedAccNos.value = []; selectedListSelection.value = []; plannedSelection.value = []; unplannedSelection.value = []; lastResult.value = null
     resetWorkTime(); dialog.value = null; notice.value = '已重設本頁 DEV 假資料。'; noticeKind.value = 'success'
   } catch { dialog.value = null; notice.value = 'DEV 假資料無法重設或已在其他頁面變更，原內容未覆蓋。'; noticeKind.value = 'error' }
@@ -411,7 +415,7 @@ function resetDevData() {
 </script>
 
 <template>
-  <main v-if="dev" class="acc-plan-set-page">
+  <main v-if="dev && !unsupportedInitialSop" class="acc-plan-set-page">
     <div :inert="Boolean(dialog)">
     <header class="page-head">
       <div><p class="eyebrow">PM_ACCPLANSET · DEV PREVIEW</p><h1>PM_ACC 保養計畫設定</h1><p>依 PM_ACC SOP、年度頻率與所選配件展開活動保養日期。</p></div>
@@ -524,7 +528,7 @@ function resetDevData() {
       </section>
     </div>
   </main>
-  <main v-else class="disabled-preview">PM_ACC 保養計畫設定僅提供 Vite DEV 假資料預覽。</main>
+  <main v-else class="disabled-preview">{{ dev && unsupportedInitialSop ? '傳入的 SOP 不在本頁 DEV 假資料中，無法開啟計畫設定。' : 'PM_ACC 保養計畫設定僅提供 Vite DEV 假資料預覽。' }}</main>
 </template>
 
 <style scoped>
