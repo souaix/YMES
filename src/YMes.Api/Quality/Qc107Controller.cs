@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace YMes.Api.Quality;
@@ -33,18 +34,22 @@ public sealed class Qc107Controller(NpgsqlDataSource dataSource, IConfiguration 
     public IActionResult Aql() => Execute(() => Ok(repository.AqlOptions()));
 
     [HttpPost]
+    [Qc107ActorRequired]
     public IActionResult Create([FromBody] Qc107WriteRequest request) => Write("Create", () => repository.Create(request, Actor));
 
     [HttpPut("{ruleNo}")]
+    [Qc107ActorRequired]
     public IActionResult Update(string ruleNo, [FromQuery] int? issueState, [FromQuery] string? version,
         [FromBody] Qc107WriteRequest request) =>
         Write("Update", () => repository.Update(ruleNo, ExpectedState(issueState), ExpectedVersion(version), request, Actor));
 
     [HttpDelete("{ruleNo}")]
+    [Qc107ActorRequired]
     public IActionResult Delete(string ruleNo, [FromQuery] int? issueState, [FromQuery] string? version) =>
         Write("Delete", () => repository.Delete(ruleNo, ExpectedState(issueState), ExpectedVersion(version), Actor));
 
     [HttpPost("{ruleNo}/approve")]
+    [Qc107ActorRequired]
     public IActionResult Approve(string ruleNo, [FromQuery] int? issueState, [FromQuery] string? version) =>
         Write("Approve", () => repository.Approve(ruleNo, ExpectedState(issueState), ExpectedVersion(version), Actor));
 
@@ -80,5 +85,15 @@ public sealed class Qc107Controller(NpgsqlDataSource dataSource, IConfiguration 
             return Problem(statusCode: 503, title: "QC107 資料服務暫時無法使用",
                 detail: "YMES 計數判別法則資料庫操作失敗，請確認主檔、明細及相關資料表和權限已部署。");
         }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class Qc107ActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QC Cookie 隔離測試</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;color:#282720;background:#f5f3ea;margin:0}main{max-width:1000px;margin:2rem auto;padding:1rem}h1{font-size:1.5rem}section{background:white;border:1px solid #e4e0d2;border-radius:10px;padding:1rem;margin:1rem 0}label{display:inline-block;margin:.3rem .6rem .3rem 0}select,button{font:inherit;padding:.45rem;border:1px solid #beb8a1;border-radius:5px;background:white}button{cursor:pointer;background:#f7edbd}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto}#summary{font-weight:bold}.pass{color:#21642c}.fail{color:#a12222}
+</style></head><body><main>
+<h1>QC Cookie 隔離測試</h1>
+<p>測試專用假身分與記憶體資料；此頁不連正式 API 或資料庫。</p>
+<section><label>模組 <select id="module"></select></label><label>身分 <select id="identity"><option value="valid">有效 QA-A</option><option value="anonymous">匿名</option><option value="missing">缺少識別碼</option><option value="blank">空白識別碼</option><option value="name-only">只有名稱</option></select></label>
+<label>操作 <select id="action"></select></label><button id="run">執行單項</button> <button id="runAll">執行全部 75 項</button> <button id="clear">清除結果</button></section>
+<section><div id="summary" aria-live="polite">尚未執行</div><pre id="log"></pre></section>
+<script>
+const version = '?issueState=0&version=' + 'a'.repeat(64);
+const groups = {
+ QC101:{route:'/api/qc/sampling-tables',body:{samplingTable:'QA',minNum:1,maxNum:2,sampleNum:1,rejectNum:0,sourceSamplingTable:'QA',targetSamplingTable:'QA2'},actions:[['新增','POST',''],['複製','POST','/copy'],['修改','PUT','/QA/1/2?dataStampIsNull=true'],['刪除','DELETE','/QA/1/2?dataStampIsNull=true']]},
+ QC102:{route:'/api/qc/sampling-1916',body:{samplingType:'QA',minNum:1,maxNum:2,sLevel:'L1',sampleNum:1,rejectNum:0},actions:[['新增','POST',''],['修改','PUT','/QA/1/2/L1?dataStampIsNull=true'],['刪除','DELETE','/QA/1/2/L1?dataStampIsNull=true']]},
+ QC107:{route:'/api/qc/attribute-rule-bases',body:{ruleNo:'QA',componentCollect:0,details:[]},actions:[['新增','POST',''],['修改','PUT','/QA'+version],['刪除','DELETE','/QA'+version],['核准','POST','/QA/approve'+version]]},
+ QC108:{route:'/api/qc/rule-bases',body:{ruleNo:'QA-RULE',ruleName:'Synthetic',ruleType:0},actions:[['新增','POST',''],['修改','PUT','/QA-RULE?issueState=0&dataStamp=1'],['刪除','DELETE','/QA-RULE?issueState=0&dataStamp=1'],['核准','POST','/QA-RULE/approve?issueState=0&dataStamp=1']]}
+};
+const el=id=>document.getElementById(id), moduleSelect=el('module'), actionSelect=el('action');
+for(const name of Object.keys(groups)) moduleSelect.add(new Option(name,name));
+function updateActions(){ actionSelect.replaceChildren(); groups[moduleSelect.value].actions.forEach((a,i)=>actionSelect.add(new Option(a[0],i))); }
+moduleSelect.onchange=updateActions; updateActions();
+let passed=0, failed=0;
+function report(msg,ok){passed+=ok?1:0;failed+=ok?0:1;el('summary').textContent=`通過 ${passed}，失敗 ${failed}`;el('summary').className=failed?'fail':'pass';el('log').textContent+=`${ok?'PASS':'FAIL'} ${msg}\n`;}
+async function request(path,options={}){const r=await fetch(path,{...options,cache:'no-store'});return r;}
+async function perform(name,index,identity){
+ const group=groups[name], [label,method,suffix]=group.actions[index];
+ let response=await request('/__synthetic/signout'); if(!response.ok) throw Error('測試登出失敗');
+ if(identity!=='anonymous'){response=await request('/__synthetic/signin/'+identity);if(!response.ok)throw Error('測試登入失敗');}
+ const stateKey=name[0].toLowerCase()+name.slice(1);
+ const before=(await (await request('/__synthetic/state')).json())[stateKey];
+ const options={method,headers:{'X-QA-Identity':'QA-FORGED'}};
+ if(method==='POST'||method==='PUT'){options.headers['Content-Type']='application/json';options.body=JSON.stringify(group.body);}
+ response=await request(group.route+suffix,options);
+ const after=(await (await request('/__synthetic/state')).json())[stateKey];
+ const ok=identity==='valid' ? response.status===200&&after.writes===before.writes+1&&after.lastActor==='QA-A' : response.status===401&&after.writes===before.writes&&after.reads===before.reads;
+ report(`${name} ${label} / ${identity}：HTTP ${response.status}；寫入 ${before.writes} → ${after.writes}；actor ${after.lastActor??'無'}`,ok);
+}
+async function run(tasks){el('run').disabled=el('runAll').disabled=el('clear').disabled=true;try{for(const t of tasks)await perform(...t);}catch(e){report('執行異常：'+e.message,false);}finally{el('run').disabled=el('runAll').disabled=el('clear').disabled=false;}}
+el('run').onclick=()=>run([[moduleSelect.value,Number(actionSelect.value),el('identity').value]]);
+el('runAll').onclick=()=>{const tasks=[];for(const name of Object.keys(groups)) for(let i=0;i<groups[name].actions.length;i++)for(const id of ['anonymous','valid','blank','name-only','missing']) tasks.push([name,i,id]);run(tasks);};
+el('clear').onclick=()=>{passed=failed=0;el('summary').textContent='尚未執行';el('summary').className='';el('log').textContent='';};
+</script></main></body></html>

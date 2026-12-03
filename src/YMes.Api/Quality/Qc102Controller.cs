@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace YMes.Api.Quality;
@@ -18,10 +19,12 @@ public sealed class Qc102Controller(NpgsqlDataSource dataSource, ILogger<Qc102Co
     public IActionResult List() => Execute(() => Ok(repository.List()));
 
     [HttpPost]
+    [Qc102ActorRequired]
     public IActionResult Create([FromBody] Qc102SamplingCreateRequest request) =>
         ExecuteWrite("Create", () => repository.Create(request, Actor));
 
     [HttpPut("{samplingType}/{minNum}/{maxNum}/{sLevel}")]
+    [Qc102ActorRequired]
     public IActionResult Update(string samplingType, decimal minNum, decimal maxNum, string sLevel,
         [FromBody] Qc102SamplingValuesRequest request,
         [FromQuery] bool? dataStampIsNull, [FromQuery] decimal? dataStamp) =>
@@ -29,6 +32,7 @@ public sealed class Qc102Controller(NpgsqlDataSource dataSource, ILogger<Qc102Co
             ExpectedStamp(dataStampIsNull, dataStamp), request, Actor));
 
     [HttpDelete("{samplingType}/{minNum}/{maxNum}/{sLevel}")]
+    [Qc102ActorRequired]
     public IActionResult Delete(string samplingType, decimal minNum, decimal maxNum, string sLevel,
         [FromQuery] bool? dataStampIsNull, [FromQuery] decimal? dataStamp) =>
         ExecuteWrite("Delete", () => repository.Delete(samplingType, minNum, maxNum, sLevel,
@@ -69,5 +73,15 @@ public sealed class Qc102Controller(NpgsqlDataSource dataSource, ILogger<Qc102Co
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
                 title: "QC102 資料服務暫時無法使用", detail: "YMES 抽樣計劃資料庫操作失敗，請確認 TBLQCSAMPLING1916 已部署。");
         }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class Qc102ActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }

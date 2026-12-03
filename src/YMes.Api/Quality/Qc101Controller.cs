@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace YMes.Api.Quality;
@@ -18,10 +19,12 @@ public sealed class Qc101Controller(NpgsqlDataSource dataSource, ILogger<Qc101Co
         Execute(() => Ok(repository.List(searchFieldName, searchFieldValue)));
 
     [HttpPost]
+    [Qc101ActorRequired]
     public IActionResult Create([FromBody] Qc101SamplingTableCreateRequest request) =>
         ExecuteWrite("Create", () => repository.Create(request, Actor));
 
     [HttpPost("copy")]
+    [Qc101ActorRequired]
     public IActionResult Copy([FromBody] Qc101CopyRequest request) => Execute(() =>
     {
         var result = repository.Copy(request, Actor);
@@ -31,6 +34,7 @@ public sealed class Qc101Controller(NpgsqlDataSource dataSource, ILogger<Qc101Co
     });
 
     [HttpPut("{samplingTable}/{minNum}/{maxNum}")]
+    [Qc101ActorRequired]
     public IActionResult Update(string samplingTable, decimal minNum, decimal maxNum,
         [FromBody] Qc101SamplingTableValuesRequest request,
         [FromQuery] bool? dataStampIsNull, [FromQuery] decimal? dataStamp) =>
@@ -38,6 +42,7 @@ public sealed class Qc101Controller(NpgsqlDataSource dataSource, ILogger<Qc101Co
             ExpectedStamp(dataStampIsNull, dataStamp), request, Actor));
 
     [HttpDelete("{samplingTable}/{minNum}/{maxNum}")]
+    [Qc101ActorRequired]
     public IActionResult Delete(string samplingTable, decimal minNum, decimal maxNum,
         [FromQuery] bool? dataStampIsNull, [FromQuery] decimal? dataStamp) =>
         ExecuteWrite("Delete", () => repository.Delete(samplingTable, minNum, maxNum,
@@ -78,5 +83,15 @@ public sealed class Qc101Controller(NpgsqlDataSource dataSource, ILogger<Qc101Co
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
                 title: "QC101 資料服務暫時無法使用", detail: "YMES 抽樣表格資料庫操作失敗，請確認 TBLQCSAMPLINGTABLE 已部署。");
         }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class Qc101ActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }

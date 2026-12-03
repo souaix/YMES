@@ -24,6 +24,15 @@
 - [ ] 以家用端唯讀 catalog／migration 核對上述兩張主／明細表及 lookup 參照表 live schema，包含欄型、長度、nullable/default、key、index、owner 與權限；桌機 Oracle profile 不存在，未猜型別或 CREATE SQL。
 - [ ] 依規格實作授權與參數化 API、分頁、主／BIN CRUD 及主檔刪除時同交易刪除明細。確認 DataSerial server-side 唯一性、併發／affected rows，並接好客戶主檔、SAP 客戶料號、收料 BINNUM 與 GroupDevice 物料查詢；公司端未連 PostgreSQL、未實作或驗收正式 API。
 
+## QC101 寫入身分候選
+- [ ] 四個寫入 action 增加非空 NameIdentifier 驗證，真 MVC／合成身分與記憶體 repository 的 22 項測試通過；四模組另完成 app-browser 隔離 Cookie host 75 項驗證，待完整 App／正式驗收，未部署。修前 Name-only 異常身分在合成測試可進替身，不代表正式登入已發生；詳 [QC101 模組](docs/modules/QC/抽樣表格.md)。
+## QC102 寫入身分候選
+- [ ] 三個寫入 action 增加非空 NameIdentifier 驗證，真 MVC／合成身分與記憶體 repository 的 17 項測試通過；四模組另完成 app-browser 隔離 Cookie host 75 項驗證，待完整 App／正式驗收，未部署。修前 Name-only 異常身分在合成測試可進替身，不代表正式登入已發生；詳 [QC102 模組](docs/modules/QC/抽樣計劃設定_1916.md)。
+## QC107 寫入身分候選
+- [ ] 四個寫入 action 增加非空 NameIdentifier 驗證，真 MVC／合成身分與記憶體 repository 的 32 項測試通過；四模組另完成 app-browser 隔離 Cookie host 75 項驗證，待完整 App／正式驗收，未部署。詳 [QC107 模組](docs/modules/QC/計數判別法則基本資料.md)。
+## QC108 寫入身分候選
+- [ ] 四個寫入 action 增加非空 NameIdentifier 驗證，真 MVC／合成身分與記憶體 repository 的 24 項測試通過並經獨立複審；四模組另完成 app-browser 隔離 Cookie host 75 項驗證，待完整 App／正式驗收，未部署。詳 [QC108 模組](docs/modules/QC/計量品管法則基本資料.md)。
+
 ## HOME handoff：SYS SS604 監控節點日誌查詢（2026-12-03）
 - [x] 2026-12-04 app-browser 隔離站已補查詢、IP／HOLD、反序日期、切身份及關 DEV 指定操作；範圍見 [SS604 模組](docs/modules/SYS/監控節點日誌查詢_SS604.md)。完整 App／正式 API 尚待驗。
 - [x] PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547` 全 schema catalog：`tblSYSMonitorNodeLog` 與 `tblSYSMonitorLog` 同名或去底線等價 relation／type 均不存在，故無欄位、owner、鍵及 app SELECT 可核；未讀業務列或改庫，原廠 DDL 缺件已列公司端。

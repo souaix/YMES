@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Npgsql;
 
 namespace YMes.Api.Quality;
@@ -24,18 +25,22 @@ public sealed class Qc108Controller(NpgsqlDataSource dataSource, ILogger<Qc108Co
         title: "QC108 函式目錄尚未交付", detail: "尚未取得 udQCRule.clsQCRule 的有效 FUNQR 函式目錄；System 法則仍可維護，User Define 不接受 DEMO 名稱或任意函式。");
 
     [HttpPost]
+    [Qc108ActorRequired]
     public IActionResult Create([FromBody] Qc108RuleWriteRequest request) => Write("Create", () => repository.Create(request, Actor));
 
     [HttpPut("{ruleNo}")]
+    [Qc108ActorRequired]
     public IActionResult Update(string ruleNo, [FromQuery] int? issueState, [FromQuery] decimal? dataStamp,
         [FromBody] Qc108RuleWriteRequest request) => Write("Update", () =>
             repository.Update(ruleNo, request, Expected(issueState, dataStamp), Actor));
 
     [HttpDelete("{ruleNo}")]
+    [Qc108ActorRequired]
     public IActionResult Delete(string ruleNo, [FromQuery] int? issueState, [FromQuery] decimal? dataStamp) =>
         Write("Delete", () => repository.Delete(ruleNo, Expected(issueState, dataStamp), Actor));
 
     [HttpPost("{ruleNo}/approve")]
+    [Qc108ActorRequired]
     public IActionResult Approve(string ruleNo, [FromQuery] int? issueState, [FromQuery] decimal? dataStamp) =>
         Write("Approve", () => repository.Approve(ruleNo, Expected(issueState, dataStamp), Actor));
 
@@ -68,5 +73,15 @@ public sealed class Qc108Controller(NpgsqlDataSource dataSource, ILogger<Qc108Co
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "QC108 資料操作失敗",
                 detail: "YMES 計量品管法則資料庫操作失敗，請確認 TBLQCRULEBASIS 與必要資源已部署。");
         }
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class Qc108ActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
     }
 }
