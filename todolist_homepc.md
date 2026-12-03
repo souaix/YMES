@@ -6344,9 +6344,13 @@ QA完成後已fetch公司端`095b3d267bc102687c32b25c9a3f593cf1ebfda9`，九個�
 C:\Users\User
 
 ## HOME 2026-12-03 SYS SS509 網頁佈告欄 handoff
+- [x] 家用端修 SS509 DEV 可見選取、篩選／搜尋草稿、Apply 後轉編輯、確認快照／重驗、背景 inert 與身分／DEV 重置；局部型檢、獨立靜態複審與合成 app-browser 依不同 SHA 的實際範圍見 [SS509 模組](docs/modules/SYS/網頁佈告欄_SS509.md)。未接正式 API／DB、未驗正式簽核及權限。
+- [x] tests/isolated/ss509-current-http 公告消費端候選的真 MVC／假身分與假來源 29 項合成測試已由主代理重跑通過，release_audit 靜態複審通過；候選僅在 tests，未接正式 API／DB 或真 ACL。正式來源／scope、時間域與 timezone、同時間平手排序及 HTML 安全呈現仍待核。
+
 
 - [ ] Pull 最新 main 並閱讀 docs/modules/SYS/網頁佈告欄_SS509.md。公司端已完成 SS509 Vue DEV 與 Form／Service／Core 規格，未連 PostgreSQL、未做正式 API/schema。
-- [ ] 以家用端唯讀 catalog 核對 YMES 所有 schema 與既有 migration；取得部署同版 Oracle tblSYSBulletin 完整 DDL／dictionary 後逐欄比對型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger 與 DataStamp，不以 Caption＋CreateDate 推定主鍵。家用端無原生 DDL 時先記錄缺件，不猜建表。
+- [x] 家用端以 PPK／SSH READ ONLY 核 `ymes`／5432（system ID `7483802566828922547`）：全 schema 按小寫／去底線比對 `tblSYSBulletin`，`pg_class` 各 relation 類型及 `pg_type` 均無等價物件；未讀業務列或改庫。因目標不存在，不能推定現有欄位、鍵、owner 或 ACL；repo database 只見 navigation seed 引用，未見可信原生 DDL。詳 [SS509 模組](docs/modules/SYS/網頁佈告欄_SS509.md)。
+- [ ] 取得部署同版 Oracle `tblSYSBulletin` 完整 DDL／dictionary 後逐欄比對型別、長度、BYTE／CHAR、nullable、default、PK／UK／FK、index、trigger 與 DataStamp；不以 Caption＋CreateDate 推定主鍵，將來執行前重新核對 live catalog。缺來源不猜建表。
 - [ ] 實作登入保護的 SS509 列表／新增／編輯／刪除／簽核與公告展示 API。伺服器重新驗 FunctionKey、欄位、狀態、使用者授權和有效期間；全部 SQL 使用參數化，前端檢查不能代替 server validation。
 - [ ] 編輯與狀態更新需以 DataStamp CAS；核准依正式 IssueJobMap／Issue 流程處理 0→2 或 0→1，核對原碼 Caption='111' placeholder、交易與錯誤補償。硬刪／停用需交易內重查狀態及版次。
 - [ ] 裁定狀態 1 刪除的舊 Core no-op／Service success 行為；正式 API 不得回報假成功。批次逐筆回傳成功／失敗或使用全有全無交易，修正舊 Form 多選刪除把作用中列 DataStamp 傳給每個目標的問題。
