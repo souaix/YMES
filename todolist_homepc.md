@@ -4316,6 +4316,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC405 異常處理群組（公司端 2026-11-17 交接）
 
+- [x] 已新增 QC405 群組清單真 MVC/Npgsql 唯讀切片並完成隔離 PostgreSQL 及真 MVC 19 項測試與靜態複審；尚未部署或接上正式 gate/source。MVC 自動發現路由後，既有 OP101 lookup 在缺依賴時由 404 變 503；正式 ACL、資料列範圍、app SELECT、其他端點及完整頁面驗收仍待完成，詳見 [QC405 模組](docs/modules/QC/異常處理群組.md)。
 - [x] 0175 已在正式 `YMES` 建立空的 `tblqcholddispgroupbasis`（10 欄及 GroupNo PK）、postcheck 通過且未授 app 表權限；備份與來源限制見 [QC405 模組](docs/modules/QC/異常處理群組.md)。不可重跑 0175；正式 API、資料範圍授權、成員及簽核仍未完成。
 - [x] QC405 群組清單已有未註冊的 [隔離唯讀候選](tests/isolated/qc405-group-read/README.md)：合成 gate／source 測試 21 項與一次性 PostgreSQL 14／Npgsql 合成 SQL 11 項通過，並完成獨立靜態複審；測試及清理範圍見 [PG 測試](tests/isolated/qc405-group-read-pg/README.md)。尚無正式 route、真登入／Function／資料範圍 ACL、使用者／成員端點或寫入；搜尋 collation、500 筆上限與 HTTP 413 契約仍須核實，不能將此候選視為正式 API 完成。
 - [x] 2026-12-02 建表前正式 PG14 `ymes` 全 schema 唯讀 catalog：當時共用 `tblqcholddispgroupbasis` 不存在，後續已依上方 0175 建立；`tblqcmclassbasis`／`tblopbasis` 已存在且 app 有 SELECT，既有權限未更動，未讀業務列。已知 Oracle DDL／PG CREATE-only 保留，缺逐欄 BYTE/CHAR、來源 charset 與完整 index/constraint/trigger metadata 已列公司 QC405。
