@@ -2021,6 +2021,7 @@ const restoreRetryAvailable = ref(false)
 const configurationError = ref('')
 const authBlocked = computed(() => busy.value || restoringSession.value || !configLoaded.value)
 const selectedMenuKey = ref<string | null>(null)
+const ss510Control = ref<{ confirmLeave: () => boolean } | null>(null)
 const expandedMenuKeys = ref<string[]>([])
 const sidebarOpen = ref(true)
 const currentPath = ref(window.location.pathname)
@@ -2801,13 +2802,17 @@ function toggleMenuNode(id: string): void {
 }
 
 function selectMenuNode(id: string): void {
+  const item = findMenuNode(menuTree.value, id)
+  if (item && !item.children?.length) {
+    const route = routeForMenuNode(item)
+    if (isSs510FunctionControlPage.value && route.replace(/\/+$/, '') !== currentPath.value.replace(/\/+$/, '') && ss510Control.value && !ss510Control.value.confirmLeave()) return
+  }
   pendingErfInfoNo.value = ''
   pending8dErf.value = null
   pending8dMaintainNo.value = ''
   pending8dMaintainReadOnly.value = false
   pending8dQueryReturnPath.value = ''
   selectedMenuKey.value = id
-  const item = findMenuNode(menuTree.value, id)
   if (!item || item.children?.length) return
   const route = routeForMenuNode(item)
   window.history.pushState({}, '', route)
@@ -2815,6 +2820,7 @@ function selectMenuNode(id: string): void {
 }
 
 function navigateHome(): void {
+  if (isSs510FunctionControlPage.value && ss510Control.value && !ss510Control.value.confirmLeave()) return
   pendingErfInfoNo.value = ''
   pending8dErf.value = null
   pending8dMaintainNo.value = ''
@@ -5377,7 +5383,7 @@ async function signOut(): Promise<void> {
         <IssueFormControlDevPreview v-else-if="isSs503IssueFormPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemConnectionMonitor v-else-if="isSs508ConnectionMonitorPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemBulletin v-else-if="isSs509BulletinPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
-        <SystemFunctionControl v-else-if="isSs510FunctionControlPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemFunctionControl v-else-if="isSs510FunctionControlPage" ref="ss510Control" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemDataArchive v-else-if="isSs511DataArchivePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

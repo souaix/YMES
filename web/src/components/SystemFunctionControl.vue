@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 
 const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUserNo?: string }>(), {
   developmentPreview: false,
@@ -8,10 +8,16 @@ const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUs
 const emit = defineEmits<{ close: [] }>()
 const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./SystemFunctionControlDevPreview.vue')) : null
+const preview = ref<{ confirmLeave: () => boolean } | null>(null)
+function confirmLeave(): boolean {
+  if (!usesDevelopmentPreview.value || !preview.value) return true
+  return preview.value.confirmLeave()
+}
+defineExpose({ confirmLeave })
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :key="props.currentUserNo.trim()" :current-user-no="props.currentUserNo" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" ref="preview" :key="props.currentUserNo.trim()" :current-user-no="props.currentUserNo" @close="emit('close')" />
   <section v-else class="function-control-unavailable">
     <p class="eyebrow">SYS / SS510</p>
     <h1>表單控制項設定</h1>

@@ -4946,6 +4946,8 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 
 ## 2026-12-03 SYS SS511 數據封存公司端交付
 
+- [x] 家用端 2026-12-03 PPK／SSH 唯讀核 `ymes`／5432、system ID `7483802566828922547`：全 schema（含非系統 schema）`pg_class` 各類 relation 與 `pg_type` 中，三張 `TBLSYSARCHIVEBASIS`／`TBLSYSARCHIVERELATION`／`TBLSYSARCHIVECONFIG` 的同名／去底線等價名稱均無；無欄位／PK／owner／`ymes_app` 權限可核。未讀業務列、未修改資料庫，不涵蓋其他資料庫；原生 DDL／metadata 與交易契約仍依下方待辦提供。
+
 - [x] 核對 `D:\iMES\CSiMES\STD\MESWin\SYS\SS_DataArchive` 編譯 Form／Designer／Basis Def／Relation／Config Def、Standard／Customer Production `wsSYS` 與 Standard Core `clsSYSUserLog`；完成 `/YMES/SYS/DataArchive` 五分頁 Vue DEV 假資料及互動。
 - [x] 規格、來源行為、Service/Core table/API、危險操作、密碼編碼差異及家用端 handoff 已寫入 [SS511 模組](docs/modules/SYS/數據封存_SS511.md)，並更新 Function／spec catalog 與本交接檔。
 - [ ] `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 沒有 repo 原生 DDL／metadata；公司桌機受保護 Oracle attachment 不存在，未連 MESTEST／未猜 CREATE。取得 profile 後只讀補 Oracle dictionary，僅交付可信 DDL／CREATE-only。

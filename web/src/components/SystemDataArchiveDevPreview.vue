@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 type TabKey = 'mo' | 'date' | 'delete' | 'check' | 'config'
 type BasisType = 'ARCHIVEBYMONO' | 'ARCHIVEBYLOTNO' | 'ARCHIVEBYLOTSERIAL' | 'ARCHIVEBYLOGGROUPSERIAL' | 'ARCHIVEBYDATE' | 'DELETEBYDATE'
@@ -97,7 +97,22 @@ const progress = ref(0)
 const progressDate = ref('')
 const runningKind = ref<RunKind | null>(null)
 const cancelRequested = ref(false)
-const pendingRun = ref<RunKind | null>(null)
+type RunSnapshot = { kind: RunKind; cutoff: string; basis: ArchiveBasis[]; destination: ArchiveConfig | null }
+const pendingRun = ref<RunSnapshot | null>(null)
+const relationParentSnapshot = ref<ArchiveBasis | null>(null)
+const draftBaseline = ref('')
+const compareConfigId = ref('')
+let disposed = false
+let progressTimer: number | undefined
+let wakeTimer: (() => void) | undefined
+onBeforeUnmount(() => {
+  disposed = true
+  cancelRequested.value = true
+  if (progressTimer !== undefined) window.clearTimeout(progressTimer)
+  wakeTimer?.()
+  configDraft.value.password = ''
+})
+watch(selectedConfigId, () => { compareRows.value = []; compareConfigId.value = '' }, { flush: 'sync' })
 const lastProcessLabel = ref('尚未執行')
 const modalKind = ref<'basis' | 'relation' | 'config' | null>(null)
 const basisDraft = ref({ archiveType: 'ARCHIVEBYMONO' as BasisType, archiveTableName: '', conditionColumn: '', description: '' })
@@ -111,12 +126,12 @@ const visibleBasis = computed(() => basisRows.value.filter(row => {
   if (activeTab.value === 'delete') return row.archiveType === 'DELETEBYDATE'
   return false
 }))
-const activeBasis = computed(() => basisRows.value.find(row => row.id === activeBasisId.value) ?? null)
+const activeBasis = computed(() => visibleBasis.value.find(row => row.id === activeBasisId.value) ?? null)
 const visibleRelations = computed(() => activeBasis.value ? relationRows.value.filter(row => row.relationTableName === activeBasis.value?.archiveTableName) : [])
 const archiveSelectedCount = computed(() => visibleBasis.value.filter(row => row.executeSelected).length)
 const selectedDeleteCount = computed(() => selectedBasisIds.value.length)
 const selectedRelationCount = computed(() => selectedRelationIds.value.length)
-const pendingRunLabel = computed(() => pendingRun.value === 'mo' ? '依工單封存' : pendingRun.value === 'date' ? '依日期封存' : '依日期刪除')
+const pendingRunLabel = computed(() => pendingRun.value?.kind === 'mo' ? '依工單封存' : pendingRun.value?.kind === 'date' ? '依日期封存' : '依日期刪除')
 const processLabel = computed(() => runningKind.value === 'mo' ? '工單封存模擬' : runningKind.value === 'date' ? '日期封存模擬' : runningKind.value === 'delete' ? '日期刪除模擬' : lastProcessLabel.value)
 
 function dateOffset(days: number): string {
@@ -124,6 +139,8 @@ function dateOffset(days: number): string {
   date.setDate(date.getDate() + days)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+
+function dateString(date: Date): string { return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
@@ -164,7 +181,9 @@ function setExecutionSelection(event: Event): void {
 function openBasisForm(): void {
   const archiveType = activeTab.value === 'mo' ? 'ARCHIVEBYMONO' : activeTab.value === 'date' ? 'ARCHIVEBYDATE' : 'DELETEBYDATE'
   basisDraft.value = { archiveType, archiveTableName: '', conditionColumn: '', description: '' }
+  notice.value = ''
   modalKind.value = 'basis'
+  draftBaseline.value = JSON.stringify(basisDraft.value)
 }
 
 function saveBasis(): void {
@@ -185,6 +204,8 @@ function saveBasis(): void {
   }
   basisRows.value.push(row)
   activeBasisId.value = row.id
+  selectedBasisIds.value = []
+  selectedRelationIds.value = []
   modalKind.value = null
   notice.value = `已新增合成封存設定 ${tableName}；沒有呼叫 wsSYS.AddArchiveBasis。`
 }
@@ -194,11 +215,17 @@ function removeSelectedBasis(): void {
     notice.value = '先勾選要刪除的設定列。'
     return
   }
-  const removed = basisRows.value.filter(row => selectedBasisIds.value.includes(row.id))
+  const removed = visibleBasis.value.filter(row => selectedBasisIds.value.includes(row.id)).map(row => ({ ...row }))
+  if (removed.length !== selectedBasisIds.value.length) { notice.value = '選取已變更，請重新選取。'; return }
+  const related = relationRows.value.filter(row => removed.some(item => item.archiveTableName === row.relationTableName || item.archiveTableName === row.archiveTableName)).map(row => ({ ...row }))
+  if (!window.confirm(`移除合成主表：${removed.map(row => row.archiveTableName).join('、')}\n連帶移除關聯：${related.map(row => row.relationTableName + ' → ' + row.archiveTableName).join('、') || '無'}？`)) return
+  if (JSON.stringify(removed) !== JSON.stringify(visibleBasis.value.filter(row => selectedBasisIds.value.includes(row.id))) || JSON.stringify(related) !== JSON.stringify(relationRows.value.filter(row => removed.some(item => item.archiveTableName === row.relationTableName || item.archiveTableName === row.archiveTableName)))) { notice.value = '目標已變更，請重新確認。'; return }
   const removedNames = new Set(removed.map(row => row.archiveTableName))
   basisRows.value = basisRows.value.filter(row => !selectedBasisIds.value.includes(row.id))
   relationRows.value = relationRows.value.filter(row => !removedNames.has(row.relationTableName) && !removedNames.has(row.archiveTableName))
   selectedBasisIds.value = []
+  selectedRelationIds.value = []
+  relationParentSnapshot.value = null
   activeBasisId.value = visibleBasis.value[0]?.id ?? ''
   notice.value = `已在合成清單移除 ${removed.length} 筆設定及其關聯；沒有呼叫 wsSYS.DelArchiveBasis／DelArchiveRelation。`
 }
@@ -209,14 +236,17 @@ function openRelationForm(): void {
     return
   }
   relationDraft.value = { archiveTableName: '', parentColumn1: '', childColumn1: '', parentColumn2: '', childColumn2: '', parentColumn3: '', childColumn3: '' }
+  relationParentSnapshot.value = { ...activeBasis.value }
+  notice.value = ''
   modalKind.value = 'relation'
+  draftBaseline.value = JSON.stringify(relationDraft.value)
 }
 
 function saveRelation(): void {
   const parent = activeBasis.value
   const childTable = relationDraft.value.archiveTableName.trim().toUpperCase()
   const draft = relationDraft.value
-  if (!parent || !childTable || !draft.parentColumn1.trim() || !draft.childColumn1.trim()) {
+  if (!parent || JSON.stringify(parent) !== JSON.stringify(relationParentSnapshot.value) || !childTable || !draft.parentColumn1.trim() || !draft.childColumn1.trim()) {
     notice.value = '子表名稱與第一組 Parent／Child Column 都必填。'
     return
   }
@@ -243,13 +273,19 @@ function removeSelectedRelations(): void {
     notice.value = '先勾選要移除的關聯列。'
     return
   }
-  const count = selectedRelationIds.value.length
+  const parent = activeBasis.value && { ...activeBasis.value }
+  const selected = visibleRelations.value.filter(row => selectedRelationIds.value.includes(row.id)).map(row => ({ ...row }))
+  if (!parent || selected.length !== selectedRelationIds.value.length) { notice.value = '主表或選取已變更，請重新選取。'; return }
+  if (!window.confirm(`主表 ${parent.archiveTableName}，移除合成關聯：${selected.map(row => row.archiveTableName).join('、')}？`)) return
+  if (JSON.stringify(parent) !== JSON.stringify(activeBasis.value) || JSON.stringify(selected) !== JSON.stringify(visibleRelations.value.filter(row => selectedRelationIds.value.includes(row.id)))) { notice.value = '目標已變更，請重新確認。'; return }
+  const count = selected.length
   relationRows.value = relationRows.value.filter(row => !selectedRelationIds.value.includes(row.id))
   selectedRelationIds.value = []
   notice.value = `已從合成清單移除 ${count} 筆關聯；沒有呼叫 wsSYS.DelArchiveRelation。`
 }
 
 function requestRun(kind: RunKind): void {
+  if (runningKind.value || pendingRun.value || activeTab.value !== kind) return
   if (kind !== 'delete' && !activeConfig.value) {
     notice.value = '沒有啟用的合成封存資料庫，模擬封存無法開始。'
     return
@@ -258,7 +294,9 @@ function requestRun(kind: RunKind): void {
     notice.value = '至少勾選一個要處理的合成表格。'
     return
   }
-  pendingRun.value = kind
+  const cutoff = kind === 'mo' ? archiveMoCutoff.value : kind === 'date' ? archiveDateCutoff.value : deleteDateCutoff.value
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cutoff) || Number.isNaN(Date.parse(cutoff + 'T00:00:00')) || new Date(cutoff + 'T00:00:00').getFullYear() !== Number(cutoff.slice(0, 4)) || dateString(new Date(cutoff + 'T00:00:00')) !== cutoff) { notice.value = '請輸入有效的截止日期。'; return }
+  pendingRun.value = { kind, cutoff, basis: visibleBasis.value.filter(row => row.executeSelected).map(row => ({ ...row })), destination: kind === 'delete' ? null : { ...activeConfig.value! } }
 }
 
 function requestCurrentTabRun(): void {
@@ -266,19 +304,22 @@ function requestCurrentTabRun(): void {
 }
 
 async function confirmRun(): Promise<void> {
-  const kind = pendingRun.value
-  if (!kind) return
+  const snapshot = pendingRun.value
+  if (!snapshot || runningKind.value) return
+  const { kind, cutoff } = snapshot
+  if (activeTab.value !== kind || cutoff !== (kind === 'mo' ? archiveMoCutoff.value : kind === 'date' ? archiveDateCutoff.value : deleteDateCutoff.value) || JSON.stringify(snapshot.basis) !== JSON.stringify(visibleBasis.value.filter(row => row.executeSelected)) || (kind !== 'delete' && JSON.stringify(snapshot.destination) !== JSON.stringify(activeConfig.value))) { pendingRun.value = null; notice.value = '目標已變更，請重新確認。'; return }
   const label = kind === 'mo' ? '依工單封存' : kind === 'date' ? '依日期封存' : '依日期刪除'
   pendingRun.value = null
   runningKind.value = kind
   cancelRequested.value = false
   progress.value = 0
-  const cutoff = kind === 'mo' ? archiveMoCutoff.value : kind === 'date' ? archiveDateCutoff.value : deleteDateCutoff.value
   progressDate.value = cutoff
   notice.value = `開始模擬 ${label}；不會搬移或刪除資料。`
   const steps = 12
   for (let step = 1; step <= steps; step += 1) {
-    await new Promise(resolve => window.setTimeout(resolve, 90))
+    await new Promise<void>(resolve => { wakeTimer = resolve; progressTimer = window.setTimeout(resolve, 90) })
+    wakeTimer = undefined; progressTimer = undefined
+    if (disposed) return
     if (cancelRequested.value) break
     progress.value = Math.round((step / steps) * 100)
     progressDate.value = `${cutoff} · 樣本步驟 ${step}/${steps}`
@@ -298,10 +339,14 @@ function stopRun(): void {
 
 function openConfigForm(): void {
   configDraft.value = { archiveDatabase: '', databaseType: 'ORACLE', dataSource: '', userNo: '', initialCatalog: '', description: '', password: '', makeActive: configs.value.length === 0 }
+  notice.value = ''
   modalKind.value = 'config'
+  draftBaseline.value = JSON.stringify(configDraft.value)
 }
 
 function closeModal(): void {
+  const draft = modalKind.value === 'basis' ? basisDraft.value : modalKind.value === 'relation' ? relationDraft.value : modalKind.value === 'config' ? configDraft.value : null
+  if (draft && JSON.stringify(draft) !== draftBaseline.value && !window.confirm('表單尚有未保存的內容，是否放棄？')) return
   configDraft.value.password = ''
   modalKind.value = null
   pendingRun.value = null
@@ -346,6 +391,9 @@ function enableConfig(): void {
     notice.value = `${row.archiveDatabase} 已是合成啟用目的端。`
     return
   }
+  const snapshot = { ...row }
+  if (!window.confirm(`將合成目的端 ${snapshot.archiveDatabase} 設為唯一啟用？`)) return
+  if (JSON.stringify(snapshot) !== JSON.stringify(selectedConfig.value)) { notice.value = '目的端已變更，請重新確認。'; return }
   configs.value = configs.value.map(item => ({ ...item, activeStatus: item.id === row.id }))
   notice.value = `已在合成清單將 ${row.archiveDatabase} 設為唯一啟用目的端；沒有呼叫 wsSYS.EditArchiveConfig。`
 }
@@ -355,6 +403,7 @@ function startCompare(): void {
     notice.value = '先選取合成目的端。'
     return
   }
+  compareConfigId.value = selectedConfigId.value
   compareRows.value = [
     { id: 'DEV-DIFF-01', differenceType: 'Table Not Existed in Destination', tableName: 'DEMO_MO_LOG_HIS', columnName: '', sourceType: '', targetType: '', selected: false },
     { id: 'DEV-DIFF-02', differenceType: 'Column Not Existed in Destination', tableName: 'DEMO_EVENT_LOG_HIS', columnName: 'ARCHIVE_DATE', sourceType: 'DATE', targetType: '', selected: false },
@@ -373,6 +422,11 @@ function simulateCorrection(): void {
     notice.value = '先勾選要演示的差異列。'
     return
   }
+  const config = selectedConfig.value && { ...selectedConfig.value }
+  const snapshot = selected.map(row => ({ ...row }))
+  if (!config || compareConfigId.value !== config.id) { notice.value = '目的端已變更，請重新比對。'; return }
+  if (!window.confirm(`目的端 ${config.archiveDatabase}，模擬修正：${snapshot.map(row => row.tableName + (row.columnName ? '.' + row.columnName : '')).join('、')}？`)) return
+  if (JSON.stringify(config) !== JSON.stringify(selectedConfig.value) || compareConfigId.value !== config.id || JSON.stringify(snapshot) !== JSON.stringify(compareRows.value.filter(row => row.selected))) { notice.value = '目標已變更，請重新比對。'; return }
   const mismatches = selected.filter(row => row.differenceType.includes('Mismatch'))
   compareRows.value = compareRows.value.filter(row => !row.selected || row.differenceType.includes('Mismatch'))
   notice.value = mismatches.length
@@ -381,6 +435,7 @@ function simulateCorrection(): void {
 }
 
 function resetPreview(): void {
+  if (!window.confirm('還原將放棄本頁所有合成修改，是否繼續？')) return
   basisRows.value = initialBasis.map(row => ({ ...row }))
   relationRows.value = [
     { id: 'DEV-REL-01', relationTableName: 'DEMO_MO_LOG', archiveTableName: 'DEMO_MO_LOG_ITEM', historyTableName: 'DEMO_MO_LOG_ITEM', parentColumn1: 'MO_NO', childColumn1: 'MO_NO', parentColumn2: '', childColumn2: '', parentColumn3: '', childColumn3: '' },
@@ -402,6 +457,7 @@ function resetPreview(): void {
 
 <template>
   <main class="archive-page">
+    <div :inert="Boolean(modalKind || pendingRun)" style="display: contents">
     <header class="page-heading">
       <div>
         <p class="eyebrow">SYS / SS511 · DEV MOCK DATA</p>
@@ -484,7 +540,7 @@ function resetPreview(): void {
         <button v-if="!runningKind" class="button button-primary run-button" type="button" @click="requestCurrentTabRun">{{ activeTab === 'delete' ? '模擬刪除' : '模擬封存' }}</button>
         <button v-else class="button button-danger run-button" type="button" @click="stopRun">停止模擬</button>
         <ul class="guard-list"><li>按鈕只演示日期進度，不呼叫 `wsSYS`。</li><li>不會連接 Source／Archive Database。</li><li>不會搬移、建立或刪除任何資料。</li><li>不會寫入 SYS EventLog。</li></ul>
-        <div class="audit-card"><strong>模擬操作者</strong><span>{{ props.currentUserNo || 'DEVUSER' }}</span><small>畫面上的身份只作展示，不作授權判斷。</small></div>
+        <div class="audit-card"><strong>模擬操作者</strong><span>{{ props.currentUserNo }}</span><small>畫面上的身份只作展示，不作授權判斷。</small></div>
       </aside>
     </section>
 
@@ -513,10 +569,11 @@ function resetPreview(): void {
       <p class="hint">原來源在第一筆設定時預設啟用；啟用其他目的端會先停用目前項目。DEV 僅在頁面記憶體模擬此單一啟用狀態。</p>
     </section>
 
+    </div>
     <div v-if="modalKind || pendingRun" class="modal-backdrop" @click.self="closeModal">
       <section v-if="pendingRun" class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
         <p class="eyebrow">DEV SIMULATION</p><h2 id="confirm-title">{{ pendingRunLabel }}</h2>
-        <p>原 WinForms 會對資料執行不可逆的封存或刪除。此按鈕只顯示合成進度，不連資料庫，也不修改資料。</p>
+        <p>截止日：{{ pendingRun.cutoff }}；目的端：{{ pendingRun.destination?.archiveDatabase || "不適用" }}；表格：{{ pendingRun.basis.map(row => row.archiveTableName).join("、") }}</p><p>原 WinForms 會對資料執行不可逆的封存或刪除。此按鈕只顯示合成進度，不連資料庫，也不修改資料。</p>
         <div class="modal-actions"><button class="button" type="button" @click="pendingRun = null">取消</button><button class="button button-primary" type="button" @click="confirmRun">開始合成演示</button></div>
       </section>
       <section v-else-if="modalKind === 'basis'" class="modal" role="dialog" aria-modal="true" aria-labelledby="basis-title">
@@ -528,7 +585,7 @@ function resetPreview(): void {
           <label class="field wide"><span>Description</span><input v-model="basisDraft.description" maxlength="200"></label>
           <p class="form-help wide">History Table Name 依原表單規則由 Archive Table Name 衍生；此資料只保存在 DEV 記憶體。</p>
         </div>
-        <div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveBasis">新增合成設定</button></div>
+        <p class="form-help" role="status">{{ notice }}</p><div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveBasis">新增合成設定</button></div>
       </section>
       <section v-else-if="modalKind === 'relation'" class="modal" role="dialog" aria-modal="true" aria-labelledby="relation-title">
         <div class="modal-heading"><div><p class="eyebrow">SS511 · SYNTHETIC RELATION</p><h2 id="relation-title">新增子表關聯</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeModal">×</button></div>
@@ -540,7 +597,7 @@ function resetPreview(): void {
           <label class="field"><span>Parent Column 3</span><input v-model="relationDraft.parentColumn3"></label><label class="field"><span>Child Column 3</span><input v-model="relationDraft.childColumn3"></label>
           <p class="form-help wide">第二、三組欄位必須成對填寫；欄位是否存在只由正式 Service／Core 驗證。</p>
         </div>
-        <div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveRelation">新增合成關聯</button></div>
+        <p class="form-help" role="status">{{ notice }}</p><div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveRelation">新增合成關聯</button></div>
       </section>
       <section v-else-if="modalKind === 'config'" class="modal" role="dialog" aria-modal="true" aria-labelledby="config-title">
         <div class="modal-heading"><div><p class="eyebrow">SS511 · SYNTHETIC TARGET</p><h2 id="config-title">新增封存資料庫</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeModal">×</button></div>
@@ -555,7 +612,7 @@ function resetPreview(): void {
           <label class="execution-select wide"><input v-model="configDraft.makeActive" type="checkbox"><span>新增後設為唯一啟用目的端</span></label>
           <p class="form-help wide">密碼僅作必填互動演示；送出後清除，不呼叫 Service、不寫檔、不記錄至日誌。</p>
         </div>
-        <div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveConfig">新增合成目的端</button></div>
+        <p class="form-help" role="status">{{ notice }}</p><div class="modal-actions"><button class="button" type="button" @click="closeModal">取消</button><button class="button button-primary" type="button" @click="saveConfig">新增合成目的端</button></div>
       </section>
     </div>
   </main>

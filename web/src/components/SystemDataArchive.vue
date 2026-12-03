@@ -6,12 +6,12 @@ const props = withDefaults(defineProps<{ developmentPreview?: boolean; currentUs
   currentUserNo: '',
 })
 const emit = defineEmits<{ close: [] }>()
-const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo.trim())
 const DevelopmentPreview = import.meta.env.DEV ? defineAsyncComponent(() => import('./SystemDataArchiveDevPreview.vue')) : null
 </script>
 
 <template>
-  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :current-user-no="props.currentUserNo" @close="emit('close')" />
+  <component :is="DevelopmentPreview" v-if="usesDevelopmentPreview && DevelopmentPreview" :key="props.currentUserNo.trim()" :current-user-no="props.currentUserNo" @close="emit('close')" />
   <section v-else class="archive-unavailable">
     <p class="eyebrow">SYS / SS511</p>
     <h1>數據封存</h1>

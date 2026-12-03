@@ -72,6 +72,7 @@ function setBaseline(): void { savedBaseline.value = JSON.stringify(controlRows.
 function confirmDiscard(): boolean {
   return !hasChanges.value || window.confirm('目前有未儲存的控制項修改，繼續將放棄草稿。是否繼續？')
 }
+defineExpose({ confirmLeave: confirmDiscard })
 function loadFunction(row: FunctionRow, confirmed = false): void {
   if (!filteredFunctions.value.some(item => item.key === row.key) || row.key === selectedFunctionKey.value) return
   if (!confirmed && !confirmDiscard()) return
