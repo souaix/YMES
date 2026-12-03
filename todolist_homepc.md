@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：RTP01 WaferMap 報表查詢（2026-12-03）
+- [x] 家用端已完成只讀 catalog：WaferBinSummary／WaferMap／WaferBinDefine 與 Bin_Ext 的同名／去底線 relation/type 均缺，Oracle DDL 缺件沿用 RTP02／RTP03 公司待辦；LotBasis、ComponentState、LotState、CustomerBasis、OP 與 SYSParameter 已存在且 app 有表 SELECT。候選 contact component、MOProperty、ComponentBasis 的 app 表 SELECT 未有且實際 join 未證，模板儲存來源未知；未查業務列、未改權限，勿依猜測建表。
 - [x] 家用端修正 DEV 查詢／選列／身分切換後舊結果及 MAP 殘留、日期驗證；局部型檢、靜態複審與 app-browser 合成操作詳 [模組](docs/modules/RPT/WaferMap報表查詢_RTP01.md)，未驗下載檔或正式 API。
 - [x] 公司端已核對 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)並完成 `/YMES/RPT/WaferMapReport` Vue DEV。正式唯讀 API handoff 包含 Customer／OP／MO／Lot／Component／EndTestTime、Final=`CurVersion=1`／History=所有版本、summary 分頁、複合 wafer key MAP payload，以及同 MO／OP／CustomerLotNo 與 slot 唯一的匯出檢查。
 - [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_PWIPWaferBin_Ext` 與 Customer／OP／System Parameter live schema／既有 migration。桌機未取得同版 Oracle DDL／metadata，未推測 CREATE-only；唯讀報表不新增業務表。
