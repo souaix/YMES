@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRaw } from 'vue'
+import { computed, onBeforeUnmount, ref, toRaw, watch } from 'vue'
 import ActionConfirmationDialog from './ActionConfirmationDialog.vue'
 import ManufacturingOrderMaterials from './ManufacturingOrderMaterials.vue'
 import ManufacturingOrderComponents, { type WorkOrderComponent } from './ManufacturingOrderComponents.vue'
@@ -26,7 +26,7 @@ interface WorkOrder {
 
 const props = defineProps<{ currentUserNo?: string; developmentPreview?: boolean; pageMode?: 'delete' | 'query' | 'start-report' | 'finish-report' | 'materials' | 'material-stock' | 'close' | 'components' | 'wafer-query' | 'chip-test' }>()
 const emit = defineEmits<{ close: [] }>()
-const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true)
+const isDev = computed(() => import.meta.env.DEV && props.developmentPreview === true && !!props.currentUserNo?.trim())
 const deletionOnly = computed(() => props.pageMode === 'delete')
 const closingOnly = computed(() => props.pageMode === 'close')
 const batchSelection = computed(() => deletionOnly.value || closingOnly.value)
@@ -64,7 +64,7 @@ const chipWafers: WorkOrderComponent[] = [
 const needsWafer = (row: WorkOrder) => row.processes.some(process => process.psNo.toUpperCase() === 'DEV-CP')
 const requiresComponentCount = (row: WorkOrder) => row.processes.some(process => process.haveComponent) &&
   (needsWafer(row) || productTypes[row.productNo] !== 'DEV-WAFER')
-const operator = () => props.currentUserNo || 'DEV001'
+const operator = () => props.currentUserNo?.trim() ?? ''
 const now = () => new Date().toISOString()
 
 function blank(): WorkOrder {
@@ -143,6 +143,33 @@ const queryFilters = ref({
   dateFrom: '', dateTo: '', productTypes: [] as string[],
 })
 const appliedFilters = ref<typeof queryFilters.value>()
+const scopeEpoch = ref(0)
+const scopeGuard = (epoch: number) => () => epoch === scopeEpoch.value
+const scopedSaveComponents = (epoch: number) => (moNo: string, dataStamp: number, components: WorkOrderComponent[]) =>
+  scopeGuard(epoch)() && isDev.value && saveComponents(moNo, dataStamp, components)
+watch(() => [props.currentUserNo?.trim() ?? '', props.developmentPreview === true] as const, () => {
+  scopeEpoch.value++
+  resolveConfirmation(false)
+  editor.value = undefined
+  materials.value = undefined
+  selectedChipWafers.value = []
+  selectedNos.value = []
+  activeNo.value = ''
+  currentState.value = 0
+  search.value = ''
+  appliedSearch.value = ''
+  searchBy.value = 'moNo'
+  appliedSearchBy.value = 'moNo'
+  queryFilters.value = { moNo: '', roNo: '', itemNo: '', customerNo: '', productNo: '', productVersion: '', engNo: '', engVersion: '', moTypeNo: '', sources: [], states: [], dateFrom: '', dateTo: '', productTypes: [] }
+  appliedFilters.value = undefined
+  error.value = ''
+  notice.value = ''
+  editError.value = ''
+  mode.value = 'add'
+  section.value = 'basis'
+  rows.value = readLocal()
+}, { flush: 'sync' })
+onBeforeUnmount(() => { scopeEpoch.value++; resolveConfirmation(false) })
 const queryStates = computed(() => Object.entries(moStateLabels)
   .map(([value, label]) => ({ value: Number(value), label }))
   .filter(state => queryOnly.value || state.value <= 3))
@@ -237,8 +264,10 @@ function toggleSelection(event: Event): void {
 
 async function closeSelected(): Promise<void> {
   if (!closingOnly.value || !isDev.value) return
+  const epoch = scopeEpoch.value
   const selection = visible.value.filter(row => selectedNos.value.includes(row.moNo))
   if (!selection.length || !await requestConfirmation('確定結案 ' + selection.length + ' 筆工單？')) return
+  if (epoch !== scopeEpoch.value || !isDev.value) return
   const completed = new Set<string>()
   error.value = ''
   notice.value = ''
@@ -259,8 +288,10 @@ async function closeSelected(): Promise<void> {
 
 async function deleteSelected(): Promise<void> {
   if (!deletionOnly.value || !isDev.value) return
+  const epoch = scopeEpoch.value
   const selection = visible.value.filter(row => selectedNos.value.includes(row.moNo))
   if (!selection.length || !await requestConfirmation('確定處理 ' + selection.length + ' 筆工單的刪除或停用？')) return
+  if (epoch !== scopeEpoch.value || !isDev.value) return
   let next = rows.value.slice()
   let finished = 0
   error.value = ''
@@ -297,6 +328,7 @@ function saveLocal(next: WorkOrder[]): boolean {
 }
 
 function saveComponents(moNo: string, dataStamp: number, components: WorkOrderComponent[]): boolean {
+  if (!isDev.value) return false
   const row = rows.value.find(item => item.moNo === moNo)
   if (!row || row.dataStamp !== dataStamp || row.issueState !== 2 || (row.moState !== 2 && row.moState !== 3)) return false
   return saveLocal(rows.value.map(item => item === row ? {
@@ -305,6 +337,7 @@ function saveComponents(moNo: string, dataStamp: number, components: WorkOrderCo
 }
 
 function open(nextMode: typeof mode.value): void {
+  if (!isDev.value) return
   const row = active.value
   if (nextMode !== 'add' && !row) return
   if (nextMode === 'edit' && row?.issueState !== 0) return
@@ -360,7 +393,7 @@ function addChipWafers(): void {
 }
 
 function save(close: boolean): void {
-  if (!editor.value || mode.value === 'property') return
+  if (!isDev.value || !editor.value || mode.value === 'property') return
   const row = structuredClone(toRaw(editor.value))
   row.moNo = row.moNo.trim().toUpperCase()
   if (!row.moNo || !row.productNo || !row.factoryNo || !row.moUnitNo) {
@@ -435,6 +468,8 @@ function save(close: boolean): void {
 }
 
 async function changeState(action: 'delete' | 'approve' | 'release'): Promise<void> {
+  if (!isDev.value) return
+  const epoch = scopeEpoch.value
   const row = active.value
   if (!row) return
   error.value = ''
@@ -461,6 +496,7 @@ async function changeState(action: 'delete' | 'approve' | 'release'): Promise<vo
   }
   const label = isApproval ? '核准' : isRelease ? '發放' : hardDelete ? '刪除' : '停用'
   if (!await requestConfirmation('確定' + label + '工單 ' + row.moNo + '？')) return
+  if (epoch !== scopeEpoch.value || !isDev.value) return
   const next = rows.value.flatMap(item => {
     if (item !== row) return [item]
     if (hardDelete) return []
@@ -479,10 +515,10 @@ function apply(event: MouseEvent): void {
 </script>
 
 <template>
-  <ManufacturingOrderMaterials v-if="pageMode === 'materials' || pageMode === 'material-stock'" class="mo-page"
-    :orders="rows" :development-preview="isDev" :stock-only="pageMode === 'material-stock'" @close="emit('close')" />
-  <ManufacturingOrderComponents v-else-if="pageMode === 'components'" class="mo-page" :orders="rows"
-    :development-preview="isDev" :save-components="saveComponents" @close="emit('close')" />
+  <ManufacturingOrderMaterials v-if="pageMode === 'materials' || pageMode === 'material-stock'" :key="scopeEpoch" class="mo-page"
+    :orders="rows" :development-preview="isDev" :is-current-scope="scopeGuard(scopeEpoch)" :stock-only="pageMode === 'material-stock'" @close="emit('close')" />
+  <ManufacturingOrderComponents v-else-if="pageMode === 'components'" :key="scopeEpoch" class="mo-page" :orders="rows"
+    :development-preview="isDev" :is-current-scope="scopeGuard(scopeEpoch)" :save-components="scopedSaveComponents(scopeEpoch)" @close="emit('close')" />
   <section v-else class="mo-page">
     <h2>{{ pageTitle }}</h2>
     <template v-if="isDev">
@@ -690,7 +726,7 @@ function apply(event: MouseEvent): void {
     </div>
     <div v-if="materials" class="overlay">
       <ManufacturingOrderMaterials class="dialog materials-dialog" role="dialog" aria-modal="true" aria-label="工單用料清單"
-        :orders="rows" :initial-mo-no="materials.moNo" :development-preview="isDev" @close="materials = undefined" />
+        :orders="rows" :initial-mo-no="materials.moNo" :development-preview="isDev" :is-current-scope="scopeGuard(scopeEpoch)" @close="materials = undefined" />
     </div>
     <ActionConfirmationDialog :message="confirmationMessage" @resolve="resolveConfirmation" />
   </section>

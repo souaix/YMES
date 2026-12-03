@@ -1,5 +1,8 @@
 # 公司端待辦
 
+## OEP01 工單半成品關聯表來源補證
+- [ ] `TBLOEMOSEMIOUT` 的 Oracle DDL 與 PostgreSQL CREATE-only 已交付，家用端查遠端 YMES 目前缺表；不需重交兩份 DDL。請補確認該 DDL 與實際部署版一致，及提供同版 trigger 定義／啟用狀態、完整其他 index／FK、VARCHAR2 BYTE／CHAR 與來源 charset／NLS metadata；若無項目請明確註明核對結果。不需業務資料或憑證。
+
 ## 2026-12-03 SYS SS602 監控程序設定公司端交付
 - [x] PowerShell 5.1 核對 CSiMES／THEIL 六個 Form／Designer 同 SHA、CSiMES Standard／Customer Production／THEIL wsSYS 同 SHA、Standard／THEIL Query／Core 同 SHA；追查四張設定表、CRUD／DataStamp、Agent 狀態／排程、檔案／HTTP／異常規則消費。
 - [x] 完成 `/YMES/SYS/MonitorServiceBasis` DEV 假資料：主檔搜尋與 Add／Edit／Copy／Delete，File／InterFace／Error 明細 CRUD、身份欄位鎖定、DataStamp 示意、Agent 狀態唯讀及異常表欄位合成目錄。沒有呼叫 Service、SQL、HTTP、檔案系統或 Agent。
