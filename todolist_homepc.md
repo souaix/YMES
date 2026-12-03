@@ -6397,3 +6397,9 @@ C:\Users\User
 - [ ] Pull 最新 main 並閱讀 [SS512 規格](docs/modules/SYS/BASE64密碼編解譯_SS512.md)。公司端已核對 CSiMES／THEIL 同版單檔 Form／inline Designer，完成本機 UTF-8 Base64 Encode／Decode DEV；沒有 Service／Core／資料表，無正式 API／schema handoff。
 - [ ] 確認正式 Function `PASSWORD ECODE BASE64` 的選單與 server-side Function ACL。工具本身可完全在瀏覽器執行；不送輸入到 API，不放 local/session storage，不記錄到 analytics、console 或 error log。
 - [ ] Base64 可逆而不是密碼學保護。不得將 Base64 當成憑證儲存或傳輸保護；正式系統憑證使用 server-side secret management／適當密碼學機制。
+
+## HOME 2026-12-03 SYS SS513 外部集成測試 handoff
+- [ ] Pull 最新 main 並閱讀 [SS513 規格](docs/modules/SYS/外部集成測試_SS513.md)。公司端已核對 CSiMES／THEIL 同 SHA Form／Service／Core，完成只有記憶體假資料的 DEV。頁面沒有連外部 API、執行 SQL、呼叫 wsSYS／wsWIP／COM_ERP 或做 Lot Reverse。
+- [ ] 依部署同版唯讀 catalog／既有 migration 核對 `tblSYSIntegratedTesting` 與 `LoadERPSetting` 實際設定 relation 的 schema、PK／UK／FK、index、trigger、欄型與 nullable/default；不要依 Core SQL 推 CREATE。公司桌機缺受保護 Oracle profile，沒有可信來源 DDL／metadata，未提供猜測 CREATE SQL。
+- [ ] 舊 Core 以字串拼接查詢與 CRUD；`SelfTestDataInitial`／`SelfTestDataRecovery` 內容會由 server 分號拆句後執行。新 API 要參數化，執行端不得接收 browser SQL、任意 URL、SOAP body 或 MethodName；只允許 server 核准的測試模板與外部 host allowlist，提供 SS513 Function ACL、執行者、逐項結果、timeout、cancel、cleanup／undo 與稽核。真正外部測試須另定環境核准政策，勿從 DEV 模擬開放生產執行。
+- [ ] 未實作正式 PostgreSQL schema／migration/API；公司端亦未執行 DB 或外部服務呼叫。

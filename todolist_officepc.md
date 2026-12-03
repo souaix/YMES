@@ -5,7 +5,7 @@
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。
 - [x] 完成 `/YMES/SYS/ConnectionMonitor` DEV：license summary、在線 session 欄位、60 秒假自動刷新、單／多選、刪除確認、5 分鐘 idle 標紅；新增 [SS508 規格](docs/modules/SYS/連線狀況_SS508.md)，更新 App fallback menu／route、索引與交接。
 - [ ] `iMESUserManager.dll` Core source／PDB 不在 checkout；`TBLLOGININFO.LOGINSOURCE` 是 Form ValueList key，不代表 Core 實際查詢表。沒有可核同版 Oracle DDL／metadata，桌機受保護 profile 不存在，未查 MESTEST、未猜 CREATE。家用端先找部署版 session provider／核 live schema，再定正式 API。
-- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509、SS510、SS511 已接續完成；下一項依 FunctionKey 清冊 SYS SS513「外部集成測試」。
+- [x] DEV Delete 只移除記憶體假資料；Production wrapper 不接 Service。未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱，未執行 build／test/browser。SS509、SS510、SS511、SS512、SS513 已接續完成；下一項依 FunctionKey 清冊 SYS SS601「監控節點設定」。
 
 ## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
 - [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
@@ -4960,3 +4960,9 @@ QC201 主表／四張直接子表、QC202 `TBLSPCATTLIMIT`、QC103/QC107/QC108 �
 - [x] 完成 `/YMES/SYS/PasswordEncodeBase64` DEV 雙向轉換、空值／格式錯誤處理、文字全選、Enter 焦點移動、清除輸入及返回時清空；明示 Base64 可逆且不會傳輸或保存輸入。
 - [x] 新增 [SS512 規格](docs/modules/SYS/BASE64密碼編解譯_SS512.md)，更新選單／規格索引與兩端 handoff。沒有 DDL／schema／migration／正式 API 工作。
 - [ ] 未執行 build／test/browser。靜態檢閱後依清冊下一項 SYS SS513「外部集成測試」。
+
+## 2026-12-03 SYS SS513 外部集成測試公司端交付
+- [x] 以 PowerShell 5.1 直接比對 CSiMES／THEIL `frmIntegratedTesting`、API List、Def、UserControl、`modTestFunction`、`wsSYS`、`clsSYSIntegrated`、`COM_ERP.clsERP`：對應 Standard source 同 SHA。追出 Receiver／Initiator、設定 CRUD、批次 initial SQL → 外部 Web Service → 可選 Lot Reverse → recovery SQL；Initial／Recovery 會拆分號逐句執行，屬高風險 side effect。
+- [x] 完成 `/YMES/SYS/IntegratedTesting` DEV：外部系統卡片、接收／發起兩方向、API CRUD／Copy、測試結果、批次順序／取消、progress、summary、response-time 圖及 ExecuteUndo 訊息；所有內容是頁面記憶體假資料，不呼叫外部 URL、SOAP、wsSYS／wsWIP、COM_ERP、SQL 或 DB。更新 [SS513 規格](docs/modules/SYS/外部集成測試_SS513.md)、選單清冊、規格索引與兩端交接。
+- [ ] `tblSYSIntegratedTesting`、ERP setting 同版可信 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在；未查 MESTEST、未猜 CREATE。家用端須核部署 schema、自然鍵／欄型／nullable／index／trigger，並以參數化、server-side allowlist 重做管理端點；不可讓 browser 提交可執行 SQL／任意 URL／SOAP 請求。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；靜態檢閱與 `git diff --check`，未執行 build／test/browser。下一項 SYS SS601「監控節點設定」。
