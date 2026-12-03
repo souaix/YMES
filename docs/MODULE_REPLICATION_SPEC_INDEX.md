@@ -1,5 +1,6 @@
 # MES WinForms 復刻規格索引
 
+- PM_ACCSOPBATCH「PM_ACC SOP 批次複製」：[THEIL Form／Service／Core 規格與家用端 API／schema handoff](modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。完成來源年度／配件篩選、SOP 多選、目標年／起始日驗證、日期展開預覽及 DEV 假資料複製。發現 Form 傳 `<eqpsop>`、Service 讀 `<accsop>`，照目前來源選取清單可能為空但仍回報 success；需核部署版與交易契約。桌機無 Oracle profile，DDL／metadata 缺件，未猜 CREATE；未連 PostgreSQL／未做正式 API/schema。下一項依清冊為 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`「PM_載具批次保養」。
 - PM_ACCSOP「PM_ACC SOP 設定」：[THEIL Form／Service／Core 規格與家用端 handoff](modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)。完成 PM_ACC SOP 清單、Def 欄位、lookup、Copy、刪除歸檔及計畫／Set 入口 DEV。原始碼 Edit Service 將 Core 更新呼叫註解卻回報 success；主清單搜尋條件也未送進 request。桌機無受保護 Oracle profile，客製表 DDL／metadata 缺件，未猜 CREATE。
 - PM_ACCPLANSET「PM_ACC 保養計畫設定」：[Form／Service／Core 規格與家用端 API／schema handoff](modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。完成三清單配件選取、排程預覽、重展／工單／工作日確認及隔離假資料 DEV。THEIL Upd 會刪除後重建選定配件活動列，但空排程仍可能只刪不插；Form 的 CheckPlanWithWorkTime 路由與 THEIL／標準篩選邏輯歧異。桌機無受保護 Oracle profile，DDL／metadata 缺件，未猜 CREATE；家用端先核部署路由及交易契約。
 - PM_ACCPLANADJ「PM_ACC 保養計畫調整」：[Form／雙 Service-Core 路徑規格與家用端 handoff](modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。直接核對 THEIL Form／Def、一般 wsPM 設備計畫路徑與另存的 THEIL ACC 專用 API／Core；完成設備月曆、日期調整及取消風險 DEV。Form 現用一般方法名會寫標準設備計畫表，ACC 專用方法未被呼叫；Core 取消批次最後又刪同序號 Log，註解版舊 helper 推演有歷史誤刪／row-count rollback 風險，部署 helper 尚待核實。家用端需先核 deployment alias／真正業務表；DDL／metadata 缺件，未猜 CREATE。

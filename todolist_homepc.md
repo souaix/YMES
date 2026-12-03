@@ -1,12 +1,18 @@
 # 家裡電腦接手清單
 
+## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
+- [x] 公司端完成 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)與 `/YMES/PM/AccSopBatchCopy` DEV；核對 THEIL Form／inline Designer、wsPM Service、clsPMBasis Core 與 XML helper。
+- [ ] 先比對部署版 Form／Service：Form 送 `<eqpsop>`、Service 讀 `<accsop>`，照 repo 程式會把來源 SOP 清單讀成空表並仍回報 success。統一 XML／API DTO，拒絕空清單；成功與失敗逐 SOP 回報。
+- [ ] 依可信 Oracle dictionary／既有 migration 核對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`tblPMFrequencyBasis`、`tblSYSYearDefinitionBasis`、`tblPMSOPBasis` 及設備 lookup；確認完整欄位／byte-char、PK／UK／FK、index 順序、trigger 與頻率排程語意，再建立 CREATE-only migration。
+- [ ] 正式 API 以來源 SOP ID 清單、目標年度與 PlanLaunchDate 計算；確認同年複製、重複提交、無活動設備／零日期、序號併發與逐 SOP 失敗策略。SOP 與計畫新增需交易化，家用端核部署 helper 的 rollback／partial commit。
+
 ## HOME handoff：PM_ACCSOP PM_ACC SOP 設定（2026-12-03）
 - [x] 公司端完成 [PM_ACCSOP 規格](docs/modules/PM/PM_ACC%20SOP%20設定_PM_ACCSOP.md)與 /YMES/PM/AccSopBasis DEV；直接核對 THEIL Form／Def、wsPM Service／clsPMBasis Core、lookup 及計畫下游。
 - [ ] 先確認部署版 THEIL.wsPM.EditACCTypeSOPBasis 是否仍將 clsPMBasis.EditACCTypeSOPBasis 呼叫註解；目前 repo Service 解析 DataStamp 後沒有執行更新，仍記 EventLog 並回傳 success。不得把此 success 當成資料已更新；確認部署版本並決定正式修正與回應契約。
 - [ ] 取得 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog 可信 Oracle metadata，及核對既有 PostgreSQL migration／lookup live schema。桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE。
 - [ ] 正式新增／編輯以登入者取 Creator／Reviser；Editable fields 採參數化更新及 DataStamp／row-count 防併發。主清單搜尋限定 PMEQPSOPNo 並補分頁；WinForms 目前計算搜尋條件卻未傳 request。
 - [ ] Delete 需原子執行 Plan Log 歸檔（ExecuteState=5、LogCreator／LogCreateDate）、刪活動計畫、刪 SOP 主檔；核實部署 ExecuteSQLNoneQuery_ChkRowCount 的 transaction、預期影響列數、rollback 與重複提交。
-- [ ] 普通 Copy 僅複製 SOP 設定並產生新 PMEQPSOPNo；Plan Data、PM_ACCPLANSET 與 PM_ACCSOPBATCH 為個別下游流程。下一項公司端依清冊為 PM_ACCSOPBATCH。
+- [x] 普通 Copy 僅複製 SOP 設定並產生新 PMEQPSOPNo；Plan Data、PM_ACCPLANSET 與 PM_ACCSOPBATCH 為個別下游流程，PM_ACCSOPBATCH DEV 已接續完成。
 
 ## HOME handoff：PM_ACCPLANSET 保養計畫設定（2026-12-03）
 - [x] 家用 DEV `9d24c6c9` 已補身分／環境、可見選取、目標與資料快照、日期及 storage 防護；局部型檢、獨立複審與禁網 app-browser 合成情境通過，包含隱藏勾選清除、指定配件移回、最終確認、空日期、工作日確認失效、切換身分及已有工單確認後展開。未配置的月底頻率及跨日長時間掛頁未驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫設定_PM_ACCPLANSET.md)。正式 Service route、ACL、排程與交易仍待核。
@@ -15,7 +21,7 @@
 - [ ] 從可信 Oracle metadata／既有 migration 核對 XX_tblPMACCTypeSOPBasis、XX_tblPMACCMaintenancePlan、XX_tblPMACCMaintenancePlanLog、tblPMFrequencyBasis、tblSYSYearDefinitionBasis、配件及工作日曆來源的 live schema、鍵、索引與 trigger。桌機無受保護 profile、未猜 CREATE。
 - [ ] THEIL Core 對所選配件先刪同 SOP 活動列再插新列；零日期時仍會只刪不插。正式端預設拒絕空排程，並以原子交易涵蓋 SerialNo 預留與替換，明定舊列歷史、row-count、重複提交、併發與回滾。
 - [ ] 驗證工作日判定（含 ACTUALTIME=0、週末、缺 calendar）、月末／閏年／年度邊界，以及預覽與實際生成使用同一契約；限制配件／產生列數並採參數化查詢。
-- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。下一項公司端清冊為 PM_ACCSOP。
+- [x] 公司端未連 PostgreSQL、未實作正式 API／schema／migration／部署。PM_ACCSOP、PM_ACCSOPBATCH 已接續完成；公司端目前接續 `XX_PMCARRIERBATCHMAINTENANCE_THEIL`。
 
 ## HOME handoff：PM_ACCPLANADJ 保養計畫調整（2026-12-03）
 - [x] 家用 DEV 已補身分／環境切換、選中 SerialNo 的取消確認、快照及 storage 防護；單元件 vue-tsc、獨立複審與指定禁網 app-browser 合成情境通過。前版 `6ed4210a` 驗取消目標及切換，最新版 `5eff7a9c` 驗損壞 storage 拒絕覆蓋與身分切換，未將前版操作宣稱為新版全數重驗；詳 [模組紀錄](docs/modules/PM/PM_ACC保養計畫調整_PM_ACCPLANADJ.md)。正式 Service 路由、ACL／API、helper 及資料庫交易仍待核。
