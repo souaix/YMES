@@ -2,6 +2,8 @@
 
 最新接續點（2026-12-03）：PM `PM_ACCPLAN` 活動計畫資料視窗已核對 THEIL Form／inline Designer、`LoadACCMaintenancePlan` Service／Core，並補足 PM_ACCSOP「Plan Data」子視窗的欄位 Grid 與 DEV 日期調整；細節見 [規格](modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。INV `CUSRECEIVE` 的 CSiMES／THEIL all-ref 精確路徑歷史未找到指定 Form／DLL 路徑；耗時的符號內容搜尋已中止，保留來源缺口、不猜 UI／schema。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 
+2026-12-03 清冊文字交叉盤點：525 個有 FunctionKey 的列與模組規格中的 key／DEV 標記比對，沒有發現新的可直接接續候選；三個字面未匹配為已共用實作的 PRD99 新舊 GBOM 匯出別名，以及無 MenuItem 的測試 Form `TESTDLLWIPLBL0610`（SSC01）。另有無 key 的 `TESTEXEWIPLBL0610` 測試 EXE；它們均不是待做的業務畫面。其餘明確未處理項是先前取消的 WAFERBANK vendor DLL，以及仍缺可核對來源的 CUSRECEIVE。這是索引文字核對，未重新逐一驗證 525 個來源／路由。
+
 WPI05 來源複查（2026-12-03）：`D:\iMES`、`D:\TP-iMes`、`D:\backup` 及 CSiMES／THEIL Git 歷史未找到選單指定 `frmEQPAccessoryBasis`／`IC_FT_PKG` Service／Core 原始碼；查得的 `EP_AccessoryBasis` 是 EP203 通用配件主檔，使用 `wsEQP`／`TBLEQPACCESSORYBASIS`，不是 WPI05 WIP 領用單。WPI05 現有 DEV／規格依指定 DLL IL，來源差異及搜尋證據詳 [模組規格](modules/WIP/配件領用單維護作業.md)。
 
 前一接續點（2026-12-03）：SYS SS602「監控程序設定」已完成 CSiMES／THEIL 六個 Form、三套 wsSYS Service、Standard／THEIL Query／Core 與 CSiMES／THEIL Agent 同 SHA 核對，並完成 /YMES/SYS/MonitorServiceBasis Vue DEV 主檔／檔案／介面／異常規則互動。詳 [SS602 規格與家用端 handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表可信 Oracle DDL／metadata 缺件，桌機無受保護 Oracle profile，未連 MESTEST、未猜 CREATE；Agent 動態 SQL 識別字需由家用端 API 允許清單驗證。下一項 SYS SS603「監控程序日誌查詢」。
