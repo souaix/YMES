@@ -2980,6 +2980,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [x] 公司端後續已完成 WPP03「P_EQP SETUP BASIS／設備設置單維護_晶片測試」；現在接續 WPP05。
 
 ## 公司端交接：WPP06 Bump MAP 檔案管理（2026-11-22）
+- [x] 已新增 State／History 各自 gate 的真 MVC/Npgsql 唯讀切片，31 項合成 MVC／隔離 PG 測試、API build 和獨立複審通過；未部署或接正式授權／UI。0145 當時 app 無表權限，本次未重查；檔案操作、正式資料範圍與查詢契約仍待確認，詳 [模組紀錄](docs/modules/WIP/Bump_MAP檔案管理.md)。
 - [x] 建立 `tests/isolated/wpp06-bumpmap-read` 未接線唯讀查詢候選，固定 State／History 五欄、參數化字面 prefix、時間及分頁上限；46 項 fake handler／command 合成檢查及本機一次性 PG14／Npgsql 真 SQL 13 項通過，完成獨立靜態複審並清理隔離叢集。未驗真 HTTP、登入／Function／資料範圍 ACL、正式 route／資料或 File Service；不同 collation、時間精度、跨頁併發及效能仍待核，詳 [WPP06 模組](docs/modules/WIP/Bump_MAP檔案管理.md)。
 
 公司端核對 THEIL `frmBumpMAPFileManage`／Update File 子 Form、`wsWIP`／`wsSYS`、`clsLot`／`clsSYSEng` 及 `clsMergeMAPHandler`，完成 [WPP06 DEV 頁](docs/modules/WIP/Bump_MAP檔案管理.md)，fallback `/YMES/WIP/BumpMapFileManage`。DEV 僅操作記憶體中的假 state/history、template 和 `.txt` fixture；不碰本機檔案、不呼叫 FTP(S)、legacy Service、Oracle、正式 API 或 PostgreSQL。Core 涉及 `TBL_PWIPBumpMAPFileState`、`TBL_PWIPBumpMAPFileLog`、`TBL_BSYSMAPTEMPLATEBASIS`、`TBL_BSYSMAPTEMPLATEDETAIL`；桌機受保護 Oracle attachment/profile 不可用，未取得 source DDL／metadata，未產生猜測 SQL。
