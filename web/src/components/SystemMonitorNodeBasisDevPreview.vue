@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 type EditMode = 'add' | 'edit' | 'copy'
 type MonitorNode = {
@@ -18,8 +18,8 @@ type NodeDraft = {
 
 const props = withDefaults(defineProps<{ currentUserNo?: string; developmentPreview?: boolean }>(), { developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
-const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview)
-const userNo = computed(() => props.currentUserNo?.trim() || 'DEVUSER')
+const usesDevelopmentPreview = computed(() => import.meta.env.DEV && props.developmentPreview && !!props.currentUserNo?.trim())
+const userNo = computed(() => props.currentUserNo?.trim() || '')
 const demoGroups = [
   { id: 'DEV-NOC', name: 'DEV-NOC｜監控中心（合成）' },
   { id: 'DEV-OPS', name: 'DEV-OPS｜系統維運（合成）' },
@@ -39,6 +39,9 @@ const monitorTargets = ref<MonitorTarget[]>([
   { id: 'target-3', nodeIp: '198.51.100.20', nodeName: '監控代理－中區', monitorNodeIp: '192.0.2.10', monitorNodeName: '監控代理－北區 A', serverName: 'node-a.demo.invalid', creator: 'MOCK02', createDate: '2026/11/26 10:15:00' },
 ])
 
+const initialNodes = nodes.value.map(row => ({ ...row }))
+const initialTargets = monitorTargets.value.map(row => ({ ...row }))
+
 const queryText = ref('')
 const appliedQuery = ref('')
 const activeNodeId = ref('node-1')
@@ -48,7 +51,14 @@ const editorOpen = ref(false)
 const targetEditorOpen = ref(false)
 const deleteDialogOpen = ref(false)
 const deleteTargetDialogOpen = ref(false)
-const deleteNodeIds = ref<string[]>([])
+const deleteNodesSnapshot = ref<MonitorNode[]>([])
+const deleteTargetsSnapshot = ref<MonitorTarget[]>([])
+const deleteSourceSnapshot = ref<MonitorNode | null>(null)
+const editorSourceSnapshot = ref<MonitorNode | null>(null)
+const targetSourceSnapshot = ref<MonitorNode | null>(null)
+const targetCandidateSnapshot = ref<MonitorNode | null>(null)
+const draftBaseline = ref('')
+const targetBaseline = ref('')
 const editorMode = ref<EditMode>('add')
 const editingNodeId = ref('')
 const formError = ref('')
@@ -64,17 +74,19 @@ const visibleNodes = computed(() => {
   return nodes.value.filter(node => !keyword || [node.nodeIp, node.nodeName].some(value => value.toLocaleLowerCase().includes(keyword)))
     .sort((left, right) => left.nodeIp.localeCompare(right.nodeIp) || left.nodeName.localeCompare(right.nodeName))
 })
-const activeNode = computed(() => nodes.value.find(node => node.id === activeNodeId.value) ?? null)
+const queryDirty = computed(() => queryText.value.trim().toLocaleLowerCase() !== appliedQuery.value)
+const activeNode = computed(() => visibleNodes.value.find(node => node.id === activeNodeId.value && selectedNodeIds.value.length === 1 && selectedNodeIds.value[0] === node.id) ?? null)
 const visibleTargets = computed(() => activeNode.value ? monitorTargets.value
   .filter(target => target.nodeIp === activeNode.value?.nodeIp && target.nodeName === activeNode.value?.nodeName)
   .filter(target => nodes.value.some(node => node.nodeIp === target.monitorNodeIp && node.nodeName === target.monitorNodeName))
+  .map(target => ({ ...target, serverName: nodes.value.find(node => node.nodeIp === target.monitorNodeIp && node.nodeName === target.monitorNodeName)!.serverName }))
   .sort((left, right) => left.monitorNodeIp.localeCompare(right.monitorNodeIp) || left.monitorNodeName.localeCompare(right.monitorNodeName)) : [])
 const candidateNodes = computed(() => nodes.value.filter(node => !activeNode.value || node.id !== activeNode.value.id)
   .sort((left, right) => left.nodeIp.localeCompare(right.nodeIp) || left.nodeName.localeCompare(right.nodeName)))
 const enabledCount = computed(() => nodes.value.filter(node => node.nodeEnable === 1).length)
 const mailCount = computed(() => nodes.value.filter(node => node.sendMail === 1).length)
-const selectedNodeCount = computed(() => selectedNodeIds.value.length)
-const selectedTargetCount = computed(() => selectedTargetIds.value.length)
+const selectedNodeCount = computed(() => visibleNodes.value.filter(node => selectedNodeIds.value.includes(node.id)).length)
+const selectedTargetCount = computed(() => visibleTargets.value.filter(row => selectedTargetIds.value.includes(row.id)).length)
 const isEditingNode = computed(() => editorMode.value === 'edit')
 const editorTitle = computed(() => ({ add: '新增監控節點', edit: '修改監控節點', copy: '複製監控節點' }[editorMode.value]))
 
@@ -82,21 +94,44 @@ function toggleSelection(ids: string[], id: string): string[] {
   return ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]
 }
 function formatDate(value: string): string { return value || '—' }
+function clearNodeSelection(): void { activeNodeId.value = ''; selectedNodeIds.value = []; selectedTargetIds.value = [] }
+watch(queryText, () => { clearNodeSelection() }, { flush: 'sync' })
+watch(() => [props.currentUserNo, usesDevelopmentPreview.value], () => {
+  nodes.value = initialNodes.map(row => ({ ...row }))
+  monitorTargets.value = initialTargets.map(row => ({ ...row }))
+  queryText.value = ''; appliedQuery.value = ''; clearNodeSelection()
+  if (usesDevelopmentPreview.value) { activeNodeId.value = 'node-1'; selectedNodeIds.value = ['node-1'] }
+  editorOpen.value = false; targetEditorOpen.value = false; deleteDialogOpen.value = false; deleteTargetDialogOpen.value = false
+  deleteNodesSnapshot.value = []; deleteTargetsSnapshot.value = []; deleteSourceSnapshot.value = null
+  editorSourceSnapshot.value = null; targetSourceSnapshot.value = null; targetCandidateSnapshot.value = null
+  Object.assign(draft, blankDraft()); targetDraft.candidateId = ''; formError.value = ''; targetFormError.value = ''
+  nextNodeId = 5; nextTargetId = 4
+}, { flush: 'sync' })
+watch(() => targetDraft.candidateId, id => {
+  const row = candidateNodes.value.find(node => node.id === id)
+  targetCandidateSnapshot.value = row ? { ...row } : null
+}, { flush: 'sync' })
 function applySearch(): void {
   appliedQuery.value = queryText.value.trim().toLocaleLowerCase()
-  if (!visibleNodes.value.some(node => node.id === activeNodeId.value)) activeNodeId.value = visibleNodes.value[0]?.id ?? ''
-  selectedNodeIds.value = []
+  clearNodeSelection()
+}
+function clearSearch(): void { queryText.value = ''; appliedQuery.value = ''; clearNodeSelection() }
+function activateNode(id: string): void {
+  if (!visibleNodes.value.some(row => row.id === id) || queryText.value.trim().toLocaleLowerCase() !== appliedQuery.value) return
+  activeNodeId.value = id; selectedNodeIds.value = [id]; selectedTargetIds.value = []
+}
+function toggleNodeSelection(id: string): void {
+  if (!visibleNodes.value.some(row => row.id === id) || queryText.value.trim().toLocaleLowerCase() !== appliedQuery.value) return
+  selectedNodeIds.value = toggleSelection(selectedNodeIds.value, id)
+  activeNodeId.value = selectedNodeIds.value.length === 1 ? selectedNodeIds.value[0] : ''
   selectedTargetIds.value = []
 }
-function clearSearch(): void { queryText.value = ''; appliedQuery.value = ''; selectedNodeIds.value = [] }
-function activateNode(id: string): void { activeNodeId.value = id; selectedTargetIds.value = [] }
-function toggleNodeSelection(id: string): void {
-  selectedNodeIds.value = toggleSelection(selectedNodeIds.value, id)
-  activateNode(id)
-}
+
 function openNodeEditor(mode: EditMode, node: MonitorNode | null = activeNode.value): void {
+  if (!usesDevelopmentPreview.value || (mode !== 'add' && !activeNode.value)) return
   formError.value = ''
   editorMode.value = mode
+  editorSourceSnapshot.value = node && mode !== 'add' ? { ...node } : null
   editingNodeId.value = mode === 'edit' ? node?.id ?? '' : ''
   const base = node && mode !== 'add' ? node : null
   Object.assign(draft, base ? {
@@ -104,7 +139,12 @@ function openNodeEditor(mode: EditMode, node: MonitorNode | null = activeNode.va
     nodeEnable: base.nodeEnable === 1, monitorFrequency: String(base.monitorFrequency),
     sendMail: base.sendMail === 1, noticeGroups: base.noticeGroupNo ? base.noticeGroupNo.split(';').filter(Boolean) : [],
   } : blankDraft())
+  draftBaseline.value = JSON.stringify(draft)
   editorOpen.value = true
+}
+function closeNodeEditor(): void {
+  if (JSON.stringify(draft) !== draftBaseline.value && !window.confirm('表單尚有未保存的內容，是否放棄？')) return
+  editorOpen.value = false; editorSourceSnapshot.value = null
 }
 function toggleGroup(groupId: string): void { draft.noticeGroups = toggleSelection(draft.noticeGroups, groupId) }
 function validateNodeDraft(): string {
@@ -121,11 +161,14 @@ function validateNodeDraft(): string {
   if (!/^\d+$/.test(port) || port.length > 5) return 'Port 必須是 5 位數以內的非負整數。'
   if (!/^\d+$/.test(draft.monitorFrequency) || !Number.isInteger(frequency) || frequency < 1 || frequency >= 99) return '監控頻率必須是 1 至 98 分鐘的整數。'
   if (draft.sendMail && draft.noticeGroups.length === 0) return '啟用告警郵件時，至少選擇一個通知群組。'
+  if (nodes.value.some(node => node.id !== editingNodeId.value && node.nodeIp === nodeIp && node.nodeName === nodeName)) return '合成資料的節點 IP 與名稱不可重複，避免關聯來源無法區分。'
   if (nodes.value.some(node => node.id !== editingNodeId.value && node.nodeIp === nodeIp && node.port === port)) return '節點 IP 與 Port 已被其他監控節點使用。'
   if (nodes.value.some(node => node.id !== editingNodeId.value && node.nodeName === nodeName && node.serverName === serverName)) return '節點名稱與服務主機組合已存在。'
   return ''
 }
 function saveNode(closeAfterSave: boolean): void {
+  if (!usesDevelopmentPreview.value || !editorOpen.value) return
+  if (editorMode.value !== 'add' && (!editorSourceSnapshot.value || activeNode.value?.id !== editorSourceSnapshot.value.id || JSON.stringify(activeNode.value) !== JSON.stringify(editorSourceSnapshot.value))) { formError.value = '來源已變更，請重新開啟。'; return }
   formError.value = validateNodeDraft()
   if (formError.value) return
   const now = new Date().toLocaleString('zh-TW', { hour12: false })
@@ -137,46 +180,61 @@ function saveNode(closeAfterSave: boolean): void {
       monitorFrequency: Number(draft.monitorFrequency), sendMail: draft.sendMail ? 1 : 0, noticeGroupNo: groupNo,
       reviser: userNo.value, reviseDate: now, dataStamp: existing.dataStamp + 1 })
     activeNodeId.value = existing.id
+    selectedNodeIds.value = [existing.id]
+    editorSourceSnapshot.value = { ...existing }
   } else {
     const created: MonitorNode = { id: 'node-' + nextNodeId++, nodeIp: draft.nodeIp.trim(), nodeName: draft.nodeName.trim(),
       serverName: draft.serverName.trim(), port: draft.port.trim(), nodeEnable: draft.nodeEnable ? 1 : 0,
       monitorFrequency: Number(draft.monitorFrequency), sendMail: draft.sendMail ? 1 : 0, noticeGroupNo: groupNo,
       creator: userNo.value, createDate: now, reviser: '', reviseDate: '', dataStamp: 0 }
     nodes.value.push(created)
+    queryText.value = ''; appliedQuery.value = ''
     activeNodeId.value = created.id
     selectedNodeIds.value = [created.id]
-    if (editorMode.value === 'copy') editorMode.value = 'add'
+    editorMode.value = 'edit'
+    editingNodeId.value = created.id
+    editorSourceSnapshot.value = { ...created }
   }
-  if (closeAfterSave) editorOpen.value = false
+  draftBaseline.value = JSON.stringify(draft)
+  if (closeAfterSave) { editorOpen.value = false; editorSourceSnapshot.value = null }
 }
 function requestDeleteNodes(): void {
-  deleteNodeIds.value = selectedNodeIds.value.length ? [...selectedNodeIds.value] : activeNode.value ? [activeNode.value.id] : []
-  if (deleteNodeIds.value.length) deleteDialogOpen.value = true
+  const rows = visibleNodes.value.filter(node => selectedNodeIds.value.includes(node.id))
+  if (!usesDevelopmentPreview.value || !rows.length || rows.length !== selectedNodeIds.value.length || queryText.value.trim().toLocaleLowerCase() !== appliedQuery.value) return
+  deleteNodesSnapshot.value = rows.map(row => ({ ...row }))
+  deleteDialogOpen.value = true
 }
 function confirmDeleteNodes(): void {
-  const removing = new Set(deleteNodeIds.value)
-  const removed = nodes.value.filter(node => removing.has(node.id))
-  const removedKeys = new Set(removed.map(node => node.nodeIp + '|' + node.nodeName))
+  const snapshot = deleteNodesSnapshot.value
+  const current = visibleNodes.value.filter(node => selectedNodeIds.value.includes(node.id))
+  if (!usesDevelopmentPreview.value || !deleteDialogOpen.value || !snapshot.length || JSON.stringify(snapshot) !== JSON.stringify(current)) { deleteDialogOpen.value = false; return }
+  const removing = new Set(snapshot.map(node => node.id))
+  const removedKeys = new Set(snapshot.map(node => JSON.stringify([node.nodeIp, node.nodeName])))
   nodes.value = nodes.value.filter(node => !removing.has(node.id))
-  // The legacy Core removes outgoing rows by source key; target-side orphans stay stored but its inner join hides them.
-  monitorTargets.value = monitorTargets.value.filter(target => !removedKeys.has(target.nodeIp + '|' + target.nodeName))
-  if (removing.has(activeNodeId.value)) activeNodeId.value = nodes.value[0]?.id ?? ''
-  selectedNodeIds.value = []
-  selectedTargetIds.value = []
-  deleteDialogOpen.value = false
-  deleteNodeIds.value = []
+  monitorTargets.value = monitorTargets.value.filter(target => !removedKeys.has(JSON.stringify([target.nodeIp, target.nodeName])))
+  clearNodeSelection(); deleteDialogOpen.value = false; deleteNodesSnapshot.value = []
 }
+
 function openTargetEditor(): void {
+  if (!usesDevelopmentPreview.value || !activeNode.value) return
   targetFormError.value = ''
+  targetSourceSnapshot.value = { ...activeNode.value }
   targetDraft.candidateId = candidateNodes.value[0]?.id ?? ''
+  const candidate = candidateNodes.value.find(node => node.id === targetDraft.candidateId)
+  targetCandidateSnapshot.value = candidate ? { ...candidate } : null
+  targetBaseline.value = JSON.stringify(targetDraft)
   targetEditorOpen.value = true
+}
+function closeTargetEditor(): void {
+  if (JSON.stringify(targetDraft) !== targetBaseline.value && !window.confirm('表單尚有未保存的內容，是否放棄？')) return
+  targetEditorOpen.value = false; targetSourceSnapshot.value = null; targetCandidateSnapshot.value = null
 }
 function saveTarget(closeAfterSave: boolean): void {
   targetFormError.value = ''
   const source = activeNode.value
   const candidate = candidateNodes.value.find(node => node.id === targetDraft.candidateId)
-  if (!source) { targetFormError.value = '請先選擇來源節點。'; return }
-  if (!candidate) { targetFormError.value = '請選擇要監控的目標節點。'; return }
+  if (!usesDevelopmentPreview.value || !targetEditorOpen.value || !source || JSON.stringify(source) !== JSON.stringify(targetSourceSnapshot.value)) { targetFormError.value = '來源已變更，請重新開啟。'; return }
+  if (!candidate || JSON.stringify(candidate) !== JSON.stringify(targetCandidateSnapshot.value)) { targetFormError.value = '目標已變更，請重新選擇。'; return }
   if (monitorTargets.value.some(target => target.nodeIp === source.nodeIp && target.nodeName === source.nodeName
     && target.monitorNodeIp === candidate.nodeIp && target.monitorNodeName === candidate.nodeName)) {
     targetFormError.value = '這個監控對象已經存在。'
@@ -189,31 +247,41 @@ function saveTarget(closeAfterSave: boolean): void {
   source.reviseDate = new Date().toLocaleString('zh-TW', { hour12: false })
   source.dataStamp += 1
   selectedTargetIds.value = []
-  if (closeAfterSave) targetEditorOpen.value = false
+  targetSourceSnapshot.value = { ...source }
+  targetBaseline.value = JSON.stringify(targetDraft)
+  if (closeAfterSave) { targetEditorOpen.value = false; targetSourceSnapshot.value = null; targetCandidateSnapshot.value = null }
 }
-function requestDeleteTargets(): void { if (selectedTargetIds.value.length) deleteTargetDialogOpen.value = true }
+function requestDeleteTargets(): void {
+  const rows = visibleTargets.value.filter(row => selectedTargetIds.value.includes(row.id))
+  if (!usesDevelopmentPreview.value || !activeNode.value || !rows.length || rows.length !== selectedTargetIds.value.length) return
+  deleteSourceSnapshot.value = { ...activeNode.value }
+  deleteTargetsSnapshot.value = rows.map(row => ({ ...row }))
+  deleteTargetDialogOpen.value = true
+}
 function confirmDeleteTargets(): void {
-  const removing = new Set(selectedTargetIds.value)
+  const rows = visibleTargets.value.filter(row => selectedTargetIds.value.includes(row.id))
+  if (!usesDevelopmentPreview.value || !deleteTargetDialogOpen.value || !activeNode.value || JSON.stringify(activeNode.value) !== JSON.stringify(deleteSourceSnapshot.value) || !rows.length || JSON.stringify(rows) !== JSON.stringify(deleteTargetsSnapshot.value)) { deleteTargetDialogOpen.value = false; return }
+  const removing = new Set(deleteTargetsSnapshot.value.map(row => row.id))
   monitorTargets.value = monitorTargets.value.filter(target => !removing.has(target.id))
-  if (activeNode.value) {
-    activeNode.value.reviser = userNo.value
-    activeNode.value.reviseDate = new Date().toLocaleString('zh-TW', { hour12: false })
-    activeNode.value.dataStamp += 1
-  }
-  selectedTargetIds.value = []
-  deleteTargetDialogOpen.value = false
+  activeNode.value.reviser = userNo.value
+  activeNode.value.reviseDate = new Date().toLocaleString('zh-TW', { hour12: false })
+  activeNode.value.dataStamp += 1
+  selectedTargetIds.value = []; deleteTargetDialogOpen.value = false; deleteTargetsSnapshot.value = []; deleteSourceSnapshot.value = null
 }
+
 </script>
 
 <template>
   <main class="monitor-node-page">
-    <div class="page-heading">
+    <div class="page-heading" :inert="editorOpen || targetEditorOpen || deleteDialogOpen || deleteTargetDialogOpen">
       <div><p class="eyebrow">SYSTEM MONITORING · SS601</p><h1>監控節點設定</h1><p class="page-summary">維護監控代理節點、監控頻率、告警群組與節點間的監控對象。</p></div>
       <button class="quiet-button" type="button" @click="emit('close')">關閉</button>
     </div>
-    <div v-if="usesDevelopmentPreview" class="dev-banner"><span class="dev-dot"></span>DEV 假資料｜只在記憶體模擬，不呼叫 MES Service、Oracle、PostgreSQL 或正式 API；離開頁面後還原。</div>
-    <div v-else class="dev-banner pending-banner">此功能目前僅提供 DEV 假資料預覽。正式 API 與資料庫尚未接入。</div>
+    <template v-if="usesDevelopmentPreview">
+    <div class="dev-banner"><span class="dev-dot"></span>DEV 假資料｜只在記憶體模擬，不呼叫 MES Service、Oracle、PostgreSQL 或正式 API；離開頁面後還原。</div>
 
+
+    <div :inert="editorOpen || targetEditorOpen || deleteDialogOpen || deleteTargetDialogOpen" style="display: contents">
     <section class="summary-grid">
       <article class="summary-card"><span>節點總數</span><strong>{{ nodes.length }}</strong><small>包含啟用與停用節點</small></article>
       <article class="summary-card"><span>監控中</span><strong>{{ enabledCount }}</strong><small>NodeEnable = 1</small></article>
@@ -240,7 +308,7 @@ function confirmDeleteTargets(): void {
           <thead><tr><th class="check-col">選取</th><th>節點 IP / 名稱</th><th>服務主機</th><th class="number-col">Port</th><th>狀態</th><th class="number-col">頻率</th><th>郵件</th><th>通知群組</th><th>異動資訊</th></tr></thead>
           <tbody>
             <tr v-for="node in visibleNodes" :key="node.id" :class="{ active: activeNodeId === node.id }" @click="activateNode(node.id)">
-              <td class="check-col" @click.stop><input :checked="selectedNodeIds.includes(node.id)" type="checkbox" :aria-label="'選取 ' + node.nodeName" @change="toggleNodeSelection(node.id)" /></td>
+              <td class="check-col" @click.stop><input :checked="selectedNodeIds.includes(node.id)" :disabled="queryDirty" type="checkbox" :aria-label="'選取 ' + node.nodeName" @change="toggleNodeSelection(node.id)" /></td>
               <td><strong class="primary-cell">{{ node.nodeIp }}</strong><span class="secondary-cell">{{ node.nodeName }}</span></td>
               <td class="mono-cell">{{ node.serverName }}</td><td class="number-col">{{ node.port }}</td>
               <td><span class="state-pill" :class="node.nodeEnable ? 'enabled' : 'disabled'">{{ node.nodeEnable ? '啟用' : '停用' }}</span></td>
@@ -276,9 +344,10 @@ function confirmDeleteTargets(): void {
       <div class="panel-footnote">刪除主節點時，DEV 模擬來源方向的明細刪除；WinForms Core 會清除該節點的其他監控資料，目標方向殘留明細則會被查詢的 inner join 隱藏。</div>
     </section>
 
-    <div v-if="editorOpen" class="modal-backdrop" @click.self="editorOpen = false">
+    </div>
+    <div v-if="editorOpen" class="modal-backdrop" @click.self="closeNodeEditor">
       <section class="editor-modal" role="dialog" aria-modal="true" :aria-label="editorTitle">
-        <header class="modal-heading"><div><p class="eyebrow">SS601 · {{ editorMode.toUpperCase() }}</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="editorOpen = false">×</button></header>
+        <header class="modal-heading"><div><p class="eyebrow">SS601 · {{ editorMode.toUpperCase() }}</p><h2>{{ editorTitle }}</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeNodeEditor">×</button></header>
         <div class="modal-content">
           <div class="form-grid">
             <label class="field"><span>節點 IP <b>*</b></span><input v-model.trim="draft.nodeIp" :disabled="isEditingNode" placeholder="例如 192.0.2.40" autocomplete="off" /></label>
@@ -297,28 +366,30 @@ function confirmDeleteTargets(): void {
           <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
           <p class="form-note">修改時節點 IP 與名稱鎖定。Port 限 5 位數內非負整數；監控頻率限 1–98 分鐘。</p>
         </div>
-        <footer class="modal-actions"><button class="quiet-button" type="button" @click="editorOpen = false">取消</button><button class="quiet-button" type="button" @click="saveNode(false)">套用</button><button class="primary-button" type="button" @click="saveNode(true)">確認</button></footer>
+        <footer class="modal-actions"><button class="quiet-button" type="button" @click="closeNodeEditor">取消</button><button class="quiet-button" type="button" @click="saveNode(false)">套用</button><button class="primary-button" type="button" @click="saveNode(true)">確認</button></footer>
       </section>
     </div>
 
-    <div v-if="targetEditorOpen" class="modal-backdrop" @click.self="targetEditorOpen = false">
+    <div v-if="targetEditorOpen" class="modal-backdrop" @click.self="closeTargetEditor">
       <section class="editor-modal compact-modal" role="dialog" aria-modal="true" aria-label="新增監控對象">
-        <header class="modal-heading"><div><p class="eyebrow">SS601 · ADD RELATIONSHIP</p><h2>新增監控對象</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="targetEditorOpen = false">×</button></header>
+        <header class="modal-heading"><div><p class="eyebrow">SS601 · ADD RELATIONSHIP</p><h2>新增監控對象</h2></div><button class="icon-button" type="button" aria-label="關閉" @click="closeTargetEditor">×</button></header>
         <div class="modal-content">
           <div v-if="activeNode" class="source-node-card"><span>來源節點</span><strong>{{ activeNode.nodeIp }} · {{ activeNode.nodeName }}</strong></div>
           <label class="field"><span>目標監控節點 <b>*</b></span><select v-model="targetDraft.candidateId"><option value="" disabled>請選擇目標節點</option><option v-for="node in candidateNodes" :key="node.id" :value="node.id">{{ node.nodeIp }} · {{ node.nodeName }}（{{ node.serverName }}）</option></select></label>
           <p v-if="targetFormError" class="form-error" role="alert">{{ targetFormError }}</p><p class="form-note">不可將節點加入自己的監控清單。新增或刪除對象會更新主檔 DataStamp。</p>
         </div>
-        <footer class="modal-actions"><button class="quiet-button" type="button" @click="targetEditorOpen = false">取消</button><button class="quiet-button" type="button" @click="saveTarget(false)">套用</button><button class="primary-button" type="button" @click="saveTarget(true)">確認</button></footer>
+        <footer class="modal-actions"><button class="quiet-button" type="button" @click="closeTargetEditor">取消</button><button class="quiet-button" type="button" @click="saveTarget(false)">套用</button><button class="primary-button" type="button" @click="saveTarget(true)">確認</button></footer>
       </section>
     </div>
 
     <div v-if="deleteDialogOpen" class="modal-backdrop" @click.self="deleteDialogOpen = false">
-      <section class="confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除監控節點"><div class="confirm-icon">!</div><h2>刪除 {{ deleteNodeIds.length }} 個監控節點？</h2><p>WinForms Core 會移除此節點作為來源的明細與其他監控設定。DEV 只更動記憶體假資料。</p><footer class="modal-actions"><button class="quiet-button" type="button" @click="deleteDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDeleteNodes">確認刪除</button></footer></section>
+      <section class="confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除監控節點"><div class="confirm-icon">!</div><h2>刪除 {{ deleteNodesSnapshot.length }} 個監控節點？</h2><p>WinForms Core 會移除此節點作為來源的明細與其他監控設定。DEV 只更動記憶體假資料。</p><p>{{ deleteNodesSnapshot.map(row => row.nodeIp + " / " + row.nodeName).join("、") }}</p><footer class="modal-actions"><button class="quiet-button" type="button" @click="deleteDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDeleteNodes">確認刪除</button></footer></section>
     </div>
     <div v-if="deleteTargetDialogOpen" class="modal-backdrop" @click.self="deleteTargetDialogOpen = false">
-      <section class="confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除監控對象"><div class="confirm-icon">!</div><h2>刪除 {{ selectedTargetIds.length }} 個監控對象？</h2><p>這會移除目前節點的關聯假資料，並更新異動資訊與 DataStamp。</p><footer class="modal-actions"><button class="quiet-button" type="button" @click="deleteTargetDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDeleteTargets">確認刪除</button></footer></section>
+      <section class="confirm-modal" role="dialog" aria-modal="true" aria-label="確認刪除監控對象"><div class="confirm-icon">!</div><h2>刪除 {{ deleteTargetsSnapshot.length }} 個監控對象？</h2><p>來源：{{ deleteSourceSnapshot?.nodeIp }} / {{ deleteSourceSnapshot?.nodeName }}。目標：{{ deleteTargetsSnapshot.map(row => row.monitorNodeIp + " / " + row.monitorNodeName).join("、") }}。這會更新合成 DataStamp。</p><footer class="modal-actions"><button class="quiet-button" type="button" @click="deleteTargetDialogOpen = false">取消</button><button class="danger-button" type="button" @click="confirmDeleteTargets">確認刪除</button></footer></section>
     </div>
+    </template>
+    <div v-else class="dev-banner pending-banner">此功能目前僅提供 DEV 假資料預覽，請確認登入身分；正式 API 與資料庫尚未接入。</div>
   </main>
 </template>
 

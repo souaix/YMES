@@ -3,8 +3,10 @@
 - [x] 2026-12-03 CUA `service_info` 多次逾時：root 執行 `mcp__cua_repl.js_reset` 後以 `cua.getState()` 恢復；僅重置 JS session bindings，未關閉瀏覽器分頁或原生程式。程序存在／MCP ready 不代表呼叫健康，根因未確定；只讀排查範圍及後續安全步驟見 [瀏覽器控制排查](docs/qa/browser-control-troubleshooting.md)。
 
 ## HOME handoff：SYS SS601 監控節點設定（2026-12-03）
+- [x] 家用端 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：全 schema（含非系統）`pg_class` 各類 relation 及 `pg_type` 中，六張監控相關表同名／去底線等價物件均缺。`YMES.tblusrgroupbasis` 已有 10 欄、PK `(groupno)`，app 表級 CRUD 及 10 欄欄級 SELECT 全 false；未讀業務列或改庫，不涵蓋其他資料庫。既有群組 CREATE 參考及限制見 [SS601 模組](docs/modules/SYS/監控節點設定_SS601.md)，不重建該表。
 - [x] 公司端已核對 [SS601 Form／Service／Core 規格](docs/modules/SYS/監控節點設定_SS601.md)，完成 /YMES/SYS/MonitorNodeBasis Vue DEV 假資料主檔與監控對象操作；沒有連 PostgreSQL、沒有正式 API/schema。
-- [ ] 先以既有同版 MESTEST DDL／metadata 或家用端可用的受保護唯讀 profile 核對 tblSYSMonitorNodeBasis、tblSYSMonitorNodeDetail、tblSYSMonitorBasis、tblSYSMonitorInterFace、tblSYSMonitorFile、tblSYSMonitorErrorBasis 與 tblUSRGroupBasis；確認 YMES catalog／migration、欄型、nullable/default、PK／unique/index/FK、DataStamp 及 app 權限。桌機沒有同版 Oracle DDL 或受保護 profile，因此未猜 CREATE-only SQL。
+- [x] 家用 DEV 單元件 `82f05ff8` 修正非 DEV／空身份 gate 與身分清場、可見單／多選、Apply 後轉編輯、主／關聯目標快照與重驗、頁內 inert／草稿及來源鍵歧義；局部 vue-tsc、獨立靜態審與 55330 禁網合成 browser 指定操作通過，詳模組。browser 未測搜尋後新增、目標 ServerName 更新、明細刪除、關閉草稿與完整 App；App 側欄未被頁內 inert 保護，正式鍵／ACL／DB 未驗。
+- [ ] 取得六張監控表同版 MESTEST DDL／metadata 後核對欄型、nullable/default、PK／unique/index/FK 及 DataStamp；既有 `tblUSRGroupBasis` 參考沿用，不重索或重建。桌機沒有六表同版 Oracle DDL 或受保護 profile，因此未猜 CREATE-only SQL。
 - [ ] 確認主檔自然鍵與 Core unique rules：NodeIPAddress + Port、NodeName + ServerName；節點關係的來源／目標鍵、是否允許一對多，以及刪除目標節點時 legacy inner join 隱藏的 orphan relation 要保留相容或清理。
 - [ ] 正式 API 需授權並參數化：節點條件查詢、Add／Edit／Delete；關係 Add／Delete；禁止自我監控與重複關係；主檔 DataStamp 採樂觀並行檢查。主檔刪除依核准的相容策略在 transaction 清理四張其他相依表及來源明細。
 - [ ] 通知群組以服務端既有群組來源依 IssueState=2 篩選並驗證；不能接受瀏覽器傳入任意 SQL／AdditionalXml 或未驗證 NoticeGroupNo。

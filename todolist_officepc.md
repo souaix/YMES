@@ -1,6 +1,7 @@
 # 公司端待辦
 
 ## 2026-12-03 SYS SS601 監控節點設定公司端交付
+- [x] 家用端 PPK／SSH 唯讀核 `ymes`／5432／system ID `7483802566828922547`：全 schema（含非系統）的 `pg_class` relation 與 `pg_type` 中，六張監控表同名／去底線等價物件均缺；`YMES.tblusrgroupbasis` 已存在、10 欄、PK `(groupno)`，app 表級 CRUD 與 10 欄欄級 SELECT 均無。未讀業務列或改庫，不涵蓋其他資料庫。群組沿用既有參考，不重索 DDL 或重建；六張監控表缺件維持下列待辦。
 - [x] 以 PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer／Basis Def／Detail Def 同 SHA；確認 CSiMES Standard／Customer Production／THEIL 的 wsSYS Service 與 Standard／THEIL clsBasis_Query／clsBasis_UPD 同 SHA。追出主檔 CRUD／Copy、明細 Add／Delete、DataStamp、重複鍵／輸入驗證及刪除相依表。
 - [x] 完成 /YMES/SYS/MonitorNodeBasis DEV 假資料頁：主檔搜尋與 CRUD／Copy／多選 Delete，監控對象新增／刪除，通知群組選取、來源驗證、重複防護與 DataStamp 模擬。未呼叫 Service／SQL／Oracle／PostgreSQL。
 - [x] 新增 SS601 規格，更新選單清冊、規格索引、公司端交接及家用端待辦。
