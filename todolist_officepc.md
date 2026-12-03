@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-03 RTP01 WaferMap 報表查詢 DEV 交付
+- [x] 直接核對 THEIL inline Form／MAP Viewer Designer、`IC_CP_PKG.wsWIP`、`clsLot` 與 `clsWaferExportHanlder`；記錄 Final／History、EndTestTime、Lot 關聯、MAPText Viewer、Excel 匯出和擴充 Bin 呼叫的來源差異。
+- [x] 完成 `/YMES/RPT/WaferMapReport` DEV：條件 checkbox、Final／History、結果表、MAP 文字與字級縮放、多選匯出守門及 CSV 假匯出；新增 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)，更新 App、規格索引與交接。
+- [ ] Wafer Summary／Map／Bin Define／Lot／Customer／OP／擴充 Bin 等同版 Oracle DDL／metadata 缺件；桌機受保護 Oracle profile 不存在，未查 MESTEST、未猜 CREATE。現行擴充 Bin Service 未帶 wafer keys，Core 會全表讀取；正式 API 必須限定本次選取複合 key。
+- [x] 公司端未連 PostgreSQL、未做正式 API/schema／migration；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。接著依清冊盤點下一個尚未完成項目並持續開發。
+
 ## 2026-12-03 RTP02 晶圓視覺化報表 DEV 交付
 - [x] 核對 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot`、Program Bin lookup 與 `clsWaferExportHanlder` 單片／多片匯出限制。
 - [x] 完成 `/YMES/RPT/WaferVisualizationReport` DEV：checkbox 篩選、Final／History、日期、結果選取、Wafer Map、Bin 色彩、Single／Multi Page 假匯出；新增 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)，更新 App、索引、handoff 與兩端 TODO。

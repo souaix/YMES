@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME handoff：RTP01 WaferMap 報表查詢（2026-12-03）
+- [x] 公司端已核對 [RTP01 規格](docs/modules/RPT/WaferMap報表查詢_RTP01.md)並完成 `/YMES/RPT/WaferMapReport` Vue DEV。正式唯讀 API handoff 包含 Customer／OP／MO／Lot／Component／EndTestTime、Final=`CurVersion=1`／History=所有版本、summary 分頁、複合 wafer key MAP payload，以及同 MO／OP／CustomerLotNo 與 slot 唯一的匯出檢查。
+- [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tblWIPLotBasis`、`tblWIPComponentState`、`tbl_PWIPWaferBin_Ext` 與 Customer／OP／System Parameter live schema／既有 migration。桌機未取得同版 Oracle DDL／metadata，未推測 CREATE-only；唯讀報表不新增業務表。
+- [ ] API 不接受 browser SQL／AdditionalXml；Lot 關聯需定義多 MO 行為。現行 Form 呼叫擴充 Bin Service 未傳 selected keys，而 Core 讀取整張 `tbl_PWIPWaferBin_Ext`，正式端改為依 `WaferSerialNo + MONo + SlotNo` 限定查詢；summary 的 N+1 LogGroupSerial count 可改為集合查詢。
+- [ ] 確認 `P_BinSummary And WaferMAP` 的正式 XLS／XLSX 樣板與授權路徑、MAPTextContent 傳輸／解壓責任；公司端 DEV CSV 與 ASCII MAP 只是假資料，不是正式格式。公司端未連 PostgreSQL、未實作正式 API/schema／migration。
+
 ## HOME handoff：RTP02 晶圓視覺化報表（2026-12-03）
 - [x] 公司端依 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot` 與 `clsWaferExportHanlder` 完成 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)及 `/YMES/RPT/WaferVisualizationReport` DEV；覆蓋 Final／History、單片 Wafer Map、同程式／工單／客戶批號／尺寸匯出限制。
 - [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_CPWIPWaferParameter`、System Bin／Parameter 與 MO／Lot／Contact 關聯的 live schema／既有 migration；公司端未取得同版 Oracle DDL／metadata，沒有提供猜測 CREATE-only。唯讀報表不應為此複製主檔表。

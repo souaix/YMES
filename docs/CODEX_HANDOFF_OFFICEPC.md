@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：RTP02「晶圓視覺化報表」已核對 inline WinForms／Service／Core、Wafer Map 與 workbook helper；完成查詢條件、Final／History、單片地圖、多片選取／色彩與匯出限制 DEV。詳 [RTP02 規格](modules/RPT/晶圓視覺化報表_RTP02.md)。相關共享 wafer／lot／bin 表同版 Oracle DDL／metadata 尚未取得，桌機受保護 profile 不存在，未查 MESTEST／猜 CREATE；未連 PostgreSQL／做正式 API/schema。下一項依清冊 RTP01，完成後照順序持續處理尚缺模組。
+最新接續點（2026-12-03）：RTP01「WaferMap 報表查詢」與 RTP02「晶圓視覺化報表」均已核對 WinForms／Service／Core 並完成 Vue DEV；RTP01 覆蓋 Final／History、EndTestTime、MAPText Viewer 與匯出守門，詳 [RTP01 規格](modules/RPT/WaferMap報表查詢_RTP01.md)及 [RTP02 規格](modules/RPT/晶圓視覺化報表_RTP02.md)。RTP01 的擴充 Bin Core 查詢會全表讀取，正式 API 須按選取 wafer 複合 key 限制；相關共享表同版 Oracle DDL／metadata 尚未取得，桌機受保護 profile 不存在，未查 MESTEST／猜 CREATE。未連 PostgreSQL／未做正式 API/schema。接著依選單清冊盤點尚未復刻項目並持續處理。
 
 前次接續點（2026-12-03）：XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」已核對 THEIL Form／Designer 與 AccessoryApi consumer；完成掃碼／輸入、雙擊選取、CanSelect 防護與 Confirm Group DEV，詳 [規格](modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。本機未找到 AccessoryApi server Controller／Service／SQL/Core，CanSelect 規則、群組 side effect 與資料物件未知，未猜 DDL。PM_JACK 與已完成 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；已將 PM_JACK 路由到既有 WorkOrderFinish 頁面，不另複刻相同 UI。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 

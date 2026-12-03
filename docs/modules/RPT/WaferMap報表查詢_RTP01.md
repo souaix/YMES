@@ -1,0 +1,51 @@
+# RTP01 WaferMap 報表查詢
+
+狀態：公司端 Vue DEV 假資料與來源規格完成；家用端正式唯讀 API／schema 尚未核對。
+
+## 來源與範圍
+
+- FunctionKey：`RTP01`；FunctionNo：`P_WAFERMAP REPORT`；選單：RPT／芯片測試報表；Form：`frmRPTWaferMAPReport`；DLL：`RT_P_RPTWaferMAP_Report.dll`；IC/CP package。
+- THEIL 主 Form 與 inline Designer 在 `D:\TP-iMes\iMES_THEIL_TP\IC_CP_PKG\MESWin_IC_CP_PKG\RPT\RT_P_RPTWaferMAP_Report\frmRPTWaferMAPReport .vb`（實際檔名在 `.vb` 前含空格）。MAP Viewer 的 `frmMAPViewer.vb` 使用獨立 `frmMAPViewer.Designer.vb`；Viewer 顯示文字，不畫 Bin 色彩圓圖。
+- Service：`IC_CP_PKG.wsWIP.LoadCPWIPWaferBINSummaryRPT`、`LoadCPWIPWaferBINSummaryRPT_Ext`、`LoadWaferMapBySummary`、`LoadWaferMapBysummaryPlus`、`LoadLotBasisJoinState`；另呼叫 Customer／OP lookup、`wsSYS.LoadParameter`、`wsSYS.funLoadFileExtension`、`wsSYS.GetTemplateFile`。
+- Core：`MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的 Bin Summary、Wafer Map 與擴充 Bin 查詢。Excel 樣板填寫由 `iMES_Service\iMESWaferMAPHandler\clsWaferExportHanlder.vb` 負責。
+
+## Form／查詢行為
+
+- Form 載入預設 `Final Result`；日期起點為當月 1 日 00:00，迄點為當日 23:59:59。CustomerNo／OPNo 透過唯讀 lookup 欄位選擇，客戶只載 IssueState=2，OP lookup 限 IssueState=2、`PropertyNo=CP_PROBE`、`DefaultValue=Y`。
+- 查詢欄位：CustomerNo、OPNo、LotNoCP、MONo、ComponentNo、FromTestEndTime、ToTestEndTime。checkbox 控制是否送條件；查詢按鈕只驗 Customer／MO／Lot 的文字有至少一項，沒有確認 checkbox。DEV 要求至少一個已啟用且非空的 Customer／MO／Lot，避免無條件查詢。
+- CustomerNo 精確比對，OPNo 精確比對，MONo／ComponentNo 使用包含式條件。LotNoCP 先呼叫 `wsWIP.LoadLotBasisJoinState`；有回傳時將第一筆 MO 作為查詢參數（不是只填畫面），若沒有手動輸入 ComponentNo，Form 另建立 `TBLWIPCOMPONENTSTATE` 的 LotNo 完全相等 AdditionalXml 條件。但 `wsWIP.LoadCPWIPWaferBINSummaryRPT` 沒有解析或轉交 AdditionalXml，因此這個精確條件被丟棄；Core 實際只以 ComponentState 的 LotNo 包含式找 ComponentNo。Lot State 只取第一筆 MO，且來源沒有明確排序，多 MO 情境結果可能不完整。
+- Form 送 `FromEndTestTime`／`ToEndTestTime`；Core 對 EndTestTime 套起迄端點。Final 不送 CurVersion，Core 預設只查 `CurVersion=1`；History 送 `CurVersion=2`，Core 對非預設版本不加版本條件，代表所有版本。
+- Core 讀 `TBL_CPWIPWAFERBINSUMMARY A` 左連 `tblWIPLotBasis B`，回傳 Bin00–Bin100、Program／版本、MO、Lot、MES Lot、Component、Wafer／Slot、數量、Yield、測試時間及設備欄位。另逐列計算同 Component／OP 的 Distinct LogGroupSerial 次數。結果依 MONo、OPNo、CustomerLotNo、WaferSlotNo、EndTestTime 遞增，UploadDate 遞減排序。
+- Grid 顯示選取、MESComponentNo、ProductNo、ProgramNo／Version、DeviceNo、MONo、CustomerLotNo、WaferSlotNo、MESLotNo、OPNo、Test／Pass／Fail Qty、Yield、Start／EndTestTime、UploadDate；BIN 欄隱藏。Designer 對 DeviceNo 設定了兩次可見位置，DEV 只顯示一欄，避免重複欄位。
+
+## View MAP 與 Excel 匯出
+
+- View MAP 使用目前 active row 的 ItemNo 找單列，再以 WaferSerialNo、MONo、SlotNo 組 DataPK 呼叫 `LoadWaferMapBySummary`。Core 對每個 key 查 `TBL_CPWIPWAFERMAP` 並 `UNION ALL`；Form 取唯一 `MAPTextContent`、呼叫 `DeCompressSingleFileToString` 後開 `frmMAPViewer`。Viewer 把文字放在 Consolas TextBox，滑鼠滾輪只縮放字級 4–18，不轉成點位圖。
+- 勾選由 Grid `Select` 欄同步進 `dtFeature`；Select All／Unselect All 也更新此清單。Export 只驗所選列：MONo 相同、OPNo 相同、CustomerLotNo 相同、WaferSlotNo 不重複。來源沒有 25 片上限，也沒有 ProgramVersion 或 Wafer 尺寸相同檢查；不能沿用 RTP02 的限制。
+- Export 先呼叫 `LoadWaferMapBysummaryPlus` 組合所選 Wafer Map、MO Property／Component、Bin Define 等資料與 WIPWaferSummary。再以 FunctionNo `P_BinSummary And WaferMAP` 呼叫 `wsSYS.funLoadFileExtension` 取得 xls／xlsx 副檔名，`wsSYS.GetTemplateFile` 取得 DB 樣板，最後呼叫 `ExportBinSMY_WaferMAP_EnableExt_xls/xlsx` 填入工作簿。
+- Form 載入系統參數 `P_WaferMap_ExtTestInfo`；值為 Y 時在匯出前額外呼叫 `LoadCPWIPWaferBINSummaryRPT_Ext()`。這個呼叫沒有帶 WaferSerialNo／MO／Slot；Core 方法因此執行 `SELECT * FROM tbl_PWIPWaferBin_Ext WHERE WaferSerialNo IS NOT NULL`，即讀整張擴充表。這是來源的過度查詢風險，正式 API 應限制在本次所選 Wafer keys，勿複製全表掃描。
+
+## Service／Core 注意事項
+
+- Service 將 WinForms XML 參數解析後呼叫 `clsLot`，回傳 DataSet XML；Map／匯出使用 WaferSerialNo + MONo + SlotNo 三欄，而不是只靠 WaferSerialNo。
+- Summary SQL 選取固定 Bin00–Bin100，查詢後每筆資料再額外查一次 Distinct LogGroupSerial，屬 N+1 查詢。Core 多處以字串串接組查詢，包含 Lot AdditionalXml、Map UNION 與擴充 Bin 查詢；正式端應改成參數化 SQL，並限制查詢範圍／分頁。
+- Customer Lot 自動帶入 MO 的程式取 `LoadLotBasisJoinState` 第一筆；當一個 Lot 對多筆 MO 時，使用者明確輸入的 MO／Component 應優先，正式端需定義多筆關聯的確切行為。
+
+## Vue DEV
+
+- Route：`/YMES/RPT/WaferMapReport`；fallback menu：RPT／芯片測試報表。
+- 固定合成 Customer／OP／MO／Lot／Component／Wafer／BIN 資料，模擬 checkbox 查詢、Final／History、日期、Grid 勾選與 active row、全選／全不選、單列 MAP 文字檢視與 4–18 字級滾輪縮放、多選匯出守門。
+- `P_WaferMap_ExtTestInfo` 用 DEV checkbox 模擬是否在匯出包含 BIN101+；使用固定 ASCII MAPText 模擬解壓結果。匯出下載為 CSV，不是 Excel 範本，`xlsx`／`xls` 選項僅顯示將使用的來源格式；DEV 不呼叫 Service／API／資料庫、不讀取或寫入範本。
+
+## 家用端 API／schema handoff
+
+- 建議 Function ACL 保護的唯讀 `GET /api/rpt/wafer-map-report`，輸入 CustomerNo、OPNo、MONo、LotNo、ComponentNo、Final／History 及 EndTestTime 起迄；至少要求 CustomerNo／MONo／LotNo 其中一個。固定回傳 summary 欄位與 `bins` map，穩定排序與分頁；將 ComponentState 的 lot 關聯和第一筆 MO 問題定義成明確契約。
+- 以選取 WaferSerialNo + MONo + SlotNo 取得 MAPTextContent 或已授權的 MAP payload；若 Web 要保留目前 text Viewer，須定義壓縮 payload 的傳輸／解壓責任，並限制內容長度。匯出 API 僅收允許的複合 key 清單，server 重查且套用單 MO／OP／CustomerLot、Slot 唯一條件；不要接受 browser SQL／AdditionalXml。
+- 模板資料來源是 `wsSYS.GetTemplateFile`／`funLoadFileExtension`；確認家用端是否有相同樣板及授權路徑，再決定 API stream 或由 Web 重建 XLSX。DEV CSV／合成 MAP 不是正式輸出契約。
+- 相關來源表包括 `TBL_CPWIPWAFERBINSUMMARY`、`tblWIPLotBasis`、`tblWIPComponentState`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_PWIPWaferBin_Ext`、System Parameter 與 Customer／OP lookup；匯出還依 MO／Component／Bin Define 與範本資料。此為唯讀報表，不要求新增業務表。
+- repo 沒有上述所有表的完整同版 Oracle DDL／metadata。桌機受保護 Oracle attachment/profile 不存在，本輪未連 MESTEST，沒有推測 CREATE-only。家用端先唯讀核對 YMES live catalog／既有 migrations；Oracle DDL 補件到位後再做逐欄比對。不得把 Core `SELECT *` 當作建表欄位定義。
+
+## 未驗證
+
+- 未連 MESTEST，未連 YMES PostgreSQL；未實作／驗收正式 API、schema 或 migration。
+- 未執行 build／test/browser；完成靜態檢閱與 `git diff --check` 後提交。
