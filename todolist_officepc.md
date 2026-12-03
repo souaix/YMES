@@ -1,5 +1,12 @@
 # 公司端待辦
 
+## 2026-12-03 SYS SS601 監控節點設定公司端交付
+- [x] 以 PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer／Basis Def／Detail Def 同 SHA；確認 CSiMES Standard／Customer Production／THEIL 的 wsSYS Service 與 Standard／THEIL clsBasis_Query／clsBasis_UPD 同 SHA。追出主檔 CRUD／Copy、明細 Add／Delete、DataStamp、重複鍵／輸入驗證及刪除相依表。
+- [x] 完成 /YMES/SYS/MonitorNodeBasis DEV 假資料頁：主檔搜尋與 CRUD／Copy／多選 Delete，監控對象新增／刪除，通知群組選取、來源驗證、重複防護與 DataStamp 模擬。未呼叫 Service／SQL／Oracle／PostgreSQL。
+- [x] 新增 SS601 規格，更新選單清冊、規格索引、公司端交接及家用端待辦。
+- [ ] tblSYSMonitorNodeBasis、tblSYSMonitorNodeDetail 與 tblSYSMonitorBasis、tblSYSMonitorInterFace、tblSYSMonitorFile、tblSYSMonitorErrorBasis 缺同版可信 Oracle DDL／metadata；本桌機受保護 Oracle profile／attachment 不存在，未連 MESTEST、未猜欄型或 CREATE-only。
+- [x] 公司端未連 PostgreSQL、未實作正式 API/schema／migration／部署；完成靜態檢閱與 git diff --check，未執行 build／test/browser。下一項 SYS SS602「監控程序設定」。
+
 ## 2026-12-03 SYS SS508 連線狀況 DEV 交付
 - [ ] 請提供與實際部署版對應的 `iMESUserManager.clsUSRLoginInfo` Core source／PDB 或可核證版本之實作證據：`ShowLoginInfo`／`LoadLoginInfo` 的資料來源、查詢欄位與 filter、登入／idle 時間更新；`ClearLoginInfo` 的目標唯一識別、filter、交易、失敗及部分成功／撤銷語意；`GetLicenseInfo` 可公開摘要欄位與來源。確認實際 backing object 後再提供其同版 Oracle DDL、欄位／鍵／索引／trigger metadata 與 server Function／資料範圍授權、審計契約；不需提供憑證、license 原文或業務／session 資料。`TBLLOGININFO.LOGINSOURCE` 僅 ValueList key，不能推定 backing table。
 - [x] 核對三份同版 WinForms inline Form／Designer、Standard／THEIL `wsUSR.LoadLoginInfo`／`GetLicenseInfo`／`ClearLofinInfo` Service；反射確認 `iMESUserManager.dll` Core public method signatures。

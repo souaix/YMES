@@ -1,6 +1,8 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：SYS SS513「外部集成測試」已核對 CSiMES／THEIL 同 SHA Form／Service／Core，完成 `/YMES/SYS/IntegratedTesting` DEV 管理介面與批次／單筆模擬。原系統 batch 會執行設定 SQL、呼叫外部 Web Service、可選 Lot Reverse；本 DEV 僅更新記憶體假資料，沒有網路／SQL／MES 呼叫。`tblSYSIntegratedTesting`／ERP setting 的可信 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未猜 CREATE；詳 [SS513 規格](modules/SYS/外部集成測試_SS513.md)。下一項 SYS SS601「監控節點設定」。
+最新接續點（2026-12-03）：SYS SS601「監控節點設定」已比對 CSiMES／THEIL Form，CSiMES Standard／Customer Production／THEIL Service 與 Standard／THEIL Query／Core 同 SHA；完成 /YMES/SYS/MonitorNodeBasis DEV 主檔與監控對象互動，並新增 [SS601 規格與家用端 handoff](modules/SYS/監控節點設定_SS601.md)。直接表 tblSYSMonitorNodeBasis、tblSYSMonitorNodeDetail 及刪除相依表沒有可信 repo DDL，桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST 或猜 CREATE。下一項 SYS SS602「監控程序設定」。
+
+前一接續點（2026-12-03）：SYS SS513「外部集成測試」已核對 CSiMES／THEIL 同 SHA Form／Service／Core，完成 `/YMES/SYS/IntegratedTesting` DEV 管理介面與批次／單筆模擬。原系統 batch 會執行設定 SQL、呼叫外部 Web Service、可選 Lot Reverse；本 DEV 僅更新記憶體假資料，沒有網路／SQL／MES 呼叫。`tblSYSIntegratedTesting`／ERP setting 的可信 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未猜 CREATE；詳 [SS513 規格](modules/SYS/外部集成測試_SS513.md)。下一項 SYS SS601「監控節點設定」。
 
 前一接續點（2026-12-03）：SYS SS511「數據封存」已核對 CSiMES 編譯 Form／Designer／Basis Def／Relation／Config Def、Standard／Customer Production `wsSYS` 同 SHA 與 Standard Core `clsSYSUserLog`；完成五分頁 Vue DEV 合成設定和危險操作模擬，詳 [SS511 規格](modules/SYS/數據封存_SS511.md)。Core 引用 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 三張 relation，但 repo 無可信 DDL／metadata，桌機受保護 Oracle attachment 不存在，未查 MESTEST／猜 CREATE；未連 PostgreSQL／未做正式 API/schema。Form Confirm／Apply 密碼編碼不一致，Core 使用可逆 Base64，家用端 handoff 已列安全改造。SS512、SS513 已接續完成。
 

@@ -220,6 +220,7 @@ import SystemFunctionControl from './components/SystemFunctionControl.vue'
 import SystemDataArchive from './components/SystemDataArchive.vue'
 import SystemPasswordEncodeBase64 from './components/SystemPasswordEncodeBase64.vue'
 import SystemIntegratedTesting from './components/SystemIntegratedTesting.vue'
+import SystemMonitorNodeBasisDevPreview from './components/SystemMonitorNodeBasisDevPreview.vue'
 import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
 import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
 import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
@@ -1231,6 +1232,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:SYS:DATA ARCHIVE', label: '數據封存', shortLabel: '數據封存', functionNo: 'DATA ARCHIVE', moduleNo: 'SYS' },
         { id: 'function:SYS:PASSWORD ECODE BASE64', label: 'BASE64 密碼編解譯', shortLabel: 'BASE64 密碼工具', functionNo: 'PASSWORD ECODE BASE64', moduleNo: 'SYS' },
         { id: 'function:SYS:INTEGRATED TESTING', label: '外部集成測試', shortLabel: '集成測試', functionNo: 'INTEGRATED TESTING', moduleNo: 'SYS' },
+        { id: 'function:SYS:MONITOR NODE BASIS', label: '監控節點設定', shortLabel: '監控節點', functionNo: 'MONITOR NODE BASIS', moduleNo: 'SYS' },
       ],
     }],
   },
@@ -1324,6 +1326,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:DATA ARCHIVE': appBasePath + '/SYS/DataArchive',
   'function:SYS:PASSWORD ECODE BASE64': appBasePath + '/SYS/PasswordEncodeBase64',
   'function:SYS:INTEGRATED TESTING': appBasePath + '/SYS/IntegratedTesting',
+  'function:SYS:MONITOR NODE BASIS': appBasePath + '/SYS/MonitorNodeBasis',
   'function:ISU:ISSUE GROUP': appBasePath + '/ISU/IssueGroup',
   'function:ISU:ISSUE JOB': appBasePath + '/ISU/IssueJob',
   'function:ISU:ISSUE JOB MAP': appBasePath + '/ISU/IssueJobMap',
@@ -2273,6 +2276,7 @@ const isSs510FunctionControlPage = computed(() => activeMasterKey.value === 'fun
 const isSs511DataArchivePage = computed(() => activeMasterKey.value === 'function:SYS:DATA ARCHIVE')
 const isSs512PasswordEncodeBase64Page = computed(() => activeMasterKey.value === 'function:SYS:PASSWORD ECODE BASE64')
 const isSs513IntegratedTestingPage = computed(() => activeMasterKey.value === 'function:SYS:INTEGRATED TESTING')
+const isSs601MonitorNodeBasisPage = computed(() => activeMasterKey.value === 'function:SYS:MONITOR NODE BASIS')
 const isIu101IssueGroupPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE GROUP')
 const isIu102IssueJobPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB')
 const isIu103IssueJobMapPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB MAP')
@@ -5395,6 +5399,7 @@ async function signOut(): Promise<void> {
         <SystemDataArchive v-else-if="isSs511DataArchivePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemPasswordEncodeBase64 v-else-if="isSs512PasswordEncodeBase64Page" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemIntegratedTesting v-else-if="isSs513IntegratedTestingPage" class="framework-content" :development-preview="isDevelopmentPreview" @close="navigateHome" />
+        <SystemMonitorNodeBasisDevPreview v-else-if="isSs601MonitorNodeBasisPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobMapDevPreview v-else-if="isIu103IssueJobMapPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
