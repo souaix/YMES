@@ -1,5 +1,7 @@
 # 公司端待辦
 
+- [ ] PM_載具保養回收請一併協助尋找同部署版 `CarrierApi.GetRecycleGroupCandidates`／`CreateRecycleGroup` server Controller、Service、SQL／外部呼叫及部署版本；確認資料來源與 owner 後提供相關原生 DDL／metadata、CanSelect、分組編號、交易與重送語意。CarrierApi 專案線索沿用載具批次保養既有請求；不需憑證或業務資料。
+
 ## 2026-12-03 XX_PMCARRIERRECYCLEGROUP_THEIL PM_載具保養回收 DEV 交付
 - [x] 核對 THEIL frmCarrierRecycleGroup／Designer：候選載具雙 Grid、掃碼／Enter／Add、雙擊加入、CanSelect 檢查、重複防護、Confirm Group 與 Refresh；確認 Form 直接呼叫 CarrierApi。
 - [x] 完成 /YMES/PM/CarrierRecycleGroup DEV：候選／已選清單、輸入掃碼、雙擊加入、確認模擬群組、結果更新與登入者隔離 localStorage。新增 [PM_載具保養回收規格](docs/modules/PM/PM_載具保養回收功能_XX_PMCARRIERRECYCLEGROUP_THEIL.md)，更新索引、清冊、handoff 及兩端 TODO。
