@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：PM_ACCSOPBATCH PM_ACC SOP 批次複製（2026-12-03）
+- [x] 家用端修正 DEV 批次複製的跨帳號狀態、資料快照、損壞內容與鍵衝突防護，並修正合成日期預覽邊界；局部型檢、獨立複審與各版本 app-browser 合成操作紀錄見 [模組文件](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。未接正式 API，正式排程與交易仍待核。
 - [x] lookup 的遠端 YMES 唯讀 catalog：`tblPMFrequencyBasis`、`tblPMSOPBasis`、`tblEQPEquipmentType` 在非系統 schema 均未找到；`tblSYSYearDefinitionBasis`、`tblEQPEquipmentBasis`、`tblEQPAccessoryBasis` 已存在，app 對設備主檔有 CRUD，對年度與配件主檔無表級 CRUD／欄級 SELECT、INSERT、UPDATE。三個現有表欄位目前均無 default，仍須與來源逐欄比對；未查業務列或改權限。缺的來源 DDL 已列公司 PM506／SS205 與設備類別待辦，不能用年度推測草稿或設備類別未附原生 DDL 的 PG 參考檔直接建表。
 - [x] 家用端對 `XX_tblPMACCTypeSOPBasis`、`XX_tblPMACCMaintenancePlan`、`XX_tblPMACCMaintenancePlanLog` 已核 repo migrations/reference 與遠端 YMES PostgreSQL 唯讀 catalog；全 schema 精確及去底線同名表均不存在，repo 無三表可信 DDL，未查業務列或修改資料庫。原生 DDL／metadata 已列公司端既有待辦，取得前不猜 CREATE。
 - [x] 公司端完成 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)與 `/YMES/PM/AccSopBatchCopy` DEV；核對 THEIL Form／inline Designer、wsPM Service、clsPMBasis Core 與 XML helper。
