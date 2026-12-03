@@ -335,6 +335,7 @@
 - [x] 公司端已交付 DEV、來源規格及 API/schema handoff；SS310 已接續完成，公司端下一項 SYS SS311「序號調整」。
 
 ## HOME SYS SS308 Bin基本資料 handoff（2026-12-02）
+- [x] 隔離唯讀候選通過 27 項 fake 測試及實際 PostgreSQL adapter 的 16 項 disposable PG14 合成測試，涵蓋 NULL、排序、字面搜尋、分頁與撤除測試角色 SELECT；NaN 僅測 DataStamp。測試叢集與一次性憑證已清理，詳見 [SS308 模組](docs/modules/SYS/Bin基本資料_SS308.md)。其他數值欄位 NaN、執行中取消、其他 collation、跨頁並行與效能未驗；fake gate 不代表正式登入、Function／資料範圍 ACL，正式 route／HTTP、原生查詢語意及新增刪除交易仍待完成。
 - [x] `0152_ss308_temp_sample_bin.sql` 已正式建立 `"YMES".tblwiptemp_samplebin`，13 欄／8 個 default、0 constraint／index、app 無權限，postverify 通過、四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss308-0152-VBxs3hLP.dump` SHA-256 `22bdd3bbeedb13e0d4106834a3de8fc96c196d557337ed221fd4fe2d270ad201` 已完整讀取與 hash 驗證，尚未還原演練。來源 nonunique index 名稱／欄位待公司補充；正式 API 未開，Bin 數量／引用／交易與來源字元語意仍須補核。
 - [ ] Pull 最新 `main`，閱讀 [SS308 規格](docs/modules/SYS/Bin基本資料_SS308.md)。公司端已核 inline Form／Def、Standard／Customer Production Service、Core 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀檢查 YMES catalog／migrations／grants 與 `tblsysbin`、Bin quantity 儲存表及規格列出的引用表。repo 的 `mestest_prd_bin_source_ddl.sql`／CREATE-only reference 是既有 MESTEST dictionary 重建，曾遇 GET_DDL ORA-03135／ORA-12571；桌機本輪未 live 查，先核部署版欄位型別／長度／NULL／default、PK／FK／index／trigger，既有 relation 不重建。
@@ -2265,7 +2266,7 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 - [ ] Detail API 路由必須帶有效 MaterialOutNo；無單號不准回傳全表，無主檔／明細回空陣列。Component 查詢限同一 MaterialOutNo 並按 MaterialNo／MaterialLotNo 關聯；遵守 WinForms 欄位投影。
 - [x] 共用 `TBLINVTRANSACTIONLOG` source DDL／CREATE-only 沿用 WP605 reference；家用端先核 live schema，不從 Core `SELECT *` 推 MaterialOut 表結構。
 - [x] 合併 IV203／IV208 後，`npm run build` 的 Vue 型別檢查與 Vite production build 通過（1,013 modules；主 JS chunk 約 4.97 MB 並有 chunk-size warning）。
-- [ ] app-browser 尚未逐項操作 IV208 查詢、日期條件、選列與明細；瀏覽器控制問題記錄於 IV203 驗收項，待控制恢復後補驗。
+- [x] IV208 真元件副本在禁 fetch／XHR 的合成隔離頁完成 app-browser：Query 4 單、切換主單及明細／元件，修改條件清結果、單號查詢、建立日反序拒絕、出庫日期篩選，以及身份／DEV 切換清場；單元件型檢通過。版本與精確操作見 [IV208 模組](docs/modules/INV/領料單記錄.md)；未連正式 API／DB，其他日期邊界、查找選項、全部條件組合與正式權限仍待驗，正式查詢 API 和 ACL 仍待完成。
 - [x] 公司端未連 PostgreSQL、未建立 schema/migration、未實作正式 API 或部署；IV205、IV210 已完成，目前下一項依清冊為 IV206。
 
 ## 前項交接：IV203 開立領料單（2026-11-24）
