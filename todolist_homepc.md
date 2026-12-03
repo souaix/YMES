@@ -6375,3 +6375,11 @@ C:\Users\User
 - [ ] UI 依來源管理 ControlType／ControlName 唯讀、UpdateDBFlag／Description 可改；僅 UpdateDBFlag=1 可進 Group Control Privilege 選取清單。核實現有 UR104 PrivType=0 關聯、server-side user/group ACL，避免未授權修改可直接影響多個 MES Form。
 - [ ] 不要從 browser/API 任意載入或反射執行 ExecutionFile。若需要 Generate，改用 build pipeline 產出的簽章／allowlist manifest，並決定 manifest 與實際部署 Form version 的同步方式。
 - [ ] 核對 source upsert 的 FunctionNo+ControlName existence predicate 與 FunctionNo+FormName+ControlName update predicate 不一致、既存列只更新 Description、無 DataStamp/CAS、CollectionSQL 多列 transaction/partial failure；以 live unique key 決定自然鍵並測試 batch atomicity。不得複製 source SQL 字串串接。
+
+## HOME 2026-12-03 SYS SS511 數據封存 handoff
+
+- [ ] Pull 最新 main 並閱讀 [SS511 規格](docs/modules/SYS/數據封存_SS511.md)。公司端已核對 Form／Service／Core 並完成五分頁 Vue DEV；封存、刪除、目的端結構修正只是假資料模擬，未連 PostgreSQL、未做正式 API/schema。
+- [ ] 公司端未找到 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 的可信 Oracle DDL／metadata；桌機受保護 Oracle profile 不存在。家用端先唯讀核 YMES catalog／migrations／權限；不得從 Core DML 自行推 CREATE，需部署同版 Oracle DDL／dictionary 後才決定是否建缺表。
+- [ ] 若確認需要此設定 schema，核對欄位型別／BYTE-CHAR、NULL/default、PK／UK／FK、index、trigger；目的端密碼改用 server-side secret reference，設定 GET 不回密碼。舊 Core 以 Base64 解碼密碼（可逆），Form Confirm 與 Apply 對密碼輸入編碼不一致；不可複製此契約或字串 SQL。
+- [ ] FunctionKey `SS511` 授權保護 Archive Config／Basis／Relation API；server 驗證來源表與欄位 allowlist、唯一 Active 目的端、目的端不是 MES source。Archive／Delete 改由 server job 管理日期切片、父子順序、跨 DB 原子性、取消／重試／逐日結果與 event log；browser 不提供連線字串、SQL 或 DDL。
+- [ ] Schema compare 先提供唯讀差異；任何 DDL 修正須限制 identifier 與支援差異類型並有核准政策。原 Form 明示型別／長度 mismatch 不會由 Correct 修正；不要接受 browser 任意差異 SQL。

@@ -1,6 +1,10 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：SYS SS510「表單控制項設定」已核對專案編譯的 inline Form／Designer、CSiMES／THEIL 同雜湊 `wsSYS`／`clsSYSFunction`，完成合成 Function／Control 清單、UpdateDBFlag 與 Description 編輯及 DEV manifest 掃描／儲存；詳 [SS510 規格](modules/SYS/表單控制項設定_SS510.md)。Core 確認 `tblSYSFunctionControl` 是實際 relation，但無可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。記錄 Generate 會載入 DLL／建立 Form／寫登錄、UpdateDBFlag 控制群組權限，以及 Upd 既存列只改 Description、FunctionNo+ControlName 與 Module／Form predicate 不一致。未連 PostgreSQL／未做正式 API/schema；下一項 SS511「數據封存」，持續依清冊開發。
+最新接續點（2026-12-03）：SYS SS511「數據封存」已核對 CSiMES 編譯 Form／Designer／Basis Def／Relation／Config Def、Standard／Customer Production `wsSYS` 同 SHA 與 Standard Core `clsSYSUserLog`；完成五分頁 Vue DEV 合成設定和危險操作模擬，詳 [SS511 規格](modules/SYS/數據封存_SS511.md)。Core 引用 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG` 三張 relation，但 repo 無可信 DDL／metadata，桌機受保護 Oracle attachment 不存在，未查 MESTEST／猜 CREATE；未連 PostgreSQL／未做正式 API/schema。Form Confirm／Apply 密碼編碼不一致，Core 使用可逆 Base64，家用端 handoff 已列安全改造。下一項 SYS SS512「BASE64 密碼編解譯」，依清冊持續開發。
+
+前一接續點（SS510）：表單控制項設定已完成；詳下方交接紀錄。
+
+前一接續點（2026-12-03）：SYS SS510「表單控制項設定」已核對專案編譯的 inline Form／Designer、CSiMES／THEIL 同雜湊 `wsSYS`／`clsSYSFunction`，完成合成 Function／Control 清單、UpdateDBFlag 與 Description 編輯及 DEV manifest 掃描／儲存；詳 [SS510 規格](modules/SYS/表單控制項設定_SS510.md)。Core 確認 `tblSYSFunctionControl` 是實際 relation，但無可信 Oracle DDL／metadata，桌機受保護 Oracle attachment 不存在，未連 MESTEST／猜 CREATE。記錄 Generate 會載入 DLL／建立 Form／寫登錄、UpdateDBFlag 控制群組權限，以及 Upd 既存列只改 Description、FunctionNo+ControlName 與 Module／Form predicate 不一致。未連 PostgreSQL／未做正式 API/schema；SS511 已接續完成，詳上方最新接續點。
 
 前次接續點（2026-12-03）：XX_PMACCRECYCLEGROUP_THEIL「PM_ACC 保養回收功能」已核對 THEIL Form／Designer 與 AccessoryApi consumer；完成掃碼／輸入、雙擊選取、CanSelect 防護與 Confirm Group DEV，詳 [規格](modules/PM/PM_ACC保養回收功能_XX_PMACCRECYCLEGROUP_THEIL.md)。本機未找到 AccessoryApi server Controller／Service／SQL/Core，CanSelect 規則、群組 side effect 與資料物件未知，未猜 DDL。PM_JACK 與已完成 PM303 共用 frmPMWoFinish／PM_WOFinish_EQM_THEIL.dll；已將 PM_JACK 路由到既有 WorkOrderFinish 頁面，不另複刻相同 UI。公司端只做 DEV 假資料與唯讀 Oracle metadata，不連 PostgreSQL、不做正式 API/schema／migration／部署。
 

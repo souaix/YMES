@@ -217,6 +217,7 @@ import SystemModuleDevPreview from './components/SystemModuleDevPreview.vue'
 import SystemConnectionMonitor from './components/SystemConnectionMonitor.vue'
 import SystemBulletin from './components/SystemBulletin.vue'
 import SystemFunctionControl from './components/SystemFunctionControl.vue'
+import SystemDataArchive from './components/SystemDataArchive.vue'
 import SystemFunctionDevPreview from './components/SystemFunctionDevPreview.vue'
 import SystemTableDevPreview from './components/SystemTableDevPreview.vue'
 import SystemFlowDevPreview from './components/SystemFlowDevPreview.vue'
@@ -1225,6 +1226,7 @@ const fallbackMenuTree: MenuNode[] = [
         { id: 'function:SYS:CONNECTIONMONITOR', label: '連線狀況', shortLabel: '連線狀況', functionNo: 'CONNECTIONMONITOR', moduleNo: 'SYS' },
         { id: 'function:SYS:BULLETIN', label: '網頁佈告欄', shortLabel: '網頁佈告欄', functionNo: 'BULLETIN', moduleNo: 'SYS' },
         { id: 'function:SYS:SYS FUNCTION CONTROL', label: '表單控制項設定', shortLabel: '表單控制項', functionNo: 'SYS FUNCTION CONTROL', moduleNo: 'SYS' },
+        { id: 'function:SYS:DATA ARCHIVE', label: '數據封存', shortLabel: '數據封存', functionNo: 'DATA ARCHIVE', moduleNo: 'SYS' },
       ],
     }],
   },
@@ -1315,6 +1317,7 @@ const menuRoutes: Record<string, string> = {
   'function:SYS:CONNECTIONMONITOR': appBasePath + '/SYS/ConnectionMonitor',
   'function:SYS:BULLETIN': appBasePath + '/SYS/Bulletin',
   'function:SYS:SYS FUNCTION CONTROL': appBasePath + '/SYS/SystemFunctionControl',
+  'function:SYS:DATA ARCHIVE': appBasePath + '/SYS/DataArchive',
   'function:ISU:ISSUE GROUP': appBasePath + '/ISU/IssueGroup',
   'function:ISU:ISSUE JOB': appBasePath + '/ISU/IssueJob',
   'function:ISU:ISSUE JOB MAP': appBasePath + '/ISU/IssueJobMap',
@@ -2260,6 +2263,7 @@ const isSs503IssueFormPage = computed(() => activeMasterKey.value === 'function:
 const isSs508ConnectionMonitorPage = computed(() => activeMasterKey.value === 'function:SYS:CONNECTIONMONITOR')
 const isSs509BulletinPage = computed(() => activeMasterKey.value === 'function:SYS:BULLETIN')
 const isSs510FunctionControlPage = computed(() => activeMasterKey.value === 'function:SYS:SYS FUNCTION CONTROL')
+const isSs511DataArchivePage = computed(() => activeMasterKey.value === 'function:SYS:DATA ARCHIVE')
 const isIu101IssueGroupPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE GROUP')
 const isIu102IssueJobPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB')
 const isIu103IssueJobMapPage = computed(() => activeMasterKey.value === 'function:ISU:ISSUE JOB MAP')
@@ -5374,6 +5378,7 @@ async function signOut(): Promise<void> {
         <SystemConnectionMonitor v-else-if="isSs508ConnectionMonitorPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemBulletin v-else-if="isSs509BulletinPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <SystemFunctionControl v-else-if="isSs510FunctionControlPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
+        <SystemDataArchive v-else-if="isSs511DataArchivePage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueGroupDevPreview v-else-if="isIu101IssueGroupPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobDevPreview v-else-if="isIu102IssueJobPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />
         <IssueJobMapDevPreview v-else-if="isIu103IssueJobMapPage" class="framework-content" :development-preview="isDevelopmentPreview" :current-user-no="currentUser?.userNo || ''" @close="navigateHome" />

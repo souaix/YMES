@@ -2,6 +2,10 @@
 
 ## 最新接續狀態（2026-12-03）
 
+SYS SS511「數據封存」公司端已核對 CSiMES 編譯 Form／Designer／三個 Def Form、Standard／Customer Production `wsSYS` 同 SHA 與 Standard Core `clsSYSUserLog`，完成五分頁 Vue DEV 假資料及規格／家用端 handoff。Core 引用 `TBLSYSARCHIVEBASIS`、`TBLSYSARCHIVERELATION`、`TBLSYSARCHIVECONFIG`，但缺可信 DDL／metadata；桌機沒有受保護 Oracle profile，未查 MESTEST／猜 CREATE，未連 PostgreSQL／未做正式 API/schema。下一項依清冊 SYS SS512「BASE64 密碼編解譯」，接續工作詳 [公司端交接檔](CODEX_HANDOFF_OFFICEPC.md) 與 [SS511 規格](modules/SYS/數據封存_SS511.md)。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署。
+
+## 前次全清冊接續狀態（2026-12-03）
+
 SYS SSB01／SSB04 與 ISU IU101–IU104、IU201–IU203 已完成公司端 Vue DEV、來源規格與家用端 handoff。IU202 的 JobLog／LogDetail 缺可信 Oracle DDL／metadata，未猜 DDL。詳 [IU202 規格](modules/ISU/簽核記錄查詢_IU202.md)、[公司端待辦](../todolist_officepc.md) 與 [家用端待辦](../todolist_homepc.md)。全清冊比對後下一個缺模組規格項目為 OP104「作業站基本資料」。公司端不連 YMES PostgreSQL、不做正式 API/schema／部署；完成一項即正常 commit/push，再接續下一個缺規格模組。
 
 ## 後續最新進度（2026-12-02）
