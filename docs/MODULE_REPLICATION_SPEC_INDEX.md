@@ -1,6 +1,8 @@
 # MES WinForms 復刻規格索引
 
-- SS603「監控程序日誌查詢」：[Form／Service／Core／Agent 規格與家用端唯讀 API/schema handoff](modules/SYS/監控程序日誌查詢_SS603.md)。核對 CSiMES／THEIL Form、三套 wsSYS、Standard／THEIL Query Core、CSiMES／THEIL Agent 同 SHA；完成節點／程序／監控方式／日期篩選與狀態歷程 DEV。Agent 只在狀態改變時寫 `tblSYSMonitorLog`；Form 將日期控件時間截成整日查詢。DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE；下一項 SYS SS604「監控節點日誌查詢」。
+- SS604「監控節點日誌查詢」：[Form／Service／Core／Agent 規格與家用端唯讀 API/schema handoff](modules/SYS/監控節點日誌查詢_SS604.md)。核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core、CSiMES／THEIL Agent；完成節點 IP／名稱／狀態／日期篩選與狀態歷程 DEV。Agent 首次觀測或狀態改變才寫 `tblSYSMonitorNodeLog`；Form 日期截為整日。DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE；舊 Core 無排序／分頁、字串拼接與全量讀取。
+
+- SS603「監控程序日誌查詢」：[Form／Service／Core／Agent 規格與家用端唯讀 API/schema handoff](modules/SYS/監控程序日誌查詢_SS603.md)。核對 CSiMES／THEIL Form、三套 wsSYS、Standard／THEIL Query Core、CSiMES／THEIL Agent 同 SHA；完成節點／程序／監控方式／日期篩選與狀態歷程 DEV。Agent 只在狀態改變時寫 `tblSYSMonitorLog`；Form 將日期控件時間截成整日查詢。DDL／metadata 缺件，桌機無受保護 Oracle profile，未猜 CREATE；後續依清冊盤點。
 
 - SS602「監控程序設定」：[Form／Service／Core／Agent 規格與家用端 API／schema handoff](modules/SYS/監控程序設定_SS602.md)。核對 CSiMES／THEIL 六個 Form 同 SHA、三套 wsSYS Service 同 SHA、Standard／THEIL Query／Core 同 SHA；完成程序主檔、檔案／介面與異常規則 DEV。Agent 只接受 IIS＋介面、Service＋檔案配對；動態錯誤 SQL 必須服務端限制識別字與參數化。直接表 DDL／metadata 缺件，桌機沒有受保護 Oracle profile，未猜 CREATE；SS603 已接續完成。
 

@@ -2,7 +2,7 @@
 
 ## 最新接續狀態（2026-12-03）
 
-SYS SS603「監控程序日誌查詢」已核對 CSiMES／THEIL Form、CSiMES Standard／Customer Production／THEIL Service、Standard／THEIL Query Core 與 CSiMES／THEIL Agent；完成 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成歷程查詢。`tblSYSMonitorLog` 同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。Agent 只在狀態變化時寫歷程；舊 Core 無條件上限，家用端須新增唯讀授權、日期範圍與分頁。詳 [SS603 規格](modules/SYS/監控程序日誌查詢_SS603.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。下一項 SYS SS604「監控節點日誌查詢」。
+SYS SS604「監控節點日誌查詢」已核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core 與 Agent，完成 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成查詢。`tblSYSMonitorNodeLog` 同版 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile 不存在，未查 MESTEST／猜 CREATE。Agent 首次觀測或狀態改變才寫歷程；舊 Core 全量讀取、字串拼接且無分頁，家用端須加唯讀授權、節點範圍、日期上限及穩定分頁。詳 [SS604 規格](modules/SYS/監控節點日誌查詢_SS604.md)、[公司端待辦](../todolist_officepc.md)、[家用端待辦](../todolist_homepc.md)。接著依選單清冊盤點尚未完成的功能。
 
 ## 前一接續狀態（2026-12-03）
 

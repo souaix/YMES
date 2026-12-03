@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## HOME handoff：SYS SS604 監控節點日誌查詢（2026-12-03）
+- [x] 公司端完成 [SS604 Form／Service／Core／Agent 規格](docs/modules/SYS/監控節點日誌查詢_SS604.md) 與 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
+- [ ] 以家用端唯讀 catalog／migration 核對 Agent 寫入的 `tblSYSMonitorNodeLog` 是否已存在、欄位、型別、nullable/default、PK／index、owner 與 app 權限；公司桌機缺同版 Oracle DDL／受保護 profile，沒有猜 CREATE-only。先核實部署 Agent 是否已使用既有表，避免重複建表。
+- [ ] 建立受授權唯讀 API，以參數化條件支援 NodeIPAddress、NodeName、NodeStatus 與 MonitorTime 起迄；限制使用者可查節點、日期跨度和分頁筆數，提供穩定排序。禁止瀏覽器傳送 AdditionalXml／任意 SQL，也不提供一般使用者寫入／刪除日誌端點。
+- [ ] 核對 NodeStatus／SendMail 正式 ValueList label、Agent 首次觀測及狀態變化紀錄語意、`MonitorTime Desc` 最新狀態查詢索引／查詢計畫。Agent 每次監控會讀該節點歷程而未限制只取一筆，需評估效能。
+
 ## HOME handoff：SYS SS603 監控程序日誌查詢（2026-12-03）
 - [x] 公司端完成 [SS603 Form／Service／Core／Agent 規格](docs/modules/SYS/監控程序日誌查詢_SS603.md) 與 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成唯讀查詢；未連 YMES PostgreSQL、未做正式 API/schema。
 - [ ] 以家用端唯讀 catalog／既有 migration 確認 Agent 寫入的 `tblSYSMonitorLog` 是否已存在、欄型、nullable/default、PK／UK／index／partition，及 `SerialNo`／MonitorTime 索引；公司桌機無同版 DDL／受保護 Oracle profile，未猜 CREATE-only。Agent 寫狀態變更歷程，避免建出重複來源表。

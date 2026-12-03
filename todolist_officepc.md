@@ -1,5 +1,12 @@
 # 公司端待辦
 
+## 2026-12-03 SYS SS604 監控節點日誌查詢公司端交付
+- [x] PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer 同 SHA、Standard／Customer Production 的 CSiMES／THEIL wsSYS Service 同 SHA、Standard clsBasis_Query 同 SHA、CSiMES／THEIL Agent 同 SHA；追出首次觀測／狀態異動後寫 `tblSYSMonitorNodeLog` 的欄位與狀態語意。
+- [x] 完成 `/YMES/SYS/MonitorNodeLogQuery` DEV 假資料唯讀畫面：節點 IP／名稱／NodeStatus／日期篩選、狀態色彩、ExceptionInfo／SendMail／NoticeGroupNo；表現 Form 的日期只傳日及按查詢才顯示結果，沒有呼叫 Agent／Service／API／SQL。
+- [x] 新增 [SS604 規格與家用端唯讀 API/schema handoff](docs/modules/SYS/監控節點日誌查詢_SS604.md)，更新 App fallback menu／route、規格索引、選單清冊、兩端 TODO 與桌機交接。
+- [ ] `tblSYSMonitorNodeLog` 同版可信 Oracle DDL／metadata 缺件；本桌機受保護 Oracle profile／attachment 不存在，未連 MESTEST、未猜欄型或 CREATE-only。家用端先確認 Agent 歷程表與既有 schema／migration，勿盲目重建。
+- [x] 公司端未連 PostgreSQL、未實作／驗收正式 API/schema／migration／部署；完成靜態檢閱與 `git diff --check`，未執行 build／test/browser。舊 Core `Select *`、字串拼接、無日期必填／排序／分頁；下一步依清冊盤點尚未完成的功能。
+
 ## 2026-12-03 SYS SS603 監控程序日誌查詢公司端交付
 - [x] PowerShell 5.1 核對 CSiMES／THEIL inline Form／Designer 同 SHA、CSiMES Standard／Customer Production／THEIL wsSYS Service 同 SHA、Standard／THEIL Query Core 同 SHA、CSiMES／THEIL Agent 同 SHA；追出 `tblSYSMonitorLog` 新增、狀態變化條件及寫入欄位。
 - [x] 完成 `/YMES/SYS/MonitorServiceLogQuery` DEV 假資料唯讀畫面：節點 IP／名稱／程序名稱／MonitorType／日期條件、狀態色彩、SendMail／NoticeGroupNo／ExceptionInfo、SerialNo 排序。保留 Form 日期只傳日、Core 含界整日的行為；沒有呼叫 Service、Agent、NLog、API 或 SQL。

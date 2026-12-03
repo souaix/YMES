@@ -1,6 +1,6 @@
 # Codex handoff：公司端接續資料
 
-最新接續點（2026-12-03）：SYS SS603「監控程序日誌查詢」已核對 CSiMES／THEIL 同 SHA Form、CSiMES Standard／Customer Production／THEIL wsSYS Service、Standard／THEIL Query Core 與 CSiMES／THEIL Agent。完成 `/YMES/SYS/MonitorServiceLogQuery` Vue DEV 合成歷程查詢；Agent 只在程序狀態改變時寫 `tblSYSMonitorLog`，WinForms 起訖參數會截成日期。表 DDL／metadata 缺件、桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST／猜 CREATE。舊 Query 會無條件讀取未分頁結果，家用端需唯讀授權、日期限制、參數化及分頁上限。詳 [SS603 規格與家用端 handoff](modules/SYS/監控程序日誌查詢_SS603.md)。下一項 SYS SS604「監控節點日誌查詢」。
+最新接續點（2026-12-03）：SYS SS604「監控節點日誌查詢」已核對 CSiMES／THEIL 同 SHA Form、四套 wsSYS Service、Standard／THEIL Query Core 與 Agent。完成 `/YMES/SYS/MonitorNodeLogQuery` Vue DEV 合成歷程查詢；Agent 首次觀測或節點狀態改變才寫 `tblSYSMonitorNodeLog`，Form 日期只傳日。表 DDL／metadata 缺件、桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST／猜 CREATE。舊 Query 全量 `Select *`、字串拼接且沒有排序／上限，家用端需唯讀授權、節點範圍、日期限制、參數化及穩定分頁。詳 [SS604 規格與家用端 handoff](modules/SYS/監控節點日誌查詢_SS604.md)。下一步依選單清冊盤點尚未完成的功能。
 
 前一接續點（2026-12-03）：SYS SS602「監控程序設定」已核對 CSiMES／THEIL 六個 Form、CSiMES Standard／Customer Production／THEIL wsSYS Service、Standard／THEIL Query／Core 同 SHA，並核對 CSiMES／THEIL Monitor Agent 同 SHA。完成 `/YMES/SYS/MonitorServiceBasis` Vue DEV 主檔、File／InterFace／Error 明細；新增 [SS602 規格與家用端 API/schema handoff](modules/SYS/監控程序設定_SS602.md)。四張直接表同版可信 Oracle DDL／metadata 缺件，桌機受保護 Oracle profile／attachment 不存在，未查 MESTEST／猜 CREATE。Agent 動態組合錯誤 SQL，家用端需伺服器識別字 allowlist 與參數化。SS603 已接續完成。
 
