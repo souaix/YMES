@@ -6396,6 +6396,8 @@ C:\Users\User
 
 ## HOME 2026-12-03 SYS SS512 BASE64 密碼編解譯 handoff
 
+- [x] 已新增 [SS512 可攜式 Node 合成回歸](tests/isolated/ss512-base64/README.md)：解析真 Vue SFC 的 TypeScript AST 並執行兩個轉換函式，23 項通過、root 重跑通過且 github_audit 獨立靜態複審未見阻擋。僅驗合成函式，非瀏覽器互動／身分 gate／正式 ACL 或部署驗收；孤立 surrogate 與 .NET 不同，未宣稱所有異常 UTF-8 相容。
+
 - [x] DEV 預覽以非空登入身分 gate 並切身分／DEV 清場；輸入改變清舊結果，Base64 僅接受四種 ASCII 空白且保留解碼首 BOM；孤立 UTF-16 surrogate 明確拒絕，與 .NET 預設替換有意不同。局部 vue-tsc、12 項合成函式斷言及獨立靜態複審通過；不推定異常 UTF-8 全部相容。
 - [x] 55327 app-browser 合成測試（wrapper `a1b4a079`／DEV `9ac6f360`）：中文😀 的 UTF-8 Base64 往返、NBSP 拒絕並清舊輸出、首 BOM 字元碼點 `[65279,65]`、改原文清舊編碼、QA-B 清空四欄及關 DEV 顯示正式頁未啟用。未用真密碼；測試站已停止。正式 Function ACL 及正式啟用仍待核。
 
