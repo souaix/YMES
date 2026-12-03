@@ -1,12 +1,17 @@
 # WPP06 Bump MAP 檔案管理
 
+## 2026-12-03 隔離 PostgreSQL 來源候選
+
+- `tests/isolated/wpp06-bumpmap-read/PostgresSource.cs` 加入未接正式路由的唯讀交易與五欄映射；舊 handler／command 46 項合成檢查重跑通過。另 `tests/isolated/wpp06-bumpmap-read-pg` 在全新本機 PostgreSQL 14.25／C locale、手工對照 0145 的兩張合成表，以真 Npgsql 查詢通過 13 項：State／History 排序、資料型別、字面 `%_`／Unicode、日期端點與小數秒、分頁、取消及測試角色撤 SELECT 後 fail closed。測試 role／gate 均為假，未使用正式 DB、憑證或權限。
+- QA 叢集 ID `7714859351597149320` 核身分、data directory、port／database 與路徑後停止，資料與一次性憑證已清，15575 無 listener。未驗真 HTTP／Function 或資料範圍 ACL、不同 collation、timeout、跨頁併發及效能；日期秒精度與原生相容性仍需確認。來源表已由 0145 建立，不授予 app 任何權限；Upload／Scrap／Download 與 File Service 不在本候選範圍。
+
 ## 家用端唯讀查詢隔離候選（2026-12-02）
 
 `tests/isolated/wpp06-bumpmap-read/` 提供未接線的 State／History 查詢 handler、固定五欄 Npgsql command、fake ACL 與記憶體合成測試。兩張表的可信來源 DDL／metadata 與 0145 正式建表紀錄見 [WPP07 模組](Bump_MAP疊圖作業.md)；0145 建表時 app 沒有表權限，此次沒有讀或更動正式資料庫。候選要求非空字面 WaferLot prefix 或完整時間範圍、分頁與 5 秒命令 timeout；時間採秒精度及含起訖，PG 小數秒差異、非 ASCII collation、跨頁一致與效能仍須釐清。
 
-本機未找到可用獨立 PostgreSQL／Docker，本輪只驗合成 handler 與 Npgsql 命令參數，沒有執行真 SQL、真 HTTP／授權或正式 API，未接 File Service、上傳、報廢或下載。正式 Function／資料範圍 ACL、source 同步、最小 SELECT 和隔離 PG／HTTP 驗證仍未完成；詳細測試與限制見候選 README。
+先前該輪只驗合成 handler 與 Npgsql 命令參數；後續隔離 PG 測試見上節。真 HTTP／授權或正式 API 尚未驗，未接 File Service、上傳、報廢或下載。正式 Function／資料範圍 ACL、source 同步、最小 SELECT 和隔離 HTTP 驗證仍未完成；詳細測試與限制見候選 README。
 
-獨立複審後，候選對空 prefix 與字面 prefix 兩邊均明確指定 PostgreSQL `COLLATE "C"`，並在 handler 對 NUL 與未配對 UTF-16 surrogate 回 400；合法補充字元保留。重跑 46 項 handler／command 合成檢查通過；真正 PostgreSQL 的 collation／SQL 行為仍須隔離整合測試，不能把假資料結果當成實庫驗收。
+獨立複審後，候選對空 prefix 與字面 prefix 兩邊均明確指定 PostgreSQL `COLLATE "C"`，並在 handler 對 NUL 與未配對 UTF-16 surrogate 回 400；合法補充字元保留。重跑 46 項 handler／command 合成檢查通過；後續 C locale 合成 PG 測試見上節，不能推論所有 collation 或正式資料。
 
 ## 來源與入口
 
