@@ -1,6 +1,8 @@
 # 家裡電腦接手清單
 
 ## HOME handoff：RTP02 晶圓視覺化報表（2026-12-03）
+- [x] 家用端修正 DEV 查詢／選列／身分變更後的舊結果與舊圖，並加入日期驗證；局部型檢、靜態複審與 app-browser 合成操作已記 [模組](docs/modules/RPT/晶圓視覺化報表_RTP02.md)。未實際驗證下載檔或正式 API。
+- [ ] 核對正式迄日時分秒契約：DEV 的 datetime-local 迄值以選取分鐘的 :00 計算，來源預設為 23:59:59；來源是否將任意分鐘擴為整分鐘尚未證實，現有 fixture 無秒，需同版證據及含秒測試。
 - [x] 公司端依 inline Form／Designer、`wsWIP.LoadCPWIPWaferBINSummaryRPT`／`LoadWaferMapBysummaryPlus`、`clsLot` 與 `clsWaferExportHanlder` 完成 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)及 `/YMES/RPT/WaferVisualizationReport` DEV；覆蓋 Final／History、單片 Wafer Map、同程式／工單／客戶批號／尺寸匯出限制。
 - [ ] 家用端先核對 `TBL_CPWIPWAFERBINSUMMARY`、`TBL_CPWIPWAFERMAP`、`TBL_CPWIPWAFERBINDEFINE`、`tbl_CPWIPWaferParameter`、System Bin／Parameter 與 MO／Lot／Contact 關聯的 live schema／既有 migration；公司端未取得同版 Oracle DDL／metadata，沒有提供猜測 CREATE-only。唯讀報表不應為此複製主檔表。
 - [ ] 實作 ACL 保護、參數化、限制日期跨度／分頁的唯讀 summary API，Final=`CurVersion=1`、History=全部版本；Map 使用 WaferSerialNo + MONo + SlotNo 複合 key。維持 25 片、多片同 Program／Version、同 MO／CustomerLot、同 SizeX／SizeY 的匯出守門。
