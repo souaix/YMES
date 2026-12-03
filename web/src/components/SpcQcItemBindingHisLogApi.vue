@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 type BindType = 1 | 2 | 3 | 4
 type QcItemType = 0 | 1 | 2 | 3 | 4
@@ -69,6 +69,41 @@ const noticeKind = ref<'info' | 'success' | 'error'>('info')
 let requestVersion = 0
 let itemRequestVersion = 0
 
+function clearHistory(): void {
+  requestVersion++
+  loading.value = false
+  appliedQuery.value = null
+  searched.value = false
+  for (const tab of tabs) dataByTab[tab.key] = { page: 1, response: null }
+}
+function clearItemOptions(): void {
+  itemRequestVersion++
+  itemLoading.value = false
+  itemOptions.value = []
+  itemPage.value = 1
+  itemPageCount.value = 0
+  itemTotal.value = 0
+}
+watch(query, () => {
+  clearHistory()
+  error.value = ''
+  notice.value = '查詢條件已變更，請重新按 Query。'
+  noticeKind.value = 'info'
+}, { deep: true, flush: 'sync' })
+watch(() => query.value.qcItemType, clearItemOptions, { flush: 'sync' })
+watch(itemSearch, () => {
+  clearItemOptions()
+  query.value.qcItemNo = ''
+}, { flush: 'sync' })
+watch(() => props.apiBaseUrl, () => {
+  clearHistory(); clearItemOptions()
+  query.value.qcItemNo = ''
+  error.value = ''
+  notice.value = '連線環境已變更，請重新查詢。'
+  noticeKind.value = 'info'
+}, { flush: 'sync' })
+onBeforeUnmount(() => { requestVersion++; itemRequestVersion++ })
+
 const currentTab = computed(() => tabs.find((tab) => tab.key === activeTab.value)!)
 const currentData = computed(() => dataByTab[activeTab.value])
 const currentResponse = computed(() => currentData.value.response)
@@ -106,6 +141,12 @@ function onTypeChange(event: Event): void {
   itemTotal.value = 0
 }
 
+function onStatusChange(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value
+  query.value.executeStatus = value === '' ? '' : Number(value) as ExecuteStatus
+  if (value !== '') query.value.executeStatusEnabled = true
+}
+
 async function searchItems(page = 1): Promise<void> {
   error.value = ''
   if (query.value.qcItemType === '') {
@@ -120,6 +161,7 @@ async function searchItems(page = 1): Promise<void> {
     const url = apiUrl('/items', { qcItemType: query.value.qcItemType, search: itemSearch.value.trim(), page, pageSize: 100 })
     const response = await readJson<ItemOptionsResponse>(await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } }))
     if (version !== itemRequestVersion) return
+    if (!response || !Array.isArray(response.items)) throw new Error('QC Item 回應格式無效。')
     itemPage.value = response.page
     itemPageCount.value = response.pageCount
     itemTotal.value = response.totalCount
@@ -155,11 +197,14 @@ async function loadHistory(tab: TabKey, page: number, criteria: QueryState): Pro
   error.value = ''
   const target = tabs.find((item) => item.key === tab)!
   const version = ++requestVersion
+  dataByTab[tab] = { page: 1, response: null }
+  searched.value = false
   loading.value = true
   try {
     const url = apiUrl('', valuesFor(criteria, target.bindType, page))
     const response = await readJson<HistoryResponse>(await fetch(url, { credentials: 'include', headers: { Accept: 'application/json' } }))
     if (version !== requestVersion) return
+    if (!response || !Array.isArray(response.parents) || response.parents.some((parent) => !Array.isArray(parent?.events))) throw new Error('綁定紀錄回應格式無效。')
     dataByTab[tab] = { page: response.page, response }
     searched.value = true
     notice.value = `${target.label} 查詢完成：${response.totalCount} 組綁定，本頁 ${response.parents.reduce((sum, parent) => sum + parent.events.length, 0)} 筆歷程。`
@@ -175,8 +220,10 @@ async function loadHistory(tab: TabKey, page: number, criteria: QueryState): Pro
 }
 
 async function runQuery(): Promise<void> {
+  clearHistory()
   error.value = ''
   if (!query.value.fromDate || !query.value.endDate) error.value = 'From Date 與 To Date 為必填條件。'
+  else if (!Number.isFinite(new Date(query.value.fromDate).getTime()) || !Number.isFinite(new Date(query.value.endDate).getTime())) error.value = '日期格式無效。'
   else if (query.value.fromDate > query.value.endDate) error.value = 'From Date 必須早於或等於 To Date。'
   else if (new Date(query.value.endDate).getTime() - new Date(query.value.fromDate).getTime() > 366 * 24 * 60 * 60 * 1000) error.value = '日期區間不可超過 366 天。'
   else if (query.value.qcItemTypeEnabled && query.value.qcItemType !== '' && !query.value.qcItemNo) error.value = '已啟用 QC Item Type 篩選時，請先搜尋並選擇 QC Item 或 Group。'
@@ -186,7 +233,6 @@ async function runQuery(): Promise<void> {
     return
   }
   appliedQuery.value = { ...query.value }
-  for (const tab of tabs) dataByTab[tab.key] = { page: 1, response: null }
   await loadHistory(activeTab.value, 1, appliedQuery.value)
 }
 
@@ -216,7 +262,7 @@ function formatDate(value: string): string { return value.replace('T', ' ') }
       <div class="filter-grid">
         <label class="toggle-field"><span><input v-model="query.qcItemTypeEnabled" type="checkbox"> QC Item Type</span><select :value="query.qcItemType" @change="onTypeChange"><option value="">全部類型</option><option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
         <div class="lookup-field"><label for="qc-item-search">QC Item / Group</label><div class="lookup-row"><input id="qc-item-search" v-model="itemSearch" type="search" maxlength="100" :disabled="query.qcItemType === ''" placeholder="輸入編號或名稱"><button class="button" type="button" :disabled="query.qcItemType === '' || itemLoading" @click="searchItems(1)">{{ itemLoading ? '搜尋中…' : '搜尋' }}</button></div><select v-model="query.qcItemNo" :disabled="query.qcItemType === ''"><option value="">選擇 Issue = 2 的項目</option><option v-for="item in itemOptions" :key="item.no" :value="item.no">{{ item.no }} — {{ item.name }}</option></select><span v-if="itemPageCount > 1" class="lookup-pages"><button class="text-button" type="button" :disabled="itemPage <= 1 || itemLoading" @click="searchItems(itemPage - 1)">上一頁</button>{{ itemPage }} / {{ itemPageCount }} · {{ itemTotal }} 筆<button class="text-button" type="button" :disabled="itemPage >= itemPageCount || itemLoading" @click="searchItems(itemPage + 1)">下一頁</button></span></div>
-        <label class="toggle-field"><span><input v-model="query.executeStatusEnabled" type="checkbox"> ExecuteStatus</span><select v-model="query.executeStatus"><option value="">全部狀態</option><option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
+        <label class="toggle-field"><span><input v-model="query.executeStatusEnabled" type="checkbox"> ExecuteStatus</span><select :value="query.executeStatus" @change="onStatusChange"><option value="">全部狀態</option><option v-for="option in statusOptions" :key="option.value" :value="option.value">{{ option.label }}</option></select></label>
         <label class="date-field"><span>Binding His Time · From</span><input v-model="query.fromDate" type="datetime-local" step="1"></label>
         <label class="date-field"><span>To</span><input v-model="query.endDate" type="datetime-local" step="1"></label>
       </div>

@@ -211,7 +211,7 @@ public sealed class Qc216QcItemBindingHistoryRepository(NpgsqlDataSource dataSou
         ValidateCode(query.QcItemNo, "QC Item", 25);
         if (query.FromDate is null || query.EndDate is null)
             throw new Qc216RuleException(400, "From Date 與 To Date 為必填條件，並包含起訖時間。");
-        if (query.FromDate >= query.EndDate) throw new Qc216RuleException(400, "From Date 必須早於或等於 To Date。");
+        if (query.FromDate > query.EndDate) throw new Qc216RuleException(400, "From Date 必須早於或等於 To Date。");
         if (query.EndDate.Value - query.FromDate.Value > TimeSpan.FromDays(366))
             throw new Qc216RuleException(400, "日期區間不可超過 366 天。");
     }

@@ -13,6 +13,9 @@
 ## QC215 匯入中斷與部分成功
 - [ ] 真 MVC／合成逐列執行器已重現第二列連線例外使 HTTP 500 丟失第一列結果，15 項控制流檢查及獨立複審通過；不代表真 DB commit 已觀察。畫面候選加結果不明、重送及 DEV 帳號資料分隔，另修離頁後舊回應導頁／下載；55 項合成 setup 測試、型檢、獨立複審及新版 app-browser 指定合成操作通過，後續仍需完整 App／正式驗收及 server 持久化冪等，詳 [QC215 模組](docs/modules/QC/計數品管項目匯入.md)。
 
+## SC216 日期邊界候選
+- [ ] 修正 API 錯誤拒絕同秒起訖及畫面舊結果殘留、隱藏篩選與 DEV 零秒含界；七項真 MVC、20 項 Vue 合成測試和 app-browser 指定合成操作通過，尚待 PostgreSQL 含界查詢、完整 App／正式驗收，未部署。詳 [模組](docs/modules/SPC/品管項目綁定紀錄表.md)。
+
 ## HOME handoff：PM_ACCPLAN 保養計畫資料視窗（2026-12-03）
 - [ ] DEV 候選對空白／重複活動序號拒絕讀取及調整，避免誤改；七項合成 setup、局部型檢、獨立複審及 app-browser 指定合成操作通過，完整 App、正式 API／DB 未驗。詳 [PM_ACCPLAN 模組](docs/modules/PM/PM_ACC保養計畫資料_PM_ACCPLAN.md)。
 - [x] 沿用家用端當日 PPK／SSH 唯讀全 schema catalog 紀錄，`XX_TBLPMACCMAINTENANCEPLAN` 當時不存在；repo 未找到可信原廠 DDL／migration，缺件已列 PM_ACCSOP／PM_ACCPLANSET 公司待辦，不重索。此次未重新查遠端或讀業務資料，執行建表前須再核當前狀態。

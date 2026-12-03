@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 type BindType = 1 | 2 | 3 | 4
 type QcItemType = 0 | 1 | 2 | 3 | 4
@@ -85,6 +85,12 @@ const activeTab = ref<QueryTab>('PRODUCT')
 const searched = ref(false)
 const notice = ref('設定日期區間後按 Query；此頁只使用 DEV 假資料。')
 const noticeKind = ref<'info' | 'success' | 'error'>('info')
+watch(query, () => {
+  appliedQuery.value = null
+  searched.value = false
+  notice.value = '查詢條件已變更，請重新按 Query。'
+  noticeKind.value = 'info'
+}, { deep: true, flush: 'sync' })
 
 const itemOptions = computed(() => {
   const type = query.value.qcItemType
@@ -109,7 +115,8 @@ function matchingEvents(parent: BindingParent, applied: QueryState | null): Bind
   if (!applied) return []
   return parent.events.filter((event) => {
     // Legacy Core applies an inclusive range to both parent and child queries.
-    if (event.executeDate < applied.fromDate || event.executeDate > applied.endDate) return false
+    const when = new Date(event.executeDate).getTime()
+    if (!Number.isFinite(when) || when < new Date(applied.fromDate).getTime() || when > new Date(applied.endDate).getTime()) return false
     if (applied.executeStatusEnabled && applied.executeStatus !== '' && event.executeStatus !== applied.executeStatus) return false
     return true
   }).sort((left, right) => left.executeDate.localeCompare(right.executeDate))
@@ -131,6 +138,28 @@ function setStatus(value: string): void {
 }
 function onStatusChange(event: Event): void { setStatus((event.target as HTMLSelectElement).value) }
 function runQuery(): void {
+  appliedQuery.value = null
+  searched.value = false
+  if (!query.value.fromDate || !query.value.endDate) {
+    notice.value = 'From Date 與 To Date 為必填條件。'
+    noticeKind.value = 'error'
+    return
+  }
+  if (!Number.isFinite(new Date(query.value.fromDate).getTime()) || !Number.isFinite(new Date(query.value.endDate).getTime())) {
+    notice.value = '日期格式無效。'
+    noticeKind.value = 'error'
+    return
+  }
+  if (query.value.fromDate > query.value.endDate) {
+    notice.value = 'From Date 必須早於或等於 To Date。'
+    noticeKind.value = 'error'
+    return
+  }
+  if (new Date(query.value.endDate).getTime() - new Date(query.value.fromDate).getTime() > 366 * 24 * 60 * 60 * 1000) {
+    notice.value = '日期區間不可超過 366 天。'
+    noticeKind.value = 'error'
+    return
+  }
   if (query.value.qcItemTypeEnabled && query.value.qcItemType !== '' && !query.value.qcItemNo) {
     notice.value = '已啟用 QC Item Type 篩選時，請先選擇 QC Item 或 Group。'
     noticeKind.value = 'error'
