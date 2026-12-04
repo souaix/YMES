@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## RT707 訂閱入口整合候選（2026-12-04）
+- [ ] 已於獨立工作樹將舊候選三檔整合最新 App；六個 RT102／RT706／RT707 wrapper 與 DEV 元件局部 vue-tsc 通過。app-browser 真 App 合成站驗 DEV 假登入、RT706 選報表與 QA-PRODUCT 帶條件進 RT707 並建立假訂閱；缺入口、舊 nonce、過期、未來、條件錯誤及壞 JSON 均拒絕，合法空條件顯示 0 欄、重放失效。未連正式 API／資料庫或驗寄信排程；完整 App 型檢在約 1.4 GB 記憶體工作集時中止，Vite build 以 768 MB heap 限額 OOM，均未完成；尚未部署。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
+
+
 ## 物料新增交易內讀回候選（2026-12-04）
 - [ ] 本機候選將物料新增 DTO 讀回移至主表與子表寫入之後、commit 之前的同一交易，使用正規化精確鍵；source-linked 真 repository／記憶體 Npgsql 替身 12 項及完整 API build 通過；app-browser 合成站逐一操作 success、insert、properties、qc、select、missing、duplicate、map 與 commit-unknown，僅驗替身事件及回應。未驗真 PG SQL／COLLATE／trigger、完整交易或中斷後對帳，尚未部署；commit 回應遺失仍可能已提交且匯入回 500 無先前列結果，沒有持久冪等／跨客戶端防重；主表大寫與既有子表 request.Trim 鍵處理差異及其他寫入風險未修。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

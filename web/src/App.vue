@@ -2888,14 +2888,24 @@ function openInvStockerManager(stockerNo: string): void {
   syncRouteState()
 }
 
+const rt707LaunchError = ref('')
 function openRt707Subscription(context: { launchMode: 'report' | 'add'; reportId: string; reportName: string; exportChart: boolean; conditions: unknown[] }): void {
   const route = menuRoutes['function:RPT:SUBSCRIPTION MANAGEMENT']
   if (!route) return
+  rt707LaunchError.value = ''
   const mode = context.launchMode
+  let launchQuery = ''
   if (import.meta.env.DEV && mode === 'add') {
-    try { sessionStorage.setItem('ymes-dev-rt707-launch', JSON.stringify(context)) } catch { /* DEV handoff is optional. */ }
+    try {
+      const launchId = crypto.randomUUID()
+      sessionStorage.setItem('ymes-dev-rt707-launch', JSON.stringify({ ...context, launchId, issuedAt: Date.now() }))
+      launchQuery = `&launchId=${encodeURIComponent(launchId)}`
+    } catch {
+      rt707LaunchError.value = '無法暫存訂閱入口資料，請檢查瀏覽器設定後重試。'
+      return
+    }
   }
-  window.history.pushState({}, '', `${route}?mode=${mode}&ReportID=${encodeURIComponent(context.reportId)}`)
+  window.history.pushState({}, '', `${route}?mode=${mode}&ReportID=${encodeURIComponent(context.reportId)}${launchQuery}`)
   syncRouteState()
 }
 
@@ -3421,6 +3431,7 @@ async function signOut(): Promise<void> {
     </main>
 
     <main v-else-if="screen === 'signed-in'" class="framework-shell" :class="{ 'sidebar-collapsed': !sidebarOpen }" :aria-busy="busy || restoringSession || menuSource === 'loading'" :inert="busy || restoringSession || menuSource === 'loading'">
+      <div v-if="rt707LaunchError" role="alert" style="position:fixed;z-index:5000;top:1rem;right:1rem;padding:1rem;background:#fff0ef;color:#922;border:1px solid #d99">{{ rt707LaunchError }} <button type="button" @click="rt707LaunchError = ''">關閉</button></div>
       <aside class="framework-sidebar" :class="{ collapsed: !sidebarOpen }">
         <div class="framework-brand">
           <img class="brand-logo" :src="brandLogoUrl" alt="KD 科定企業" />

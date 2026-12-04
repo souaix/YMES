@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 type DataType = 0 | 1 | 3
 type Operand = '=' | '<>' | '>' | '>=' | '<' | '<=' | 'Like' | 'In'
@@ -19,7 +19,7 @@ type LaunchCondition = {
   value?: string; defaultValue?: string; checked?: boolean; necessary?: boolean; checkNecessary?: boolean | number | string
   insertName?: string; insertname?: string
 }
-type LaunchContext = { reportId: string; reportName: string; conditions: LaunchCondition[]; exportChart?: boolean }
+type LaunchContext = { reportId: string; reportName: string; conditions: LaunchCondition[]; exportChart?: boolean; launchId?: string; issuedAt?: number; launchMode?: string }
 
 const props = withDefaults(defineProps<{ currentUserNo?: string }>(), { currentUserNo: 'DEV-USER' })
 const emit = defineEmits<{ close: [] }>()
@@ -96,6 +96,30 @@ function seedSubscriptions(userNo: string): Subscription[] {
 
 const reportScoped = computed(() => Boolean(reportFilter.value))
 const filteredSubscriptions = computed(() => sharedSubscriptions.value.filter((item) => (reportScoped.value ? item.reportId === reportFilter.value : item.userNo === (props.currentUserNo || 'DEV-USER')) && `${item.reportId} ${item.reportName} ${item.subscriptionName} ${item.userNo}`.toLowerCase().includes(search.value.trim().toLowerCase())).sort((left, right) => left.reportId.localeCompare(right.reportId) || left.userNo.localeCompare(right.userNo)))
+watch(filteredSubscriptions, (items) => {
+  const visibleIds = new Set(items.map((item) => item.subscriptionId))
+  selectedIds.value = selectedIds.value.filter((id) => visibleIds.has(id))
+}, { flush: 'sync' })
+watch(() => props.currentUserNo, (user, previousUser) => {
+  if (user === previousUser) return
+  editorOpen.value = false
+  deletePromptOpen.value = false
+  selectedIds.value = []
+  Object.assign(draft, emptyDraft())
+  formError.value = ''
+  search.value = ''
+  reportFilter.value = ''
+  activeId.value = filteredSubscriptions.value[0]?.subscriptionId ?? ''
+  notice.value = 'DEV 使用者已變更，請重新選擇訂閱。'
+  const params = new URLSearchParams(window.location.search)
+  if (params.get('mode') === 'report') {
+    params.delete('mode')
+    params.delete('ReportID')
+    params.delete('reportId')
+    const query = params.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+  }
+}, { flush: 'sync' })
 const activeSubscription = computed(() => filteredSubscriptions.value.find((item) => item.subscriptionId === activeId.value) ?? null)
 const dateConditions = computed(() => draft.conditions.filter((condition) => condition.dataType === 3))
 const nextRunLabel = computed(() => {
@@ -156,7 +180,7 @@ function beginEditor(mode: 'add' | 'edit', item?: Subscription, context?: Launch
     draft.reportName = context?.reportName ?? report?.reportName ?? ''
     draft.exportChart = context?.exportChart ?? report?.exportChart ?? false
     draft.chartAvailable = context?.exportChart ?? report?.exportChart ?? false
-    const conditions = context?.conditions?.length ? context.conditions : report?.conditions ?? []
+    const conditions = context ? context.conditions : report?.conditions ?? []
     draft.conditions = conditions.map((condition, index) => normalizeCondition(condition, index))
     draft.periods = []
   }
@@ -173,7 +197,8 @@ function setConditionChecked(condition: Condition, event: Event) {
   condition.checked = (event.target as HTMLInputElement).checked
 }
 
-function updateConditionValue(condition: Condition) {
+function updateConditionValue(condition: Condition, event: Event) {
+  condition.value = (event.target as HTMLInputElement).value
   if (condition.value.trim()) condition.checked = true
   else condition.checked = false
 }
@@ -182,8 +207,15 @@ function addPeriod() {
   if (!periodDraft.field) { formError.value = '請選取日期時間條件欄位。'; return }
   const source = dateConditions.value.find((condition) => condition.field === periodDraft.field)
   if (!source) return
+  if (!periodDraft.toTime) { formError.value = '請輸入有效的相對日期與時間。'; return }
+  if (periodDraft.type === 'DayToDate') {
+    const fromDays = Number(periodDraft.fromDays)
+    const toDays = Number(periodDraft.toDays)
+    if (!String(periodDraft.fromDays).trim() || !String(periodDraft.toDays).trim() || !Number.isInteger(fromDays) || !Number.isInteger(toDays) || fromDays < 0 || toDays < 0 || !periodDraft.fromTime) { formError.value = '請輸入有效的相對日期與時間。'; return }
+    if (fromDays < toDays || (fromDays === toDays && periodDraft.fromTime > periodDraft.toTime)) { formError.value = '日期區間的起始時間不能晚於結束時間。'; return }
+  }
   const itemNo = draft.periods.reduce((max, item) => Math.max(max, item.itemNo), 0) + 1
-  draft.periods.push({ itemNo, field: source.field, description: source.description, type: periodDraft.type, fromDays: -Math.max(0, Number(periodDraft.fromDays) || 0), fromTime: periodDraft.type === 'DayToDate' ? periodDraft.fromTime : '00:00', toDays: -Math.max(0, Number(periodDraft.toDays) || 0), toTime: periodDraft.toTime || '23:59', insertName: source.insertName })
+  draft.periods.push({ itemNo, field: source.field, description: source.description, type: periodDraft.type, fromDays: -Math.max(0, Number(periodDraft.fromDays) || 0), fromTime: periodDraft.type === 'DayToDate' ? periodDraft.fromTime : '00:00', toDays: -Math.max(0, Number(periodDraft.toDays) || 0), toTime: periodDraft.toTime, insertName: source.insertName })
   if (source.necessary) source.checked = false
   formError.value = ''
 }
@@ -194,13 +226,16 @@ function validateDraft() {
   if (draft.runFrequent === 'OnlyOnce' && Number.isNaN(new Date(draft.onceAt).getTime())) return '請設定有效的一次性執行時間。'
   if (['EveryWeek', 'EveryMonth', 'EveryYear'].includes(draft.runFrequent) && !draft.runWeek && draft.runFrequent === 'EveryWeek') return '請設定執行星期。'
   if (draft.runFrequent === 'EveryYear' && (draft.runMonth < 1 || draft.runMonth > 12)) return '年度排程月份須介於 1–12。'
-  if (draft.periods.some((period) => period.type === 'DayToDate' && Math.abs(period.fromDays) < Math.abs(period.toDays))) return '日期區間的起始日不能晚於結束日。'
+  if (draft.periods.some((period) => period.type === 'DayToDate' && (Math.abs(period.fromDays) < Math.abs(period.toDays) || (period.fromDays === period.toDays && period.fromTime > period.toTime)))) return '日期區間的起始時間不能晚於結束時間。'
   for (const condition of draft.conditions) {
     if (condition.necessary && !condition.checked && !draft.periods.some((period) => period.field === condition.field)) return `必要條件「${condition.description}」需設定固定值或日期區間。`
     if (!condition.checked) continue
     if (!condition.value.trim()) return `已勾選條件「${condition.description}」不可空白。`
     if (condition.dataType === 3 && ['Like', 'In'].includes(condition.operand)) return `日期時間條件「${condition.description}」不支援 Like／In。`
-    if (condition.dataType === 0 && condition.operand !== 'In' && !Number.isFinite(Number(condition.value))) return `條件「${condition.description}」需輸入有效數值。`
+    if (condition.dataType === 0) {
+      const values = condition.operand === 'In' ? condition.value.split(',').map((value) => value.trim()) : [condition.value.trim()]
+      if (values.some((value) => !value || !Number.isFinite(Number(value)))) return `條件「${condition.description}」需輸入有效數值。`
+    }
   }
   const emails = draft.emailCc.split(/[;,\s]+/).filter(Boolean)
   if (emails.some((email) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) return 'Email CC 格式不正確，請使用分號分隔有效地址。'
@@ -209,6 +244,7 @@ function validateDraft() {
 }
 
 function saveDraft() {
+  if (!editorOpen.value) return
   formError.value = validateDraft()
   if (formError.value) return
   if (editorMode.value === 'add') draft.userNo = props.currentUserNo || 'DEV-USER'
@@ -234,6 +270,7 @@ function requestDelete(item?: Subscription) {
 }
 
 function confirmDelete() {
+  if (!deletePromptOpen.value) return
   const removed = new Set(selectedIds.value)
   sharedSubscriptions.value = sharedSubscriptions.value.filter((item) => !removed.has(item.subscriptionId))
   activeId.value = filteredSubscriptions.value[0]?.subscriptionId ?? ''
@@ -269,22 +306,27 @@ onMounted(() => {
     let context: LaunchContext | undefined
     try {
       const serialized = sessionStorage.getItem(launchStorageKey)
-      if (serialized) context = JSON.parse(serialized) as LaunchContext
       sessionStorage.removeItem(launchStorageKey)
+      if (serialized) context = JSON.parse(serialized) as LaunchContext
     } catch { context = undefined }
     const reportId = params.get('ReportID') ?? params.get('reportId') ?? ''
-    const report = reportFixtures.find((item) => item.reportId.toUpperCase() === reportId.toUpperCase())
-    if (context || report) {
-      beginEditor('add', undefined, context ?? { reportId: report!.reportId, reportName: report!.reportName, exportChart: report!.exportChart, conditions: report!.conditions })
-    } else {
+    const launchId = params.get('launchId') ?? ''
+    if (!context) {
       notice.value = 'RT706 的新增入口資料已失效，請返回報表頁重新開啟。'
+    } else if (!launchId || context.launchId !== launchId || !reportId || typeof context.reportId !== 'string' || context.reportId.toUpperCase() !== reportId.toUpperCase() || context.launchMode !== 'add' || typeof context.reportName !== 'string' || !context.reportName.trim() || typeof context.exportChart !== 'boolean' || !Array.isArray(context.conditions) || !context.conditions.every((condition) => condition !== null && typeof condition === 'object' && Number.isInteger(condition.itemNo) && Number(condition.itemNo) > 0 && typeof condition.condField === 'string' && !!condition.condField && typeof condition.condDesc === 'string' && typeof condition.defaultValue === 'string' && [0, 1, 3].includes(Number(condition.condDataType)) && typeof condition.condOperand === 'string' && operandOptions.includes(condition.condOperand as Operand) && typeof condition.checked === 'boolean' && typeof condition.checkNecessary === 'boolean' && typeof condition.insertName === 'string') || new Set(context.conditions.map((condition) => condition.itemNo)).size !== context.conditions.length || typeof context.issuedAt !== 'number' || !Number.isFinite(context.issuedAt) || context.issuedAt > Date.now() || Date.now() - context.issuedAt > 120_000) {
+      notice.value = 'RT706 的新增入口資料與目標報表不一致，請返回報表頁重新開啟。'
+    } else {
+      beginEditor('add', undefined, context)
     }
   }
-  params.delete('mode')
-  params.delete('ReportID')
-  params.delete('reportId')
-  const query = params.toString()
-  window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+  if (mode === 'add') {
+    params.delete('mode')
+    params.delete('ReportID')
+    params.delete('reportId')
+    params.delete('launchId')
+    const query = params.toString()
+    window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`)
+  }
 })
 </script>
 
@@ -306,7 +348,7 @@ onMounted(() => {
       <div class="editor-scroll">
         <section class="form-section"><h3>報表與收件設定</h3><div class="form-grid"><label class="wide">訂閱名稱 <em>*</em><input v-model="draft.subscriptionName" maxlength="80" placeholder="輸入容易辨識的名稱"></label><label>使用者<input :value="draft.userNo || currentUserNo || 'DEV-USER'" readonly></label><label>Report ID<input v-model="draft.reportId" readonly></label><label class="wide">報表名稱<input v-model="draft.reportName" readonly></label><label>檔案格式<select v-model="draft.fileType"><option value="xlsx">Excel (.xlsx)</option><option value="xls">Excel 2003 (.xls)</option></select></label><label class="check-field"><input v-model="draft.exportChart" type="checkbox" :disabled="!draft.chartAvailable">匯出圖表{{ !draft.chartAvailable ? '（此報表無圖表設定）' : '' }}</label><label class="wide">Email CC<input v-model="draft.emailCc" placeholder="user@example.com；可用分號分隔多個地址"></label></div></section>
         <section class="form-section"><h3>執行排程</h3><div class="form-grid schedule-grid"><label>執行頻率<select v-model="draft.runFrequent"><option v-for="frequency in frequencies" :key="frequency.value" :value="frequency.value">{{ frequency.label }}</option></select></label><label v-if="draft.runFrequent === 'OnlyOnce'" class="wide">執行時間<input v-model="draft.onceAt" type="datetime-local"></label><label v-else-if="draft.runFrequent === 'EveryHour'">每小時分鐘<select v-model.number="draft.runMinute"><option v-for="minute in 60" :key="minute - 1" :value="minute - 1">{{ pad(minute - 1) }} 分</option></select></label><template v-else><label v-if="draft.runFrequent === 'EveryWeek'">星期<select v-model="draft.runWeek"><option v-for="day in weekdays" :key="day" :value="day">{{ weekdayLabels[day] }}</option></select></label><label v-if="draft.runFrequent === 'EveryMonth' || draft.runFrequent === 'EveryYear'">日期<select v-model="draft.runDay"><option v-for="day in 31" :key="day" :value="day">{{ day }} 日</option><option value="EndDay">月底</option></select></label><label v-if="draft.runFrequent === 'EveryYear'">月份<select v-model.number="draft.runMonth"><option v-for="month in 12" :key="month" :value="month">{{ month }} 月</option></select></label><label>執行時間<div class="time-pair"><select v-model.number="draft.runHour"><option v-for="hour in 24" :key="hour - 1" :value="hour - 1">{{ pad(hour - 1) }}</option></select><span>:</span><select v-model.number="draft.runMinute"><option v-for="minute in 60" :key="minute - 1" :value="minute - 1">{{ pad(minute - 1) }}</option></select></div></label></template><div class="next-run"><span>合成下一次執行時間</span><strong>{{ nextRunLabel }}</strong><small>僅顯示 DEV 預估；不啟動排程引擎。</small></div></div></section>
-        <section class="form-section"><div class="section-heading"><div><h3>報表條件</h3><p>必要條件可使用固定值或下方的相對日期區間。</p></div><span>{{ draft.conditions.length }} 欄</span></div><div class="condition-grid-wrap"><table class="condition-grid"><thead><tr><th>套用</th><th>欄位</th><th>說明</th><th>運算子</th><th>訂閱值</th><th>必要</th></tr></thead><tbody><tr v-for="condition in draft.conditions" :key="condition.itemNo"><td><input type="checkbox" :checked="condition.checked" @change="setConditionChecked(condition, $event)"></td><td><code>{{ condition.field }}</code></td><td>{{ condition.description }}</td><td><select v-model="condition.operand"><option v-for="operand in operandOptions" :key="operand" :value="operand" :disabled="condition.dataType === 3 && ['Like', 'In'].includes(operand)">{{ operand }}</option></select></td><td><input v-model="condition.value" :type="condition.dataType === 3 ? 'datetime-local' : condition.dataType === 0 && condition.operand !== 'In' ? 'number' : 'text'" :placeholder="condition.operand === 'In' ? '逗號分隔' : '條件值'" @input="updateConditionValue(condition)"></td><td>{{ condition.necessary ? '必要' : '選填' }}</td></tr><tr v-if="!draft.conditions.length"><td colspan="6" class="empty-row">此報表目前沒有動態條件設定。</td></tr></tbody></table></div></section>
+        <section class="form-section"><div class="section-heading"><div><h3>報表條件</h3><p>必要條件可使用固定值或下方的相對日期區間。</p></div><span>{{ draft.conditions.length }} 欄</span></div><div class="condition-grid-wrap"><table class="condition-grid"><thead><tr><th>套用</th><th>欄位</th><th>說明</th><th>運算子</th><th>訂閱值</th><th>必要</th></tr></thead><tbody><tr v-for="condition in draft.conditions" :key="condition.itemNo"><td><input type="checkbox" :checked="condition.checked" @change="setConditionChecked(condition, $event)"></td><td><code>{{ condition.field }}</code></td><td>{{ condition.description }}</td><td><select v-model="condition.operand"><option v-for="operand in operandOptions" :key="operand" :value="operand" :disabled="condition.dataType === 3 && ['Like', 'In'].includes(operand)">{{ operand }}</option></select></td><td><input :value="condition.value" :type="condition.dataType === 3 ? 'datetime-local' : condition.dataType === 0 && condition.operand !== 'In' ? 'number' : 'text'" :placeholder="condition.operand === 'In' ? '逗號分隔' : '條件值'" @input="updateConditionValue(condition, $event)"></td><td>{{ condition.necessary ? '必要' : '選填' }}</td></tr><tr v-if="!draft.conditions.length"><td colspan="6" class="empty-row">此報表目前沒有動態條件設定。</td></tr></tbody></table></div></section>
         <section class="form-section"><div class="section-heading"><div><h3>相對日期區間</h3><p>將日期欄設定成執行日相對區間；Core 儲存負的 FromDays／ToDays。</p></div><span>{{ draft.periods.length }} 組</span></div><div class="period-builder"><label>日期欄位<select v-model="periodDraft.field"><option value="">選擇日期時間條件</option><option v-for="condition in dateConditions" :key="condition.field" :value="condition.field">{{ condition.description }}（{{ condition.field }}）</option></select></label><label>區間模式<select v-model="periodDraft.type"><option value="DayToDate">日期起訖</option><option value="MonthToDate">本月迄今</option><option value="YearToDate">今年迄今</option></select></label><template v-if="periodDraft.type === 'DayToDate'"><label>起始日前<input v-model.number="periodDraft.fromDays" type="number" min="0">天</label><label>起始時間<input v-model="periodDraft.fromTime" type="time"></label><label>結束日前<input v-model.number="periodDraft.toDays" type="number" min="0">天</label></template><label>結束時間<input v-model="periodDraft.toTime" type="time"></label><button class="secondary-button" type="button" @click="addPeriod">加入區間</button></div><div class="period-list"><div v-for="period in draft.periods" :key="period.itemNo" class="period-row"><div><strong>{{ period.description }}</strong><span>{{ period.type === 'DayToDate' ? `執行日前 ${Math.abs(period.fromDays)} 天 ${period.fromTime} 至日前 ${Math.abs(period.toDays)} 天 ${period.toTime}` : period.type === 'MonthToDate' ? `本月 01 日至執行日 ${period.toTime}` : `今年 01/01 至執行日 ${period.toTime}` }}</span></div><button class="row-button danger-text" type="button" @click="draft.periods = draft.periods.filter((item) => item.itemNo !== period.itemNo)">移除</button></div><p v-if="!draft.periods.length" class="period-empty">尚未加入相對日期區間。</p></div></section>
         <p v-if="formError" class="error-message" role="alert">{{ formError }}</p><div class="dev-form-note">儲存只更新瀏覽器內的 DEV 假資料；Email CC 不會寄出，報表不會執行。</div>
       </div><footer class="modal-footer"><button class="secondary-button" type="button" @click="editorOpen = false">取消</button><button class="primary-button" type="button" @click="saveDraft">{{ editorMode === 'add' ? '建立假訂閱' : '儲存變更' }}</button></footer>

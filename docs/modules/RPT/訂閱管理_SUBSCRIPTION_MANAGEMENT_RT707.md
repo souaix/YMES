@@ -1,5 +1,12 @@
 # RT707 訂閱管理（SUBSCRIPTION MANAGEMENT）
 
+## 2026-12-04 最新主線整合驗證
+
+原 RT707 候選三個提交已在獨立工作樹與最新 App 合併，未覆寫其他模組。app-browser 合成站以真 App、DEV 假登入，從 RT706 選報表及 QA-PRODUCT 到 RT707，確認勾選與條件帶入並建立假訂閱；缺入口、舊 nonce、過期、未來、條件錯誤與壞 JSON 均拒絕，合法空條件顯示 0 欄、入口重放失效。以上只使用合成資料，沒有接正式 API、資料庫、寄信或排程。
+
+六個 RT102／RT706／RT707 wrapper 與 DEV 元件局部 vue-tsc 通過；完整 App 型檢於記憶體工作集達約 1.4 GB 時主動中止，Vite production build 在 768 MB heap 限額下 OOM，均未完成。候選尚未部署，正式登入、資料範圍授權、訂閱服務及完整 build 待驗。
+
+
 ## 2026-12-04 MESTEST 結構補查
 
 - 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLRPTSUBSCRIPTION](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLRPTSUBSCRIPTION_metadata.json)、[TBLRPTSUBSCRIPTIONCOND](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLRPTSUBSCRIPTIONCOND_metadata.json)、[TBLRPTSUBSCRIPTIONPERIOD](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLRPTSUBSCRIPTIONPERIOD_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger 與來源字元集字典；兩張 WIP Cont 表各有 2 個可見 index，其餘本批各 1 個，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
@@ -62,6 +69,18 @@ RT707 管理 Script 報表訂閱資料。公司端交付 `/YMES/RPT/Subscription
 - 編輯器支援兩種 Excel 格式、圖表匯出旗標、Email CC、六種頻率的排程欄位、下一次執行時間估算、動態條件值及相對日期期間。必填、數值、日期運算子、Email 格式及必要條件作瀏覽器端提示。
 - 合成排程估算不等同舊 Service／排程引擎驗收；Email CC 不寄信，檔案格式不產生實際報表。RT102／RT706 都不會將假訂閱寫入資料庫。
 
+## 家用端隔離 DEV 驗證（2026-12-02）
+
+- 本機 host 使用 RT102／RT706／RT707 實際 Vue wrapper 與元件內合成資料，封鎖 fetch；頂部測試選單及交接 route 由測試 host 模擬 App，未驗正式 App 選單、API、資料庫、寄信或排程。六個 wrapper／DEV 元件的目標 vue-tsc 通過。
+- app-browser 重現並修復：列表已選列被搜尋隱藏後仍可被批次刪除；改為隱藏時解除勾選，複驗刪除選取停用。RT706 帶入 WIP 報表與產品條件正確；新增頁數值輸入原會因 number 呼叫 `.trim()` 出錯，已保留字串輸入，複驗 InputQty=480 可建立假訂閱，`In 480,abc` 拒絕。
+- 相對日期同日 20:00 至 10:00 原可加入，現拒絕反序，09:00 至 10:00 可加入。這是 DEV 操作驗證，正式排程語意仍須依來源確認。
+- 測試 host 模擬舊的不同 ReportID session context：原新增表單錯用舊報表，現拒絕並要求重新進入；RT102 Script 報表的篩選入口保留非秘密 ReportID／模式參數，重整後仍限該報表，RT706 正常入口與假新增複驗通過。RT102 DEV 移除已不可能的 SettingMode 比較，修復 TS2367。
+- 上述瀏覽器測試時 RT707 DEV 元件 SHA-256 為 `059bb53d7c510484d8b8a85a47f1b8ca39e6cc1ff563404e9c3ce8198801e993`；RT102 DEV 元件 SHA-256 `3ffd9cd858c6d7135ec3194e09a8488b102f9077ad2a636721c6f434c1e5eafa`。正式路由授權、排程與寄送尚未驗收。
+- 後續強化 DEV 入口：以一次性隨機關聯 ID 綁定 App 導頁與 sessionStorage，暫存失敗不跳頁並顯示錯誤；缺失／舊資料、不符 ReportID、過期 120 秒或條件格式不符時拒絕。讀取時先移除資料再解析；明確保留空條件，不回填合成範例。關聯 ID 不是授權憑證，不應包含條件或密碼。
+- 較早入口強化版 RT707 DEV 元件 SHA-256 為 `a01e045463cdeacf959bd90292d78927ff62e8aa335bb501b60728c00b30f45c`；之後身分切換修正及最終候選的 hash 與複驗結果見下方。完整前端 Vite build 曾通過，但開始於最後入口強化之前；完整 App vue-tsc 長時間未結束，為避免影響工作而中止，不能列為通過。
+- 先前實際 App 隔離 host 曾發生 service_info／HTTP 逾時及入口 base 路徑錯誤；後續另以 5252 host 針對最終候選完成下述複驗，不能將舊 host 的失敗視為成功。
+- 後續仍需重新執行最終版本完整前端 vue-tsc 與 build、正式授權與整合驗證；不要將隔離合成 UI 測試當作正式 API／排程驗收。
+
 ## 家用端 API／Schema handoff
 
 來源程式可確認上述三個 Oracle table 與欄位名稱，但目前 `database/reference` 沒有可核實同版 CREATE DDL／metadata。RT102 交接及 2026-12-02 家用 PostgreSQL catalog 紀錄亦將三表列為缺表；公司桌機的受保護 Oracle attachment 不存在，因此不能提交猜測型 CREATE SQL。家用端先讀取 live catalog、現有 migrations 與 owner／權限，再取得可信 Oracle DDL；在 DDL 到位前不要依本文件臆造欄位型別、長度、PK、FK 或 index。
@@ -80,3 +99,16 @@ RT707 管理 Script 報表訂閱資料。公司端交付 `/YMES/RPT/Subscription
 - `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD` 缺同版可信 Oracle DDL／metadata；桌機無 Oracle profile，未 live 查 MESTEST。
 - 正式 API、資料庫 schema／migration、背景排程、Email 發送、XLSX／XLS 實體產檔及權限驗收由家用端依其 TODO 接手。
 - 公司端僅靜態檢閱及 `git diff --check`；未連 PostgreSQL、未部署、未 build／test／browser。
+
+## 2026-12-02 隔離快照補驗
+
+- 在候選分支的實際 RT707 DEV 元件上，以僅含合成資料且封鎖 fetch 的 app-browser 驗證：起始／結束天數空白及本月／今年空結束時間均拒絕；零天 09:00～10:00 可加入。切換使用者會關閉舊編輯與刪除確認，切回原使用者的假資料不變；報表模式切換身分回個人清單屬 DEV 防護假設，不代表正式授權契約。
+- 此次元件 vue-tsc 及獨立靜態複審通過；完整 App typecheck 因記憶體限制未完成。之後對最終候選的入口與實際 App 測試見下方；未部署或連接正式資料庫。
+
+## 2026-12-02 最終候選實際 App 隔離驗證
+
+- 從 `codex/rt707-entry-qa-20261202` 候選工作樹載入真實 `App.vue`、RT706／RT707 wrapper 和 DEV 元件，以 loopback 5252 啟動隔離 host。Demo 登入與 API 皆由 host 回傳假資料、XHR 封鎖，未呼叫正式 API／資料庫／郵件／排程；測試工具列僅存在 host。測試後已停止服務，5252 無 listener。
+- app-browser 複驗缺入口、同報表舊 nonce、過期、未來時間、條件格式錯誤與壞 JSON 均拒絕開新增窗；合法空條件可開窗且顯示 0 欄，重放同一入口被拒絕。這些異常入口由 QA host 控制列產生，非正式 API 測試。
+- 以開發區假 Demo 登入，在 RT706 選 `RPT-WIP-DAILY`、勾選 ProductNo 並填 `QA-PROD-001`，從實際 App 導至 RT707 新增窗，報表與產品值正確；建立假訂閱後清單顯示 3 筆。沒有驗證正式帳號、資料存取或排程。
+- 此次候選實際檔案 SHA-256：`App.vue` `a12d7a2f463a40ab8632fa7695e9755ceed2259e30170ddfcda74a9fb0c3c4f4`；RT707 DEV `a5630dc6c04e3eae56845306ce7565c2204f81947762b9e1e5ed1591b6f68d16`；RT706 DEV `9cfa2aeb232218d5023901996cb1c71f5fe5bf23bce513c084bbb7239c60c85f`；RT102 DEV `3ffd9cd858c6d7135ec3194e09a8488b102f9077ad2a636721c6f434c1e5eafa`。
+- 最終候選的六個 RT102／RT706／RT707 wrapper 與 DEV 元件使用獨立 tsconfig 及既有本機相同套件版本執行 vue-tsc 通過；這不含 `App.vue` 或全專案。完整 App typecheck 此次未重跑，先前未完成；最終候選完整 build 此次亦未重跑，均不能列為通過。
