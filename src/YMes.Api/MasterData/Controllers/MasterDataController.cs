@@ -63,7 +63,12 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 
     [HttpDelete("materials/{no}")]
     [MaterialMasterActorRequired]
-    public IActionResult DeleteMaterial(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterial(no, issueState, dataStamp, MaterialActor), "物料無法刪除或停用");
+    public IActionResult DeleteMaterial(string no, [FromQuery] int issueState, [FromQuery] int dataStamp)
+    {
+        if (!HasSingleMaterialExpected("issueState", issueState) || !HasSingleMaterialExpected("dataStamp", dataStamp))
+            return Problem(statusCode: 400, title: "物料無法刪除或停用", detail: "請明確提供單一有效的狀態與資料版本。");
+        return ExecuteAction(() => repository.DeleteMaterial(no, issueState, dataStamp, MaterialActor), "物料無法刪除或停用");
+    }
 
     [HttpGet("processes")]
     public ActionResult<IReadOnlyList<ProcessDto>> ListProcesses([FromQuery] string? keyword, [FromQuery] int? issueState) => Execute(() => repository.ListProcesses(keyword, issueState));
@@ -166,6 +171,10 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ProductActor), "BOM 無法刪除");
 
     private bool HasSingleOperationExpected(string name, int boundValue) =>
+        Request.Query.TryGetValue(name, out var values) && values.Count == 1 &&
+        int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
+
+    private bool HasSingleMaterialExpected(string name, int boundValue) =>
         Request.Query.TryGetValue(name, out var values) && values.Count == 1 &&
         int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
 

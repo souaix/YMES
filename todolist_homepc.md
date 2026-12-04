@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 物料主檔刪除參數候選（2026-12-04）
+- [ ] 物料主檔 DELETE 明確要求單一 `issueState` 與 `dataStamp`；修前真 MVC／記憶體 spy 重現缺失或重複參數進 repository，修後 72 項及獨立複審通過、作業站 38 項回歸通過。app-browser 合成站驗兩參數各自缺失／空值／空白／無效／重複回 400 且 spy +0，明確 0／1 回 204 且 spy +1、actor 為 `QA-USER`；現有畫面明確傳兩參數。未連正式 DB、未部署；NULL／0、大小寫鍵別名、子表交易及其他入口仍待處理，詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+
+
 ## OP104 刪除參數候選（2026-12-04）
 - [ ] 作業站 DELETE 明確要求單一 `issueState` 與 `dataStamp`；修前真 MVC／記憶體 spy 重現缺失或重複參數進 repository，修後 38 項及獨立複審通過、物料主檔 57 項回歸通過。app-browser 合成站驗兩參數各自缺失／空值／空白／無效／重複回 400 且 spy +0，明確 0／1 回 204 且 spy +1、actor 為 `QA-USER`；現有畫面明確傳兩參數。未連正式 DB、未部署；NULL／0、其他寫入的版本欄位及直接入口仍待核對，詳 [作業站主檔](docs/modules/OP/作業站主檔.md)。
 
