@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV208 領料單三表結構候選（2026-12-04）
+- [ ] 依公司 MESTEST metadata 建立[三表結構候選及來源對照](docs/modules/INV/IV208領料單資料表結構候選.md)，40 欄、BYTE、NUMBER、DATE、NULL/default、三組 PK／來源索引順序靜態比對及獨立複審通過。2026-12-04 SSH 唯讀查 `YMES` schema 三張同名表尚不存在，未讀業務列；其他 schema／等價名稱與 type 待查。候選以 sentinel 強制失敗，未執行／部署；來源與部署版一致性、隔離 PG、目標防漂移、備份回復、權限及領料交易仍待核，詳來源對照。
+
 ## IV208 領料單記錄唯讀 API 候選（2026-12-04）
 - [ ] 已建立有界單頭、明細與元件只讀候選，精確鍵、日期以交易紀錄 Source=1 篩選並保留秒精度、數量精確字串／nullable；真 MVC／記憶體 source 與靜態 SQL 59 項、獨立複審及重編通過。app-browser 合成站驗三路 200、精確特殊鍵、小數／null／hasMore、未選 state=4、日期缺一端預設；8 項缺失／重複／反向日期／未知條件均 400 且 source 不呼叫，匿名三路 401 且 source 不呼叫。三張 MaterialOut 表在目標 catalog 尚不存在，source 未註冊、未連 PG、未接頁或部署；來源與部署版一致性、建表、資料範圍及功能授權、日期與 SQL／排序均待核並須隔離驗證；OFFSET 跨請求無快照保證。詳 [IV208 模組](docs/modules/INV/領料單記錄.md)。
 
