@@ -4406,6 +4406,8 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC106 品質原因基本資料（公司端 2026-11-17 交接）
 
+- [ ] 家用端 QC106 畫面候選 SHA `a477b20b2daaeb41caf0dfc2e4c4e6fc54cc1bbcea3b84947566e91f389a1cf9`：批次上下文切換、儲存目標、初始化／查詢與子類別舊回應保護已完成 39/39 真 Vue 合成測試及局部型檢；app-browser 在隔離假 API 驗初始化鎖、批次切身份、Apply 後原列消失及舊 lookup 401。尚未部署；正式 API／權限、UI rowVersion、DB 與完整整合驗收仍待處理，重整後防重須 server 持久化冪等／對帳。詳 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
+- [ ] QC106 子類別選取需對齊契約：目前 Vue 要求 options 每列有相符的數字 `reasonType`，模組原建議 GET 只明載 `ReasonSubType`／`ReasonSubTypeName`；隔離假 API 有回此欄，不代表正式 API 相容。正式接線前核實來源，明定 UI／API 回傳並驗證可選取與跨類別拒絕，不改已驗 SHA 假稱完成。
 - [x] QC106 實際 repo 候選另經 app-browser 的本機 loopback 測試頁及合成 PG 驗證：limited 僅見 VISIBLE、full 見 VISIBLE/HIDDEN、denied 403；limited 修改 VISIBLE 200、舊版本 409、修改隱藏 HIDDEN 404。policy 為測試替身，非正式 UI/API 或實際權限驗收；QA 叢集已核對 identity、停止並清除，5200/15510 無 listener。詳 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 - [x] 已將經獨立複審的 API 候選保存至 `src/YMes.Api/Quality/Qc106CandidateRepository.cs`，SHA-256 `97be6fe5491e60d197b6e2a05656c8f769ae406a6a57777a07a`；無 DI／controller 接線、無測試用假 policy，尚未部署。整個 API Release build 通過（0 警告、0 錯誤），專用隔離 PostgreSQL 合成資料測試 30/30，測試 SHA-256 `cf0a364fe992bb3f667170747470b5cb6ae7068b056941f866ea7cc595200b53`；叢集和測試資料已清理。真實資料範圍與跨 writer 協定、ValueList、簽核、刪除引用、UI rowVersion 與效能仍待實作驗證，不能視為正式 CRUD 完成；細節見 [QC106 模組](docs/modules/QC/品質原因基本資料.md)。
 - [x] 2026-12-02 家用端唯讀 catalog：`YMES.tblqcreasonbasis` 12 欄、PK(reasonno)、僅 PK index；`ymes_app` 有 SELECT，無表級 INSERT／UPDATE／DELETE，`reasonno` 欄級 UPDATE=true。全 schema 未見 QC105 子類別表及 SYSVALUELIST；未改正式庫。QC105 原生 DDL／PG CREATE 已交，不重索。

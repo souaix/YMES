@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type IssueState = -1 | 0 | 1 | 2
 type EditorMode = 'add' | 'edit' | 'copy' | null
@@ -61,6 +61,7 @@ const appliedSearch = ref('')
 const selectedKeys = ref<string[]>([])
 const activeKey = ref('')
 const loading = ref(false)
+const initializing = ref(true)
 const busy = ref(false)
 const errorMessage = ref('')
 const notice = ref('')
@@ -75,6 +76,28 @@ const lookupOpen = ref(false)
 const lookupBusy = ref(false)
 const lookupSearch = ref('')
 const lookupError = ref('')
+const requiresCheck = ref(false)
+const activeWrites = ref(0)
+let contextEpoch = 0
+let editorEpoch = 0
+let lookupEpoch = 0
+let refreshEpoch = 0
+let typeEpoch = 0
+let isUnmounted = false
+
+watch(() => [props.currentUserNo, props.apiBaseUrl, props.developmentPreview] as const, () => {
+  const interrupted = busy.value || saving.value
+  contextEpoch++
+  editorEpoch++; lookupEpoch++; refreshEpoch++; typeEpoch++
+  rows.value = []; reasonTypes.value = []; subtypeOptions.value = []
+  selectedKeys.value = []; activeKey.value = ''; searchInput.value = ''; appliedSearch.value = ''
+  editorMode.value = null; sourceRow.value = null; lookupOpen.value = false
+  initializing.value = false; loading.value = false; busy.value = false; saving.value = false; lookupBusy.value = false
+  editorError.value = ''; editorNotice.value = ''; lookupError.value = ''; notice.value = ''
+  if (interrupted) requiresCheck.value = true
+  errorMessage.value = requiresCheck.value ? '先前操作可能尚未完成或已成功；請確認原環境的結果，勿重複送出。' : ''
+}, { flush: 'sync' })
+onBeforeUnmount(() => { isUnmounted = true; contextEpoch++; editorEpoch++; lookupEpoch++; refreshEpoch++; typeEpoch++ })
 
 const visibleRows = computed(() => rows.value
   .filter(row => row.issueState === issueState.value)
@@ -88,8 +111,8 @@ const filteredSubtypes = computed(() => {
   const search = lookupSearch.value.trim().toLocaleLowerCase()
   return subtypeOptions.value.filter(option => !search || (option.reasonSubType + ' ' + option.reasonSubTypeName).toLocaleLowerCase().includes(search))
 })
-const canSave = computed(() => editorMode.value !== null && !saving.value &&
-  (editorMode.value !== 'edit' || editableFields().length > 0))
+const canSave = computed(() => editorMode.value !== null && !saving.value && !busy.value && !loading.value && !initializing.value &&
+  !requiresCheck.value && (editorMode.value !== 'edit' || editableFields().length > 0))
 
 function clone<T>(value: T): T { return structuredClone(value) }
 function snapshotRow(row: ReasonRow): ReasonRow {
@@ -124,20 +147,31 @@ function apiUrl(path: string): string {
   if (!base) throw new Error('目前環境尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(base.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, isCurrent: () => boolean = () => true): Promise<T> {
+  if (isUnmounted || !isCurrent()) throw new Error('頁面已關閉或操作已變更。')
+  const epoch = contextEpoch
   const headers = new Headers(init.headers)
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(apiUrl(path), { credentials: 'include', ...init, headers })
+  if (epoch !== contextEpoch || !isCurrent()) throw new Error('操作環境已變更。')
   if (response.status === 401) {
-    window.location.assign(appBase + '/')
+    if (!busy.value && !saving.value) window.location.assign(appBase + '/')
     throw new Error('登入狀態已逾期，請重新登入。')
   }
   if (!response.ok) {
     const problem = await response.json().catch(() => null) as { detail?: string; title?: string; message?: string } | null
+    if (epoch !== contextEpoch || !isCurrent()) throw new Error('操作環境已變更。')
     throw new Error(problem?.detail || problem?.message || problem?.title || `API 呼叫失敗（${response.status}）。`)
   }
   if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  const result = await response.json() as T
+  if (epoch !== contextEpoch || !isCurrent()) throw new Error('操作環境已變更。')
+  return result
+}
+async function writeRequest<T>(path: string, init: RequestInit): Promise<T> {
+  activeWrites.value++
+  try { return await request<T>(path, init) }
+  finally { activeWrites.value-- }
 }
 function reasonTypeLabel(value: number, fallback?: string | null): string {
   return reasonTypes.value.find(option => option.value === value)?.label ?? fallback ?? String(value)
@@ -154,72 +188,103 @@ function refreshSelection(key = ''): void {
   activeKey.value = match?.reasonNo ?? visibleRows.value[0]?.reasonNo ?? ''
   selectedKeys.value = match ? [match.reasonNo] : []
 }
-async function refresh(focusKey = ''): Promise<void> {
+async function refresh(focusKey = ''): Promise<boolean> {
+  const epoch = contextEpoch
+  const generation = ++refreshEpoch
+  const isCurrent = () => !isUnmounted && epoch === contextEpoch && generation === refreshEpoch
   loading.value = true; errorMessage.value = ''
   try {
     if (mock.value) rows.value = clone(readStore().rows)
     else {
       const query = new URLSearchParams({ searchFieldName: 'ReasonNo', searchFieldValue: appliedSearch.value })
-      const result = await request<ListPayload<ReasonRow>>('api/qc/reason-basis?' + query.toString())
+      const result = await request<ListPayload<ReasonRow>>('api/qc/reason-basis?' + query.toString(), {}, isCurrent)
+      if (!isCurrent()) return false
       rows.value = Array.isArray(result) ? result : result.items ?? []
     }
     refreshSelection(focusKey)
+    return true
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : '載入品質原因基本資料失敗。'
-  } finally { loading.value = false }
+    if (isCurrent()) errorMessage.value = error instanceof Error ? error.message : '載入品質原因基本資料失敗。'
+    return false
+  } finally { if (isCurrent()) loading.value = false }
 }
 async function loadReasonTypes(): Promise<void> {
+  const epoch = contextEpoch
+  const generation = ++typeEpoch
+  const isCurrent = () => !isUnmounted && epoch === contextEpoch && generation === typeEpoch
   try {
     if (mock.value) reasonTypes.value = clone(demoTypes)
     else {
-      const result = await request<ListPayload<ReasonTypeOption>>('api/qc/reason-basis/reason-types')
+      const result = await request<ListPayload<ReasonTypeOption>>('api/qc/reason-basis/reason-types', {}, isCurrent)
+      if (!isCurrent()) return
       reasonTypes.value = Array.isArray(result) ? result : result.items ?? []
     }
-  } catch (error) { errorMessage.value = error instanceof Error ? error.message : '載入 ReasonType 選項失敗。' }
+  } catch (error) { if (isCurrent()) errorMessage.value = error instanceof Error ? error.message : '載入 ReasonType 選項失敗。' }
 }
-function query(): void { appliedSearch.value = searchInput.value.trim(); selectedKeys.value = []; void refresh() }
-function setIssueState(value: IssueState): void { issueState.value = value; selectedKeys.value = []; refreshSelection() }
-function setActive(row: ReasonRow): void { activeKey.value = row.reasonNo }
+function query(): void { if (busy.value || saving.value || loading.value || initializing.value) return; appliedSearch.value = searchInput.value.trim(); selectedKeys.value = []; void loadReasonTypes(); void refresh() }
+function acknowledgeCheck(): void {
+  if (!requiresCheck.value || busy.value || saving.value || activeWrites.value) return
+  if (!window.confirm('請先確認原環境的操作結果。已確認後才解除限制，是否繼續？')) return
+  resetEditor(); rows.value = []; selectedKeys.value = []; activeKey.value = ''
+  requiresCheck.value = false; errorMessage.value = ''; notice.value = '請重新查詢後再操作。'
+}
+function setIssueState(value: IssueState): void { if (busy.value || saving.value || loading.value || initializing.value) return; issueState.value = value; selectedKeys.value = []; refreshSelection() }
+function setActive(row: ReasonRow): void { if (busy.value || saving.value || loading.value || initializing.value || editorMode.value) return; activeKey.value = row.reasonNo }
 function toggleSelected(row: ReasonRow): void {
+  if (busy.value || saving.value || loading.value || initializing.value || editorMode.value) return
   selectedKeys.value = selectedKeys.value.includes(row.reasonNo)
     ? selectedKeys.value.filter(key => key !== row.reasonNo)
     : [...selectedKeys.value, row.reasonNo]
   activeKey.value = row.reasonNo
 }
 function openAdd(): void {
+  if (busy.value || saving.value || loading.value || initializing.value || requiresCheck.value || editorMode.value) return
+  editorEpoch++
   editorMode.value = 'add'; sourceRow.value = null
   editor.value = { reasonNo: '', reasonName: '', reasonLevel: 0, reasonType: reasonTypes.value[0]?.value ?? 0, reasonSubType: '', description: '' }
   createDate.value = now(); editorError.value = ''; editorNotice.value = ''; subtypeOptions.value = []
 }
 function openEdit(): void {
-  if (!activeRow.value) return
+  if (busy.value || saving.value || loading.value || initializing.value || requiresCheck.value || editorMode.value || !activeRow.value) return
+  editorEpoch++
   editorMode.value = 'edit'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonNo: activeRow.value.reasonNo, reasonName: activeRow.value.reasonName, reasonLevel: activeRow.value.reasonLevel, reasonType: activeRow.value.reasonType, reasonSubType: activeRow.value.reasonSubType ?? '', description: activeRow.value.description ?? '' }
   createDate.value = activeRow.value.createDate ?? ''; editorError.value = ''; editorNotice.value = ''; subtypeOptions.value = []
 }
 function openCopy(): void {
-  if (!activeRow.value) return
+  if (busy.value || saving.value || loading.value || initializing.value || requiresCheck.value || editorMode.value || !activeRow.value) return
+  editorEpoch++
   editorMode.value = 'copy'; sourceRow.value = snapshotRow(activeRow.value)
   editor.value = { reasonNo: activeRow.value.reasonNo, reasonName: activeRow.value.reasonName, reasonLevel: activeRow.value.reasonLevel, reasonType: activeRow.value.reasonType, reasonSubType: activeRow.value.reasonSubType ?? '', description: activeRow.value.description ?? '' }
   createDate.value = now(); editorError.value = ''; editorNotice.value = '複製已帶入來源資料，請輸入新的 ReasonNo。'; subtypeOptions.value = []
 }
-function closeEditor(): void { editorMode.value = null; sourceRow.value = null; editorError.value = ''; editorNotice.value = ''; lookupOpen.value = false }
-function changeReasonType(): void { editor.value.reasonSubType = ''; subtypeOptions.value = [] }
+function closeLookup(): void { lookupEpoch++; lookupOpen.value = false; lookupBusy.value = false; subtypeOptions.value = []; lookupError.value = '' }
+function resetEditor(): void { editorEpoch++; closeLookup(); editorMode.value = null; sourceRow.value = null; editorError.value = ''; editorNotice.value = '' }
+function closeEditor(): void { if (!saving.value) resetEditor() }
+function changeReasonType(): void { editor.value.reasonSubType = ''; closeLookup() }
 async function openSubtypeLookup(): Promise<void> {
+  const epoch = contextEpoch
+  const currentEditor = editorEpoch
+  const currentLookup = ++lookupEpoch
+  const reasonType = editor.value.reasonType
+  const isCurrent = () => !isUnmounted && epoch === contextEpoch && currentEditor === editorEpoch && currentLookup === lookupEpoch && lookupOpen.value && editor.value.reasonType === reasonType
+  subtypeOptions.value = []
   lookupOpen.value = true; lookupBusy.value = true; lookupSearch.value = ''; lookupError.value = ''
   try {
-    if (mock.value) subtypeOptions.value = clone(demoSubTypes.filter(option => option.reasonType === editor.value.reasonType))
+    if (mock.value) subtypeOptions.value = clone(demoSubTypes.filter(option => option.reasonType === reasonType))
     else {
-      const query = new URLSearchParams({ reasonType: String(editor.value.reasonType) })
-      const result = await request<ListPayload<SubTypeOption>>('api/qc/reason-basis/subtype-options?' + query.toString())
+      const query = new URLSearchParams({ reasonType: String(reasonType) })
+      const result = await request<ListPayload<SubTypeOption>>('api/qc/reason-basis/subtype-options?' + query.toString(), {}, isCurrent)
+      if (!isCurrent()) return
       subtypeOptions.value = Array.isArray(result) ? result : result.items ?? []
     }
-  } catch (error) { lookupError.value = error instanceof Error ? error.message : '載入已核准子類別失敗。' }
-  finally { lookupBusy.value = false }
+  } catch (error) { if (isCurrent()) lookupError.value = error instanceof Error ? error.message : '載入已核准子類別失敗。' }
+  finally { if (isCurrent()) lookupBusy.value = false }
 }
 function selectSubtype(option: SubTypeOption): void {
+  if (!lookupOpen.value || lookupBusy.value || option.reasonType !== editor.value.reasonType || !subtypeOptions.value.some(row => row.reasonType === option.reasonType && row.reasonSubType === option.reasonSubType)) return
   editor.value.reasonSubType = option.reasonSubType
-  lookupOpen.value = false
+  closeLookup()
   editorNotice.value = ''
 }
 function validate(): string {
@@ -240,6 +305,7 @@ function validate(): string {
   return ''
 }
 async function save(keepOpen: boolean): Promise<void> {
+  if (requiresCheck.value || saving.value || busy.value || loading.value || initializing.value) return
   editorError.value = validate()
   if (editorError.value || !editorMode.value) return
   const mode = editorMode.value
@@ -251,7 +317,11 @@ async function save(keepOpen: boolean): Promise<void> {
     description: editor.value.description.trim() || null,
   }
   saving.value = true
+  const epoch = contextEpoch
+  let attempted = false
+  let written = false
   try {
+    attempted = true
     if (mock.value) {
       const store = readStore()
       if (mode === 'edit') {
@@ -271,14 +341,34 @@ async function save(keepOpen: boolean): Promise<void> {
       const row = original!
       const query = new URLSearchParams({ issueState: String(row.issueState) })
       if (row.dataStamp !== null) query.set('dataStamp', String(row.dataStamp))
-      await request('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '?' + query.toString(), { method: 'PUT', body: JSON.stringify(payload) })
-    } else await request('api/qc/reason-basis', { method: 'POST', body: JSON.stringify({ ...payload, reasonNo }) })
-    await refresh(reasonNo)
+      await writeRequest('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '?' + query.toString(), { method: 'PUT', body: JSON.stringify(payload) })
+    } else await writeRequest('api/qc/reason-basis', { method: 'POST', body: JSON.stringify({ ...payload, reasonNo }) })
+    if (epoch !== contextEpoch) return
+    written = true
+    if (!await refresh(reasonNo)) {
+      if (epoch === contextEpoch) { requiresCheck.value = true; editorError.value = '資料已儲存，但重新查詢失敗；請確認結果，勿重複送出。' }
+      return
+    }
+    if (epoch !== contextEpoch) return
     if (keepOpen && mode !== 'edit') editorNotice.value = '資料已套用；新增或複製前請輸入新的 ReasonNo。'
-    else if (keepOpen) { sourceRow.value = activeRow.value ? snapshotRow(activeRow.value) : null; editorNotice.value = '資料已套用。' }
-    else closeEditor()
-  } catch (error) { editorError.value = error instanceof Error ? error.message : '儲存品質原因基本資料失敗。' }
-  finally { saving.value = false }
+    else if (keepOpen) {
+      const matches = rows.value.filter(row => row.reasonNo === original?.reasonNo)
+      const latest = matches[0]
+      if (!original || matches.length !== 1 || !latest || latest.issueState !== original.issueState ||
+          !(latest.dataStamp === null || (typeof latest.dataStamp === 'number' && Number.isSafeInteger(latest.dataStamp)))) {
+        requiresCheck.value = true
+        editorError.value = '資料已儲存，但無法確認原資料的最新狀態；請重新查詢並確認，勿重複送出。'
+        return
+      }
+      sourceRow.value = snapshotRow(latest); editorNotice.value = '資料已套用。'
+    }
+    else resetEditor()
+  } catch (error) {
+    if (epoch !== contextEpoch) return
+    if (attempted && !written) { requiresCheck.value = true; editorError.value = '操作結果可能不明，請確認後再操作，勿重複送出。' }
+    else editorError.value = error instanceof Error ? error.message : '儲存品質原因基本資料失敗。'
+  }
+  finally { if (epoch === contextEpoch) saving.value = false }
 }
 function rowQuery(row: ReasonRow): string {
   const query = new URLSearchParams({ issueState: String(row.issueState) })
@@ -286,50 +376,74 @@ function rowQuery(row: ReasonRow): string {
   return query.toString()
 }
 async function removeSelected(): Promise<void> {
+  if (busy.value || saving.value || loading.value || initializing.value || requiresCheck.value || editorMode.value) return
   const targets = [...selectedRows.value]
   if (!targets.length) { errorMessage.value = '請先選取要刪除的資料。'; return }
   if (issueState.value === 1 || targets.some(row => row.issueState === 1)) { errorMessage.value = '簽核中的資料不可刪除。'; return }
   const verb = issueState.value === 2 ? '停用' : '刪除'
   if (!window.confirm(`確定${verb}選取的 ${targets.length} 筆資料？`)) return
   busy.value = true; errorMessage.value = ''; notice.value = ''
+  const epoch = contextEpoch
+  const useMock = mock.value
   let completed = 0; let failureMessage = ''
   try {
     for (const row of targets) {
-      if (mock.value) {
+      if (epoch !== contextEpoch) return
+      if (useMock) {
         const store = readStore()
         if (row.issueState === 2) {
           const current = store.rows.find(item => item.reasonNo === row.reasonNo)!
           current.issueState = -1; current.reviser = currentUser.value; current.reviseDate = now(); current.dataStamp = (current.dataStamp ?? 0) + 1
         } else store.rows = store.rows.filter(item => item.reasonNo !== row.reasonNo)
         writeStore(store)
-      } else await request('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '?' + rowQuery(row), { method: 'DELETE' })
+      } else await writeRequest('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '?' + rowQuery(row), { method: 'DELETE' })
+      if (epoch !== contextEpoch) return
       completed++
     }
     notice.value = `已完成 ${completed} 筆資料的刪除或停用。`
-  } catch (error) { failureMessage = `${error instanceof Error ? error.message : '刪除資料失敗。'}${completed ? `（前 ${completed} 筆已完成）` : ''}` }
-  finally { if (completed) await refresh(); if (failureMessage) errorMessage.value = failureMessage; busy.value = false }
+  } catch (error) { if (epoch === contextEpoch) { requiresCheck.value = true; failureMessage = `操作結果可能不明，請確認後再操作，勿重複送出。${completed ? `（前 ${completed} 筆已完成）` : ''}` } }
+  finally {
+    if (epoch === contextEpoch) {
+      if (completed && !await refresh()) { requiresCheck.value = true; failureMessage = `前 ${completed} 筆已完成，但重新查詢失敗；請確認結果，勿重複送出。` }
+      if (epoch === contextEpoch) { if (failureMessage) errorMessage.value = failureMessage; busy.value = false }
+    }
+  }
 }
 async function approveSelected(): Promise<void> {
+  if (busy.value || saving.value || loading.value || initializing.value || requiresCheck.value || editorMode.value) return
   const targets = [...selectedRows.value]
   if (!targets.length) { errorMessage.value = '請先選取要核准的資料。'; return }
   if (issueState.value !== 0 || targets.some(row => row.issueState !== 0)) { errorMessage.value = '只有未簽核資料可以送出核准。'; return }
   if (!window.confirm(`確定送出核准選取的 ${targets.length} 筆資料？`)) return
   busy.value = true; errorMessage.value = ''; notice.value = ''
+  const epoch = contextEpoch
+  const useMock = mock.value
   let completed = 0; let failureMessage = ''
   try {
     for (const row of targets) {
-      if (mock.value) {
+      if (epoch !== contextEpoch) return
+      if (useMock) {
         const store = readStore(); const current = store.rows.find(item => item.reasonNo === row.reasonNo)!
         current.issueState = 2; current.reviser = currentUser.value; current.reviseDate = now(); current.dataStamp = (current.dataStamp ?? 0) + 1; writeStore(store)
-      } else await request('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '/approve?' + rowQuery(row), { method: 'POST' })
+      } else await writeRequest('api/qc/reason-basis/' + encodeURIComponent(row.reasonNo) + '/approve?' + rowQuery(row), { method: 'POST' })
+      if (epoch !== contextEpoch) return
       completed++
     }
     notice.value = mock.value ? `已核准 ${completed} 筆預覽資料。` : `已送出 ${completed} 筆核准；狀態依 REASON BASIS Issue Job 流程更新。`
-  } catch (error) { failureMessage = `${error instanceof Error ? error.message : '核准資料失敗。'}${completed ? `（前 ${completed} 筆已完成）` : ''}` }
-  finally { if (completed) await refresh(); if (failureMessage) errorMessage.value = failureMessage; busy.value = false }
+  } catch (error) { if (epoch === contextEpoch) { requiresCheck.value = true; failureMessage = `操作結果可能不明，請確認後再操作，勿重複送出。${completed ? `（前 ${completed} 筆已完成）` : ''}` } }
+  finally {
+    if (epoch === contextEpoch) {
+      if (completed && !await refresh()) { requiresCheck.value = true; failureMessage = `前 ${completed} 筆已完成，但重新查詢失敗；請確認結果，勿重複送出。` }
+      if (epoch === contextEpoch) { if (failureMessage) errorMessage.value = failureMessage; busy.value = false }
+    }
+  }
 }
 
-onMounted(async () => { await loadReasonTypes(); await refresh() })
+onMounted(async () => {
+  const epoch = contextEpoch
+  try { await loadReasonTypes(); if (!isUnmounted && epoch === contextEpoch) await refresh() }
+  finally { if (!isUnmounted && epoch === contextEpoch) initializing.value = false }
+})
 </script>
 
 <template>
@@ -337,24 +451,25 @@ onMounted(async () => { await loadReasonTypes(); await refresh() })
     <header class="page-heading"><h1>品質原因基本資料</h1><span v-if="mock" class="dev-badge">DEV 假資料</span></header>
     <section class="query-panel" aria-label="查詢條件">
       <div class="states" role="radiogroup" aria-label="簽核狀態">
-        <label v-for="state in issueStates" :key="state.value" class="state-option"><input type="radio" name="reason-basis-state" :value="state.value" :checked="issueState === state.value" @change="setIssueState(state.value)"><span>{{ state.label }}</span></label>
+        <label v-for="state in issueStates" :key="state.value" class="state-option"><input type="radio" name="reason-basis-state" :value="state.value" :checked="issueState === state.value" :disabled="busy || saving || loading || initializing" @change="setIssueState(state.value)"><span>{{ state.label }}</span></label>
       </div>
-      <label for="reason-basis-search">ReasonNo</label><input id="reason-basis-search" v-model="searchInput" class="search-input" maxlength="50" @keydown.enter="query"><span class="wildcard">%</span>
-      <button type="button" class="button" :disabled="loading" @click="query">查詢</button>
+      <label for="reason-basis-search">ReasonNo</label><input id="reason-basis-search" v-model="searchInput" class="search-input" maxlength="50" :disabled="busy || saving || loading || initializing" @keydown.enter="query"><span class="wildcard">%</span>
+      <button type="button" class="button" :disabled="busy || saving || loading || initializing" @click="query">查詢</button>
     </section>
     <section class="list-panel" aria-label="品質原因清單">
       <div class="grid-wrap"><table class="data-grid"><thead><tr>
         <th class="select-col" aria-label="選取"></th><th>ReasonNo</th><th>ReasonName</th><th>ReasonLevel</th><th>ReasonType</th><th v-if="showReasonSubTypeColumn">ReasonSubType</th><th>Description</th><th>Creator</th><th>CreateDate</th><th>Reviser</th><th>ReviseDate</th>
       </tr></thead><tbody>
         <tr v-for="row in visibleRows" :key="row.reasonNo" :class="{ active: activeKey === row.reasonNo }" @click="setActive(row)">
-          <td class="select-col"><input type="checkbox" :checked="selectedKeys.includes(row.reasonNo)" :aria-label="`選取 ${row.reasonNo}`" @click.stop @change="toggleSelected(row)"></td>
+          <td class="select-col"><input type="checkbox" :checked="selectedKeys.includes(row.reasonNo)" :disabled="busy || saving || loading || initializing || !!editorMode" :aria-label="`選取 ${row.reasonNo}`" @click.stop @change="toggleSelected(row)"></td>
           <td>{{ row.reasonNo }}</td><td>{{ row.reasonName }}</td><td>{{ row.reasonLevel }}</td><td>{{ reasonTypeLabel(row.reasonType, row.reasonTypeName) }}</td><td v-if="showReasonSubTypeColumn">{{ row.reasonSubType }}</td><td class="description-cell">{{ row.description }}</td><td>{{ row.creator }}</td><td>{{ formatDate(row.createDate) }}</td><td>{{ row.reviser }}</td><td>{{ formatDate(row.reviseDate) }}</td>
         </tr>
         <tr v-if="!visibleRows.length"><td :colspan="showReasonSubTypeColumn ? 11 : 10" class="empty-cell">{{ loading ? '載入中…' : '查無資料' }}</td></tr>
       </tbody></table></div>
-      <div class="action-column"><button type="button" class="button primary" :disabled="busy" @click="openAdd">新增(A)</button><button type="button" class="button" :disabled="busy || !activeRow" @click="openEdit">修改(E)</button><button type="button" class="button" :disabled="busy || !selectedRows.length" @click="removeSelected">刪除(D)</button><button type="button" class="button" :disabled="busy || !activeRow" @click="openCopy">複製(C)</button><button type="button" class="button" :disabled="busy || !selectedRows.length" @click="approveSelected">核准(Y)</button><button type="button" class="button close-button" @click="emit('close')">關閉(X)</button></div>
+      <div class="action-column"><button type="button" class="button primary" :disabled="busy || saving || loading || initializing || requiresCheck || !!editorMode" @click="openAdd">新增(A)</button><button type="button" class="button" :disabled="busy || saving || loading || initializing || requiresCheck || !!editorMode || !activeRow" @click="openEdit">修改(E)</button><button type="button" class="button" :disabled="busy || saving || loading || initializing || requiresCheck || !!editorMode || !selectedRows.length" @click="removeSelected">刪除(D)</button><button type="button" class="button" :disabled="busy || saving || loading || initializing || requiresCheck || !!editorMode || !activeRow" @click="openCopy">複製(C)</button><button type="button" class="button" :disabled="busy || saving || loading || initializing || requiresCheck || !!editorMode || !selectedRows.length" @click="approveSelected">核准(Y)</button><button type="button" class="button close-button" @click="emit('close')">關閉(X)</button></div>
     </section>
     <footer class="list-footer">資料總筆數 {{ visibleRows.length }}</footer>
+    <p v-if="requiresCheck" class="message error" role="alert">先前操作結果需先確認，請勿重複送出。<button type="button" class="button" :disabled="activeWrites > 0" @click="acknowledgeCheck">已確認，解除限制</button></p>
     <p v-if="errorMessage" class="message error" role="alert">{{ errorMessage }}</p><p v-if="notice" class="message notice" role="status">{{ notice }}</p>
 
     <div v-if="editorMode" class="backdrop" @click.self="closeEditor"><section class="dialog" role="dialog" aria-modal="true" :aria-label="editorTitle">
@@ -373,11 +488,11 @@ onMounted(async () => { await loadReasonTypes(); await refresh() })
         <footer class="dialog-actions"><button type="submit" class="button primary" :disabled="!canSave">確定</button><button type="button" class="button" :disabled="saving" @click="closeEditor">關閉</button><button type="button" class="button" :disabled="!canSave" @click="save(true)">套用</button></footer>
       </form>
     </section></div>
-    <div v-if="lookupOpen" class="backdrop lookup-backdrop" @click.self="lookupOpen = false"><section class="dialog lookup-dialog" role="dialog" aria-modal="true" aria-label="選擇已簽核 ReasonSubType">
-      <header class="titlebar"><h2>選擇 ReasonSubType</h2><button class="x" type="button" :disabled="lookupBusy" aria-label="關閉" @click="lookupOpen = false">×</button></header>
+    <div v-if="lookupOpen" class="backdrop lookup-backdrop" @click.self="closeLookup"><section class="dialog lookup-dialog" role="dialog" aria-modal="true" aria-label="選擇已簽核 ReasonSubType">
+      <header class="titlebar"><h2>選擇 ReasonSubType</h2><button class="x" type="button" aria-label="關閉" @click="closeLookup">×</button></header>
       <label class="lookup-search">搜尋子類別<input v-model="lookupSearch" maxlength="50" placeholder="ReasonSubType / Name"></label>
       <div class="lookup-grid"><table class="data-grid"><thead><tr><th v-if="showReasonSubTypeColumn">ReasonSubType</th><th>ReasonSubTypeName</th></tr></thead><tbody><tr v-for="option in filteredSubtypes" :key="option.reasonSubType" @click="selectSubtype(option)"><td>{{ option.reasonSubType }}</td><td>{{ option.reasonSubTypeName }}</td></tr><tr v-if="!filteredSubtypes.length"><td colspan="2">{{ lookupBusy ? '載入中…' : '沒有相符的已簽核子類別' }}</td></tr></tbody></table></div>
-      <p v-if="lookupError" class="message error" role="alert">{{ lookupError }}</p><footer class="dialog-actions"><button type="button" class="button" :disabled="lookupBusy" @click="lookupOpen = false">關閉</button></footer>
+      <p v-if="lookupError" class="message error" role="alert">{{ lookupError }}</p><footer class="dialog-actions"><button type="button" class="button" @click="closeLookup">關閉</button></footer>
     </section></div>
   </main>
 </template>
