@@ -1,7 +1,8 @@
 # 家裡電腦接手清單
 
 ## 設備供應商刪除版本候選（2026-12-04）
-- [ ] 本機候選要求主檔 DELETE 明確單一 `issueState`／`dataStamp`，聯絡人 DELETE 明確單一 `dataStamp`；真 MVC／合成身分／記憶體 spy 修前重現缺失／重複放行，修後 34 項通過，獨立複審重跑 34 項亦通過，顯式 0/1/-1 只證明傳入 spy。app-browser 隔離驗證兩 DELETE 的版本及主檔狀態缺失／空白／無效／重複均 400 且不呼叫寫入，明確 0／1 回 204 且呼叫 spy 一次，兩 GET 回 200。未連正式 DB、未部署；Approve 漏版本、其他 DTO、NULL/0 `COALESCE` 和不分大小寫鍵多筆風險未修。詳 [設備供應商](docs/modules/EQP/設備設定/設備供應商基本資料.md)。
+- [ ] 核准 POST 候選要求單一明確 `dataStamp`；修前漏值及重複值被錯誤放行，修後真 MVC／記憶體 spy 共 44 項通過（含刪除和 GET 回歸），獨立複審重跑亦通過，前端會送目前列版本。app-browser 隔離合成驗證缺失／空白／無效／重複版本回 400 且寫入 +0，明確 0／1 回 204 且呼叫 spy 一次。未連正式 DB、未部署。兩個 PUT body DTO 版本漏值預設 0、`COALESCE(NULL,0)` 及大小寫鍵多筆風險仍待處理。
+- [ ] 本機候選要求主檔 DELETE 明確單一 `issueState`／`dataStamp`，聯絡人 DELETE 明確單一 `dataStamp`；真 MVC／合成身分／記憶體 spy 修前重現缺失／重複放行，修後 34 項通過，獨立複審重跑 34 項亦通過，顯式 0/1/-1 只證明傳入 spy。app-browser 隔離驗證兩 DELETE 的版本及主檔狀態缺失／空白／無效／重複均 400 且不呼叫寫入，明確 0／1 回 204 且呼叫 spy 一次，兩 GET 回 200。未連正式 DB、未部署；PUT DTO、NULL/0 `COALESCE` 和不分大小寫鍵多筆風險未修。詳 [設備供應商](docs/modules/EQP/設備設定/設備供應商基本資料.md)。
 
 
 ## SMD 刪除及區域修改版本候選（2026-12-04）

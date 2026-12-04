@@ -61,8 +61,20 @@ try
         var before=spy.Calls;var status=await Send(HttpMethod.Get,path,"name");
         Check(status==HttpStatusCode.OK && spy.Calls==before+1,"authenticated Name-only GET unchanged "+path);
     }
+    const string approve="/api/equipment/vendors/QA-V/approve?x=1";
+    foreach(var stamp in new[]{"", "&dataStamp=", "&dataStamp=%20", "&dataStamp=abc", "&dataStamp=0&dataStamp=1", "&dataStamp=0&DataStamp=0"})
+    {
+        var before=spy.Calls;var status=await Send(HttpMethod.Post,approve+stamp,"valid");
+        Check(status==HttpStatusCode.BadRequest && spy.Calls==before,$"approve stamp {stamp}: 400 no call (got {(int)status}, delta {spy.Calls-before})");
+    }
+    foreach(var (text,expected) in new[]{("0",0L),("1",1L),("-1",-1L)})
+    {
+        var before=spy.Calls;var status=await Send(HttpMethod.Post,approve+"&dataStamp="+text,"valid");
+        Check(status==HttpStatusCode.NoContent && spy.Calls==before+1 && spy.Stamp==expected && spy.Actor=="QA-USER",$"approve explicit stamp {text} and actor forwarded");
+    }
     var beforeApprove=spy.Calls;
-    Check(await Send(HttpMethod.Post,"/api/equipment/vendors/QA-V/approve","valid")==HttpStatusCode.NoContent && spy.Calls==beforeApprove+1 && spy.Stamp==0,"approve unchanged (missing stamp still reaches spy)");
+    Check(await Send(HttpMethod.Post,approve+"&dataStamp=0",null)==HttpStatusCode.Unauthorized && spy.Calls==beforeApprove,"approve anonymous rejected");
+    Check(await Send(HttpMethod.Post,approve+"&dataStamp=0","name")==HttpStatusCode.Unauthorized && spy.Calls==beforeApprove,"approve missing actor rejected");
     Console.WriteLine($"{passed} passed, {failed} failed; real MVC + memory spy; no DB");if(failed!=0)Environment.ExitCode=1;
 }
 finally{await app.StopAsync();await app.DisposeAsync();}

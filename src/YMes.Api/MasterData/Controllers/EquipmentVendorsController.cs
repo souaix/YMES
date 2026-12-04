@@ -28,8 +28,11 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
 
     [HttpPost("{vendorNo}/approve")]
     [EquipmentActorRequired]
-    public IActionResult Approve(string vendorNo, [FromQuery] long dataStamp) =>
-        ExecuteAction(() => repository.Approve(vendorNo, dataStamp, ActorUserNo));
+    public IActionResult Approve(string vendorNo, [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => repository.Approve(vendorNo, dataStamp, ActorUserNo));
+    }
 
     [HttpDelete("{vendorNo}")]
     [EquipmentActorRequired]
