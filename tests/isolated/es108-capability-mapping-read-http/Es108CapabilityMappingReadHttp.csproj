@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/EMS/Es108CapabilityMappingRead.cs" Link="Es108CapabilityMappingRead.cs" />
+    <Compile Include="../../../src/YMes.Api/EMS/Es108CapabilityMappingReadController.cs" Link="Es108CapabilityMappingReadController.cs" />
+    <Compile Include="../../../src/YMes.Api/EMS/Es108PostgresCapabilityMappingReadSource.cs" Link="Es108PostgresCapabilityMappingReadSource.cs" />
+  </ItemGroup>
+</Project>

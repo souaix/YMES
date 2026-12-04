@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## ES108 設備能力對應只讀 API 候選（2026-12-04）
+- [ ] 新增登入保護設備清單與指定設備完整明細的參數化有界候選：Type／No／CapItem 只篩左側，右側只依原設備鍵讀全組；保持原始空白／大小寫與四欄複合鍵。真 MVC／合成 source 和 SQL 文字靜態共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗左篩與右側跨頁全組、原鍵、錯誤條件與匿名拒絕。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權及 PG 結構、SQL、時間／collation／權限待驗，OFFSET 跨請求無一致快照。整組覆寫、開關及刪除仍待設計，詳 [ES108 模組](docs/modules/EMS/設備能力設定.md)。
+
 ## ES108 設備能力對應表結構候選（2026-12-04）
 - [ ] 公司已交正確 `TBLEMSEQPCAPMAPPING` 原生 DDL／metadata，舊 `tblesmseqpcapmapping` 為錯拼，不需重索；家用以 PPK／SSH 唯讀查目標非系統 schema 同名及去底線等價主要 relation／type 均無正確或錯拼物件，依賴設備及能力主檔存在、app 有表級 SELECT。已備[結構候選與來源對照](docs/modules/EMS/ES108設備能力對應表結構候選.md)，10 欄、BYTE、NUMBER、DATE、NULL/default、四欄 PK／來源索引靜態比對及獨立複審通過。候選保留 sentinel、未在 PG 執行或部署；來源同版、隔離 PG、目標防漂移、備份回復與功能／設備範圍授權待核；整組替換無 DataStamp，尚需 expected-set／鎖及交易設計。
 
