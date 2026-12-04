@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV201 原料庫存只讀 API 候選（2026-12-04）
+- [ ] 已建立三個登入保護、有界且參數化的庫房 lookup、庫存及 Locator／Lot 查詢候選；原始鍵不正規化、小數採精確字串，回傳前驗證範圍及排序。真 MVC／假身份／記憶體 source、SQL 文字靜態檢查共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗三查詢、特殊鍵、分頁／精確數值、null／時間、匿名、參數與 source 異常。source 未註冊、正式頁未接、未連 PG、未部署；六表候選尚未建立，SQL／日期／權限／collation 須先隔離驗證，OFFSET 分頁跨請求無快照保證，Confirm 交易另待實作。詳 [IV201 模組](docs/modules/INV/原物料倉庫房資料.md)。
+
 ## IV201／IV202 原料及進料六表結構候選（2026-12-04）
 - [ ] 公司 MESTEST metadata 已提供 RAW、Locator、Raw Component、Material In 主檔／明細及 Incoming QC Header 六表的 Oracle DDL／字典快照；PPK／SSH 唯讀查 `ymes`／5432、system ID `7483802566828922547` 時，非系統 schema 均無同名／去底線等價 relation 或 type。建立 [六表結構候選](database/migrations/candidates/iv201_202_raw_material_in.sql) 與 [來源對照](docs/modules/INV/IV201-202原料與進料資料表結構候選.md)，81 欄、BYTE 長度、NUMBER 精度、小數位、DATE、NULL/default 與六組 PK 靜態比對及獨立複查通過；候選交易內含強制失敗 sentinel，未在 PostgreSQL 執行或部署。來源是否與部署版一致、字串／日期語意、隔離 PG、目標防漂移、權限／備份／回復及 Incoming QC Item Map、單據和庫存交易／冪等等依賴仍待核。現有 Transaction State／Log 已存在且 app 僅 SELECT，不重建代替授權。
 
