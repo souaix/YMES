@@ -1,5 +1,11 @@
 # PDI01 產品設備限制維護
 
+## 2026-12-04 MESTEST 第三批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLPRDEQUIPMENTRELEASE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPRDEQUIPMENTRELEASE_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 - 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDEquipmentRelease`、`tblPRDEquipmentReleaseLog`、`tblPRDAccessoryRelease`、`tblPRDAccessoryReleaseLog` 的同名或去底線等價 relation/type；repo 尚無四表可信 DDL，不能憑 IL 欄位建立。因 Release 表不存在，`ACCLevel` 實際型別／預設不能從家用端推定，須公司提供同版原生 DDL／metadata 及交易語意。未讀業務列、未修改遠端；正式 API／權限仍未完成。
 
 ## 功能與入口

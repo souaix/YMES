@@ -1,5 +1,17 @@
 # 入庫至 WorkFlow ERP（WP614）
 
+## 2026-12-04 MESTEST 第三批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLOEMOMATERIALINBASIS_ERP](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLOEMOMATERIALINBASIS_ERP_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLERPRETHROWTICKET](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLERPRETHROWTICKET_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 來源與範圍
 
 - FunctionNo：`FGDSTOCKIN_WF`，選單清冊標示未掛正式 `MenuItem`；本機 DEV fallback 不代表正式選單或 ACL 已啟用。

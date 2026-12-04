@@ -1,5 +1,11 @@
 # ACC STATE CHANGE DESCRIPTION 配件狀態變更原因輸入
 
+## 2026-12-04 MESTEST 結構查核補記
+
+- 指定 owner `MESTEST` 在本次帳號可見範圍取得 Oracle 原生 TABLE DDL 及字典結果：[TBLEMSACCESSORYREASONS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCESSORYREASONS_metadata.json)、[TBLUSRGROUPPRIV_CLASS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_CLASS_metadata.json)。
+- 以上僅為此次 MESTEST 可見範圍之結構快照，尚未證實與實際部署版一致；原文較早的「未取得」敘述反映當時狀態。其餘未涵蓋物件、行為／交易契約及部署版核對仍待處理；不得據此推定正式 schema 或完成整體待辦。
+
+
 ## 來源與呼叫方式
 
 - 選單清冊列出 `ACC STATE CHANGE DESCRIPTION`／`frmACCStateChangeDescription`／`ES_ACCStateChangeDescription.dll`，沒有 FunctionKey，也未掛入 `MenuItem`。它是配件狀態監控呼叫的模態子窗，不是獨立設定 CRUD。

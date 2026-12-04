@@ -1,5 +1,11 @@
 # RT707 訂閱管理（SUBSCRIPTION MANAGEMENT）
 
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLRPTREPORTBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTBASIS_metadata.json)、[TBLRPTSCRIPTCONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTSCRIPTCONDITION_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 2026-12-02 家用端正式 catalog 唯讀核對
 
 家用端以 PPK／SSH 對固定 system ID `7483802566828922547` 的 PostgreSQL `ymes` 執行 `BEGIN READ ONLY`，僅查系統 metadata，沒有讀取使用者／訂閱業務列或修改資料庫。三張直接表 `TBLRPTSUBSCRIPTION`、`TBLRPTSUBSCRIPTIONCOND`、`TBLRPTSUBSCRIPTIONPERIOD`，以及 RT102／RT706 共用的 `TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`，在所有 schema 均無同名或去底線別名 relation；因此 owner、`ymes_app` SELECT、欄位與索引不適用，不能稱為空表。工作樹 reference／migration 未找到這五表可信同版 Oracle CREATE DDL；三張訂閱表沿公司端 RT102 既有共用缺件交付，ReportBasis／ScriptCondition 沿 RT706／RT102，不重複索取。
