@@ -1,5 +1,9 @@
 # 公司端待辦
 
+## ES108 來源結構交付去重（2026-12-04）
+- [x] `TBLEMSEQPCAPMAPPING` 的 MESTEST 原生 TABLE／INDEX DDL／metadata 已交，不需重複交同一快照；舊名稱 `tblesmseqpcapmapping` 是拼字錯誤。家用已按正確名稱準備[結構候選](docs/modules/EMS/ES108設備能力對應表結構候選.md)，尚未執行或部署。
+- [ ] 仍需確認 MESTEST 與實際部署版／執行連線一致，以及功能授權、設備範圍、無 DataStamp 的整組替換／並發交易和原生行為；DDL 已交不代表功能完成。
+
 ## 2026-12-04 結構交付去重與後續核對
 
 - [x] 已依 `248e4a9` 的 147 份 MESTEST metadata 建立 [逐表去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)：142 表 TABLE DDL 已取得、4 表回 ORA-31603 且可見零筆、TBLOEMOSEMIOUT 沿用既有 TABLE DDL 並補查 metadata。各狀態與原始 JSON 均可由索引連入。

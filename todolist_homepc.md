@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## ES108 設備能力對應表結構候選（2026-12-04）
+- [ ] 公司已交正確 `TBLEMSEQPCAPMAPPING` 原生 DDL／metadata，舊 `tblesmseqpcapmapping` 為錯拼，不需重索；家用以 PPK／SSH 唯讀查目標非系統 schema 同名及去底線等價主要 relation／type 均無正確或錯拼物件，依賴設備及能力主檔存在、app 有表級 SELECT。已備[結構候選與來源對照](docs/modules/EMS/ES108設備能力對應表結構候選.md)，10 欄、BYTE、NUMBER、DATE、NULL/default、四欄 PK／來源索引靜態比對及獨立複審通過。候選保留 sentinel、未在 PG 執行或部署；來源同版、隔離 PG、目標防漂移、備份回復與功能／設備範圍授權待核；整組替換無 DataStamp，尚需 expected-set／鎖及交易設計。
+
 ## IV210 預訂單記錄只讀 API 候選（2026-12-04）
 - [ ] 已建立登入保護、精確預訂單／庫房鍵、狀態與兩組日期篩選的有界只讀候選；入庫日期依 Source=4 交易 log，明細必須提供原單號，Qty 保留精確字串。真 MVC／合成 source 與 SQL 文字靜態共 52 項、獨立複審及完整 API build 通過；app-browser 合成站驗主／明細、特殊鍵、精確數量、未篩選狀態、日期缺端與異常條件。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權與 PG 結構、SQL、時間／collation／權限需另驗，OFFSET 跨請求無一致快照，詳 [IV210 模組](docs/modules/INV/預訂單記錄.md)。
 
