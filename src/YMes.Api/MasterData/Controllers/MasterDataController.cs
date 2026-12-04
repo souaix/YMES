@@ -40,16 +40,20 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public ActionResult<MaterialDto> GetMaterial(string no) => Execute(() => repository.GetMaterial(no));
 
     [HttpPost("materials")]
-    public ActionResult<MaterialDto> CreateMaterial([FromBody] MaterialWriteRequest request) => Create(() => repository.CreateMaterial(request, ActorUserNo), x => $"/api/materials/{Uri.EscapeDataString(x.MaterialNo)}");
+    [MaterialMasterActorRequired]
+    public ActionResult<MaterialDto> CreateMaterial([FromBody] MaterialWriteRequest request) => Create(() => repository.CreateMaterial(request, MaterialActor), x => $"/api/materials/{Uri.EscapeDataString(x.MaterialNo)}");
 
     [HttpPut("materials/{no}")]
-    public ActionResult<MaterialDto> UpdateMaterial(string no, [FromBody] MaterialWriteRequest request) => Execute(() => repository.UpdateMaterial(no, request, ActorUserNo), "物料資料無法更新");
+    [MaterialMasterActorRequired]
+    public ActionResult<MaterialDto> UpdateMaterial(string no, [FromBody] MaterialWriteRequest request) => Execute(() => repository.UpdateMaterial(no, request, MaterialActor), "物料資料無法更新");
 
     [HttpPost("materials/{no}/approve")]
-    public ActionResult<MaterialDto> ApproveMaterial(string no, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveMaterial(no, request.DataStamp, ActorUserNo), "物料無法核准");
+    [MaterialMasterActorRequired]
+    public ActionResult<MaterialDto> ApproveMaterial(string no, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveMaterial(no, request.DataStamp, MaterialActor), "物料無法核准");
 
     [HttpDelete("materials/{no}")]
-    public IActionResult DeleteMaterial(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterial(no, issueState, dataStamp, ActorUserNo), "物料無法刪除或停用");
+    [MaterialMasterActorRequired]
+    public IActionResult DeleteMaterial(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterial(no, issueState, dataStamp, MaterialActor), "物料無法刪除或停用");
 
     [HttpGet("processes")]
     public ActionResult<IReadOnlyList<ProcessDto>> ListProcesses([FromQuery] string? keyword, [FromQuery] int? issueState) => Execute(() => repository.ListProcesses(keyword, issueState));
@@ -134,6 +138,7 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ActorUserNo), "BOM 無法刪除");
 
     private string OperationActor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private string MaterialActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
     private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "ymes";
 
     // Product version tokens use their raw source nullability/decimal range;
@@ -205,6 +210,19 @@ public sealed class OperationActorRequiredAttribute : Attribute, IAuthorizationF
     public void OnAuthorization(AuthorizationFilterContext context)
     {
         if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+            context.Result = new UnauthorizedResult();
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class MaterialMasterActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        var identities = context.HttpContext.User.Identities.Where(identity => identity.IsAuthenticated).ToArray();
+        if (identities.Length != 1) { context.Result = new UnauthorizedResult(); return; }
+        var identifiers = identities[0].FindAll(ClaimTypes.NameIdentifier).ToArray();
+        if (identifiers.Length != 1 || string.IsNullOrWhiteSpace(identifiers[0].Value))
             context.Result = new UnauthorizedResult();
     }
 }

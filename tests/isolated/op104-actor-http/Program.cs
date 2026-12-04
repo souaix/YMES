@@ -67,7 +67,8 @@ try {
         Check(await Send(HttpMethod.Get, path, null, "missing") == HttpStatusCode.OK && spy.Calls == before + 1, $"authenticated missing ID GET {path} unchanged");
     }
     var material = new { materialNo = "QA", materialType = "QA", materialName = "Synthetic", putInPlace = "QA", unitNo = "QA" };
-    Check(await Send(HttpMethod.Post, "/api/materials", material, "name") == HttpStatusCode.Created && spy.LastActor == "Display-only", "other module retains existing actor fallback");
+    var materialBefore = spy.Calls;
+    Check(await Send(HttpMethod.Post, "/api/materials", material, "name") == HttpStatusCode.Unauthorized && spy.Calls == materialBefore, "material master rejects display-name-only actor");
     Console.WriteLine($"PASS {checks} checks; synthetic auth/repository; no DB");
     if (args.Contains("--serve")) { Console.WriteLine($"QA URL {address}"); await app.WaitForShutdownAsync(); }
 } finally { await app.StopAsync(); await app.DisposeAsync(); }

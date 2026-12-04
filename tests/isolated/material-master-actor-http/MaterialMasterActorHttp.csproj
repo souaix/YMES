@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <ProjectReference Include="../../../src/YMes.Contracts/MES.Contracts.csproj" />
+    <Compile Include="../../../src/YMes.Api/MasterData/Controllers/MasterDataController.cs" Link="MasterDataController.cs" />
+    <Compile Include="../../../src/YMes.Api/MasterData/Data/IMasterDataRepository.cs" Link="IMasterDataRepository.cs" />
+    <Compile Include="../../../src/YMes.Api/MasterData/Data/EquipmentRuleException.cs" Link="EquipmentRuleException.cs" />
+  </ItemGroup>
+</Project>
