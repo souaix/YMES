@@ -1,0 +1,231 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLPMSUBSTITUTIONGROUPDETAIL",
+    "scope":  "Oracle dictionary and DBMS_METADATA only; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "table_visibility":  {
+                             "status":  "OK",
+                             "rows":  [
+                                          {
+                                              "OWNER":  "MESTEST",
+                                              "TABLE_NAME":  "TBLPMSUBSTITUTIONGROUPDETAIL",
+                                              "TABLESPACE_NAME":  "MESDATA_D1",
+                                              "STATUS":  "VALID"
+                                          }
+                                      ]
+                         },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "GROUPNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "SUBSTITUTIONNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 }
+                             ]
+                },
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_SUBSTITUTIONGROUPDETAIL_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"GROUPNO\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_SUBSTITUTIONGROUPDETAIL_02",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"SUBSTITUTIONNO\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                         "CONSTRAINT_TYPE":  "P",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  "MESTEST",
+                                         "INDEX_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                         "SEARCH_CONDITION":  null
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_SUBSTITUTIONGROUPDETAIL_01",
+                                                "COLUMN_NAME":  "GROUPNO",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_SUBSTITUTIONGROUPDETAIL_02",
+                                                "COLUMN_NAME":  "SUBSTITUTIONNO",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                                "COLUMN_NAME":  "GROUPNO",
+                                                "POSITION":  "1"
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                                "COLUMN_NAME":  "SUBSTITUTIONNO",
+                                                "POSITION":  "2"
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               },
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLPMSUBSTITUTIONGROUPDETAIL",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                           "COLUMN_NAME":  "GROUPNO",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                                           "COLUMN_NAME":  "SUBSTITUTIONNO",
+                                           "COLUMN_POSITION":  "2",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "ddl":  [
+                {
+                    "type":  "TABLE",
+                    "owner":  "MESTEST",
+                    "name":  "TBLPMSUBSTITUTIONGROUPDETAIL",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE TABLE \"MESTEST\".\"TBLPMSUBSTITUTIONGROUPDETAIL\" \n   (\t\"GROUPNO\" VARCHAR2(50) CONSTRAINT \"N_SUBSTITUTIONGROUPDETAIL_01\" NOT NULL ENABLE, \n\t\"SUBSTITUTIONNO\" VARCHAR2(50) CONSTRAINT \"N_SUBSTITUTIONGROUPDETAIL_02\" NOT NULL ENABLE, \n\t CONSTRAINT \"PK_PMSUBSTITUTIONGROUPDETAIL\" PRIMARY KEY (\"GROUPNO\", \"SUBSTITUTIONNO\")\n  USING INDEX PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\"  ENABLE\n   ) SEGMENT CREATION IMMEDIATE \n  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 \n NOCOMPRESS LOGGING\n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                },
+                {
+                    "type":  "INDEX",
+                    "owner":  "MESTEST",
+                    "name":  "PK_PMSUBSTITUTIONGROUPDETAIL",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE UNIQUE INDEX \"MESTEST\".\"PK_PMSUBSTITUTIONGROUPDETAIL\" ON \"MESTEST\".\"TBLPMSUBSTITUTIONGROUPDETAIL\" (\"GROUPNO\", \"SUBSTITUTIONNO\") \n  PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                }
+            ]
+}

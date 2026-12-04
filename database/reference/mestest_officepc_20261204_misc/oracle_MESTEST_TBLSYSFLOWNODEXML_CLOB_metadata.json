@@ -1,0 +1,226 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLSYSFLOWNODEXML_CLOB",
+    "scope":  "Oracle dictionary and DBMS_METADATA only; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "table_visibility":  {
+                             "status":  "OK",
+                             "rows":  [
+                                          {
+                                              "OWNER":  "MESTEST",
+                                              "TABLE_NAME":  "TBLSYSFLOWNODEXML_CLOB",
+                                              "TABLESPACE_NAME":  "MESDATA_D1",
+                                              "STATUS":  "VALID"
+                                          }
+                                      ]
+                         },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "FLOWNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "30",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "30",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "NODEXMLSTRING",
+                                     "DATA_TYPE":  "CLOB",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "4000",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "NODEXMLSTRING_EN",
+                                     "DATA_TYPE":  "CLOB",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "4000",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "NODEXMLSTRING_CHS",
+                                     "DATA_TYPE":  "CLOB",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "4000",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 }
+                             ]
+                },
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSYSFLOWNODEXML_CLOB_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"FLOWNO\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                                         "CONSTRAINT_TYPE":  "P",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  "MESTEST",
+                                         "INDEX_NAME":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                                         "SEARCH_CONDITION":  null
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSYSFLOWNODEXML_CLOB_01",
+                                                "COLUMN_NAME":  "FLOWNO",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                                                "COLUMN_NAME":  "FLOWNO",
+                                                "POSITION":  "1"
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               },
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLSYSFLOWNODEXML_CLOB",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                                           "COLUMN_NAME":  "FLOWNO",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "30",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "ddl":  [
+                {
+                    "type":  "TABLE",
+                    "owner":  "MESTEST",
+                    "name":  "TBLSYSFLOWNODEXML_CLOB",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE TABLE \"MESTEST\".\"TBLSYSFLOWNODEXML_CLOB\" \n   (\t\"FLOWNO\" VARCHAR2(30) CONSTRAINT \"N_TBLSYSFLOWNODEXML_CLOB_01\" NOT NULL ENABLE, \n\t\"NODEXMLSTRING\" CLOB, \n\t\"NODEXMLSTRING_EN\" CLOB, \n\t\"NODEXMLSTRING_CHS\" CLOB, \n\t CONSTRAINT \"PK_TBLSYSFLOWNODEXML_CLOB\" PRIMARY KEY (\"FLOWNO\")\n  USING INDEX PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\"  ENABLE\n   ) SEGMENT CREATION IMMEDIATE \n  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 \n NOCOMPRESS LOGGING\n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" \n LOB (\"NODEXMLSTRING\") STORE AS BASICFILE (\n  TABLESPACE \"MESDATA_D1\" ENABLE STORAGE IN ROW CHUNK 8192 PCTVERSION 10\n  NOCACHE LOGGING \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)) \n LOB (\"NODEXMLSTRING_EN\") STORE AS BASICFILE (\n  TABLESPACE \"MESDATA_D1\" ENABLE STORAGE IN ROW CHUNK 8192 PCTVERSION 10\n  NOCACHE LOGGING \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)) \n LOB (\"NODEXMLSTRING_CHS\") STORE AS BASICFILE (\n  TABLESPACE \"MESDATA_D1\" ENABLE STORAGE IN ROW CHUNK 8192 PCTVERSION 10\n  NOCACHE LOGGING \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)) "
+                                                }
+                                            ]
+                               }
+                },
+                {
+                    "type":  "INDEX",
+                    "owner":  "MESTEST",
+                    "name":  "PK_TBLSYSFLOWNODEXML_CLOB",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE UNIQUE INDEX \"MESTEST\".\"PK_TBLSYSFLOWNODEXML_CLOB\" ON \"MESTEST\".\"TBLSYSFLOWNODEXML_CLOB\" (\"FLOWNO\") \n  PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                }
+            ]
+}

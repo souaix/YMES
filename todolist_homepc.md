@@ -1,5 +1,22 @@
 # 家裡電腦接手清單
 
+## 2026-12-04 IW105 通知記錄參數綁定交接
+
+- [ ] 公司端已核本機 Worker 第八 placeholder `:p58` 與參數 `p8` 的差異；本機受檢 helper 按序加參數，ODP 未連線實測 `BindByName=False`，MSSQL 合成替換留下 `@p58` 但清單無此參數。17 項 [離線合成檢查](tests/isolated/iw105-bind-source/README.md)通過，未連 DB 或執行 Worker／通知；詳 [IW105 規格](docs/modules/IEW/查詢警示通知記錄_IW105.md)。
+- [ ] 實際部署版本、設定、參數模式及資料庫寫入／交易結果仍待核，不能推論 Oracle 必定成功或 MSSQL 必定失敗；家用端正式實作前依來源版本核實並隔離驗證。
+
+## 2026-12-04 多模組共用表追加交接
+
+- [ ] 公司端另補 [多模組共用表 15 表 MESTEST 結構](database/reference/mestest_officepc_20261204_misc/README.md)，含 SPC／品檢、設備狀態、系統建模及報表／報工；逐表見 [去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)及公司端待辦。15 表均取得 TABLE／INDEX DDL 與字典；`TBLWIPCONT_QCITEM` 有 2 個可見 index、其餘各 1 個，均無可見 trigger／FK。此 15 表與下方第一批 24 表共用目錄。
+- [ ] 依各功能先核目標 catalog、migration、owner、權限、交易及實際來源版本；報工 ERP／Job 的實際連線與 CLOB 條件分支仍待核，不能直接執行 Oracle DDL或憑測試快照推定部署結構。
+
+
+## 2026-12-04 多模組共用表結構交接
+
+- [ ] 公司端取得 [多模組共用表第一批 24 表 MESTEST 結構目錄](database/reference/mestest_officepc_20261204_misc/README.md)，涵蓋系統整合、配件、庫存調整、報表、盤點及備品；逐表見 [去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)及公司端待辦。均取得 TABLE DDL 及字典；依可見 index 取得 INDEX DDL，其中 2 表無可見 index、2 表各 2 個，其餘各 1 個；均無可見 trigger／FK。
+- [ ] 此為測試環境快照，實際部署版、ReportMode／ERP 連線與來源分支仍待核。先核 catalog、migration、owner、權限及交易契約，不直接執行 Oracle DDL或猜建表。
+
+
 ## SS307 MTC 字串來源補查（2026-12-04）
 
 - [ ] 公司端核對目前 `InitMONo` MTC 分支：由類別讀 MOTypeCode，GetData=0／1／2 為左取／全碼／右取，一基起點、長度不足及 SerialCodeFlag 行為見 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)與 [12 項合成測試](tests/isolated/ss307-mtc-source/README.md)；`InitLotNo` 另由 MONo 查類別。無效起點可能使 .NET Substring 越界，UTF-16 code unit 截取也可能分開 surrogate pair。這些不是原系統執行或部署版驗證；規則合法值、其他取號分支、序號預留／並發、MO 引用、callback 和授權仍待核，不得據此開放正式寫入或宣稱交易契約完成。

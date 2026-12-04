@@ -1,0 +1,310 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLWIPCONT_DEFECTCODE",
+    "scope":  "Oracle dictionary and DBMS_METADATA only; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "table_visibility":  {
+                             "status":  "OK",
+                             "rows":  [
+                                          {
+                                              "OWNER":  "MESTEST",
+                                              "TABLE_NAME":  "TBLWIPCONT_DEFECTCODE",
+                                              "TABLESPACE_NAME":  "MESDATA_D1",
+                                              "STATUS":  "VALID"
+                                          }
+                                      ]
+                         },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "SPCSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "1500",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "1500",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "LOTNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "LOTSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "55",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "55",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "OPNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "5",
+                                     "COLUMN_NAME":  "COMPONENTNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "6",
+                                     "COLUMN_NAME":  "CODETYPE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "10",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "10",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "7",
+                                     "COLUMN_NAME":  "AREA",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "8",
+                                     "COLUMN_NAME":  "AREATYPE",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  "2",
+                                     "DATA_SCALE":  "0",
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "9",
+                                     "COLUMN_NAME":  "POINT",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  "2",
+                                     "DATA_SCALE":  "0",
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "10",
+                                     "COLUMN_NAME":  "DEFECTCODE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "11",
+                                     "COLUMN_NAME":  "LOGGROUPSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 }
+                             ]
+                },
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLWIPCONT_DEFECTCODE_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"LOTNO\" IS NOT NULL"
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLWIPCONT_DEFECTCODE_01",
+                                                "COLUMN_NAME":  "LOTNO",
+                                                "POSITION":  null
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               },
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "I_TBLWIPCONT_DEFECTCODE_01",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPCONT_DEFECTCODE",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "NONUNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPCONT_DEFECTCODE_01",
+                                           "COLUMN_NAME":  "LOTSERIAL",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "55",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "ddl":  [
+                {
+                    "type":  "TABLE",
+                    "owner":  "MESTEST",
+                    "name":  "TBLWIPCONT_DEFECTCODE",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE TABLE \"MESTEST\".\"TBLWIPCONT_DEFECTCODE\" \n   (\t\"SPCSERIAL\" VARCHAR2(1500), \n\t\"LOTNO\" VARCHAR2(50), \n\t\"LOTSERIAL\" VARCHAR2(55), \n\t\"OPNO\" VARCHAR2(20), \n\t\"COMPONENTNO\" VARCHAR2(50), \n\t\"CODETYPE\" VARCHAR2(10), \n\t\"AREA\" VARCHAR2(20), \n\t\"AREATYPE\" NUMBER(2,0), \n\t\"POINT\" NUMBER(2,0), \n\t\"DEFECTCODE\" VARCHAR2(20), \n\t\"LOGGROUPSERIAL\" VARCHAR2(50), \n\t CONSTRAINT \"N_TBLWIPCONT_DEFECTCODE_01\" CHECK (\"LOTNO\" IS NOT NULL) ENABLE\n   ) SEGMENT CREATION IMMEDIATE \n  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 \n NOCOMPRESS LOGGING\n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                },
+                {
+                    "type":  "INDEX",
+                    "owner":  "MESTEST",
+                    "name":  "I_TBLWIPCONT_DEFECTCODE_01",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE INDEX \"MESTEST\".\"I_TBLWIPCONT_DEFECTCODE_01\" ON \"MESTEST\".\"TBLWIPCONT_DEFECTCODE\" (\"LOTSERIAL\") \n  PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                }
+            ]
+}

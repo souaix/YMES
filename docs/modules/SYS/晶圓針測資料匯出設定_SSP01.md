@@ -2,6 +2,12 @@
 
 ## 2026-12-04 MESTEST 結構補查
 
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBL_PSYSMAPSYMBOLMAPPING](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBL_PSYSMAPSYMBOLMAPPING_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger 與來源字元集字典；兩張 WIP Cont 表各有 2 個可見 index，其餘本批各 1 個，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線及目標 catalog／migration／權限仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+
+
+## 2026-12-04 MESTEST 結構補查
+
 - 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLSYSWAFEREXPORTBASIS](../../../database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTBASIS_metadata.json)、[TBLSYSWAFEREXPORTDETAIL](../../../database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTDETAIL_metadata.json)、[TBLSYSWAFEREXPORTHEADER](../../../database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTHEADER_metadata.json) 的原生 TABLE DDL 及欄位、約束、索引、trigger、來源字元集字典；有可見 index 者亦取得 INDEX DDL。`TBLWIPEQPSETUPACCESSORY` 可見 index 為零，其他本批表各有一個可見 index；本批無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
 - 此為測試環境結構快照，實際部署版本、執行連線及目標 catalog／migration／權限仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
 
