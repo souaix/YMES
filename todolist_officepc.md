@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-04 RT707 家用整合候選建置協助
+
+- [ ] 家用端已將 RT707 整合候選 `e3f9b85ad851c0b37b336e6e7e29f147413a3e60` 推至獨立分支 `codex/rt707-integration-20261204`。請在公司端記憶體較充足的環境取得該候選，依鎖定檔安裝固定版本相依套件，並執行完整 `npm run build`。
+- [ ] 請回報實際執行的完整命令、Node.js／npm 版本及建置結果；若失敗，請保留錯誤訊息與執行環境資訊供家用端排查。
+- [ ] 請保留公司端現有開發成果，不要覆蓋 `App`；未通過完整建置的候選不要提交至 `main`。
+
 ## 2026-12-04 PM_ACCSOPBATCH XML 大小寫來源補查
 
 - [ ] 本機 Form 專案 import 的 `COM_Kit.clsKit` 可見 source 保留小寫子節點，wrapper 轉小寫；同機 x86 Debug `COM_Kit.dll` 的純 formatter 以合成資料產生 `<eqpsop><value><pmeqpsopno>...`。Service 只找 `accsop`，且對每筆找大小寫敏感的 `PMEQPSOPNo`；僅修正外層仍會走 `0000-200001`。16 項 [離線合成檢查](tests/isolated/pm_accsopbatch_xml/README.md)通過。
