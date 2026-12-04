@@ -1,5 +1,19 @@
 # 公司端待辦
 
+## 2026-12-04 SS307 MTC 字串來源補查
+
+- [x] 核對本機 `clsSYSEng.InitMONo` 的 MTC 分支：`MOTypeNo` 查 `tblSYSMOTypeBasis.MOTypeCode`，`GetData=0／1／2` 分別左取／全碼／右取，`SerialCodeFlag=1` 才接入最終序號；`InitLotNo` 則由 MONo 經 `tblOEMOBasis` 取得類別碼。缺鍵、查無列與長度不足的來源錯誤，以及未驗證起點可能引發的 .NET 越界，詳 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)。
+- [x] Windows PowerShell 5.1／.NET Framework [12 項合成測試](tests/isolated/ss307-mtc-source/README.md)通過，覆蓋一基左右取碼、flag、空碼、長度不足、無效起點與 UTF-16 截取；未呼叫原 Core、建立序號或連 DB。
+- [ ] 實際部署版本、規則設定合法值、其他 Init 分支、序號預留／並發、MO 引用刪除邊界、Issue callback／授權與交易仍待核；下方 SS307 原待辦保留，不以局部合成測試視為正式契約完成。
+
+## 2026-12-04 晶圓匯出／設備設置共用表結構補查
+
+- [ ] 唯讀 MESTEST 結構字典取得以下 13 表的原生 TABLE DDL、欄位、約束、索引、trigger 與來源字元集；12 表各一個可見 index 並取得 INDEX DDL，`TBLWIPEQPSETUPACCESSORY` 可見 index 為零，均無可見 trigger／FK。未讀業務資料、未執行 DDL／DML或連 PostgreSQL；實際部署版、執行連線、目標 catalog／migration／權限及業務契約仍待核。
+- 晶圓匯出：[TBLSYSWAFEREXPORTBASIS](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTBASIS_metadata.json)、[TBLSYSWAFEREXPORTDETAIL](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTDETAIL_metadata.json)、[TBLSYSWAFEREXPORTHEADER](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSYSWAFEREXPORTHEADER_metadata.json)。
+- 設備設置：[TBLPRDACCESSORYGROUP_SUB](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLPRDACCESSORYGROUP_SUB_metadata.json)、[TBLWIPEQPSETUPDETAIL](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQPSETUPDETAIL_metadata.json)、[TBLWIPEQPSETUPACCESSORY](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQPSETUPACCESSORY_metadata.json)、[TBLWIPEQPSETUPACCESSORYSTATE](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQPSETUPACCESSORYSTATE_metadata.json)、[TBLWIPEQPACCESSORYBASIS](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQPACCESSORYBASIS_metadata.json)、[TBLWIPEQPACCESSORYDETAIL](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQPACCESSORYDETAIL_metadata.json)、[TBLWIPEQUIPMENTLINKSTATE](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQUIPMENTLINKSTATE_metadata.json)、[TBLWIPEQUIPMENTLINKLOG](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLWIPEQUIPMENTLINKLOG_metadata.json)。
+- 其他：[TBLISUISSUEJOBBASIS](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLISUISSUEJOBBASIS_metadata.json)、[TBLSPCOQCFORM](database/reference/mestest_officepc_20261204_wip/oracle_MESTEST_TBLSPCOQCFORM_metadata.json)。
+- [ ] 表名由 CP Wafer Export／Setup、IU102 或 SC106 的 Core SQL 確認；`TBLPRDACCESSORYGROUP_SUB` 出現在 CP Setup 的查詢路徑，其他同檔邏輯亦有 2022 移除註記，須核實實際部署分支。此證據不能冒稱取得 WPI05 或 PDI03 的專用原始碼，也不能證明其資料庫連線與 MESTEST 一致。
+
 ## 2026-12-04 SPC／共用資料表結構補查
 
 - [ ] 唯讀 MESTEST 結構字典取得 12 表的原生 TABLE／INDEX DDL、欄位與約束、索引、trigger、來源字元集；各表可見一個 index、無可見 trigger／FK。未讀業務資料，未執行 DDL／DML，未連 PostgreSQL。其實際部署版、資料庫連線、目標 catalog／migration／權限及各業務契約仍待核。

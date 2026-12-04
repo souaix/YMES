@@ -3,6 +3,15 @@
 ## WP305 單值四位比較候選（2026-12-04）
 - [ ] 公司可見來源單值先四位格式化再比較，多值直接比較；家用候選只調整数值單值的比較值，保留多值、原輸入文字與現有 invariant 解析。修前合成測試 13 過／5 失敗，修後真 Calculate 18／18、Windows Framework 來源操作模擬 14／14。複審另重現 partial＋NG 可掩蓋未接通的 UnValidAction，候選改為任一 NG 均守門，真 Calculate／寫入前 guard 修前 7 過／3 失敗、修後 10／10；獨立複審及 app-browser 合成站驗單值／多值、中點與 partial/NG action 守門，既有 RequestId 回放不追溯修改。候選會使部分 NG 變 OK，可能影響整體結果及 UnValidAction；部署版 Form／Grid、文化、D01／InputValue 保存、完整 POST／交易及正式資料未驗，尚未部署。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
+## SS307 MTC 字串來源補查（2026-12-04）
+
+- [ ] 公司端核對目前 `InitMONo` MTC 分支：由類別讀 MOTypeCode，GetData=0／1／2 為左取／全碼／右取，一基起點、長度不足及 SerialCodeFlag 行為見 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)與 [12 項合成測試](tests/isolated/ss307-mtc-source/README.md)；`InitLotNo` 另由 MONo 查類別。無效起點可能使 .NET Substring 越界，UTF-16 code unit 截取也可能分開 surrogate pair。這些不是原系統執行或部署版驗證；規則合法值、其他取號分支、序號預留／並發、MO 引用、callback 和授權仍待核，不得據此開放正式寫入或宣稱交易契約完成。
+
+## 2026-12-04 晶圓匯出／設備設置結構交接
+
+- [ ] 公司端補查 [晶圓匯出／設備設置共用 13 表結構目錄](database/reference/mestest_officepc_20261204_wip/README.md)，包含 Wafer Export、WPP03 設備設置／配件、簽核工作與出貨檢驗單；均取得 MESTEST 原生 TABLE DDL 與字典，逐表見公司端待辦。`TBLWIPEQPSETUPACCESSORY` 在本次可見範圍無 index；其餘 12 表均有 1 index 並取得 INDEX DDL，均無可見 trigger／FK。
+- [ ] 家用端先核目標 catalog、migration、owner、權限與實際部署版本，再決定後續 schema／API；不得直接執行 Oracle DDL 或由測試環境猜建。WPI05／PDI03 的專用原始碼及連線仍待核實，CP Setup 的同名表消費路徑不能代替部署證據。
+
 ## ES108 設備能力對應只讀 API 候選（2026-12-04）
 - [ ] 新增登入保護設備清單與指定設備完整明細的參數化有界候選：Type／No／CapItem 只篩左側，右側只依原設備鍵讀全組；保持原始空白／大小寫與四欄複合鍵。真 MVC／合成 source 和 SQL 文字靜態共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗左篩與右側跨頁全組、原鍵、錯誤條件與匿名拒絕。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權及 PG 結構、SQL、時間／collation／權限待驗，OFFSET 跨請求無一致快照。整組覆寫、開關及刪除仍待設計，詳 [ES108 模組](docs/modules/EMS/設備能力設定.md)。
 
@@ -61,7 +70,7 @@
 - [ ] 公司 MESTEST metadata 已提供 RAW、Locator、Raw Component、Material In 主檔／明細及 Incoming QC Header 六表的 Oracle DDL／字典快照；PPK／SSH 唯讀查 `ymes`／5432、system ID `7483802566828922547` 時，非系統 schema 均無同名／去底線等價 relation 或 type。建立 [六表結構候選](database/migrations/candidates/iv201_202_raw_material_in.sql) 與 [來源對照](docs/modules/INV/IV201-202原料與進料資料表結構候選.md)，81 欄、BYTE 長度、NUMBER 精度、小數位、DATE、NULL/default 與六組 PK 靜態比對及獨立複查通過；候選交易內含強制失敗 sentinel，未在 PostgreSQL 執行或部署。來源是否與部署版一致、字串／日期語意、隔離 PG、目標防漂移、權限／備份／回復及 Incoming QC Item Map、單據和庫存交易／冪等等依賴仍待核。現有 Transaction State／Log 已存在且 app 僅 SELECT，不重建代替授權。
 
 ## 家用工作樹交接（2026-12-04）
-- 目前最新整合工作樹為 `D:\YMes\.tools\home-merge-20261204-sync4`，分支 `codex/home-sync4-20261204`。舊工作樹 `D:\YMes\.tools\rt310-20261130`、`D:\YMes\.tools\home-merge-20261204`、`D:\YMes\.tools\home-merge-20261204-sync`、`D:\YMes\.tools\home-merge-20261204-sync2` 與 `D:\YMes\.tools\home-merge-20261204-sync3` 的 WIP 均須完整保留，不可 reset、clean 或整批 git add；已同步的物料匯入、IV210、ES108 與 WP305 候選勿重複提交。
+- 目前最新整合工作樹為 `D:\YMes\.tools\home-merge-20261204-sync5`，分支 `codex/home-sync5-20261204`。舊工作樹 `D:\YMes\.tools\rt310-20261130`、`D:\YMes\.tools\home-merge-20261204`、`D:\YMes\.tools\home-merge-20261204-sync`、`D:\YMes\.tools\home-merge-20261204-sync2`、`D:\YMes\.tools\home-merge-20261204-sync3` 與 `D:\YMes\.tools\home-merge-20261204-sync4` 的 WIP 均須完整保留，不可 reset、clean 或整批 git add；sync4 另有物料未提交工作，須獨立核對，不在本次合併中。已同步的物料匯入、IV210、ES108 與 WP305 候選勿重複提交。
 - 開始及完成工作後確認 GitHub 最新版本及兩個工作樹狀態，依實際變更逐項核對並使用一般 merge 整合，保留公司與家用雙方工作，不以覆蓋或強制推送取代合併。
 
 ## SS601–604 監控八表結構候選（2026-12-04）
