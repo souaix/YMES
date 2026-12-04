@@ -52,6 +52,14 @@ const selectedMaterialKeys = ref(new Set<string>())
 const selectedOperationKeys = ref(new Set<string>())
 const operationQuerySnapshot = ref('')
 let operationContextEpoch = 0
+let materialContextEpoch = 0
+const materialPendingWrites = ref(0)
+const materialWriteUncertain = ref(false)
+const materialCheckDetail = ref('')
+const materialOptionsReady = ref(false)
+const materialSaveConfirmed = ref(false)
+const materialBatchActive = ref(false)
+let materialBatchConfirmed = 0
 let operationFormEpoch = 0
 let operationCriteriaEpoch = 0
 const operationCriteria = () => JSON.stringify([issueState.value, keyword.value.trim()])
@@ -102,6 +110,7 @@ function sortMaterialRows(items: Row[]): Row[] {
     || String(left.materialNo ?? '').localeCompare(String(right.materialNo ?? ''), undefined, { sensitivity: 'base' }))
 }
 function changeMaterialSelection(row: Row, event: Event): void {
+  if (busy.value || materialWriteUncertain.value || materialFeature.value || !props.currentUserNo?.trim()) return
   selectMasterRow(row)
   const next = new Set(selectedMaterialKeys.value)
   const key = selectedRouteKey(row)
@@ -183,6 +192,7 @@ const operationFeature = ref<OperationFeature | null>(null)
 const materialFeature = ref<{ feature: MaterialFeature; mode: 'add' | 'edit'; vendor: Row | null } | null>(null)
 const vendorRows = ref<Row[]>([])
 const selectedVendor = ref<Row | null>(null)
+let materialVendorGeneration = 0
 const materialLookupField = ref<string | null>(null)
 const isMaterialPreview = computed(() => props.masterKey === 'material-master' && Boolean(props.developmentPreview))
 const isOperationPreview = computed(() => props.masterKey === 'operation-master' && import.meta.env.DEV && Boolean(props.developmentPreview))
@@ -279,43 +289,75 @@ function readDevVendorRows(materialNo: string): Row[] {
   try {
     const stored = window.localStorage.getItem(key)
     if (stored) return JSON.parse(stored) as Row[]
-    const seeded = [{ materialNo, vendorNo: 'V-DEV-01', vendorName: '示範供應商（DEV）', description: '開發區假資料' }]
+    const seeded = [{ materialNo, vendorNo: 'V-DEV-01', vendorName: '示範供應商（DEV）', description: '開發區假資料', dataStamp: 0 }]
     window.localStorage.setItem(key, JSON.stringify(seeded))
     return seeded
   } catch { return [] }
 }
 
 function loadVendorRows(): void {
+  const generation = ++materialVendorGeneration
   selectedVendor.value = null
+  vendorRows.value = []
   if (props.masterKey !== 'material-master') { vendorRows.value = []; return }
   if (!selected.value) { vendorRows.value = []; return }
   if (isMaterialPreview.value) { vendorRows.value = readDevVendorRows(String(selected.value.materialNo ?? '')); return }
-  void api<Row[]>(`materials/${encodeURIComponent(String(selected.value.materialNo ?? ''))}/vendors`)
-    .then((items) => { vendorRows.value = items })
-    .catch((reason) => { vendorRows.value = []; error.value = reason instanceof Error ? reason.message : '供應商對應載入失敗。' })
+  const epoch = materialContextEpoch
+  const materialNo = String(selected.value.materialNo ?? '')
+  const current = () => epoch === materialContextEpoch && generation === materialVendorGeneration && selected.value?.materialNo === materialNo
+  void api<Row[]>(`materials/${encodeURIComponent(materialNo)}/vendors`)
+    .then((items) => { if (current()) vendorRows.value = items })
+    .catch((reason) => { if (current()) { vendorRows.value = []; error.value = reason instanceof Error ? reason.message : '供應商對應載入失敗。' } })
 }
 
 function openMaterialFeature(feature: MaterialFeature, mode: 'add' | 'edit' = 'add', vendor: Row | null = null): void {
+  if (busy.value || materialWriteUncertain.value || !props.currentUserNo?.trim()) return
   if (!selected.value && feature !== 'import') return
+  if (feature === 'vendor-map' && mode === 'edit' && (!vendor || !vendorRows.value.includes(vendor) || vendor.materialNo !== selected.value?.materialNo || typeof vendor.dataStamp !== 'number' || !Number.isSafeInteger(vendor.dataStamp))) {
+    error.value = '供應商對應資料或版本不完整，請重新查詢。'
+    return
+  }
   materialFeature.value = { feature, mode, vendor }
 }
 
+function selectMaterialVendor(vendor: Row): void {
+  if (busy.value || materialWriteUncertain.value || materialFeature.value || !props.currentUserNo?.trim()) return
+  if (vendorRows.value.includes(vendor) && vendor.materialNo === selected.value?.materialNo) selectedVendor.value = vendor
+}
+
 async function deleteMaterialVendor(): Promise<void> {
+  if (busy.value || materialWriteUncertain.value || materialFeature.value || !props.currentUserNo?.trim()) return
+  const epoch = materialContextEpoch
   const materialNo = String(selected.value?.materialNo ?? '')
-  const vendorNo = String(selectedVendor.value?.vendorNo ?? '')
+  const vendor = selectedVendor.value
+  const vendorNo = String(vendor?.vendorNo ?? '')
+  if (!vendor || !vendorRows.value.includes(vendor) || vendor.materialNo !== materialNo || typeof vendor.dataStamp !== 'number' || !Number.isSafeInteger(vendor.dataStamp)) {
+    error.value = '供應商對應資料或版本不完整，請重新查詢。'
+    return
+  }
+  const stamp = vendor.dataStamp
   if (!materialNo || !vendorNo || !window.confirm(`確定刪除供應商對應 ${vendorNo}？`)) return
+  busy.value = true
   try {
     if (isMaterialPreview.value) {
       const next = readDevVendorRows(materialNo).filter((row) => String(row.vendorNo) !== vendorNo)
       window.localStorage.setItem(devVendorStorageKey(materialNo), JSON.stringify(next))
       notice.value = '物料供應商對應已從本機 DEV 假資料移除。'
     } else {
-      const query = new URLSearchParams({ dataStamp: String(selectedVendor.value?.dataStamp ?? 0) })
-      await api(`materials/${encodeURIComponent(materialNo)}/vendors/${encodeURIComponent(vendorNo)}?${query}`, { method: 'DELETE' })
+      const query = new URLSearchParams({ dataStamp: String(stamp) })
+      materialCheckDetail.value = `物料 ${materialNo} 的供應商 ${vendorNo} 刪除結果可能不明。`
+      materialWriteUncertain.value = true
+      materialPendingWrites.value++
+      try {
+        await api(`materials/${encodeURIComponent(materialNo)}/vendors/${encodeURIComponent(vendorNo)}?${query}`, { method: 'DELETE' }, false, false, true)
+        if (epoch !== materialContextEpoch) return
+        materialWriteUncertain.value = false
+      } finally { materialPendingWrites.value-- }
       notice.value = '物料供應商對應已刪除。'
     }
     loadVendorRows()
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '供應商對應刪除失敗。' }
+  } catch (reason) { if (epoch === materialContextEpoch) error.value = materialWriteUncertain.value ? `${materialCheckDetail.value} 請先核實結果。` : reason instanceof Error ? reason.message : '供應商對應刪除失敗。' }
+  finally { if (epoch === materialContextEpoch) busy.value = false }
 }
 
 function handleMaterialFeatureSaved(): void {
@@ -395,6 +437,7 @@ const operationFeatureKeys = new Set<OperationFeature>(['property', 'resource', 
 
 function actionDisabled(key: string): boolean {
   if (busy.value) return true
+  if (props.masterKey === 'material-master' && (materialWriteUncertain.value || !props.currentUserNo?.trim()) && key !== 'close') return true
   if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim() && key !== 'close') return true
   if (props.masterKey === 'operation-master' && operationWriteUncertain.value && key !== 'close') return true
   const row = selected.value
@@ -504,32 +547,49 @@ function makeUrl(path: string): string {
 }
 
 class OperationWriteUncertainError extends Error {}
+class MaterialWriteUncertainError extends Error {}
+class StaleMaterialContextError extends Error {}
 
-async function api<T>(path: string, init: RequestInit = {}, guardOperationCriteria = false, guardOperationWrite = false): Promise<T> {
+async function api<T>(path: string, init: RequestInit = {}, guardOperationCriteria = false, guardOperationWrite = false, guardMaterialWrite = false): Promise<T> {
   if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim()) throw new Error('登入使用者資訊尚未確認。')
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const matEpoch = props.masterKey === 'material-master' ? materialContextEpoch : null
+  const staleMaterial = () => matEpoch !== null && matEpoch !== materialContextEpoch
   const criteriaEpoch = opEpoch !== null && guardOperationCriteria ? operationCriteriaEpoch : null
   const uncertainWrite = opEpoch !== null && guardOperationWrite
   let response: Response
   try { response = await fetch(makeUrl(`api/${path}`), { credentials: 'include', ...init }) }
-  catch (reason) { if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
+  catch (reason) { if (staleMaterial()) throw new StaleMaterialContextError(); if (guardMaterialWrite) throw new MaterialWriteUncertainError(); if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
+  if (staleMaterial()) throw new StaleMaterialContextError()
   if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
   if (response.status === 401) {
+    if (matEpoch !== null && (materialBatchActive.value || materialWriteUncertain.value || materialSaveConfirmed.value)) {
+      if (materialBatchConfirmed > 0 || materialPendingWrites.value > 0 || materialSaveConfirmed.value) {
+        materialWriteUncertain.value = true
+        if (materialBatchConfirmed > 0 && materialPendingWrites.value === 0) materialCheckDetail.value = `前 ${materialBatchConfirmed} 筆已完成，但登入狀態已逾期。`
+      }
+      throw new Error('登入狀態已逾期，請先核實物料操作結果。')
+    }
     window.location.assign(appBase + '/')
     throw new Error('登入狀態已逾期，請重新登入。')
   }
   if (!response.ok) {
+    if (guardMaterialWrite && (response.status === 408 || response.status >= 500)) throw new MaterialWriteUncertainError()
     if (uncertainWrite && (response.status === 408 || response.status >= 500)) throw new OperationWriteUncertainError()
     const body = await response.json().catch(() => null) as { detail?: string; title?: string; message?: string } | null
+    if (staleMaterial()) throw new StaleMaterialContextError()
     throw new Error(body?.detail || body?.message || body?.title || `API 回應錯誤 (${response.status})`)
   }
   if (response.status === 204) {
+    if (guardMaterialWrite && init.method !== 'DELETE') throw new MaterialWriteUncertainError()
     if (uncertainWrite) throw new OperationWriteUncertainError()
     return undefined as T
   }
   let result: T
   try { result = await response.json() as T }
-  catch (reason) { if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
+  catch (reason) { if (staleMaterial()) throw new StaleMaterialContextError(); if (guardMaterialWrite) throw new MaterialWriteUncertainError(); if (uncertainWrite) throw new OperationWriteUncertainError(); throw reason }
+  if (staleMaterial()) throw new StaleMaterialContextError()
+  if (guardMaterialWrite && init.method === 'DELETE') throw new MaterialWriteUncertainError()
   if (uncertainWrite && (!result || typeof result !== 'object' || Array.isArray(result) || typeof (result as Row).operationNo !== 'string' || !String((result as Row).operationNo).trim())) throw new OperationWriteUncertainError()
   if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) throw new Error('作業站環境或查詢條件已變更，已忽略舊回應。')
   return result
@@ -537,8 +597,15 @@ async function api<T>(path: string, init: RequestInit = {}, guardOperationCriter
 
 async function loadMaterialOptions(): Promise<void> {
   if (props.masterKey !== 'material-master' || isMaterialPreview.value) return
-  try { materialOptions.value = await api<typeof materialOptions.value>('materials/lookups/options') }
-  catch (reason) { error.value = reason instanceof Error ? reason.message : '物料選項載入失敗。' }
+  const epoch = materialContextEpoch
+  try {
+    const options = await api<typeof materialOptions.value>('materials/lookups/options')
+    if (epoch !== materialContextEpoch) return
+    if (!options || !['materialTypes', 'units', 'unitTypes', 'putInPlace', 'countWay', 'checkLotNo'].every((key) => Array.isArray(options[key as keyof MaterialOptions]))) throw new Error('物料選項回應格式錯誤。')
+    materialOptions.value = options
+    materialOptionsReady.value = true
+  }
+  catch (reason) { if (epoch === materialContextEpoch) error.value = reason instanceof Error ? reason.message : '物料選項載入失敗。' }
 }
 
 function rowPath(row: Row): string {
@@ -551,6 +618,7 @@ async function loadRows(force = false): Promise<void> {
   if (props.masterKey === 'operation-master' && !props.currentUserNo?.trim()) return
   if (props.masterKey === 'operation-master' && busy.value && force !== true) return
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const matEpoch = props.masterKey === 'material-master' ? materialContextEpoch : null
   const criteriaEpoch = opEpoch !== null ? operationCriteriaEpoch : null
   busy.value = true
   error.value = ''
@@ -593,7 +661,7 @@ async function loadRows(force = false): Promise<void> {
     const query = new URLSearchParams({ issueState: String(issueState.value) })
     if (keyword.value.trim()) query.set('keyword', keyword.value.trim())
     const loadedRows = await api<Row[]>(`${config.value.endpoint}?${query}`, {}, true)
-    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if ((matEpoch !== null && matEpoch !== materialContextEpoch) || (opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
     if (opEpoch !== null && (!Array.isArray(loadedRows) || loadedRows.some((row) => !row || typeof row !== 'object' || Array.isArray(row) || typeof row.operationNo !== 'string'))) throw new Error('作業站查詢回應格式錯誤，請重新查詢。')
     if (opEpoch !== null) operationQuerySnapshot.value = operationCriteria()
     rows.value = props.masterKey === 'material-master' ? sortMaterialRows(loadedRows) : loadedRows
@@ -608,19 +676,19 @@ async function loadRows(force = false): Promise<void> {
     if (props.masterKey === 'material-master') loadVendorRows()
     if (!hasAddressForm) writeAddress()
     await loadRelated()
-    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if ((matEpoch !== null && matEpoch !== materialContextEpoch) || (opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
     if (opEpoch !== null && operationWriteUncertain.value) {
       operationWriteUncertain.value = false
       notice.value = '查詢已完成；請確認原作業站及篩選條件，核實先前寫入結果後再操作。'
     }
     restoreFormFromAddress()
   } catch (reason) {
-    if ((opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
+    if ((matEpoch !== null && matEpoch !== materialContextEpoch) || (opEpoch !== null && opEpoch !== operationContextEpoch) || (criteriaEpoch !== null && criteriaEpoch !== operationCriteriaEpoch)) return
     error.value = opEpoch !== null && operationWriteUncertain.value
       ? '寫入結果仍無法確認，查詢失敗；請重新查詢原作業站並核實後再操作。'
       : reason instanceof Error ? reason.message : `${config.value.plural}資料載入失敗。`
   } finally {
-    if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false
+    if ((matEpoch === null || matEpoch === materialContextEpoch) && (opEpoch === null || opEpoch === operationContextEpoch)) busy.value = false
   }
 }
 
@@ -661,6 +729,7 @@ function writeAddress(formQuery?: string): void {
 }
 
 function selectMasterRow(row: Row): void {
+  if (props.masterKey === 'material-master' && (busy.value || materialWriteUncertain.value || materialFeature.value || !props.currentUserNo?.trim())) return
   if (props.masterKey === 'operation-master' && operationQueryDirty.value) return
   if (isOperationPreview.value) {
     if (operationQueryDirty.value || formOpen.value || operationFeature.value) return
@@ -686,6 +755,7 @@ function defaults(): Row {
 }
 
 function openForm(mode: 'new' | 'edit' | 'copy', row: Row | null = null): void {
+  if (props.masterKey === 'material-master' && (busy.value || materialWriteUncertain.value || !props.currentUserNo?.trim() || (!isMaterialPreview.value && !materialOptionsReady.value))) return
   if (props.masterKey === 'operation-master' && (busy.value || operationWriteUncertain.value || !props.currentUserNo?.trim())) return
   if (props.masterKey === 'operation-master') operationFormEpoch = operationContextEpoch
   formMode.value = mode
@@ -838,8 +908,11 @@ function validateMasterForm(): boolean {
   return true
 }
 async function save(): Promise<void> {
+  if (props.masterKey === 'material-master' && (busy.value || materialWriteUncertain.value || !props.currentUserNo?.trim() || (!isMaterialPreview.value && !materialOptionsReady.value))) return
   if (!formOpen.value || (props.masterKey === 'operation-master' && (busy.value || operationWriteUncertain.value || !props.currentUserNo?.trim() || operationFormEpoch !== operationContextEpoch))) return
   const opEpoch = props.masterKey === 'operation-master' ? operationContextEpoch : null
+  const matEpoch = props.masterKey === 'material-master' ? materialContextEpoch : null
+  const staleMaterial = () => matEpoch !== null && matEpoch !== materialContextEpoch
   if (!validateMasterForm()) return
   busy.value = true; error.value = ''
   try {
@@ -910,27 +983,57 @@ async function save(): Promise<void> {
       notice.value = `DEV 假資料：物料 ${materialNo} 已${isEdit ? '更新' : '建立'}。`
       closeForm()
       await loadRows()
+      if (staleMaterial()) return
       selected.value = rows.value.find((item) => String(item.materialNo) === materialNo) ?? saved
       loadVendorRows()
       return
     }
+    if (matEpoch !== null && !isEdit) form.value.materialNo = String(form.value.materialNo ?? '').trim().toUpperCase()
     const payload = props.masterKey === 'material-master'
       ? { ...form.value, putInPlace: String(form.value.putInPlace ?? '') }
       : form.value
     const body = JSON.stringify(payload)
     const method = isEdit ? 'PUT' : 'POST'
     const path = isEdit ? rowPath(form.value) : config.value.endpoint
-    const saved = await api<Row>(path, { method, headers: { 'Content-Type': 'application/json' }, body }, false, opEpoch !== null)
+    const materialNo = matEpoch !== null ? String(form.value.materialNo ?? '') : ''
+    if (matEpoch !== null && (!materialNo.trim() || (isEdit && (typeof form.value.dataStamp !== 'number' || !Number.isSafeInteger(form.value.dataStamp))))) throw new Error('物料編號或資料版本不完整，請重新查詢。')
+    if (matEpoch !== null) {
+      materialCheckDetail.value = `物料 ${materialNo} 的${isEdit ? '修改' : '新增'}結果可能不明。`
+      materialWriteUncertain.value = true
+      materialPendingWrites.value++
+    }
+    let saved: Row
+    try {
+      saved = await api<Row>(path, { method, headers: { 'Content-Type': 'application/json' }, body }, false, opEpoch !== null, matEpoch !== null)
+      if (staleMaterial()) return
+      if (matEpoch !== null && (!saved || typeof saved !== 'object' || Array.isArray(saved) || saved.materialNo !== materialNo)) throw new MaterialWriteUncertainError()
+      if (matEpoch !== null) {
+        materialWriteUncertain.value = false
+        materialSaveConfirmed.value = true
+        materialCheckDetail.value = `物料 ${materialNo} 已${isEdit ? '修改' : '新增'}；請確認重新查詢結果。`
+      }
+    } finally { if (matEpoch !== null) materialPendingWrites.value-- }
     if (opEpoch !== null && opEpoch !== operationContextEpoch) return
     notice.value = `${config.value.plural} ${config.value.keyFields.map((key) => String(saved[key])).join('/')} 已${isEdit ? '更新' : '建立'}。`
     closeForm(false, true)
     const reloadCriteriaEpoch = operationCriteriaEpoch
     await loadRows(true)
+    if (staleMaterial()) return
+    if (matEpoch !== null && error.value) {
+      materialWriteUncertain.value = true
+      error.value = `${materialCheckDetail.value} 重新查詢失敗，請先核實。`
+      return
+    }
+    if (matEpoch !== null) materialSaveConfirmed.value = false
     if (opEpoch !== null && (opEpoch !== operationContextEpoch || reloadCriteriaEpoch !== operationCriteriaEpoch)) return
-    selected.value = rows.value.find((row) => selectedRouteKey(row) === selectedRouteKey(saved)) ?? (opEpoch !== null ? null : saved)
+    selected.value = rows.value.find((row) => selectedRouteKey(row) === selectedRouteKey(saved)) ?? (opEpoch !== null || matEpoch !== null ? null : saved)
+    if (matEpoch !== null) {
+      loadVendorRows()
+      if (!selected.value) notice.value = `物料 ${materialNo} 已${isEdit ? '更新' : '建立'}，但不在目前篩選結果，請調整條件重新查詢。`
+    }
     await loadRelated()
   } catch (reason) {
-    if (opEpoch === null || opEpoch === operationContextEpoch) {
+    if (!staleMaterial() && (opEpoch === null || opEpoch === operationContextEpoch)) {
       if (reason instanceof OperationWriteUncertainError) {
         operationWriteUncertain.value = true
         closeForm(false, true)
@@ -940,10 +1043,11 @@ async function save(): Promise<void> {
         operationQuerySnapshot.value = ''
         notice.value = ''
         error.value = '寫入結果無法確認，請重新查詢並確認資料後再操作。'
-      } else error.value = reason instanceof Error ? reason.message : '資料儲存失敗。'
+      } else if (matEpoch !== null && materialWriteUncertain.value) error.value = `${materialCheckDetail.value} 請先查詢並核實結果。`
+      else error.value = reason instanceof Error ? reason.message : '資料儲存失敗。'
     }
   }
-  finally { if (opEpoch === null || opEpoch === operationContextEpoch) busy.value = false }
+  finally { if (!staleMaterial() && (opEpoch === null || opEpoch === operationContextEpoch)) busy.value = false }
 }
 
 async function command(action: 'approve' | 'delete' | 'new-version' | 'set-current'): Promise<void> {
@@ -1058,7 +1162,18 @@ async function command(action: 'approve' | 'delete' | 'new-version' | 'set-curre
 }
 
 async function commandMaterialBatch(action: 'approve' | 'delete'): Promise<void> {
-  const eligible = materialActionRows().filter((item) => action === 'approve'
+  if (materialWriteUncertain.value || !props.currentUserNo?.trim()) return
+  const epoch = materialContextEpoch
+  const stale = () => epoch !== materialContextEpoch
+  const targets = materialActionRows()
+  if (targets.some((item) => typeof item.materialNo !== 'string' || !item.materialNo.trim()
+    || typeof item.issueState !== 'number' || !Number.isSafeInteger(item.issueState)
+    || typeof item.dataStamp !== 'number' || !Number.isSafeInteger(item.dataStamp))
+    || new Set(targets.map((item) => item.materialNo)).size !== targets.length) {
+    error.value = '物料編號、狀態或資料版本不完整，請重新查詢。'
+    return
+  }
+  const eligible = targets.filter((item) => action === 'approve'
     ? Number(item.issueState) === 0
     : [0, 2, -1].includes(Number(item.issueState)))
   if (!eligible.length || busy.value) return
@@ -1068,6 +1183,8 @@ async function commandMaterialBatch(action: 'approve' | 'delete'): Promise<void>
   if (!window.confirm(`確定${operation}選取的 ${eligible.length} 筆物料？`)) return
 
   busy.value = true
+  materialBatchActive.value = true
+  materialBatchConfirmed = 0
   error.value = ''
   let completed = 0
   let failureMessage = ''
@@ -1104,39 +1221,88 @@ async function commandMaterialBatch(action: 'approve' | 'delete'): Promise<void>
           }
         }
         completed += 1
+        materialBatchConfirmed = completed
         writeDevMaterials(items)
       }
     } else {
       for (const item of eligible) {
+        if (stale()) return
         const materialNo = String(item.materialNo ?? '')
         if (action === 'approve') {
           const properties = await api<Row[]>(`materials/${encodeURIComponent(materialNo)}/properties`)
+          if (stale()) return
           const warnings = properties.filter((property) => Number(property.controlled) === 2 && !String(property.value ?? '').trim())
           if (warnings.length && !window.confirm(`${materialNo} 以下提示屬性尚未填值，仍要核准嗎？ ${warnings.map((property) => String(property.propertyNo ?? '')).join(', ')}`)) { cancelled = true; break }
-          await api(`materials/${encodeURIComponent(materialNo)}/approve`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ dataStamp: item.dataStamp }),
-          })
+          materialCheckDetail.value = `物料 ${materialNo} 的核准結果可能不明，前 ${completed} 筆已完成。`
+          materialWriteUncertain.value = true
+          materialPendingWrites.value++
+          try {
+            const result = await api<Row>(`materials/${encodeURIComponent(materialNo)}/approve`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ dataStamp: item.dataStamp }),
+            }, false, false, true)
+            if (stale()) return
+            if (!result || typeof result !== 'object' || Array.isArray(result) || result.materialNo !== materialNo) throw new MaterialWriteUncertainError()
+            materialWriteUncertain.value = false
+          } finally { materialPendingWrites.value-- }
         } else {
           const query = new URLSearchParams({ issueState: String(item.issueState), dataStamp: String(item.dataStamp) })
-          await api(`materials/${encodeURIComponent(materialNo)}?${query}`, { method: 'DELETE' })
+          materialCheckDetail.value = `物料 ${materialNo} 的刪除或停用結果可能不明，前 ${completed} 筆已完成。`
+          materialWriteUncertain.value = true
+          materialPendingWrites.value++
+          try {
+            await api(`materials/${encodeURIComponent(materialNo)}?${query}`, { method: 'DELETE' }, false, false, true)
+            if (stale()) return
+            materialWriteUncertain.value = false
+          } finally { materialPendingWrites.value-- }
         }
         completed += 1
+        materialBatchConfirmed = completed
       }
     }
     if (cancelled) notice.value = completed ? `已完成 ${completed} 筆物料；其餘項目已取消。` : '操作已取消，資料未變更。'
     else if (completed) notice.value = `已${action === 'approve' ? '核准' : '處理'} ${completed} 筆物料。`
   } catch (reason) {
+    if (stale()) return
+    if (materialWriteUncertain.value) {
+      error.value = `${materialCheckDetail.value} 請先查詢並核實結果，再確認解除鎖定。`
+      materialBatchActive.value = false
+      return
+    }
     failureMessage = reason instanceof Error ? reason.message : `物料${operation}失敗。`
     if (completed) notice.value = `已完成 ${completed} 筆物料；後續操作中止，請重新查詢確認。`
   } finally {
-    busy.value = false
+    if (!stale()) busy.value = false
+    if (stale()) materialBatchActive.value = false
   }
+  if (stale()) return
   if (completed) {
     selectedMaterialKeys.value = new Set()
     await loadRows()
+    if (stale()) { materialBatchActive.value = false; return }
+    if (error.value) {
+      materialWriteUncertain.value = true
+      materialCheckDetail.value = `前 ${completed} 筆已完成，但重新查詢失敗。`
+      error.value = `${materialCheckDetail.value} 請核實結果後再操作。`
+    }
   }
   if (failureMessage) error.value = error.value ? `${failureMessage}；重新查詢也失敗：${error.value}` : failureMessage
+  materialBatchActive.value = false
+  if (!materialWriteUncertain.value) materialBatchConfirmed = 0
+}
+
+function acknowledgeMaterialCheck(): void {
+  if (!materialWriteUncertain.value || materialPendingWrites.value > 0 || materialBatchActive.value || !props.currentUserNo?.trim()) return
+  if (!window.confirm('請先查詢並確認先前物料操作的結果。確認已核實並解除鎖定？')) return
+  materialWriteUncertain.value = false
+  materialSaveConfirmed.value = false
+  materialBatchConfirmed = 0
+  materialCheckDetail.value = ''
+  selectedMaterialKeys.value = new Set()
+  selected.value = null
+  rows.value = []
+  error.value = ''
+  notice.value = '已解除鎖定，請重新查詢後選取物料。'
 }
 
 async function saveGraph(): Promise<void> {
@@ -1198,6 +1364,7 @@ function removeNode(nodeId: string): void {
 }
 
 function handlePopState(): void {
+  if (props.masterKey === 'material-master' && (busy.value || materialWriteUncertain.value || materialFeature.value)) return
   if (props.masterKey === 'operation-master' && (busy.value || !props.currentUserNo?.trim())) return
   const url = new URL(window.location.href)
   const mode = url.searchParams.get('form')
@@ -1250,11 +1417,34 @@ onMounted(() => {
   void loadRows()
   window.addEventListener('popstate', handlePopState)
 })
-onBeforeUnmount(() => { operationContextEpoch++; window.removeEventListener('popstate', handlePopState) })
+onBeforeUnmount(() => { operationContextEpoch++; materialContextEpoch++; window.removeEventListener('popstate', handlePopState) })
 watch([issueState, keyword], () => {
   if (props.masterKey === 'operation-master') { operationCriteriaEpoch++; selectedOperationKeys.value = new Set(); selected.value = null; rows.value = [] }
 }, { flush: 'sync' })
 watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl, props.currentUserNo, props.operationFormSession] as const, (next, previous) => {
+  if (next[0] === 'material-master' || previous[0] === 'material-master') {
+    materialContextEpoch++
+    if (materialPendingWrites.value > 0 || materialBatchConfirmed > 0 || materialSaveConfirmed.value) {
+      materialWriteUncertain.value = true
+      if (materialPendingWrites.value === 0 && materialBatchConfirmed > 0) materialCheckDetail.value = `前 ${materialBatchConfirmed} 筆已完成；環境已切換。`
+    }
+    materialOptions.value = { materialTypes: [], units: [], unitTypes: [], putInPlace: [], countWay: [], checkLotNo: [] }
+    materialOptionsReady.value = false
+    materialLookupField.value = null
+    selectedMaterialKeys.value = new Set()
+    selected.value = null
+    rows.value = []
+    vendorRows.value = []
+    materialFeature.value = null
+    closeForm(false, true)
+    form.value = {}
+    initialSelection = ''
+    busy.value = false
+    error.value = materialWriteUncertain.value ? `${materialCheckDetail.value} 請先查詢並核實結果，再確認解除鎖定。` : ''
+    notice.value = ''
+    if (next[0] === 'material-master' && next[3]?.trim()) { void loadMaterialOptions(); void loadRows() }
+    if (next[0] === 'material-master' && previous[0] === 'material-master') return
+  }
   if (next[0] === 'operation-master' || previous[0] === 'operation-master') {
     operationContextEpoch++
     closeForm(false, true)
@@ -1281,21 +1471,25 @@ watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl, props.
 
 <template>
   <div class="md-master" :class="'md-' + masterKey">
-    <form class="md-query" :inert="masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))" @submit.prevent="loadRows()">
-      <fieldset class="md-state-filter">
+    <form class="md-query" :inert="(masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))) || (masterKey === 'material-master' && Boolean(materialFeature))" @submit.prevent="loadRows()">
+      <fieldset class="md-state-filter" :disabled="masterKey === 'material-master' && busy">
         <legend>{{ config.plural }}</legend>
         <label v-for="state in [{value:0,label:'未簽核'},{value:1,label:'簽核中'},{value:2,label:'已簽核'},{value:-1,label:'不使用'}]" :key="state.value">
           <input v-model.number="issueState" type="radio" name="issueState" :value="state.value" />{{ state.label }}
         </label>
       </fieldset>
-      <label class="md-search"><select :aria-label="config.plural + '查詢欄位'"><option :value="searchField.key">{{ searchField.label }}</option></select><input v-model="keyword" type="search" :aria-label="searchField.label + '查詢值'" /></label><span>%</span>
+      <label class="md-search"><select :aria-label="config.plural + '查詢欄位'" :disabled="masterKey === 'material-master' && busy"><option :value="searchField.key">{{ searchField.label }}</option></select><input v-model="keyword" type="search" :aria-label="searchField.label + '查詢值'" :disabled="masterKey === 'material-master' && busy" /></label><span>%</span>
       <button type="submit" :disabled="busy">查詢</button>
     </form>
     <p v-if="error" class="md-message error" role="alert">{{ error }}</p><p v-if="notice" class="md-message" role="status">{{ notice }}</p>
+    <div v-if="masterKey === 'material-master' && materialWriteUncertain" class="md-message error" role="alert">
+      {{ materialCheckDetail }} 請查詢並核實先前操作結果。
+      <button type="button" :disabled="materialPendingWrites > 0 || materialBatchActive || !currentUserNo?.trim()" @click="acknowledgeMaterialCheck">已確認結果，解除鎖定</button>
+    </div>
     <p v-if="isMaterialPreview" class="md-message md-dev-note">開發區本機假資料：只存於目前瀏覽器，不會寫入 MES 或 YMES 資料庫。</p>
     <p v-else-if="isOperationPreview" class="md-message md-dev-note">作業站清單與查找選項使用本機 DEV 合成資料；核准、刪除與修改僅更新此瀏覽器的 localStorage。</p>
 
-    <section class="md-screen" :inert="masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))" :class="{ 'md-screen-process': masterKey === 'process-master', 'md-screen-product': masterKey === 'product-master' }">
+    <section class="md-screen" :inert="(masterKey === 'operation-master' && (formOpen || Boolean(operationFeature))) || (masterKey === 'material-master' && Boolean(materialFeature))" :class="{ 'md-screen-process': masterKey === 'process-master', 'md-screen-product': masterKey === 'product-master' }">
       <div class="md-list-panel">
         <header class="md-panel-heading"><h2>{{ config.plural }}</h2><span>{{ config.title }}</span></header>
         <div class="md-table-scroll"><table>
@@ -1341,8 +1535,8 @@ watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl, props.
 
       <section v-if="masterKey === 'material-master'" class="md-vendor-panel">
         <header class="md-panel-heading"><h2>供應商資料</h2><span>{{ selected ? selected.materialNo : '請先選取物料' }}</span></header>
-        <div class="md-vendor-actions"><button class="md-button" type="button" :disabled="!selected" @click="openMaterialFeature('vendor-map')">新增</button><button class="md-button" type="button" :disabled="!selectedVendor" @click="openMaterialFeature('vendor-map','edit',selectedVendor)">修改</button><button class="md-button" type="button" :disabled="!selectedVendor" @click="deleteMaterialVendor">刪除</button><button class="md-button" type="button" @click="closeMasterPage">關閉</button></div>
-        <div class="md-grid-scroll"><table><thead><tr><th>供應商編號</th><th>供應商名稱</th><th>說明</th></tr></thead><tbody><tr v-for="vendor in vendorRows" :key="String(vendor.vendorNo)" :class="{selected:selectedVendor?.vendorNo===vendor.vendorNo}" @click="selectedVendor=vendor"><td>{{ vendor.vendorNo }}</td><td>{{ vendor.vendorName || '—' }}</td><td>{{ vendor.description }}</td></tr><tr v-if="vendorRows.length===0"><td colspan="3" class="empty">此物料尚無供應商對應。</td></tr></tbody></table></div>
+        <div class="md-vendor-actions"><button class="md-button" type="button" :disabled="!selected || busy || materialWriteUncertain || !currentUserNo?.trim()" @click="openMaterialFeature('vendor-map')">新增</button><button class="md-button" type="button" :disabled="!selectedVendor || busy || materialWriteUncertain || !currentUserNo?.trim()" @click="openMaterialFeature('vendor-map','edit',selectedVendor)">修改</button><button class="md-button" type="button" :disabled="!selectedVendor || busy || materialWriteUncertain || !currentUserNo?.trim()" @click="deleteMaterialVendor">刪除</button><button class="md-button" type="button" @click="closeMasterPage">關閉</button></div>
+        <div class="md-grid-scroll"><table><thead><tr><th>供應商編號</th><th>供應商名稱</th><th>說明</th></tr></thead><tbody><tr v-for="vendor in vendorRows" :key="String(vendor.vendorNo)" :class="{selected:selectedVendor?.vendorNo===vendor.vendorNo}" @click="selectMaterialVendor(vendor)"><td>{{ vendor.vendorNo }}</td><td>{{ vendor.vendorName || '—' }}</td><td>{{ vendor.description }}</td></tr><tr v-if="vendorRows.length===0"><td colspan="3" class="empty">此物料尚無供應商對應。</td></tr></tbody></table></div>
       </section>
 
       <section v-if="masterKey === 'product-master'" class="md-product-relations">
