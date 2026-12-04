@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +32,12 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 
     [HttpDelete("operations/{no}")]
     [OperationActorRequired]
-    public IActionResult DeleteOperation(string no, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteOperation(no, issueState, dataStamp, OperationActor), "作業無法刪除或停用");
+    public IActionResult DeleteOperation(string no, [FromQuery] int issueState, [FromQuery] int dataStamp)
+    {
+        if (!HasSingleOperationExpected("issueState", issueState) || !HasSingleOperationExpected("dataStamp", dataStamp))
+            return Problem(statusCode: 400, title: "作業無法刪除或停用", detail: "請明確提供單一有效的狀態與資料版本。");
+        return ExecuteAction(() => repository.DeleteOperation(no, issueState, dataStamp, OperationActor), "作業無法刪除或停用");
+    }
 
     [HttpGet("materials")]
     public ActionResult<IReadOnlyList<MaterialDto>> ListMaterials([FromQuery] string? keyword, [FromQuery] int? issueState, [FromQuery] string? materialType, [FromQuery] string? materialNoPrefix) => Execute(() => repository.ListMaterials(keyword, issueState, materialType, materialNoPrefix));
@@ -158,6 +164,10 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     [HttpDelete("products/{no}/versions/{version}/bom/{id}")]
     [ProductActorRequired]
     public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ProductActor), "BOM 無法刪除");
+
+    private bool HasSingleOperationExpected(string name, int boundValue) =>
+        Request.Query.TryGetValue(name, out var values) && values.Count == 1 &&
+        int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
 
     private string OperationActor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private string MaterialActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
