@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 家用工作樹交接（2026-12-04）
+- 目前最新整合工作樹為 `D:\YMes\.tools\home-merge-20261204`，後續家用開發在此繼續。舊工作樹 `D:\YMes\.tools\rt310-20261130` 仍有尚未整理的 WIP，須完整保留，不可對其執行 `reset`、`clean` 或整批 `git add`；其中物料匯入變更已同步至整合工作樹，勿重複提交。
+- 開始及完成工作後確認 GitHub 最新版本及兩個工作樹狀態，依實際變更逐項核對並使用一般 merge 整合，保留公司與家用雙方工作，不以覆蓋或強制推送取代合併。
+
 ## SS601–604 監控八表結構候選（2026-12-04）
 - [ ] 公司端 `MESTEST` Oracle metadata 已交八表 TABLE／INDEX DDL 與字典快照；家用以 PPK／SSH 唯讀確認 `ymes`／5432、system ID `7483802566828922547` 的非系統 schema 無八表同名或去底線等價 relation／type，未讀業務資料。已建立 [八表結構候選](database/migrations/candidates/ss601_604_monitor_tables.sql) 與 [來源對照](docs/modules/SYS/SS601-604監控資料表結構候選.md)：92 欄、BYTE 長度、NUMBER、DATE、NULL/default、八組 PK 靜態比對及獨立複審通過；候選交易內含強制失敗 sentinel，尚未在 PostgreSQL 執行、未部署、未授權。來源與部署版是否一致、Oracle 空字串／CLOB／日期範圍與比較語意、隔離 PG 驗證、正式權限／預設 ACL、target／drift guard、備份／回復仍待完成，勿移除 sentinel 直接建表。既有群組表存在，但 `ymes_app` 無表 CRUD／欄 SELECT，不能重建代替授權。
 
