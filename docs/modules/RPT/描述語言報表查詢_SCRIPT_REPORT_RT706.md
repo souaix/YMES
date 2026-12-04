@@ -1,5 +1,11 @@
 # RT706 描述語言報表查詢（SCRIPT REPORT）
 
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLRPTMESCHARTSETTING](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTMESCHARTSETTING_metadata.json)、[TBLRPTREPORTBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTBASIS_metadata.json)、[TBLRPTREPORTPRINCIPLE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTPRINCIPLE_metadata.json)、[TBLRPTREPORTQUERYLOG](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTQUERYLOG_metadata.json)、[TBLRPTSCRIPTCONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTSCRIPTCONDITION_metadata.json)、[TBLRPTTABLECONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTTABLECONDITION_metadata.json)、[TBLRPTVISIBLEFIELD](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTVISIBLEFIELD_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 2026-12-02 家用端正式 catalog 唯讀核對
 
 以桌面 PPK／SSH 對正式 PostgreSQL `ymes` 執行 `BEGIN READ ONLY`，核對目標 system ID `7483802566828922547`。以下七個 relation 在所有 schema 的 `pg_class` 均無同名結果：`TBLRPTREPORTBASIS`、`TBLRPTSCRIPTCONDITION`、`TBLRPTREPORTPRINCIPLE`、`TBLRPTVISIBLEFIELD`、`TBLRPTTABLECONDITION`、`TBLRPTMESCHARTSETTING`、`TBLRPTREPORTQUERYLOG`。因表不存在，owner、`ymes_app` SELECT、欄位與索引均無從核對，不能推論表為空或已有權限；也未看到同名 relation 的索引。沒有讀取業務列、執行 DDL／DML 或調整遠端權限。

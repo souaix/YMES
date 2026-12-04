@@ -1,5 +1,11 @@
 # 工單退料至 TipTop ERP（WP612）
 
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLOEMOMATERIALTOERPLOG](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLOEMOMATERIALTOERPLOG_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 來源與範圍
 
 - 功能清冊 FunctionNo：`MOMATERIALRETURNERP_TP`、FunctionKey：`WP612`；清冊分類為「未掛入 MenuItem」。Vue fallback 入口只供 DEV 預覽，不代表正式選單或授權已開放。

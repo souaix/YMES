@@ -1,5 +1,11 @@
 # RTP03 晶圓缺陷報表
 
+## 2026-12-04 MESTEST 結構查核補記
+
+- 指定 owner `MESTEST` 在本次帳號可見範圍取得 Oracle 原生 TABLE DDL 及字典結果：[TBL_CPWIPWAFERBINDEFINE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINDEFINE_metadata.json)、[TBL_CPWIPWAFERBINSUMMARY](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINSUMMARY_metadata.json)、[TBL_PWIPWAFERBIN_EXT](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_PWIPWAFERBIN_EXT_metadata.json)。
+- 以上僅為此次 MESTEST 可見範圍之結構快照，尚未證實與實際部署版一致；原文較早的「未取得」敘述反映當時狀態。其餘未涵蓋物件、行為／交易契約及部署版核對仍待處理；不得據此推定正式 schema 或完成整體待辦。
+
+
 ## 家用端唯讀 catalog 與 DEV 修正候選（2026-12-03）
 
 - 家用 PPK／SSH 對 PostgreSQL `ymes`／5432／system ID `7483802566828922547` 使用 `BEGIN READ ONLY` 及身分／data directory guard，只讀 catalog，未讀業務列或改遠端。十個名稱在全 schema 的 relation（r/p/v/m/f，忽略大小寫和底線）比對中，`tbl_CPWIPWAFERBINSUMMARY`、`tbl_CPSYSBin`、`tbl_PWIPWaferBin_Ext`、`tbl_CPWIPWaferBinDefine` 未見；本次未查 `pg_type`，不能推定 type 也不存在。

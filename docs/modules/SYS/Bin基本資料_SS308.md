@@ -1,5 +1,11 @@
 # SYS SS308 Bin 基本資料（BIN BASIS）
 
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLSYSTABLEDESC](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSTABLEDESC_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 真 MVC 唯讀候選（2026-12-03）
 
 - `src/YMes.Api/Systems/BinReadController.cs`、`BinRead.cs`、`PostgresBinReadSource.cs` 將既有隔離候選的七欄固定 SQL 與 Npgsql 唯讀交易帶入候選 `GET /api/sys/bins`，按 BinOrder 升冪、NULL 最後、BinNo C 排序作穩定次序；參數化 BinNo 字面搜尋，頁碼 1–100000、每頁 1–100。沒有回傳總筆數，排序同值／NULL、大小寫、UTF-16 與 Oracle BYTE 語意及 UI 正式契約仍須確認。

@@ -1,5 +1,11 @@
 # PDCUSTOMERDEVICE 客戶 DEVICE 維護
 
+## 2026-12-04 MESTEST 結構查核補記
+
+- 指定 owner `MESTEST` 下可見資料表及欄位查詢均為零筆、GET_DDL 為 ORA-31603：[XX_TBLINVCUSRECEIVE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLINVCUSRECEIVE_metadata.json)、[XX_TBLINVWAFERBANK_INK](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLINVWAFERBANK_INK_metadata.json)、[XX_TBLPRDCUSDEVICE_BIN](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPRDCUSDEVICE_BIN_metadata.json)、[XX_TBLPRDCUSDEVICE_M](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPRDCUSDEVICE_M_metadata.json)。此結果不能證明其他 owner 不存在或排除權限限制；仍須確認正確 owner／環境或補足權限。
+- 以上僅為此次 MESTEST 可見範圍之結構快照，尚未證實與實際部署版一致；原文較早的「未取得」敘述反映當時狀態。其餘未涵蓋物件、行為／交易契約及部署版核對仍待處理；不得據此推定正式 schema 或完成整體待辦。
+
+
 ## 家用端 catalog 盤點
 
 - PPK／SSH 在 `ymes`／5432／system ID `7483802566828922547` 唯讀查全 schema：`XX_tblPRDCusDevice_M`、`XX_tblPRDCusDevice_BIN`、`XX_TBLINVCUSRECEIVE` 與 `XX_TBLINVWAFERBANK_INK` 均無同名或去底線等價 relation／type；來源 DDL／metadata 缺件已列公司端待辦。

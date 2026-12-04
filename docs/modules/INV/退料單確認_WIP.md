@@ -1,5 +1,17 @@
 # IV304 退料單確認（WIP）
 
+## 2026-12-04 MESTEST 第三批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLINVRAWINVENTORYLOC](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORYLOC_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
+## 2026-12-04 MESTEST 第二批結構查核
+
+- 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLINVMATERIALWIPRETURNBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALWIPRETURNBASIS_metadata.json)、[TBLINVMATERIALWIPRETURNDETAIL](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALWIPRETURNDETAIL_metadata.json)、[TBLINVMTLWIPRETURNCOMP](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMTLWIPRETURNCOMP_metadata.json)、[TBLINVRAWINVENTORY](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORY_metadata.json)、[TBLINVRAWINVENTORYCOMPONENT](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORYCOMPONENT_metadata.json)、[TBLINVTEMP_COMPONENT](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVTEMP_COMPONENT_metadata.json)、[TBLINVWIP_RAW_COMPONENT](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVWIP_RAW_COMPONENT_metadata.json)。
+- 本次唯讀結構，未讀業務列；尚未證實此環境與實際部署版一致。原文較早的缺件敘述反映當時狀態；其他未涵蓋物件、業務／交易／授權契約仍待核，不可據此推定正式 schema 或視整體待辦完成。
+
+
 ## 來源與範圍
 
 - 功能鍵／選單：`IV304`／`WIP RETURN CONFIRM`／「退料單確認(WIP)」；路由 `/YMES/INV/WipReturnConfirm`。
