@@ -6,6 +6,8 @@
 
 家用電腦分別在本機執行 Web 與 API，API 經家用端的 SSH tunnel 連線遠端 YMES PostgreSQL 復刻資料庫；Web 只呼叫 API。遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 均回 404；遠端 PostgreSQL 及抽查的其他網站正常。舊 YMES 容器／映像仍在盤點清理，不代表全部清理完成。家用本機 Web 曾於 `18749` 啟動，但 API、SSH tunnel 與真實 PostgreSQL 的端到端連線尚未接通驗證。
 
+2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；API 尚未完成實際 PostgreSQL 端到端連線驗證。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+
 公司電腦無法連家用 YMES PostgreSQL 或 SSH，不能假設有共用遠端 YMES API。公司端以本機 Web、明確標示的 DEV 假資料／Fake API 或可用的合成 API 開發及測試 UI 和按鈕；實際支援範圍以程式為準，Fake 不是完整的正式資料庫，也不保證涵蓋所有端點。原生 MES Oracle 是公司端可用的來源（以各電腦實際可用設定為準），與家用端的 YMES PostgreSQL 復刻目標不同。兩端共用 GitHub，保留雙方提交，以正常 merge 同步。現行與歷史部署描述衝突時，以本節及最新兩端待辦為準。
 
 ## 專案內容

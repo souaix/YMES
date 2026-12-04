@@ -4,6 +4,8 @@
 
 家用端在本機分開執行 Vue Web 與 .NET API，API 透過 SSH tunnel 存取遠端 YMES PostgreSQL 復刻資料庫。使用者已改為停止遠端 YMES Web／API 部署並保留遠端資料庫；三個運行中 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 均回 404，PostgreSQL 和抽查的其他網站正常。舊 YMES 容器／映像仍在處理；家用本機 Web 曾於 `18749` 啟動，但本機 API、真實 tunnel／資料庫連線尚未接通驗證。路徑契約仍為 `/YMES`、`/YMES/API`，本機代理和 port 以實際設定驗證為準。
 
+2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；API 尚未完成實際 PostgreSQL 端到端連線驗證。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+
 公司電腦不能連家用 YMES PostgreSQL、不能 SSH，亦不能假設遠端 YMES API 可用；本機 UI 使用 Development Fake API 或明示的頁面合成資料，按鈕與契約一致，未實作端點如實標示。公司端可用時另唯讀 MES 原生 Oracle 的 DDL 與規則；Oracle 是來源，家用 PostgreSQL 是復刻目標。兩端以 GitHub 為程式來源，正常合併，保留彼此未完成工作。本節取代下列歷史整合紀錄中對現行遠端服務的描述。
 
 ## 來源

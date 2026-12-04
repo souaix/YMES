@@ -3,7 +3,9 @@
 ## 2026-12-04 最新架構：家用本機 Web／API、遠端 PostgreSQL
 
 - [ ] 依使用者新指示，家用電腦本機分開啟動 Web 與 API；Web 透過本機 API 代理，路徑契約維持 `/YMES` 與 `/YMES/API`。實際啟動設定、連接埠、環境切換、登入與各功能操作需逐一驗證；不再部署 YMES Web／API 至遠端。
-- [ ] 家用端建立並驗證 SSH tunnel，讓本機 API 連至遠端 YMES PostgreSQL 復刻資料庫；遠端 DB 和 MES 原生 Oracle 是不同來源。不得把 PPK、密碼或連線字串寫入 repo；實際服務、隧道及真 DB 連線尚未驗證完成，Fake／合成測試不能代替真連線證據。
+- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；API 尚未完成實際 PostgreSQL 端到端連線驗證。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+
+- [ ] 家用端驗證已啟動的 SSH tunnel，讓本機 API 連至遠端 YMES PostgreSQL 復刻資料庫；遠端 DB 和 MES 原生 Oracle 是不同來源。不得把 PPK、密碼或連線字串寫入 repo；實際服務、隧道及真 DB 連線尚未驗證完成，Fake／合成測試不能代替真連線證據。
 - [x] 已移除三個運行中的遠端 YMES 容器，HTTPS `/YMES` 與 `/ymes` 均回 404；PostgreSQL 及抽查的其他網站正常。
 - [ ] 舊 YMES 容器／映像仍在盤點處理；保留 YMES PostgreSQL 與其他專案，記錄餘下清理結果。家用本機 Web 曾於 `18749` 啟動，API、SSH tunnel 與真 DB 尚未端到端接通驗證。
 - [ ] 公司端不能連家用 YMES PostgreSQL 或 SSH，應以本機 DEV 假資料／Fake API 或合成 API 開發畫面並明示範圍；不能假設可用共用遠端 YMES API。兩台持續正常 fetch／merge／push，保留公司端進度。
