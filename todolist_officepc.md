@@ -1,5 +1,13 @@
 # 公司端待辦
 
+## 2026-12-04 公司筆電優先：補查 MESTEST Oracle DDL／metadata
+
+- [ ] 回公司筆電後，使用該機既有的受保護 Oracle profile 唯讀連線 MESTEST。已知筆電 profile 為 `C:\Users\11019\.codex\attachments\14ce649b-edc6-4e1a-bfab-e971ae8a0cca\pasted-text.txt`（JSON）；只讀 `DatabaseConfigs.CS.Test.Mes.ConnectionString` 與 `DatabaseConfigs.CS.Test.Mes.DbType`。使用 PowerShell 5.1 + `Oracle.ManagedDataAccess`，先確認 profile／連線，再查字典；不可把設定檔複製進 repo、提交或輸出連線字串／密碼。
+- [ ] 彙整本待辦及各連結模組規格內尚未取得的 Oracle DDL／metadata 請求，按 owner／table 去重；先從已核對的 Form／Service／Core 確認物件名稱，不以相似功能或欄位猜表。既有可信 DDL／metadata 依文件註記沿用，不重複覆寫或索取。
+- [ ] 對確認的物件唯讀取得 `DBMS_METADATA.GET_DDL`，以及欄位型別／DATA_LENGTH／CHAR_USED／CHAR_LENGTH／precision／scale／NULL／default、PK／UK／FK／check constraints、完整 indexes、trigger 定義與啟用狀態、owner；視需要記錄資料庫字元集與 NLS。僅查 Oracle 結構字典與 DDL，不讀業務資料、不執行 DDL／DML、不連 YMES PostgreSQL。
+- [ ] 將取得的原生 Oracle DDL 與去敏 metadata 存入適當 `database/reference/` 檔案，不含連線設定；更新對應模組規格及本待辦，逐項標明已取得、物件不存在、權限不足或其他具體缺件。未成功查證的項目不可勾選完成，也不可推測 PostgreSQL CREATE-only。
+- [ ] 完成後檢查 diff／敏感資料，再 commit 並同步到公司筆電可讀取的遠端。此桌機 clone 目前只有 GitHub `origin`，GitLab remote 尚未設定；若需推 GitLab，先確認實際 GitLab project URL／remote，勿猜目的地。
+
 ## WP305 數值比較來源契約
 - [ ] 請依同部署版 `frmEQPCheckQCList` Form／Designer 與 Service／Core，確認點檢輸入與 Std／Min／Max 比較可接受的數字格式（含正負號、科學記號、區域文化）、最大有效位／小數位、超精度的拒絕或捨入方式及範圍端點語意。請給去識別化合成邊界案例，不需真實業務資料或憑證；已交畫面與 DDL 不需重交。
 - [ ] 家用端以真 Calculate 的合成測試發現：輸入 `1.00000000000000000000000000001` 數學上大於 1，但在標準值為 1 或上限為 1 時均判 OK。請核原生系統是否接受此輸入、相應結果與捨入方式；不需提供真實點檢資料。
