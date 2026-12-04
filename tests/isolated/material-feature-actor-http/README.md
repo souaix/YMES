@@ -7,3 +7,5 @@
 這是合成身份的記憶體呼叫，未驗正式 Cookie、功能／資料範圍授權、資料庫、寫入交易或部署；不表示正式站曾出現異常身分。匯入逐列部分提交與提交回應遺失另有待辦，本測試不驗證或修復其交易風險。
 
 app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1、actor QA-USER 且 GET 200。這些是同一合成身份／記憶體替身範圍，未驗正式 Cookie／資料庫。
+
+獨立複審並重跑 76/76 通過。
