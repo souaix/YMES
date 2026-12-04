@@ -1,0 +1,322 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLSYSCALENDAR",
+    "scope":  "Oracle dictionary and DBMS_METADATA only; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "table_visibility":  {
+                             "status":  "OK",
+                             "rows":  [
+                                          {
+                                              "OWNER":  "MESTEST",
+                                              "TABLE_NAME":  "TBLSYSCALENDAR",
+                                              "TABLESPACE_NAME":  "MESDATA_D1",
+                                              "STATUS":  "VALID"
+                                          }
+                                      ]
+                         },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "FROMDATE",
+                                     "DATA_TYPE":  "DATE",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "ENDDATE",
+                                     "DATA_TYPE":  "DATE",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "YEAR_WEEK",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "5",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "5",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "MONTH_WEEK",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "2",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "2",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "5",
+                                     "COLUMN_NAME":  "YEAR_MONTH",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "7",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "6",
+                                     "COLUMN_NAME":  "CREATOR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "7",
+                                     "COLUMN_NAME":  "REVISER",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "8",
+                                     "COLUMN_NAME":  "CREATE_TIME",
+                                     "DATA_TYPE":  "DATE",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "9",
+                                     "COLUMN_NAME":  "UPDATE_TIME",
+                                     "DATA_TYPE":  "DATE",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 }
+                             ]
+                },
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSYSCALENDAR_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"FROMDATE\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSYSCALENDAR_02",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"CREATOR\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "PK_TBLSYSCALENDAR",
+                                         "CONSTRAINT_TYPE":  "P",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  "MESTEST",
+                                         "INDEX_NAME":  "PK_TBLSYSCALENDAR",
+                                         "SEARCH_CONDITION":  null
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSYSCALENDAR_01",
+                                                "COLUMN_NAME":  "FROMDATE",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSYSCALENDAR_02",
+                                                "COLUMN_NAME":  "CREATOR",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSYSCALENDAR",
+                                                "COLUMN_NAME":  "FROMDATE",
+                                                "POSITION":  "1"
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               },
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_TBLSYSCALENDAR",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLSYSCALENDAR",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSYSCALENDAR",
+                                           "COLUMN_NAME":  "FROMDATE",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "7",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "ddl":  [
+                {
+                    "type":  "TABLE",
+                    "owner":  "MESTEST",
+                    "name":  "TBLSYSCALENDAR",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE TABLE \"MESTEST\".\"TBLSYSCALENDAR\" \n   (\t\"FROMDATE\" DATE CONSTRAINT \"N_TBLSYSCALENDAR_01\" NOT NULL ENABLE, \n\t\"ENDDATE\" DATE, \n\t\"YEAR_WEEK\" VARCHAR2(5), \n\t\"MONTH_WEEK\" VARCHAR2(2), \n\t\"YEAR_MONTH\" VARCHAR2(7), \n\t\"CREATOR\" VARCHAR2(20) CONSTRAINT \"N_TBLSYSCALENDAR_02\" NOT NULL ENABLE, \n\t\"REVISER\" VARCHAR2(20), \n\t\"CREATE_TIME\" DATE, \n\t\"UPDATE_TIME\" DATE, \n\t CONSTRAINT \"PK_TBLSYSCALENDAR\" PRIMARY KEY (\"FROMDATE\")\n  USING INDEX PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\"  ENABLE\n   ) SEGMENT CREATION IMMEDIATE \n  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 \n NOCOMPRESS LOGGING\n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                },
+                {
+                    "type":  "INDEX",
+                    "owner":  "MESTEST",
+                    "name":  "PK_TBLSYSCALENDAR",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE UNIQUE INDEX \"MESTEST\".\"PK_TBLSYSCALENDAR\" ON \"MESTEST\".\"TBLSYSCALENDAR\" (\"FROMDATE\") \n  PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                }
+            ]
+}

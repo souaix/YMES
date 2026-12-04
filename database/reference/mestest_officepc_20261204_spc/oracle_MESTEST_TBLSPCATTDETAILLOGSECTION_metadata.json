@@ -1,0 +1,346 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLSPCATTDETAILLOGSECTION",
+    "scope":  "Oracle dictionary and DBMS_METADATA only; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "table_visibility":  {
+                             "status":  "OK",
+                             "rows":  [
+                                          {
+                                              "OWNER":  "MESTEST",
+                                              "TABLE_NAME":  "TBLSPCATTDETAILLOGSECTION",
+                                              "TABLESPACE_NAME":  "MESDATA_D1",
+                                              "STATUS":  "VALID"
+                                          }
+                                      ]
+                         },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "SPCSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "1500",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "1500",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "SECTIONNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "AREA",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "30",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "30",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "ERRORNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20",
+                                     "DATA_PRECISION":  null,
+                                     "DATA_SCALE":  null,
+                                     "NULLABLE":  "N",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "5",
+                                     "COLUMN_NAME":  "ERRORQTY",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_TYPE_OWNER":  null,
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0",
+                                     "DATA_PRECISION":  "12",
+                                     "DATA_SCALE":  "4",
+                                     "NULLABLE":  "Y",
+                                     "DATA_DEFAULT":  null,
+                                     "HIDDEN_COLUMN":  "NO",
+                                     "VIRTUAL_COLUMN":  "NO"
+                                 }
+                             ]
+                },
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"SPCSERIAL\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_02",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"SECTIONNO\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_03",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"AREA\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_04",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"ERRORNO\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                         "CONSTRAINT_TYPE":  "P",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  "MESTEST",
+                                         "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                         "SEARCH_CONDITION":  null
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_01",
+                                                "COLUMN_NAME":  "SPCSERIAL",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_02",
+                                                "COLUMN_NAME":  "SECTIONNO",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_03",
+                                                "COLUMN_NAME":  "AREA",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLSPCATTDETAILLOGSECTION_04",
+                                                "COLUMN_NAME":  "ERRORNO",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                                "COLUMN_NAME":  "SPCSERIAL",
+                                                "POSITION":  "1"
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                                "COLUMN_NAME":  "SECTIONNO",
+                                                "POSITION":  "2"
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                                "COLUMN_NAME":  "AREA",
+                                                "POSITION":  "3"
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                                "COLUMN_NAME":  "ERRORNO",
+                                                "POSITION":  "4"
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               },
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLSPCATTDETAILLOGSECTION",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                           "COLUMN_NAME":  "SPCSERIAL",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "1500",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                           "COLUMN_NAME":  "SECTIONNO",
+                                           "COLUMN_POSITION":  "2",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                           "COLUMN_NAME":  "AREA",
+                                           "COLUMN_POSITION":  "3",
+                                           "COLUMN_LENGTH":  "30",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLSPCATTDETAILLOGSECTION",
+                                           "COLUMN_NAME":  "ERRORNO",
+                                           "COLUMN_POSITION":  "4",
+                                           "COLUMN_LENGTH":  "20",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "ddl":  [
+                {
+                    "type":  "TABLE",
+                    "owner":  "MESTEST",
+                    "name":  "TBLSPCATTDETAILLOGSECTION",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE TABLE \"MESTEST\".\"TBLSPCATTDETAILLOGSECTION\" \n   (\t\"SPCSERIAL\" VARCHAR2(1500) CONSTRAINT \"N_TBLSPCATTDETAILLOGSECTION_01\" NOT NULL ENABLE, \n\t\"SECTIONNO\" VARCHAR2(50) CONSTRAINT \"N_TBLSPCATTDETAILLOGSECTION_02\" NOT NULL ENABLE, \n\t\"AREA\" VARCHAR2(30) CONSTRAINT \"N_TBLSPCATTDETAILLOGSECTION_03\" NOT NULL ENABLE, \n\t\"ERRORNO\" VARCHAR2(20) CONSTRAINT \"N_TBLSPCATTDETAILLOGSECTION_04\" NOT NULL ENABLE, \n\t\"ERRORQTY\" NUMBER(12,4), \n\t CONSTRAINT \"PK_TBLSPCATTDETAILLOGSECTION\" PRIMARY KEY (\"SPCSERIAL\", \"SECTIONNO\", \"AREA\", \"ERRORNO\")\n  USING INDEX PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\"  ENABLE\n   ) SEGMENT CREATION IMMEDIATE \n  PCTFREE 10 PCTUSED 40 INITRANS 1 MAXTRANS 255 \n NOCOMPRESS LOGGING\n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                },
+                {
+                    "type":  "INDEX",
+                    "owner":  "MESTEST",
+                    "name":  "PK_TBLSPCATTDETAILLOGSECTION",
+                    "result":  {
+                                   "status":  "OK",
+                                   "rows":  [
+                                                {
+                                                    "DDL":  "\n  CREATE UNIQUE INDEX \"MESTEST\".\"PK_TBLSPCATTDETAILLOGSECTION\" ON \"MESTEST\".\"TBLSPCATTDETAILLOGSECTION\" (\"SPCSERIAL\", \"SECTIONNO\", \"AREA\", \"ERRORNO\") \n  PCTFREE 10 INITRANS 2 MAXTRANS 255 COMPUTE STATISTICS \n  STORAGE(INITIAL 65536 NEXT 1048576 MINEXTENTS 1 MAXEXTENTS 2147483645\n  PCTINCREASE 0 FREELISTS 1 FREELIST GROUPS 1\n  BUFFER_POOL DEFAULT FLASH_CACHE DEFAULT CELL_FLASH_CACHE DEFAULT)\n  TABLESPACE \"MESDATA_D1\" "
+                                                }
+                                            ]
+                               }
+                }
+            ]
+}

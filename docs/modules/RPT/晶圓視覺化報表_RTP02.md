@@ -1,5 +1,17 @@
 # RTP02 晶圓視覺化報表
 
+## 2026-12-04 Wafer Map 結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBL_CPWIPWAFERMAP](../../../database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPWIPWAFERMAP_metadata.json)、[TBL_CPWIPWAFERPARAMETER](../../../database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPWIPWAFERPARAMETER_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger 與來源字元集字典；各表可見一個 index、無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線及目標 catalog／migration／權限仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+
+
+## 2026-12-04 共用表結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBL_CPSYSBIN](../../../database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPSYSBIN_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger 與來源字元集字典；各表可見一個 index、無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線及目標 catalog／migration／權限仍待核。舊缺件敘述反映當時狀態；不據快照猜建或直接執行正式 schema。
+
+
 ## 2026-12-04 來源秒數邊界補查
 
 - 本機 `D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\RPT\RT_P_RPTWaferMAP_VisualReport\frmRPTWaferVisualRrport.vb` inline Designer 的結束時間控制項顯示 `yyyy/MM/dd H:mm:ss`（第 281–283 行）；Form 初始化將迄日設為當日 `23:59:59`（第 1818 行），查詢時按當時 `dtpEndTestTime.Value` 格式化 `yyyy/MM/dd HH:mm:ss` 傳入 `endtesttime`（第 1242–1244 行）。沒有在這條送出路徑自動把選定分鐘的秒數補成 59。
