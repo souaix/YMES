@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 設備供應商刪除版本候選（2026-12-04）
+- [ ] 本機候選要求主檔 DELETE 明確單一 `issueState`／`dataStamp`，聯絡人 DELETE 明確單一 `dataStamp`；真 MVC／合成身分／記憶體 spy 修前重現缺失／重複放行，修後 34 項通過，獨立複審重跑 34 項亦通過，顯式 0/1/-1 只證明傳入 spy。app-browser 隔離驗證兩 DELETE 的版本及主檔狀態缺失／空白／無效／重複均 400 且不呼叫寫入，明確 0／1 回 204 且呼叫 spy 一次，兩 GET 回 200。未連正式 DB、未部署；Approve 漏版本、其他 DTO、NULL/0 `COALESCE` 和不分大小寫鍵多筆風險未修。詳 [設備供應商](docs/modules/EQP/設備設定/設備供應商基本資料.md)。
+
+
 ## SMD 刪除及區域修改版本候選（2026-12-04）
 - [ ] 五條 SMD DELETE 需明確單一 `dataStamp`，其中儲位／工廠／區域／生產線別還需明確單一 `issueState`；SD104 區域 PUT 需明確單一 `dataStamp`。修前真 MVC／記憶體替身重現省略及重複參數放行；候選 103 項及獨立窄審通過。app-browser 合成站驗五 DELETE／區域 PUT 的版本及四 DELETE 的狀態缺失／空白／無效／重複回 400 且 spy +0，明確 0／1 送達 spy；不代表真 repository 均允許。未改 DB NULL/0 `COALESCE`、其他端點或登入規則；未連正式 DB、候選未部署。詳 [測試說明](tests/isolated/smd-expected-query-http/README.md)。
 

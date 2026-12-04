@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -32,8 +33,11 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
 
     [HttpDelete("{vendorNo}")]
     [EquipmentActorRequired]
-    public IActionResult Delete(string vendorNo, [FromQuery] int issueState, [FromQuery] long dataStamp) =>
-        ExecuteAction(() => repository.Delete(vendorNo, issueState, dataStamp));
+    public IActionResult Delete(string vendorNo, [FromQuery] int issueState, [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => repository.Delete(vendorNo, issueState, dataStamp));
+    }
 
     [HttpGet("{vendorNo}/contactors")]
     public ActionResult<IReadOnlyList<EquipmentVendorContactorDto>> Contactors(string vendorNo) =>
@@ -51,10 +55,19 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
 
     [HttpDelete("{vendorNo}/contactors/{contactorName}")]
     [EquipmentActorRequired]
-    public IActionResult DeleteContactor(string vendorNo, string contactorName, [FromQuery] long dataStamp) =>
-        ExecuteAction(() => repository.DeleteContactor(vendorNo, contactorName, dataStamp));
+    public IActionResult DeleteContactor(string vendorNo, string contactorName, [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => repository.DeleteContactor(vendorNo, contactorName, dataStamp));
+    }
 
     private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    private bool HasSingleExpected(string name, long boundValue) =>
+        Request.Query.TryGetValue(name, out var values) && values.Count == 1 &&
+        long.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
+
+    private ObjectResult MissingExpected() => Problem(statusCode: 400, title: "設備供應商資料操作失敗", detail: "請明確提供單一有效的版本與必要狀態。 ");
 
     private ActionResult<T> Execute<T>(Func<T> action)
     {
