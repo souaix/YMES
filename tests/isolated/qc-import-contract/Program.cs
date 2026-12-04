@@ -55,4 +55,32 @@ Throws<ArgumentException>(() => first.RecordNext(QcImportRowState.NotAttempted),
 Throws<ArgumentException>(() => first.RecordNext((QcImportRowState)999), "unknown enum is not a result");
 var complete = third.RecordNext(QcImportRowState.Success);
 Throws<InvalidOperationException>(() => complete.RecordNext(QcImportRowState.Success), "completed batch cannot append");
+foreach (var (module, maxRows, maxBytes) in new[]
+{
+    (QcImportModule.Qc214, 1000, 2 * 1024 * 1024),
+    (QcImportModule.Qc215, 1000, 2 * 1024 * 1024),
+    (QcImportModule.Qc302, 500, 5 * 1024 * 1024)
+})
+{
+    var exactRows = Enumerable.Repeat(Array.Empty<byte>(), maxRows).ToArray();
+    Check(QcImportSnapshot.Create(id, module, "QA-A", exactRows).Count == maxRows, $"{module}: exact row limit accepted");
+    var seenRows = 0;
+    IEnumerable<byte[]> TooMany()
+    {
+        for (var i = 0; i < maxRows + 2; i++) { seenRows++; yield return Array.Empty<byte>(); }
+    }
+    Throws<ArgumentException>(() => QcImportSnapshot.Create(id, module, "QA-A", TooMany()), $"{module}: one extra row rejected");
+    Check(seenRows == maxRows + 1, $"{module}: enumeration stops at first extra row");
+    Check(Make(id, module, "QA-A", new byte[maxBytes]).RowCopy(0).Length == maxBytes, $"{module}: exact byte limit accepted");
+    Throws<ArgumentException>(() => Make(id, module, "QA-A", new byte[maxBytes + 1]), $"{module}: oversized first row rejected");
+    var seenBytes = 0;
+    IEnumerable<byte[]> TooLarge()
+    {
+        seenBytes++; yield return new byte[maxBytes];
+        seenBytes++; yield return new byte[1];
+        seenBytes++; yield return B("must not enumerate");
+    }
+    Throws<ArgumentException>(() => QcImportSnapshot.Create(id, module, "QA-A", TooLarge()), $"{module}: accumulated bytes over limit rejected");
+    Check(seenBytes == 2, $"{module}: enumeration stops at first oversized total");
+}
 Console.WriteLine($"PASS {assertions} pure source-linked checks");

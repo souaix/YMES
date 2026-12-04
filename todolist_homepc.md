@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## QC 匯入共用契約（2026-12-04）
+- [ ] 新的有界快照候選依模組檢查 1000／1000／500 列及 2／2／5 MiB 列 bytes 總和，超限前不複製該列且停止列舉；50 項純函式測試與既有 V1 hash 向量通過，獨立複審並重跑 50 項通過。app-browser 隔離頁驗三模組列數及 bytes 剛好上限成功、超一列／一 byte 拒絕。列 bytes 不等於完整 HTTP body，未來仍須在解析前另行限制 body 並定義序列化；未接正式端點或 DB。
 - [ ] 本機純函式候選固定 V1 完整有序 raw-row bytes hash、同 UUID 模組／actor／內容衝突、不可變快照與 unknown 後停止；29 項 source-link 測試及獨立窄審通過。app-browser 隔離頁已驗同 batch Match、不同 actor／module／內容 Conflict、不同 batch DifferentRequest、Unknown 後禁止下一列；僅測純函式，不具持久冪等。尚未接 API、正式登入或資料庫，不能防重或解禁匯入。待定 raw bytes 序列化／UTF-8 正規化與數量大小上限、環境及身分 scope、持久 manifest／逐列交易 receipt／併發鎖、崩潰對帳與舊 UI 接線；須以隔離 PostgreSQL 和實際客戶端瀏覽器驗證後再評估部署。詳 [QC 共用匯入契約](docs/modules/QC/共用匯入契約.md)。
 
 

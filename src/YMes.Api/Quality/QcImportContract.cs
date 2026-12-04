@@ -40,9 +40,26 @@ internal sealed class QcImportSnapshot
         ArgumentNullException.ThrowIfNull(rows);
         // Reject invalid UTF-16 rather than replacing characters in the hash input.
         _ = StrictUtf8.GetBytes(actor);
-        var frozen = rows.Select(row => row is null ? throw new ArgumentException("Null row", nameof(rows)) : (byte[])row.Clone()).ToArray();
-        if (frozen.Length == 0) throw new ArgumentException("At least one row is required", nameof(rows));
-        return new(requestId, module, actor, frozen);
+        // These independently bound the supplied row bytes; they do not replace
+        // an HTTP body limit, which also includes the surrounding representation.
+        var (maxRows, maxRowBytes) = module switch
+        {
+            QcImportModule.Qc214 or QcImportModule.Qc215 => (1000, 2L * 1024 * 1024),
+            QcImportModule.Qc302 => (500, 5L * 1024 * 1024),
+            _ => throw new ArgumentOutOfRangeException(nameof(module))
+        };
+        var frozen = new List<byte[]>();
+        long totalBytes = 0;
+        foreach (var row in rows)
+        {
+            if (frozen.Count >= maxRows) throw new ArgumentException("Too many rows", nameof(rows));
+            if (row is null) throw new ArgumentException("Null row", nameof(rows));
+            if (row.LongLength > maxRowBytes - totalBytes) throw new ArgumentException("Row bytes exceed batch limit", nameof(rows));
+            totalBytes += row.LongLength;
+            frozen.Add((byte[])row.Clone());
+        }
+        if (frozen.Count == 0) throw new ArgumentException("At least one row is required", nameof(rows));
+        return new(requestId, module, actor, frozen.ToArray());
     }
 
     internal QcImportMatch Compare(QcImportSnapshot other)
