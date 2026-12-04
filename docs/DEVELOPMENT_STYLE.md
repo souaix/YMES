@@ -6,7 +6,7 @@
 
 - 每次接手先依使用者指出的電腦，以及 `todolist_homepc.md` 或 `todolist_officepc.md` 確認工作身分；工作資料夾、瀏覽器目前開啟頁面或某個工具能否啟動，都不會改變這台電腦的角色。
 - 家用電腦負責 YMES PostgreSQL 復刻資料庫、schema/migration、API 與整合；依 2026-12-04 新指示，Web 與 API 分開在家用電腦本機執行，API 經家用端 SSH tunnel 連遠端 PostgreSQL。遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 回 404；PostgreSQL 及抽查其他網站正常，舊 YMES 容器／映像仍在處理。本機 Web 曾於 `18749` 啟動，本機 API、SSH tunnel 與真 DB 連線尚待接通驗證。資料庫管理由家用端依授權處理，不交公司端。
-- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；API 尚未完成實際 PostgreSQL 端到端連線驗證。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；經 tunnel 發送 PostgreSQL SSLRequest 已收到單位元組回應，僅確認協定端點可達；未送認證、未讀寫資料，也未驗證本機 API 的資料庫端到端連線。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
 
 - 公司電腦在可用受保護設定時，唯讀 MES 原生 Oracle（MESTEST）資料字典、原始 DDL 與舊系統規則；不在 Oracle 寫入或建 YMES 表。公司端負責 Vue/WinForms UI、按鈕互動及 API 契約；無法連家用 YMES PostgreSQL 或 SSH，使用本機 DEV 假資料／Fake API 或合成 API 開發，不假設遠端 YMES API 可用。
 - PPK、資料庫管理憑證與連線字串只留在家用端受保護位置，不複製到公司電腦、文件或 Git。
