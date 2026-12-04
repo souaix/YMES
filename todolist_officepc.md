@@ -1,15 +1,21 @@
 # 公司端待辦
 
+## 2026-12-04 前端完整建置與 GitHub Actions 阻礙
+
+- [ ] 家用端 RT706／RT707 候選 `codex/rt707-integration-20261204` 目前公開分支仍為 `80e2a40e73b30129c3c7500ec94ebf5b1f35b8b8`；SS510 候選為 `codex/ss510-unload-20261204` 的 `eec9faa750bb5bb121612a807a33c44e8a98c097`。兩者的完整 `npm run build` 均尚未通過驗證，原生離頁提示亦仍待測，勿合入 main。
+- [ ] 經檢查 main 與上述兩個候選的 Git tree 均沒有 npm、pnpm 或 yarn lockfile；先前「依鎖定檔」的指示在目前版本不可執行，`npm ci` 也不能直接執行。`web/package.json` 有固定直接依賴版本，但傳遞依賴未鎖定；若先使用 `npm install --no-audit --no-fund` 後執行 `npm run build`，請記錄 Node/npm 版本、安裝解析結果及完整日誌，勿稱該結果可完整重現。若建立鎖檔，須先在隔離版本核對並交接後才能使用 `npm ci`。
+- [ ] 家用端已在 `D:\YMes\.tools\home-rt707-integration-20261204` 備妥只含候選流程的本機提交 `d59dfd7333bc9599ba7ba5183d4ec7db5efb23d2`：GitHub 標準 Ubuntu runner、Node 22.19.0、唯讀 contents、不用 secrets／資料庫，執行原始完整 build。推送該流程遭 GitHub 拒絕，原因是現有 Personal Access Token 缺少 `workflow` 權限；提交未推送、Actions **未執行**、也沒有 CI 建置結果。未嘗試變更或繞過該權限。公司端若可用現有開發環境，請先按上述版本於隔離工作樹執行完整 build，保留現有 App／工作內容並回報實際命令與結果。
+
 ## 2026-12-04 SS510 DEV 草稿離頁候選建置與瀏覽器驗證
 
-- [ ] 家用端已推送獨立候選分支 `codex/ss510-unload-20261204`，提交 `eec9faa750bb5bb121612a807a33c44e8a98c097`。請在公司端記憶體充足環境取得該候選，依鎖定檔安裝固定相依後執行完整 `npm run build`；回報實際命令、Node.js／npm 版本及結果。完整建置通過前勿合入 `main`，並保留公司端既有 App 和開發成果。
+- [ ] 家用端已推送獨立候選分支 `codex/ss510-unload-20261204`，提交 `eec9faa750bb5bb121612a807a33c44e8a98c097`。請在公司端記憶體充足環境取得該候選，依上方無 lockfile 的交接安裝相依後執行完整 `npm run build`；回報實際命令、Node.js／npm 版本及結果。完整建置通過前勿合入 `main`，並保留公司端既有 App 和開發成果。
 - [ ] 請在支援的實際瀏覽器與 App DEV 預覽操作確認：修改 SS510 草稿後重新整理或關閉分頁時是否顯示瀏覽器原生離頁提示；取消後草稿是否保留；乾淨、還原、頁面記憶體儲存以及切身分／停用 DEV 後是否不再提示。回報瀏覽器／版本及逐項結果。提示依瀏覽器互動與平台而異，DEV 記憶體儲存不會跨重新整理保留；不要用正式密碼或資料。
 - [ ] 家用 app-browser 已以真 DEV 元件與合成事件驗證上述 dirty／clean／切身分／卸載狀態，尚未驗瀏覽器原生提示或真 App wrapper；不代表正式 API／ACL、資料庫或部署已完成。
 
 ## 2026-12-04 RT706／RT707 家用整合候選建置協助
 
 - [ ] 家用端已將 RT706／RT707 整合候選推至獨立分支 `codex/rt707-integration-20261204`，最新提交為 `80e2a40e73b30129c3c7500ec94ebf5b1f35b8b8`，包含先前 RT707 候選 `e3f9b85ad851c0b37b336e6e7e29f147413a3e60` 及 RT706 報表路由查詢參數同步修正。兩項已做合成驗證，完整建置仍待執行。
-- [ ] 請在公司端記憶體較充足的環境取得上述候選，依鎖定檔安裝固定版本相依套件，並執行完整 `npm run build`。
+- [ ] 請在公司端記憶體較充足的環境取得上述候選，依上方無 lockfile 的交接安裝相依套件，並執行完整 `npm run build`。
 - [ ] 請回報實際執行的完整命令、Node.js／npm 版本及建置結果；若失敗，請保留錯誤訊息與執行環境資訊供家用端排查。
 - [ ] 請保留公司端現有開發成果，不要覆蓋 `App`；未通過完整建置的候選不要提交至 `main`。
 
