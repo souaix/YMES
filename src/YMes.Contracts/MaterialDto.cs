@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MES.Contracts;
 
@@ -45,5 +46,7 @@ public sealed class MaterialWriteRequest
     public bool ResetOpenDate { get; set; }
     public bool ExpireDateFlag { get; set; }
     [StringLength(40)] public string ErpNo { get; set; } = "";
-    public int DataStamp { get; set; }
+    private int dataStamp;
+    public int DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [JsonIgnore] public int DataStampCount { get; private set; }
 }

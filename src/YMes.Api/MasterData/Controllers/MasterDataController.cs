@@ -45,7 +45,11 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 
     [HttpPut("materials/{no}")]
     [MaterialMasterActorRequired]
-    public ActionResult<MaterialDto> UpdateMaterial(string no, [FromBody] MaterialWriteRequest request) => Execute(() => repository.UpdateMaterial(no, request, MaterialActor), "物料資料無法更新");
+    public ActionResult<MaterialDto> UpdateMaterial(string no, [FromBody] MaterialWriteRequest request)
+    {
+        if (request.DataStampCount != 1) return Problem(statusCode: 400, title: "物料資料無法更新", detail: "請明確提供單一有效的資料版本。");
+        return Execute(() => repository.UpdateMaterial(no, request, MaterialActor), "物料資料無法更新");
+    }
 
     [HttpPost("materials/{no}/approve")]
     [MaterialMasterActorRequired]
