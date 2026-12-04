@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## SS510 DEV 草稿離頁提示候選（2026-12-04）
+- [ ] 沿用既有 DEV 草稿判斷，只在 dirty 時註冊 `beforeunload`；儲存／還原後及預覽卸載時移除。15 項真 Vue setup／記憶體 renderer／fake window 合成測試、獨立重跑及局部型檢通過；app-browser 真 DEV 元件以合成事件驗初始 false、修改 true、還原 false、記憶體儲存 false、修改後切 QA-B false、修改後卸載 false。身分／DEV 切換由測試 host 模擬，真 wrapper 行為經靜態核對。未驗瀏覽器原生提示、完整 App build、正式 API／ACL 或部署；Back／Forward 等 SPA 導覽未涵蓋，瀏覽器是否顯示提示受互動及平台限制。DEV 儲存僅在頁面記憶體，不提供重整後恢復；詳 [SS510 模組](docs/modules/SYS/表單控制項設定_SS510.md)及[測試](tests/isolated/ss510-beforeunload-memory/README.md)。
+
 ## 物料子資料使用者身份候選（2026-12-04）
 - [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審並重跑 76/76 通過。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 type FunctionRow = { key: string; moduleNo: string; moduleName: string; functionNo: string; functionName: string; formName: string; executionFile: string; fullPath: string }
 type ControlRow = { id: string; moduleNo: string; functionNo: string; formName: string; controlType: string; controlName: string; updateDbFlag: 0 | 1; description: string }
@@ -66,6 +66,16 @@ const dirtyCount = computed(() => {
   }).length
 })
 const hasChanges = computed(() => dirtyCount.value > 0)
+
+function warnBeforeUnload(event: BeforeUnloadEvent): void {
+  event.preventDefault()
+  event.returnValue = ''
+}
+watch(hasChanges, dirty => {
+  if (dirty) window.addEventListener('beforeunload', warnBeforeUnload)
+  else window.removeEventListener('beforeunload', warnBeforeUnload)
+}, { flush: 'sync' })
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
 
 function copyRows(rows: ControlRow[]): ControlRow[] { return rows.map(row => ({ ...row })) }
 function setBaseline(): void { savedBaseline.value = JSON.stringify(controlRows.value) }
