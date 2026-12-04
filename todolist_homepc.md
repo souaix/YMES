@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## SS601–604 監控八表結構候選（2026-12-04）
+- [ ] 公司端 `MESTEST` Oracle metadata 已交八表 TABLE／INDEX DDL 與字典快照；家用以 PPK／SSH 唯讀確認 `ymes`／5432、system ID `7483802566828922547` 的非系統 schema 無八表同名或去底線等價 relation／type，未讀業務資料。已建立 [八表結構候選](database/migrations/candidates/ss601_604_monitor_tables.sql) 與 [來源對照](docs/modules/SYS/SS601-604監控資料表結構候選.md)：92 欄、BYTE 長度、NUMBER、DATE、NULL/default、八組 PK 靜態比對及獨立複審通過；候選交易內含強制失敗 sentinel，尚未在 PostgreSQL 執行、未部署、未授權。來源與部署版是否一致、Oracle 空字串／CLOB／日期範圍與比較語意、隔離 PG 驗證、正式權限／預設 ACL、target／drift guard、備份／回復仍待完成，勿移除 sentinel 直接建表。既有群組表存在，但 `ymes_app` 無表 CRUD／欄 SELECT，不能重建代替授權。
+
 ## 物料匯入同分頁待核對候選（2026-12-04）
 - [ ] 已完成本機候選：送出前記錄逐列原始編號與帳號／環境，部分失敗、失聯或回應異常均保守鎖定，回原帳號環境逐筆核對後解除；預覽遲到與 DEV 迴圈跨 context 已防護。真 Vue／假 API 28 項、局部型檢及獨立複審通過；app-browser 合成站驗舊 CSV、部分成功、切環境與解除、DEV 切身份及失聯鎖定。原 ML103 29 項回歸通過。僅同分頁 sessionStorage，無伺服器冪等／跨分頁保證，重整後在途請求是否結束無法確認；正式 API／DB 與真登入未驗，候選未部署，服務端交易及持久對帳仍待完成。詳 [物料資料匯入](docs/modules/MTL/物料資料匯入.md)。
 
