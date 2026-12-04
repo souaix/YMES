@@ -7,8 +7,8 @@
 
 - [ ] 家用端驗證已啟動的 SSH tunnel，讓本機 API 連至遠端 YMES PostgreSQL 復刻資料庫；遠端 DB 和 MES 原生 Oracle 是不同來源。不得把 PPK、密碼或連線字串寫入 repo；實際服務、隧道及真 DB 連線尚未驗證完成，Fake／合成測試不能代替真連線證據。
 - [x] 已移除遠端 YMES 三個運行中與 16 個歷史／QA 容器，以及 305 個專屬映像 tag；HTTPS `/YMES` 與 `/ymes` 均回 404，PostgreSQL 與抽查其他網站正常。
-- [x] YMES PostgreSQL／391 張表、附件／金鑰 volume、`.env` 與資料庫備份保留；`releases` 的 342 個設定檔及 46 個封存檔，以及 `checkpoints` 保留。
-- [x] 已額外刪除 `releases` 的 916 個已核對 `dist`／`publish` 編譯資產，`releases` 約由 1008 MiB 降至 364 MiB；當次遠端可用空間約 1.6 GiB。其他未辨識資料與設定保留。
+- [x] YMES PostgreSQL／391 張表、三個 volume（包含附件／金鑰資料）、`.env`、資料庫備份與 `checkpoints` 保留，抽查其他網站正常；`releases` 的 342 個設定檔及 11 個不明／原始碼封存保留。
+- [x] 已刪除 `releases` 的 916 個核對過 `dist`／`publish` 編譯資產與另外 35 個已確認 YMES 建置封存（約 65.9 MiB）；`releases` 由約 1008 MiB 降至約 298 MiB。其餘不明／原始碼封存及設定保留。
 - [ ] 本機完整 API 連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試未完成且可能變更正式資料；API 未啟動，真實登入與交易待驗。
 - [ ] 公司端不能連家用 YMES PostgreSQL 或 SSH，應以本機 DEV 假資料／Fake API 或合成 API 開發畫面並明示範圍；不能假設可用共用遠端 YMES API。兩台持續正常 fetch／merge／push，保留公司端進度。
 
