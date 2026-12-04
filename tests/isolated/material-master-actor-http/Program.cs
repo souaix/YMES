@@ -74,6 +74,16 @@ try
     }
     var prior=spy.Calls;
     Check(await SendJson(HttpMethod.Post,"/api/materials","{"+fields+"}")==HttpStatusCode.Created && spy.Calls==prior+1,"POST missing stamp unchanged");
+    foreach(var body in new[]{"{}","{\"dataStamp\":null}","{\"dataStamp\":\"\"}","{\"dataStamp\":\"abc\"}","{\"dataStamp\":2147483648}","{\"dataStamp\":0,\"dataStamp\":1}","{\"dataStamp\":0,\"DataStamp\":0}","{\"dataStamp\":0,\"\\u0064ataStamp\":1}","{\"dataStampCount\":1}","{\"dataStamp\":0,\"dataStamp\":1,\"dataStampCount\":1}"})
+    {
+        var before=spy.Calls;var status=await SendJson(HttpMethod.Post,"/api/materials/QA-MAT/approve",body);
+        Check(status==HttpStatusCode.BadRequest && spy.Calls==before,$"approve body {body}: 400 no call (got {(int)status}, delta {spy.Calls-before})");
+    }
+    foreach(var (body,stamp) in new[]{("{\"dataStamp\":0}",0),("{\"dataStamp\":1}",1),("{\"dataStamp\":-1}",-1),("{\"DataStamp\":\"1\"}",1)})
+    {
+        var before=spy.Calls;var status=await SendJson(HttpMethod.Post,"/api/materials/QA-MAT/approve",body);
+        Check(status==HttpStatusCode.OK && spy.Calls==before+1 && spy.LastStamp==stamp && spy.LastActor=="QA-USER",$"approve {body} forwarded");
+    }
     Console.WriteLine($"{passed} passed, {failed} failed; real MVC, synthetic authentication and in-memory repository; no database");
     if (failed != 0) Environment.ExitCode = 1;
 }
@@ -89,6 +99,7 @@ public class Sentinel : DispatchProxy
         Calls++; args ??= [];
         if (method!.Name is "CreateMaterial" or "UpdateMaterial" or "ApproveMaterial" or "DeleteMaterial") LastActor = args[^1] as string;
         if(method.Name == "UpdateMaterial") LastStamp = ((MaterialWriteRequest)args[1]!).DataStamp;
+        if(method.Name == "ApproveMaterial") LastStamp = (int)args[1]!;
         return method.Name switch
         {
             "ListMaterials" => Array.Empty<MaterialDto>(),

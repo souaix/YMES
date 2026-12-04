@@ -59,7 +59,11 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 
     [HttpPost("materials/{no}/approve")]
     [MaterialMasterActorRequired]
-    public ActionResult<MaterialDto> ApproveMaterial(string no, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveMaterial(no, request.DataStamp, MaterialActor), "物料無法核准");
+    public ActionResult<MaterialDto> ApproveMaterial(string no, [FromBody] MaterialApprovalBody request)
+    {
+        if (request.DataStampCount != 1) return Problem(statusCode: 400, title: "物料無法核准", detail: "請明確提供單一有效的資料版本。");
+        return Execute(() => repository.ApproveMaterial(no, request.DataStamp, MaterialActor), "物料無法核准");
+    }
 
     [HttpDelete("materials/{no}")]
     [MaterialMasterActorRequired]
@@ -245,6 +249,13 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
 }
 
 public sealed record MasterDataCommandRequest(int DataStamp);
+
+public sealed class MaterialApprovalBody
+{
+    private int dataStamp;
+    public int DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [System.Text.Json.Serialization.JsonIgnore] public int DataStampCount { get; private set; }
+}
 
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class OperationActorRequiredAttribute : Attribute, IAuthorizationFilter
