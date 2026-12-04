@@ -1,0 +1,209 @@
+# MESTEST Oracle 結構交付去重索引（2026-12-04）
+
+依 GitHub `248e4a9` 交付的 147 個 metadata JSON 核對。此索引的「已取得」限指定 owner `MESTEST`、當時帳號可見範圍及本次查詢；不代表實際部署版一致、正式 PostgreSQL 已建表，亦不代表交易、權限或功能已完成。原始資料與判讀限制見 [交付說明](../database/reference/mestest_officepc_20261204/README.md)。
+
+公司端請先依此索引查表：下列 142 表的 TABLE DDL 已取得，歷史待辦若仍寫同表 DDL 缺失，只需處理尚未完成的版本、metadata 差異及功能／交易／權限查核，不重複提供同一快照。舊任務及未核實的其他名稱全部保留。
+
+## TABLE DDL 已取得：142 表
+
+下表數字僅為可見範圍內的 index／trigger 筆數；逐欄型別、BYTE／CHAR、NULL、default、PK、完整約束／索引／trigger 查詢狀態和原始 DDL 請開啟各連結。這批成功表的 index DDL 均與當時可見 index 數量相符；沒有可見 index 不等於其他 owner／部署版沒有。
+
+| 來源表（MESTEST） | 可見 index | 可見 trigger |
+| --- | ---: | ---: |
+| [TBL_CPOPCONTROLRULECONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPOPCONTROLRULECONDITION_metadata.json) | 1 | 0 |
+| [TBL_CPWIPWAFERBINDEFINE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINDEFINE_metadata.json) | 1 | 0 |
+| [TBL_CPWIPWAFERBINSUMMARY](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINSUMMARY_metadata.json) | 1 | 0 |
+| [TBL_FTOPCONTROLRULECONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_FTOPCONTROLRULECONDITION_metadata.json) | 1 | 0 |
+| [TBL_PWIPWAFERBIN_EXT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_PWIPWAFERBIN_EXT_metadata.json) | 1 | 0 |
+| [TBLEMSACCESSORYREASONS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCESSORYREASONS_metadata.json) | 1 | 0 |
+| [TBLEMSACCESSORYREPAIR](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCESSORYREPAIR_metadata.json) | 1 | 0 |
+| [TBLEMSACCVIOLATESTATUSCHANGE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCVIOLATESTATUSCHANGE_metadata.json) | 1 | 0 |
+| [TBLERPRETHROWTICKET](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLERPRETHROWTICKET_metadata.json) | 1 | 0 |
+| [TBLERPTRANSACTIONLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLERPTRANSACTIONLOG_metadata.json) | 2 | 0 |
+| [TBLERPTRANSACTIONXMLLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLERPTRANSACTIONXMLLOG_metadata.json) | 1 | 0 |
+| [TBLIEWALERTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTBASIS_metadata.json) | 1 | 0 |
+| [TBLIEWALERTCONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTCONDITION_metadata.json) | 1 | 0 |
+| [TBLIEWALERTEVENTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTEVENTBASIS_metadata.json) | 1 | 0 |
+| [TBLIEWALERTEVENTLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTEVENTLOG_metadata.json) | 0 | 0 |
+| [TBLIEWALERTRECIPIENTS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTRECIPIENTS_metadata.json) | 1 | 0 |
+| [TBLIEWAUTORUNDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNDETAIL_metadata.json) | 0 | 0 |
+| [TBLIEWAUTORUNLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNLOG_metadata.json) | 0 | 0 |
+| [TBLIEWAUTORUNSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNSTATE_metadata.json) | 1 | 0 |
+| [TBLIEWDEFAULTEVENTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWDEFAULTEVENTBASIS_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALINBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALINBASIS_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALINDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALINDETAIL_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALOUTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALOUTBASIS_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALOUTCOMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALOUTCOMPONENT_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALOUTDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALOUTDETAIL_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALWIPRETURNBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALWIPRETURNBASIS_metadata.json) | 1 | 0 |
+| [TBLINVMATERIALWIPRETURNDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMATERIALWIPRETURNDETAIL_metadata.json) | 1 | 0 |
+| [TBLINVMTLWIPRETURNCOMP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVMTLWIPRETURNCOMP_metadata.json) | 1 | 0 |
+| [TBLINVPREORDERBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVPREORDERBASIS_metadata.json) | 1 | 0 |
+| [TBLINVPREORDERDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVPREORDERDETAIL_metadata.json) | 1 | 0 |
+| [TBLINVRAWINVENTORY](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORY_metadata.json) | 1 | 0 |
+| [TBLINVRAWINVENTORYCOMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORYCOMPONENT_metadata.json) | 1 | 0 |
+| [TBLINVRAWINVENTORYLOC](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVRAWINVENTORYLOC_metadata.json) | 1 | 0 |
+| [TBLINVTEMP_COMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVTEMP_COMPONENT_metadata.json) | 1 | 0 |
+| [TBLINVWIP_RAW_COMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVWIP_RAW_COMPONENT_metadata.json) | 1 | 0 |
+| [TBLINVWIPINVENTORY_SEMILOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLINVWIPINVENTORY_SEMILOG_metadata.json) | 1 | 0 |
+| [TBLISUISSUEGROUPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEGROUPBASIS_metadata.json) | 1 | 0 |
+| [TBLISUISSUEJOBDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEJOBDETAIL_metadata.json) | 1 | 0 |
+| [TBLISUISSUEJOBLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEJOBLOG_metadata.json) | 1 | 0 |
+| [TBLISUISSUEJOBLOGDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEJOBLOGDETAIL_metadata.json) | 1 | 0 |
+| [TBLISUISSUEJOBSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEJOBSTATE_metadata.json) | 1 | 0 |
+| [TBLISUISSUEJOBSTATEDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLISUISSUEJOBSTATEDETAIL_metadata.json) | 1 | 0 |
+| [TBLMESAUTORUNJOB](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMESAUTORUNJOB_metadata.json) | 1 | 0 |
+| [TBLMESAUTORUNLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMESAUTORUNLOG_metadata.json) | 1 | 0 |
+| [TBLMESAUTORUNQUEUE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMESAUTORUNQUEUE_metadata.json) | 1 | 0 |
+| [TBLMTLLABELPRINTLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMTLLABELPRINTLOG_metadata.json) | 1 | 0 |
+| [TBLMTLLABELREPRINTLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMTLLABELREPRINTLOG_metadata.json) | 1 | 0 |
+| [TBLOEMOMATERIALINBASIS_ERP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLOEMOMATERIALINBASIS_ERP_metadata.json) | 2 | 0 |
+| [TBLOEMOMATERIALTOERPLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLOEMOMATERIALTOERPLOG_metadata.json) | 0 | 0 |
+| [TBLPMBREAKDOWNBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMBREAKDOWNBASIS_metadata.json) | 1 | 0 |
+| [TBLPMEQPBREAKDOWNLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPBREAKDOWNLOG_metadata.json) | 0 | 0 |
+| [TBLPMEQPBREAKDOWNLOGDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPBREAKDOWNLOGDETAIL_metadata.json) | 0 | 0 |
+| [TBLPMEQPBREAKDOWNSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPBREAKDOWNSTATE_metadata.json) | 1 | 0 |
+| [TBLPMEQPBREAKDOWNSTATEDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPBREAKDOWNSTATEDETAIL_metadata.json) | 1 | 0 |
+| [TBLPMEQPMAINTENANCEPLAN](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPMAINTENANCEPLAN_metadata.json) | 1 | 0 |
+| [TBLPMEQPMAINTENANCEPLANLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPMAINTENANCEPLANLOG_metadata.json) | 1 | 0 |
+| [TBLPMEQPREPAIRLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPREPAIRLOG_metadata.json) | 0 | 0 |
+| [TBLPMEQPREPAIRLOGDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPREPAIRLOGDETAIL_metadata.json) | 0 | 0 |
+| [TBLPMEQPTYPEBREAKDOWNMAP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPTYPEBREAKDOWNMAP_metadata.json) | 1 | 0 |
+| [TBLPMEQPTYPESOPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQPTYPESOPBASIS_metadata.json) | 1 | 0 |
+| [TBLPMEQUIPMENTSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMEQUIPMENTSTATE_metadata.json) | 1 | 0 |
+| [TBLPMFREQUENCYBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMFREQUENCYBASIS_metadata.json) | 1 | 0 |
+| [TBLPMREPAIRBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMREPAIRBASIS_metadata.json) | 1 | 0 |
+| [TBLPMSOPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMSOPBASIS_metadata.json) | 1 | 0 |
+| [TBLPMWOBASIS_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMWOBASIS_HIS_metadata.json) | 1 | 0 |
+| [TBLPMWOBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMWOBASIS_metadata.json) | 1 | 0 |
+| [TBLPMWODETAIL_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMWODETAIL_HIS_metadata.json) | 1 | 0 |
+| [TBLPMWODETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMWODETAIL_metadata.json) | 1 | 0 |
+| [TBLPRDEQUIPMENTRELEASE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPRDEQUIPMENTRELEASE_metadata.json) | 1 | 0 |
+| [TBLRPTBILLBOARDOPSTATECONFIG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTBILLBOARDOPSTATECONFIG_metadata.json) | 0 | 0 |
+| [TBLRPTBILLBOARDOPSTATECONTENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTBILLBOARDOPSTATECONTENT_metadata.json) | 0 | 0 |
+| [TBLRPTEQPOEELOT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTEQPOEELOT_metadata.json) | 1 | 0 |
+| [TBLRPTEQPOEESUMMARY](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTEQPOEESUMMARY_metadata.json) | 1 | 0 |
+| [TBLRPTMESCHARTSETTING](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTMESCHARTSETTING_metadata.json) | 1 | 0 |
+| [TBLRPTREPORT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORT_metadata.json) | 1 | 1 |
+| [TBLRPTREPORTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTBASIS_metadata.json) | 1 | 0 |
+| [TBLRPTREPORTGROUPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTGROUPBASIS_metadata.json) | 1 | 0 |
+| [TBLRPTREPORTMAP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTMAP_metadata.json) | 1 | 0 |
+| [TBLRPTREPORTPRINCIPLE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTPRINCIPLE_metadata.json) | 1 | 0 |
+| [TBLRPTREPORTQUERYLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTQUERYLOG_metadata.json) | 1 | 0 |
+| [TBLRPTSCRIPTCONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTSCRIPTCONDITION_metadata.json) | 1 | 0 |
+| [TBLRPTTABLECONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTTABLECONDITION_metadata.json) | 1 | 0 |
+| [TBLRPTTIMESTEPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTTIMESTEPBASIS_metadata.json) | 1 | 0 |
+| [TBLRPTVISIBLEFIELD](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTVISIBLEFIELD_metadata.json) | 1 | 0 |
+| [TBLSPCFQCFORM](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCFQCFORM_metadata.json) | 1 | 0 |
+| [TBLSPCINCOMINGQCFORM](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCINCOMINGQCFORM_metadata.json) | 1 | 0 |
+| [TBLSPCUSERFACTORVALUE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCUSERFACTORVALUE_metadata.json) | 1 | 0 |
+| [TBLSPCXLSFILE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCXLSFILE_metadata.json) | 1 | 0 |
+| [TBLSYSARCHIVEBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSARCHIVEBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSARCHIVECONFIG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSARCHIVECONFIG_metadata.json) | 1 | 0 |
+| [TBLSYSARCHIVERELATION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSARCHIVERELATION_metadata.json) | 1 | 0 |
+| [TBLSYSBULLETIN](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSBULLETIN_metadata.json) | 1 | 0 |
+| [TBLSYSERRORLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSERRORLOG_metadata.json) | 1 | 0 |
+| [TBLSYSFORMDESC](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSFORMDESC_metadata.json) | 1 | 0 |
+| [TBLSYSFUNCTIONCONTROL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSFUNCTIONCONTROL_metadata.json) | 1 | 0 |
+| [TBLSYSINTEGRATEDTESTING](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSINTEGRATEDTESTING_metadata.json) | 1 | 0 |
+| [TBLSYSISSUECONTROLFORM](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSISSUECONTROLFORM_metadata.json) | 1 | 0 |
+| [TBLSYSMENUITEM_DISABLE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMENUITEM_DISABLE_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORERRORBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORERRORBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORFILE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORFILE_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORINTERFACE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORINTERFACE_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORLOG_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORNODEBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODEBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORNODEDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODEDETAIL_metadata.json) | 1 | 0 |
+| [TBLSYSMONITORNODELOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODELOG_metadata.json) | 1 | 0 |
+| [TBLSYSMOPROPERTYBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMOPROPERTYBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSOBJECTFILE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSOBJECTFILE_metadata.json) | 1 | 0 |
+| [TBLSYSPHASEBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSPHASEBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSROPROPERTYBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSROPROPERTYBASIS_metadata.json) | 1 | 0 |
+| [TBLSYSSERIALCONFIG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSSERIALCONFIG_metadata.json) | 1 | 0 |
+| [TBLSYSTABLEDESC](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSTABLEDESC_metadata.json) | 1 | 0 |
+| [TBLSYSTABLEMAP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSTABLEMAP_metadata.json) | 1 | 0 |
+| [TBLSYSVALUELIST](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSVALUELIST_metadata.json) | 1 | 0 |
+| [TBLUSRGROUPPRIV_CLASS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_CLASS_metadata.json) | 1 | 0 |
+| [TBLUSRGROUPPRIV](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_metadata.json) | 1 | 0 |
+| [TBLUSRGROUPPRIVCONTROL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIVCONTROL_metadata.json) | 1 | 0 |
+| [TBLUSROPERATORLOGINEXCEP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSROPERATORLOGINEXCEP_metadata.json) | 1 | 0 |
+| [TBLUSRSHIFTEXCEPTIONTIME](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRSHIFTEXCEPTIONTIME_metadata.json) | 1 | 0 |
+| [TBLUSRWORKTIME](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRWORKTIME_metadata.json) | 1 | 0 |
+| [TBLUSRWORKTIMETEMPLATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRWORKTIMETEMPLATE_metadata.json) | 1 | 0 |
+| [TBLWIPCONT_MATERIALLOTCOMP](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPCONT_MATERIALLOTCOMP_metadata.json) | 1 | 0 |
+| [TBLWIPCONT_RESOURCE_SHARE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPCONT_RESOURCE_SHARE_metadata.json) | 1 | 0 |
+| [TBLWIPEQPSETUPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPEQPSETUPBASIS_metadata.json) | 1 | 0 |
+| [TBLWIPLABELPRINTLOG_PKG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPLABELPRINTLOG_PKG_metadata.json) | 1 | 0 |
+| [TBLWIPLABELREPRINTLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPLABELREPRINTLOG_metadata.json) | 1 | 0 |
+| [TBLWIPLABELREPRINTLOG_PKG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPLABELREPRINTLOG_PKG_metadata.json) | 1 | 0 |
+| [TBLWIPMERGECONTENT_COMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPMERGECONTENT_COMPONENT_metadata.json) | 1 | 0 |
+| [TBLWIPMERGECONTENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPMERGECONTENT_metadata.json) | 2 | 0 |
+| [TBLWIPRELEASELOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPRELEASELOG_metadata.json) | 1 | 0 |
+| [TBLWIPRULECHECKLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPRULECHECKLOG_metadata.json) | 1 | 0 |
+| [TBLWIPSPLITCONTENT_COMPONENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPSPLITCONTENT_COMPONENT_metadata.json) | 1 | 0 |
+| [TBLWIPSPLITCONTENT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPSPLITCONTENT_metadata.json) | 2 | 0 |
+| [TBLWIPSUM_MATERIALSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPSUM_MATERIALSTATE_metadata.json) | 1 | 0 |
+| [XX_TBLPMACCMAINTENANCEPLAN](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCMAINTENANCEPLAN_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCMAINTENANCEPLANLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCMAINTENANCEPLANLOG_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCTYPESOPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCTYPESOPBASIS_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCWOBASIS_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWOBASIS_HIS_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCWOBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWOBASIS_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCWODETAIL_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWODETAIL_HIS_metadata.json) | 0 | 0 |
+| [XX_TBLPMACCWODETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWODETAIL_metadata.json) | 0 | 0 |
+| [XX_TBLSPCBULIST_THEIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLSPCBULIST_THEIL_metadata.json) | 0 | 0 |
+
+本批 142 表的 NLS 查詢均回報 `AL32UTF8`／`BYTE`；個別字元欄實際語意仍以 JSON 的 `CHAR_USED` 為準。`TBLRPTREPORT` 當時可見一個啟用 trigger，已取得 trigger DDL；其他表結果請核對各 JSON。
+
+## 尚需查核或不是本次 TABLE DDL
+
+- 以下四表的 `TABLE` DDL 回 `ORA-31603`，指定 owner 的可見清單為零；這表示未取得，不可斷言不存在。請先確認同部署版實際 owner／物件名稱與查詢權限，再取得原生結構，不要重索已成功的其他表。
+  - [XX_TBLINVCUSRECEIVE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLINVCUSRECEIVE_metadata.json)
+  - [XX_TBLINVWAFERBANK_INK](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLINVWAFERBANK_INK_metadata.json)
+  - [XX_TBLPRDCUSDEVICE_BIN](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPRDCUSDEVICE_BIN_metadata.json)
+  - [XX_TBLPRDCUSDEVICE_M](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPRDCUSDEVICE_M_metadata.json)
+- [TBLOEMOSEMIOUT metadata](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLOEMOSEMIOUT_metadata.json) 的 TABLE DDL 標記 SKIPPED；沿用既有 [Oracle TABLE DDL](../database/reference/mestest_oe_mo_semi_out_source_ddl.sql)，本次另有字典及可見 index DDL。是否同部署版、部署版 trigger／index 與字元長度語意仍需核對。
+- 此 147 份 JSON 中有 38 份沒有 `foreign_key_references` 欄位，其中 33 份屬 TABLE DDL 已取得的表（見下）；當時 constraints 查詢未見外鍵，缺少此後加欄位並不能當成額外查詢成功。部署版存在 FK 時需補核引用目標欄位；若沒有 FK，也請保留原始可見範圍與版本判斷。
+
+### 已取得 TABLE DDL、但未收集 foreign_key_references 欄位
+
+以下表無須重交已取得 TABLE DDL；僅在核到 FK 或需補充部署版時追查參照欄位。
+- [TBL_CPWIPWAFERBINDEFINE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINDEFINE_metadata.json)
+- [TBL_CPWIPWAFERBINSUMMARY](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINSUMMARY_metadata.json)
+- [TBL_PWIPWAFERBIN_EXT](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_PWIPWAFERBIN_EXT_metadata.json)
+- [TBLEMSACCESSORYREASONS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCESSORYREASONS_metadata.json)
+- [TBLIEWALERTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTBASIS_metadata.json)
+- [TBLIEWALERTCONDITION](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTCONDITION_metadata.json)
+- [TBLIEWALERTEVENTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTEVENTBASIS_metadata.json)
+- [TBLIEWALERTRECIPIENTS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWALERTRECIPIENTS_metadata.json)
+- [TBLIEWAUTORUNDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNDETAIL_metadata.json)
+- [TBLIEWAUTORUNLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNLOG_metadata.json)
+- [TBLIEWAUTORUNSTATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWAUTORUNSTATE_metadata.json)
+- [TBLIEWDEFAULTEVENTBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLIEWDEFAULTEVENTBASIS_metadata.json)
+- [TBLSYSFUNCTIONCONTROL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSFUNCTIONCONTROL_metadata.json)
+- [TBLSYSMONITORBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORBASIS_metadata.json)
+- [TBLSYSMONITORERRORBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORERRORBASIS_metadata.json)
+- [TBLSYSMONITORFILE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORFILE_metadata.json)
+- [TBLSYSMONITORINTERFACE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORINTERFACE_metadata.json)
+- [TBLSYSMONITORLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORLOG_metadata.json)
+- [TBLSYSMONITORNODEBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODEBASIS_metadata.json)
+- [TBLSYSMONITORNODEDETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODEDETAIL_metadata.json)
+- [TBLSYSMONITORNODELOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSYSMONITORNODELOG_metadata.json)
+- [TBLUSRGROUPPRIV_CLASS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_CLASS_metadata.json)
+- [TBLUSRGROUPPRIV](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_metadata.json)
+- [TBLUSRGROUPPRIVCONTROL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIVCONTROL_metadata.json)
+- [TBLUSRWORKTIME](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRWORKTIME_metadata.json)
+- [TBLUSRWORKTIMETEMPLATE](../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRWORKTIMETEMPLATE_metadata.json)
+- [XX_TBLPMACCMAINTENANCEPLAN](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCMAINTENANCEPLAN_metadata.json)
+- [XX_TBLPMACCMAINTENANCEPLANLOG](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCMAINTENANCEPLANLOG_metadata.json)
+- [XX_TBLPMACCTYPESOPBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCTYPESOPBASIS_metadata.json)
+- [XX_TBLPMACCWOBASIS_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWOBASIS_HIS_metadata.json)
+- [XX_TBLPMACCWOBASIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWOBASIS_metadata.json)
+- [XX_TBLPMACCWODETAIL_HIS](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWODETAIL_HIS_metadata.json)
+- [XX_TBLPMACCWODETAIL](../database/reference/mestest_officepc_20261204/oracle_MESTEST_XX_TBLPMACCWODETAIL_metadata.json)
+
+## 保留的其他待辦
+
+- `TBL_CPOPCONTROLRULE`／`TBL_CPDEFAULTRULEBASIS`／`TBL_FTOPCONTROLRULE`／`TBL_FTDEFAULTRULEBASIS`、PRD Accessory Release 與相關候選 Log、`TBLEMSEQPCAPMAPPING`、`TBLWIPCONT_LOTRECORD` 仍需先核來源名稱／owner；不能以近似名稱替代。
+- `TBLWIPLABELPRINTLOG` 沿用既有 dictionary 快照及 CREATE-only；仍需補核原來源 default、trigger、完整 constraints／indexes、字元集及部署版一致性。
+- 其餘功能要求的 Form／Service／Core、單位換算、交易、權限、授權與其他未列物件均保留在公司端原待辦；本清單不宣稱 147 筆涵蓋所有需求，也不輸出憑證或業務資料。

@@ -1,5 +1,10 @@
 # 公司端待辦
 
+## 2026-12-04 結構交付去重與後續核對
+
+- [x] 已依 `248e4a9` 的 147 份 MESTEST metadata 建立 [逐表去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)：142 表 TABLE DDL 已取得、4 表回 ORA-31603 且可見零筆、TBLOEMOSEMIOUT 沿用既有 TABLE DDL 並補查 metadata。各狀態與原始 JSON 均可由索引連入。
+- [ ] 公司端後續查缺件前先查該索引：下方舊任務保留原文及未完成的來源／功能／交易／授權工作；其中若仍稱已取得的同一表 DDL 缺失，是當時紀錄，不需重交相同快照。請繼續確認與實際部署版一致、可見範圍外物件／權限與尚缺業務規則，並依索引處理 4 表 ORA-31603、既有 TABLE DDL 沿用及未收集欄位等具體狀態。不得將 DDL 已取得視為功能完成或正式 PostgreSQL 已建表。
+
 ## 2026-12-04 Oracle 結構查核：待確認來源與剩餘缺口
 
 - [ ] `TBL_CPOPCONTROLRULE`、`TBL_CPDEFAULTRULEBASIS`、`TBL_FTOPCONTROLRULE`、`TBL_FTDEFAULTRULEBASIS`：本次在 `D:\iMES\CSiMES` 的 `STD` 與 `Customer/Production` 現行 C#／VB 檔案中，以完整名稱搜尋未找到直接 SQL 證據。仍須從同部署版 Form／Service／Core 確認實際物件名稱、owner 與來源，再唯讀補原生 DDL／metadata；搜尋結果不能證明物件不存在，也不能以名稱相近的表替代。
