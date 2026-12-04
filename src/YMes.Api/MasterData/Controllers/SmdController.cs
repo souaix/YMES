@@ -34,8 +34,11 @@ public sealed class SmdController(
         [FromQuery] string locatorNo,
         [FromQuery] int issueState,
         [FromQuery] long dataStamp,
-        [FromBody] SmdLocatorBasisWriteRequest request) =>
-        Execute(() => locatorBasisRepository.Update(inventoryNo, locatorNo, issueState, dataStamp, request, ActorUserNo), "儲位基本資料無法修改");
+        [FromBody] SmdLocatorBasisWriteRequest request)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => locatorBasisRepository.Update(inventoryNo, locatorNo, issueState, dataStamp, request, ActorUserNo), "儲位基本資料無法修改");
+    }
 
     [HttpDelete("locator-basis/item")]
     public IActionResult DeleteLocatorBasis(
@@ -73,8 +76,11 @@ public sealed class SmdController(
         string factoryNo,
         [FromQuery] int issueState,
         [FromQuery] long dataStamp,
-        [FromBody] SmdFactoryBasisWriteRequest request) =>
-        Execute(() => factoryBasisRepository.Update(factoryNo, issueState, dataStamp, request, ActorUserNo), "工廠基本資料無法修改");
+        [FromBody] SmdFactoryBasisWriteRequest request)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => factoryBasisRepository.Update(factoryNo, issueState, dataStamp, request, ActorUserNo), "工廠基本資料無法修改");
+    }
 
     [HttpDelete("factory-basis/{factoryNo}")]
     public IActionResult DeleteFactoryBasis(string factoryNo, [FromQuery] int issueState, [FromQuery] long dataStamp)
@@ -102,9 +108,12 @@ public sealed class SmdController(
         string areaNo,
         string inventoryNo,
         [FromQuery] long dataStamp,
-        [FromBody] SmdAreaInventoryUpdateRequest request) =>
-        Execute(() => areaInventoryRepository.UpdateAreaInventory(
+        [FromBody] SmdAreaInventoryUpdateRequest request)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => areaInventoryRepository.UpdateAreaInventory(
             areaNo, inventoryNo, request.BaseAreaNo, dataStamp, request, ActorUserNo), "區域庫房資料無法更新");
+    }
 
     [HttpDelete("area-inventories/{areaNo}/{inventoryNo}")]
     public IActionResult DeleteAreaInventory(
@@ -132,8 +141,11 @@ public sealed class SmdController(
         Execute(() => repository.CreateComputerArea(request, ActorUserNo), "過帳電腦之區域資料無法建立");
 
     [HttpPut("computer-areas/{computerNo}/{factoryNo}")]
-    public ActionResult<SmdComputerAreaDto> UpdateComputerArea(string computerNo, string factoryNo, [FromQuery] long dataStamp, [FromBody] SmdComputerAreaUpdateRequest request) =>
-        Execute(() => repository.UpdateComputerArea(computerNo, factoryNo, dataStamp, request, ActorUserNo), "過帳電腦之區域資料無法更新");
+    public ActionResult<SmdComputerAreaDto> UpdateComputerArea(string computerNo, string factoryNo, [FromQuery] long dataStamp, [FromBody] SmdComputerAreaUpdateRequest request)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => repository.UpdateComputerArea(computerNo, factoryNo, dataStamp, request, ActorUserNo), "過帳電腦之區域資料無法更新");
+    }
 
     [HttpDelete("computer-areas/{computerNo}/{factoryNo}")]
     public IActionResult DeleteComputerArea(string computerNo, string factoryNo)
@@ -213,8 +225,11 @@ public sealed class SmdController(
         Execute(() => repository.CreatePdLineBasis(request, ActorUserNo), "生產線別資料無法建立");
 
     [HttpPut("pd-line-basis/{pdLineNo}")]
-    public ActionResult<SmdPdLineBasisDto> UpdatePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp, [FromBody] SmdPdLineBasisWriteRequest request) =>
-        Execute(() => repository.UpdatePdLineBasis(pdLineNo, issueState, dataStamp, request, ActorUserNo), "生產線別資料無法更新");
+    public ActionResult<SmdPdLineBasisDto> UpdatePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp, [FromBody] SmdPdLineBasisWriteRequest request)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => repository.UpdatePdLineBasis(pdLineNo, issueState, dataStamp, request, ActorUserNo), "生產線別資料無法更新");
+    }
 
     [HttpDelete("pd-line-basis/{pdLineNo}")]
     public IActionResult DeletePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp)
