@@ -4,6 +4,17 @@
 - [x] `TBLEMSEQPCAPMAPPING` 的 MESTEST 原生 TABLE／INDEX DDL／metadata 已交，不需重複交同一快照；舊名稱 `tblesmseqpcapmapping` 是拼字錯誤。家用已按正確名稱準備[結構候選](docs/modules/EMS/ES108設備能力對應表結構候選.md)，尚未執行或部署。
 - [ ] 仍需確認 MESTEST 與實際部署版／執行連線一致，以及功能授權、設備範圍、無 DataStamp 的整組替換／並發交易和原生行為；DDL 已交不代表功能完成。
 
+## 2026-12-04 FT／PDI01 結構與二進位來源補查
+
+- [ ] 唯讀 MESTEST 結構字典取得 [TBL_FTOPCONTROLRULE](database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBL_FTOPCONTROLRULE_metadata.json)、[TBL_FTDEFAULTRULEBASIS](database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBL_FTDEFAULTRULEBASIS_metadata.json)、[TBLPRDACCESSORYRELEASELOG](database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDACCESSORYRELEASELOG_metadata.json) 與 [TBLPRDEQUIPMENTRELEASELOG](database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDEQUIPMENTRELEASELOG_metadata.json) 原生 TABLE DDL 與逐項字典。FT 兩表各一可見 index 並取得 INDEX DDL，兩張 log 無可見 index；四表在本次可見範圍均無 trigger／FK。未讀業務列、未執行 DDL／DML、未連 PostgreSQL。
+- [ ] 四表名稱可由本機 FT Core method IL SQL 與 DLL 字串核對；Service 的 assembly reference 指向本機 Core 所列版本，相關 DLL 版本及 SHA-256 見 [OPI01](docs/modules/OP/集成電路測試法則設定.md) 與 [PDI01](docs/modules/PRD/產品設備限制維護_PDI01.md)。這不是 FT Form／Service／Core 原始碼，也不證明實際部署版本、載入 DLL 或資料庫連線與 MESTEST 一致；仍須核對實際環境與交易／授權契約。家用端先核 catalog／migration／權限，不以快照逕行建表。
+
+## 2026-12-04 RTP02 時間秒數來源補查
+
+- [x] 核對本機 CP Form／inline Designer、Service 與 Core：結束時間控制項顯示秒，預設當日 `23:59:59`，查詢傳送控制項當時的完整秒值；Service 使用 `Convert.ToDateTime`，Core 以該秒作 `EndTestTime <=` 含界比較。已交 MESTEST summary 表的 `ENDTESTTIME` 為 Oracle DATE。詳 [RTP02 規格](docs/modules/RPT/晶圓視覺化報表_RTP02.md)。
+- [x] Windows PowerShell 5.1／.NET Framework 的 [16 項合成秒邊界測試](tests/isolated/rtp02-source-time/README.md)通過；`12:34:00` 上限不包含同分鐘後續秒數，`12:34:59` 上限包含 `:59`。未連 DB 或執行原 Form／Service。
+- [ ] 使用者只改 HH:mm 時 DateTimePicker 實際保留的秒數、部署 Form／Service／Core 與 Culture、報表資料庫是否同源及時間欄位精度仍待核；下方 RTP02 原項保留，不以 MESTEST 快照或合成測試宣稱部署已驗證。
+
 ## 2026-12-04 CP 與配件來源補查
 
 - [x] 在 `IC_CP_PKG` 根層確認 OPP01 Form／Service／Core 直接使用 `TBL_CPDEFAULTRULEBASIS`、`TBL_CPOPCONTROLRULE`；原先只搜 `STD`／`Customer/Production` 的紀錄未涵蓋此套件。已唯讀取得兩表 [MESTEST 原生 DDL／字典](docs/ORACLE_METADATA_HANDOFF_20261204.md)。

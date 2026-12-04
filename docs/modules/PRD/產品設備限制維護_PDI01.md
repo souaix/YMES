@@ -1,10 +1,20 @@
 # PDI01 產品設備限制維護
 
+## 2026-12-04 PDI01 歷程結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLPRDACCESSORYRELEASELOG](../../../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDACCESSORYRELEASELOG_metadata.json) 與 [TBLPRDEQUIPMENTRELEASELOG](../../../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDEQUIPMENTRELEASELOG_metadata.json) 原生 TABLE DDL 與欄位、約束、索引、trigger、來源字元集字典。兩表均無可見 index、trigger 或 FK；未讀業務列或執行 DDL／DML。空結果只限此次字典可見範圍。
+- 名稱有下方 FT Core method IL SQL 與 DLL 字串證據，並非已取得 PDI01 原始碼或確認 MESTEST 與部署資料庫同源。家用端應先核目標 catalog／migration／權限，交易、歷程資料語意與部署版本仍待確認。下方舊缺件敘述代表當時狀態。
+
+## 2026-12-04 PDI01 二進位來源核對
+
+- 本機 `Customer/Production/MESClient/PD_I_PRD_EquipmentRelease.dll` assembly 版本 `6.0.0.0`、SHA-256 `8C83AA4F7CB73DFA3003EB4B9658594BC6C91DF420E12B21171A7E6235ED7A87`，包含 `LoadAccessoryRelease`／`LoadEquipmentRelease` 字串。同目錄樹下 `MES_S_DLL/wsIC_FT_PKG.dll` 版本 `6.0.0.1`、SHA-256 `0AD10ECE2B427875479B5FC020F8A4E10971B8357CBD35875FA72F258371C03C` 包含同名方法字串，assembly reference 指向 `MEStc_IC_FT_PKG` 版本 `6.0.0.0`。
+- 本機 `MES_S_DLL/MEStc_IC_FT_PKG.dll` 版本 `6.0.0.0`、SHA-256 `B3969C578912D912E24EE4E7B1E3FE756E9F632362B683B3AD883D1794BF97BC`；既有 Core method IL SQL 與本次 DLL 字串核對均指向 `TBLPRDACCESSORYRELEASELOG` 和 `TBLPRDEQUIPMENTRELEASELOG`。這是本機二進位及既有 IL 證據，不等於已取得 PDI01 Form／Service／Core 原始碼，也不證明實際執行時載入的檔案、部署版本或 PDI01 連線與 MESTEST 同源。
+
 ## 2026-12-04 配件限制結構補查
 
 - [TBLPRDACCESSORYRELEASE](../../../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json) 在 `MESTEST` 指定 owner 的可見範圍取得原生 TABLE／INDEX DDL 與欄位、約束、索引、trigger、字元集字典；可見一個索引、零個 trigger／FK，未讀業務資料。
 - `D:\iMES\CSiMES\IC_CP_PKG\MEStc_IC_CP_PKG\tcPRD\clsPRD.cs` 的查詢與 CP `wsPRD.LoadAccessoryRelease`／`frmEQPSetupBasisDef` 確認同名表是 CP 設備設定的消費來源；現有 FT Core DLL 亦含同名 SQL 字串。這不是已找到 PDI01 FT Form／Service／Core 原始碼，亦未證明 MESTEST 與 PDI01 實際部署連線及版本相同。
-- 兩個歷程表仍依下方待辦查核同版來源與實際 owner；家用端先核目標 catalog／migration／權限，勿因本表快照推定歷程表或交易行為。
+- 當時兩個歷程表仍待查核；目前 MESTEST 結構快照見上方「PDI01 歷程結構補查」，仍須核同版來源與實際部署 owner。家用端先核目標 catalog／migration／權限，勿因快照推定交易行為。
 
 ## 2026-12-04 MESTEST 第三批結構查核
 
