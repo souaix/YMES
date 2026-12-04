@@ -4391,6 +4391,7 @@ OPB03 只完成本模組已提供的操作，不把其他 MES 交易 provider �
 
 ### QC105 品質原因子類別資料（公司端 2026-11-17 交接）
 
+- [ ] 家用端 QC105 畫面候選 SHA `24c22f8c260b0ddeb39d937ced2994f717b1f16d5cff1ce1b581724fd9f124d8`：上下文與操作目標、初始化／併發查詢及 nullable ReasonType 保護已完成 40/40 真 Vue 合成測試和局部型檢；隔離假 API app-browser 已驗初始化延遲鎖查詢、QA-NULL 修改送 null、批次首筆後切身份停止並鎖定。尚未部署；正式 API／權限／nullable CAS／rowVersion、DB 與重整後防重仍待驗收，詳 [QC105 模組](docs/modules/QC/品質原因子類別資料.md)。
 - [x] 2026-12-03：遠端 migration 0172 已建立 `"YMES".tblqcreasonsubtypebasis` 空表（10 欄、`reasonsubtype` 主鍵、`issuestate`／nullable `datastamp` 兩個 default 0），postcheck 通過、未授 `ymes_app` 表權限，四服務身分與狀態不變。備份 `/opt/ymes/backups/ymes-before-qc105-reason-subtype-0172-TT7tMS45.dump` SHA-256 `34f3af7a109313f811250df19c5de0954372d1036c6f8a9c3122f43b875355eb`；已完整解碼與核 hash，尚未還原演練。正式 API、Function／資料範圍授權與 ValueList 等依賴未完成，不可因建表視為可用；來源 BYTE/CHAR、charset、trigger 與同版仍待確認。
 
 - [x] 本機修復 `QcReasonSubTypeMaster.vue` 修改／複製及 Apply 後對 reactive row 的 DataCloneError；建立欄位快照並獨立複製 `editableFields`。隔離 app-browser 以 Production API 分流、記憶體假 API 驗證 QA-SUB 修改與連續兩次 Apply、複製 QA-COPY、新增 QA-NEW；單元件 vue-tsc 通過，5188 已停止回查。候選未部署，未連正式 API／資料庫，詳 [QC105 模組](docs/modules/QC/品質原因子類別資料.md)。
