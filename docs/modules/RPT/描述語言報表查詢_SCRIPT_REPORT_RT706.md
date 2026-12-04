@@ -1,5 +1,12 @@
 # RT706 描述語言報表查詢（SCRIPT REPORT）
 
+## 2026-12-04 路由參數切換整合候選
+
+本機候選讓 App 同步網址查詢字串，並以查詢字串作 RT706 共用元件識別，避免同一路徑切換報表時沿用舊結果。app-browser 真 App 合成站驗證 RT902 查詢四筆後切 RT903：報表正確且結果清空，瀏覽器歷史後退／前進正確；WIP input 查詢投入圖後切 yield 清空並可重查良率圖；Lot Target 正確且結果清空，RT707 空條件入口仍可開啟。這些均使用 DEV 合成資料，沒有連正式報表 API 或資料庫。
+
+App、RT706 wrapper／DEV 與 RT707 DEV 的 Vue 編譯器 parse/script/template 檢查通過，非完整專案型別檢查；完整 App 型檢因記憶體負載主動中止，Vite production build 在 768 MB heap 限額下 OOM，均未完成。候選尚未部署，正式報表 API、授權及完整 build 待驗。
+
+
 ## 2026-12-04 MESTEST 第二批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLRPTMESCHARTSETTING](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTMESCHARTSETTING_metadata.json)、[TBLRPTREPORTBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTBASIS_metadata.json)、[TBLRPTREPORTPRINCIPLE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTPRINCIPLE_metadata.json)、[TBLRPTREPORTQUERYLOG](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTREPORTQUERYLOG_metadata.json)、[TBLRPTSCRIPTCONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTSCRIPTCONDITION_metadata.json)、[TBLRPTTABLECONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTTABLECONDITION_metadata.json)、[TBLRPTVISIBLEFIELD](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLRPTVISIBLEFIELD_metadata.json)。

@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## RT706 報表路由切換整合候選（2026-12-04）
+- [ ] 已在 RT707 獨立候選整合共用 App 的 query 同步與 RT706 重新載入；app-browser 真 App 合成站驗 RT902 四筆切 RT903 正確且清空、歷史前進／後退；WIP input 投入圖切 yield 清空後重查良率圖、Lot Target 正確且清空、RT707 空條件入口仍可開啟。Vue 編譯器 parse/script/template 局部通過，非完整 typecheck；完整型檢因記憶體負載中止、Vite build 768 MB heap OOM 未完成。未接正式 API／資料庫、未部署，詳 [RT706 模組](docs/modules/RPT/描述語言報表查詢_SCRIPT_REPORT_RT706.md)。
+
+
 ## RT707 訂閱入口整合候選（2026-12-04）
 - [ ] 已於獨立工作樹將舊候選三檔整合最新 App；六個 RT102／RT706／RT707 wrapper 與 DEV 元件局部 vue-tsc 通過。app-browser 真 App 合成站驗 DEV 假登入、RT706 選報表與 QA-PRODUCT 帶條件進 RT707 並建立假訂閱；缺入口、舊 nonce、過期、未來、條件錯誤及壞 JSON 均拒絕，合法空條件顯示 0 欄、重放失效。未連正式 API／資料庫或驗寄信排程；完整 App 型檢在約 1.4 GB 記憶體工作集時中止，Vite build 以 768 MB heap 限額 OOM，均未完成；尚未部署。詳 [RT707 模組](docs/modules/RPT/訂閱管理_SUBSCRIPTION_MANAGEMENT_RT707.md)。
 

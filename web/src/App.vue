@@ -2046,6 +2046,7 @@ const ss511Control = ref<{ confirmLeave: () => boolean } | null>(null)
 const expandedMenuKeys = ref<string[]>([])
 const sidebarOpen = ref(true)
 const currentPath = ref(window.location.pathname)
+const currentSearch = ref(window.location.search)
 const activeMasterKey = computed(() => {
   const path = currentPath.value.replace(/\/+$/, '')
   const match = Object.entries(menuRoutes)
@@ -2820,6 +2821,7 @@ async function loadMenuTree(): Promise<void> {
 
 function syncRouteState(): void {
   currentPath.value = window.location.pathname
+  currentSearch.value = window.location.search
   selectedMenuKey.value = findMenuNodeByRoute(menuTree.value, currentPath.value)?.id ?? null
 }
 
@@ -5368,7 +5370,7 @@ async function signOut(): Promise<void> {
         <RptOnlineYield v-else-if="isRt703OnlineYieldPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineProductOperationLot v-else-if="isRt704OnlineProductOperationLotPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptOnlineReasonTopTen v-else-if="isRt705OnlineReasonTopTenPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
-        <RptScriptReport v-else-if="isRt706ScriptReportPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-subscription="openRt707Subscription" />
+        <RptScriptReport v-else-if="isRt706ScriptReportPage" :key="currentSearch" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-subscription="openRt707Subscription" />
         <RptSubscriptionManagement v-else-if="isRt707SubscriptionManagementPage" class="framework-content office-wip-module" :current-user-no="currentUser?.userNo || 'DEV-USER'" :development-preview="isDevelopmentPreview" @close="navigateHome" />
         <RptReportMap v-else-if="isRt708ReportMapPage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" @open-function="openReportMapFunction" />
         <AutoRunScheduleDevPreview v-else-if="isAt101AutoRunSchedulePage" class="framework-content office-wip-module" :development-preview="isDevelopmentPreview" @close="navigateHome" />
