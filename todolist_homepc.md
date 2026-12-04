@@ -101,7 +101,7 @@
 - [ ] 公司 MESTEST metadata 已提供 RAW、Locator、Raw Component、Material In 主檔／明細及 Incoming QC Header 六表的 Oracle DDL／字典快照；PPK／SSH 唯讀查 `ymes`／5432、system ID `7483802566828922547` 時，非系統 schema 均無同名／去底線等價 relation 或 type。建立 [六表結構候選](database/migrations/candidates/iv201_202_raw_material_in.sql) 與 [來源對照](docs/modules/INV/IV201-202原料與進料資料表結構候選.md)，81 欄、BYTE 長度、NUMBER 精度、小數位、DATE、NULL/default 與六組 PK 靜態比對及獨立複查通過；候選交易內含強制失敗 sentinel，未在 PostgreSQL 執行或部署。來源是否與部署版一致、字串／日期語意、隔離 PG、目標防漂移、權限／備份／回復及 Incoming QC Item Map、單據和庫存交易／冪等等依賴仍待核。現有 Transaction State／Log 已存在且 app 僅 SELECT，不重建代替授權。
 
 ## 家用工作樹交接（2026-12-04）
-- 目前最新整合工作樹為 `D:\YMes\.tools\home-merge-20261204-sync5`，分支 `codex/home-sync5-20261204`。舊工作樹 `D:\YMes\.tools\rt310-20261130`、`D:\YMes\.tools\home-merge-20261204`、`D:\YMes\.tools\home-merge-20261204-sync`、`D:\YMes\.tools\home-merge-20261204-sync2`、`D:\YMes\.tools\home-merge-20261204-sync3` 與 `D:\YMes\.tools\home-merge-20261204-sync4` 的 WIP 均須完整保留，不可 reset、clean 或整批 git add；sync4 另有物料未提交工作，須獨立核對，不在本次合併中。已同步的物料匯入、IV210、ES108 與 WP305 候選勿重複提交。
+- 目前最新整合工作樹為 `D:\YMes\.tools\home-merge-20261204-sync6`，分支 `codex/home-sync6-20261204`。舊工作樹 `D:\YMes\.tools\rt310-20261130`、`D:\YMes\.tools\home-merge-20261204`、`D:\YMes\.tools\home-merge-20261204-sync`、`D:\YMes\.tools\home-merge-20261204-sync2`、`D:\YMes\.tools\home-merge-20261204-sync3`、`D:\YMes\.tools\home-merge-20261204-sync4` 與 `D:\YMes\.tools\home-merge-20261204-sync5` 的 WIP 均須完整保留，不可 reset、clean 或整批 git add；物料候選已由 sync5 獨立提交 `6ef5714` 併入，sync4 原未提交檔仍保留，勿重複提交。已同步的物料匯入、IV210、ES108 與 WP305 候選勿重複提交。
 - 開始及完成工作後確認 GitHub 最新版本及兩個工作樹狀態，依實際變更逐項核對並使用一般 merge 整合，保留公司與家用雙方工作，不以覆蓋或強制推送取代合併。
 
 ## SS601–604 監控八表結構候選（2026-12-04）
