@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace MES.Contracts;
 
@@ -22,7 +23,9 @@ public sealed class EquipmentVendorWriteRequest
     [Required, StringLength(220)] public string VendorName { get; set; } = "";
     [StringLength(255)] public string? Description { get; set; }
     [StringLength(50)] public string? ErpNo { get; set; }
-    public long DataStamp { get; set; }
+    private long dataStamp;
+    public long DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [JsonIgnore] public int DataStampCount { get; private set; }
 }
 
 public sealed record EquipmentVendorContactorDto
@@ -52,5 +55,7 @@ public sealed class EquipmentVendorContactorWriteRequest
     [StringLength(50)] public string? Address { get; set; }
     [StringLength(50), EmailAddress] public string? Email { get; set; }
     [StringLength(255)] public string? Description { get; set; }
-    public long DataStamp { get; set; }
+    private long dataStamp;
+    public long DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [JsonIgnore] public int DataStampCount { get; private set; }
 }

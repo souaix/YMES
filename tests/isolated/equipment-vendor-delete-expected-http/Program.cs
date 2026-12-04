@@ -75,6 +75,30 @@ try
     var beforeApprove=spy.Calls;
     Check(await Send(HttpMethod.Post,approve+"&dataStamp=0",null)==HttpStatusCode.Unauthorized && spy.Calls==beforeApprove,"approve anonymous rejected");
     Check(await Send(HttpMethod.Post,approve+"&dataStamp=0","name")==HttpStatusCode.Unauthorized && spy.Calls==beforeApprove,"approve missing actor rejected");
+    async Task<HttpStatusCode> SendJson(HttpMethod method,string path,string json,string? identity="valid")
+    {
+        using var request=new HttpRequestMessage(method,path){Content=new StringContent(json,System.Text.Encoding.UTF8,"application/json")};
+        if(identity is not null)request.Headers.Add("X-QA-Actor",identity);
+        using var response=await client.SendAsync(request);return response.StatusCode;
+    }
+    foreach(var item in new[]{(Put:"/api/equipment/vendors/QA-V",Post:"/api/equipment/vendors",Prefix:"\"vendorNo\":\"QA-V\",\"vendorName\":\"QA Name\""),
+                              (Put:"/api/equipment/vendors/QA-V/contactors/QA-C",Post:"/api/equipment/vendors/QA-V/contactors",Prefix:"\"vendorNo\":\"QA-V\",\"contactorName\":\"QA-C\"")})
+    {
+        foreach(var fragment in new[]{"",",\"dataStamp\":null",",\"dataStamp\":\"\"",",\"dataStamp\":\"abc\"",",\"dataStamp\":9223372036854775808",",\"dataStamp\":0,\"dataStamp\":1",",\"dataStamp\":0,\"DataStamp\":0",",\"dataStamp\":0,\"\\u0064ataStamp\":1",",\"dataStampCount\":1",",\"dataStamp\":0,\"dataStamp\":1,\"dataStampCount\":1"})
+        {
+            var before=spy.Calls;var status=await SendJson(HttpMethod.Put,item.Put,"{"+item.Prefix+fragment+"}");
+            Check(status==HttpStatusCode.BadRequest && spy.Calls==before,$"PUT {item.Put} {fragment}: 400 no call (got {(int)status}, delta {spy.Calls-before})");
+        }
+        foreach(var (fragment,expected) in new[]{(",\"dataStamp\":0",0L),(",\"dataStamp\":1",1L),(",\"dataStamp\":-1",-1L),(",\"DataStamp\":\"1\"",1L)})
+        {
+            var before=spy.Calls;var status=await SendJson(HttpMethod.Put,item.Put,"{"+item.Prefix+fragment+"}");
+            Check(status==HttpStatusCode.OK && spy.Calls==before+1 && spy.Stamp==expected && spy.Actor=="QA-USER",$"PUT {item.Put} {fragment}: existing JSON number behavior");
+        }
+        var callsBefore=spy.Calls;
+        Check(await SendJson(HttpMethod.Post,item.Post,"{"+item.Prefix+"}")==HttpStatusCode.OK && spy.Calls==callsBefore+1,"POST missing stamp remains accepted "+item.Post);
+        callsBefore=spy.Calls;
+        Check(await SendJson(HttpMethod.Put,item.Put,"{"+item.Prefix+",\"dataStamp\":0}",null)==HttpStatusCode.Unauthorized && spy.Calls==callsBefore,"PUT anonymous rejected "+item.Put);
+    }
     Console.WriteLine($"{passed} passed, {failed} failed; real MVC + memory spy; no DB");if(failed!=0)Environment.ExitCode=1;
 }
 finally{await app.StopAsync();await app.DisposeAsync();}

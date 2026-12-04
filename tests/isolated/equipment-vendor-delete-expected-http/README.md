@@ -1,4 +1,4 @@
-# Equipment vendor DELETE and approve expected query parameters
+# Equipment vendor write version checks
 
 Run from the repository root:
 
@@ -18,6 +18,10 @@ does not prove that the real repository accepts it.
 
 The approve cases independently reproduced omitted and duplicated stamps
 reaching the spy before its guard. Its explicit stamp and actor are forwarded
-after the change. PUT DTO version defaults, SQL `COALESCE(NULL,0)`, lower-cased keys potentially
+after the change. Both PUT actions additionally require exactly one body
+`dataStamp`: missing, null, invalid, overflow, duplicates, case and escaped
+aliases or a forged counter are rejected. Explicit numbers, existing numeric
+strings and POST without the field remain accepted in this MVC configuration.
+Only forwarding to the spy is checked; SQL `COALESCE(NULL,0)`, lower-cased keys potentially
 matching multiple vendors/contactors, real authentication, DB transactions and
 deployment are outside this change and need separate assessment.

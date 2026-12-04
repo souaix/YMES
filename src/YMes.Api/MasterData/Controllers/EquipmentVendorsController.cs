@@ -23,8 +23,11 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
 
     [HttpPut("{vendorNo}")]
     [EquipmentActorRequired]
-    public ActionResult<EquipmentVendorDto> Update(string vendorNo, [FromBody] EquipmentVendorWriteRequest request) =>
-        Execute(() => repository.Update(vendorNo, request, ActorUserNo));
+    public ActionResult<EquipmentVendorDto> Update(string vendorNo, [FromBody] EquipmentVendorWriteRequest request)
+    {
+        if (request.DataStampCount != 1) return MissingExpected();
+        return Execute(() => repository.Update(vendorNo, request, ActorUserNo));
+    }
 
     [HttpPost("{vendorNo}/approve")]
     [EquipmentActorRequired]
@@ -53,8 +56,11 @@ public sealed class EquipmentVendorsController(PostgresEquipmentVendorRepository
 
     [HttpPut("{vendorNo}/contactors/{contactorName}")]
     [EquipmentActorRequired]
-    public ActionResult<EquipmentVendorContactorDto> UpdateContactor(string vendorNo, string contactorName, [FromBody] EquipmentVendorContactorWriteRequest request) =>
-        Execute(() => repository.UpdateContactor(vendorNo, contactorName, request, ActorUserNo));
+    public ActionResult<EquipmentVendorContactorDto> UpdateContactor(string vendorNo, string contactorName, [FromBody] EquipmentVendorContactorWriteRequest request)
+    {
+        if (request.DataStampCount != 1) return MissingExpected();
+        return Execute(() => repository.UpdateContactor(vendorNo, contactorName, request, ActorUserNo));
+    }
 
     [HttpDelete("{vendorNo}/contactors/{contactorName}")]
     [EquipmentActorRequired]
