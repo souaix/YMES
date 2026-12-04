@@ -62,28 +62,35 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public ActionResult<ProcessDto> GetProcess(string no, string version) => Execute(() => repository.GetProcess(no, version));
 
     [HttpPost("processes")]
-    public ActionResult<ProcessDto> CreateProcess([FromBody] ProcessWriteRequest request) => Create(() => repository.CreateProcess(request, ActorUserNo), x => $"/api/processes/{Uri.EscapeDataString(x.ProcessNo)}/{Uri.EscapeDataString(x.ProcessVersion)}");
+    [ProcessActorRequired]
+    public ActionResult<ProcessDto> CreateProcess([FromBody] ProcessWriteRequest request) => Create(() => repository.CreateProcess(request, ProcessActor), x => $"/api/processes/{Uri.EscapeDataString(x.ProcessNo)}/{Uri.EscapeDataString(x.ProcessVersion)}");
 
     [HttpPut("processes/{no}/{version}")]
-    public ActionResult<ProcessDto> UpdateProcess(string no, string version, [FromBody] ProcessWriteRequest request) => Execute(() => repository.UpdateProcess(no, version, request, ActorUserNo), "流程資料無法更新");
+    [ProcessActorRequired]
+    public ActionResult<ProcessDto> UpdateProcess(string no, string version, [FromBody] ProcessWriteRequest request) => Execute(() => repository.UpdateProcess(no, version, request, ProcessActor), "流程資料無法更新");
 
     [HttpPost("processes/{no}/{version}/approve")]
-    public ActionResult<ProcessDto> ApproveProcess(string no, string version, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveProcess(no, version, request.DataStamp, ActorUserNo), "流程無法核准");
+    [ProcessActorRequired]
+    public ActionResult<ProcessDto> ApproveProcess(string no, string version, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.ApproveProcess(no, version, request.DataStamp, ProcessActor), "流程無法核准");
 
     [HttpPost("processes/{no}/{version}/new-version")]
-    public ActionResult<ProcessDto> NewProcessVersion(string no, string version) => Execute(() => repository.CreateProcessVersion(no, version, ActorUserNo), "無法產生新流程版本");
+    [ProcessActorRequired]
+    public ActionResult<ProcessDto> NewProcessVersion(string no, string version) => Execute(() => repository.CreateProcessVersion(no, version, ProcessActor), "無法產生新流程版本");
 
     [HttpPost("processes/{no}/{version}/set-current")]
-    public ActionResult<ProcessDto> SetCurrentProcess(string no, string version, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.SetCurrentProcess(no, version, request.DataStamp, ActorUserNo), "無法設定目前流程版本");
+    [ProcessActorRequired]
+    public ActionResult<ProcessDto> SetCurrentProcess(string no, string version, [FromBody] MasterDataCommandRequest request) => Execute(() => repository.SetCurrentProcess(no, version, request.DataStamp, ProcessActor), "無法設定目前流程版本");
 
     [HttpGet("processes/{no}/{version}/graph")]
     public ActionResult<ProcessGraphDto> GetGraph(string no, string version) => Execute(() => repository.GetGraph(no, version));
 
     [HttpPut("processes/{no}/{version}/graph")]
-    public ActionResult<ProcessGraphDto> UpdateGraph(string no, string version, [FromBody] ProcessGraphDto request) => Execute(() => repository.UpdateGraph(no, version, request, ActorUserNo), "流程圖無法儲存");
+    [ProcessActorRequired]
+    public ActionResult<ProcessGraphDto> UpdateGraph(string no, string version, [FromBody] ProcessGraphDto request) => Execute(() => repository.UpdateGraph(no, version, request, ProcessActor), "流程圖無法儲存");
 
     [HttpDelete("processes/{no}/{version}")]
-    public IActionResult DeleteProcess(string no, string version, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteProcess(no, version, issueState, dataStamp, ActorUserNo), "流程無法刪除或停用");
+    [ProcessActorRequired]
+    public IActionResult DeleteProcess(string no, string version, [FromQuery] int issueState, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteProcess(no, version, issueState, dataStamp, ProcessActor), "流程無法刪除或停用");
 
     [HttpGet("products")]
     public ActionResult<IReadOnlyList<ProductDto>> ListProducts([FromQuery] string? keyword, [FromQuery] int? issueState) => ExecuteProduct(() => repository.ListProducts(keyword, issueState));
@@ -151,7 +158,7 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     private string OperationActor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private string MaterialActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
     private string ProductActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
-    private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "ymes";
+    private string ProcessActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     // Product version tokens use their raw source nullability/decimal range;
     // leave the other master modules' legacy command contracts unchanged.
@@ -241,6 +248,19 @@ public sealed class MaterialMasterActorRequiredAttribute : Attribute, IAuthoriza
 
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class ProductActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        var identities = context.HttpContext.User.Identities.Where(identity => identity.IsAuthenticated).ToArray();
+        if (identities.Length != 1) { context.Result = new UnauthorizedResult(); return; }
+        var identifiers = identities[0].FindAll(ClaimTypes.NameIdentifier).ToArray();
+        if (identifiers.Length != 1 || string.IsNullOrWhiteSpace(identifiers[0].Value))
+            context.Result = new UnauthorizedResult();
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class ProcessActorRequiredAttribute : Attribute, IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext context)
     {

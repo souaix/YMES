@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 舊流程主檔 API 稽核身分候選（2026-12-04）
+- [ ] `/api/processes` 七項寫入要求唯一已認證身分的唯一非空 NameIdentifier，不回退顯示名稱／固定帳號；真 MVC／合成身分／記憶體 repository 修前重現、修後 73 項及獨立窄審通過，產品 114／物料 42／作業站 23 項回歸通過。app-browser 合成站驗 Name-only／重複 UserNo 各七寫 401 且呼叫 +0、GET 200、合法及未認證身分排前各七寫成功且 actor 為 `QA-USER`。真 cookie 僅靜態比對，正式 DB／流程圖未驗、候選未部署。此非 `/api/process-basis` 新契約，詳 [流程基本資料](docs/modules/PRS/流程基本資料.md)。
+
+
 ## 產品寫入稽核身分候選（2026-12-04）
 - [ ] 產品主檔、版本、產品流程及 BOM 共 11 個寫入 action 不再對缺 UserNo 回退顯示名稱／固定帳號，要求唯一已認證身分的唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 repository 114 項及獨立窄審通過，既有物料 42 項／作業站 23 項回歸通過。app-browser 合成站驗 Name-only／重複 UserNo 各 11 寫回 401 且呼叫 +0、GET 200、合法及未認證身分排前各 11 寫成功並傳入 `QA-USER`。真登入 cookie 僅靜態比對，正式 DB 未驗、候選尚未部署；獨立 PRD 子模組不在範圍。詳 [產品主檔](docs/modules/PRD/產品主檔.md)。
 
