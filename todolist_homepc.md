@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## SMD 刪除及區域修改版本候選（2026-12-04）
+- [ ] 五條 SMD DELETE 需明確單一 `dataStamp`，其中儲位／工廠／區域／生產線別還需明確單一 `issueState`；SD104 區域 PUT 需明確單一 `dataStamp`。修前真 MVC／記憶體替身重現省略及重複參數放行；候選 103 項及獨立窄審通過。app-browser 合成站驗五 DELETE／區域 PUT 的版本及四 DELETE 的狀態缺失／空白／無效／重複回 400 且 spy +0，明確 0／1 送達 spy；不代表真 repository 均允許。未改 DB NULL/0 `COALESCE`、其他端點或登入規則；未連正式 DB、候選未部署。詳 [測試說明](tests/isolated/smd-expected-query-http/README.md)。
+
+
 ## 物料子資料刪除版本候選（2026-12-04）
 - [ ] 屬性及供應商 DELETE 修前真 MVC／記憶體替身重現省略版本當 0 與重複參數只採一值；本機候選要求單一可解析 `dataStamp`，缺失／空白／非法／重複回 400 不進 repository，明確 0／1／-1 原樣傳入；24 項合成檢查含身份與 GET 及獨立窄審通過。app-browser 合成站驗兩端點 omission／empty／invalid／duplicate 400 且呼叫 +0，明確 0／27 回 204 且呼叫 +1；未連正式 DB、候選未部署。此僅修缺版本，供應商大小寫鍵多列、NULL/0 `COALESCE` 與其他 DTO 版本預設仍待處理；詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -41,8 +42,11 @@ public sealed class SmdController(
         [FromQuery] string inventoryNo,
         [FromQuery] string locatorNo,
         [FromQuery] int issueState,
-        [FromQuery] long dataStamp) =>
-        ExecuteAction(() => locatorBasisRepository.Delete(inventoryNo, locatorNo, issueState, dataStamp, ActorUserNo), "儲位基本資料無法刪除");
+        [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => locatorBasisRepository.Delete(inventoryNo, locatorNo, issueState, dataStamp, ActorUserNo), "儲位基本資料無法刪除");
+    }
 
     [HttpPost("locator-basis/item/approve")]
     public ActionResult<SmdLocatorBasisDto> ApproveLocatorBasis(
@@ -73,8 +77,11 @@ public sealed class SmdController(
         Execute(() => factoryBasisRepository.Update(factoryNo, issueState, dataStamp, request, ActorUserNo), "工廠基本資料無法修改");
 
     [HttpDelete("factory-basis/{factoryNo}")]
-    public IActionResult DeleteFactoryBasis(string factoryNo, [FromQuery] int issueState, [FromQuery] long dataStamp) =>
-        ExecuteAction(() => factoryBasisRepository.Delete(factoryNo, issueState, dataStamp), "工廠基本資料無法刪除");
+    public IActionResult DeleteFactoryBasis(string factoryNo, [FromQuery] int issueState, [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => factoryBasisRepository.Delete(factoryNo, issueState, dataStamp), "工廠基本資料無法刪除");
+    }
 
     [HttpPost("factory-basis/{factoryNo}/approve")]
     public ActionResult<SmdFactoryBasisDto> ApproveFactoryBasis(
@@ -104,10 +111,13 @@ public sealed class SmdController(
         string areaNo,
         string inventoryNo,
         [FromQuery] string? baseAreaNo,
-        [FromQuery] long dataStamp) =>
-        ExecuteAction(
+        [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(
             () => areaInventoryRepository.DeleteAreaInventory(areaNo, inventoryNo, baseAreaNo, dataStamp),
             "區域庫房資料無法刪除");
+    }
 
     [HttpGet("areas/{baseAreaNo}/layout")]
     public ActionResult<SmdAreaLayoutRelationsDto> AreaLayout(string baseAreaNo) =>
@@ -162,15 +172,21 @@ public sealed class SmdController(
     public ActionResult<SmdAreaBasisDto> UpdateArea(
         string areaNo,
         [FromQuery] long dataStamp,
-        [FromBody] SmdAreaBasisWriteRequest request) =>
-        Execute(() => areaBasisRepository.Update(areaNo, dataStamp, request, ActorUserNo), "區域資料無法更新");
+        [FromBody] SmdAreaBasisWriteRequest request)
+    {
+        if (!HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return Execute(() => areaBasisRepository.Update(areaNo, dataStamp, request, ActorUserNo), "區域資料無法更新");
+    }
 
     [HttpDelete("areas/{areaNo}")]
     public IActionResult DeleteArea(
         string areaNo,
         [FromQuery] int issueState,
-        [FromQuery] long dataStamp) =>
-        ExecuteAction(() => areaBasisRepository.Delete(areaNo, issueState, dataStamp, ActorUserNo), "區域資料無法刪除");
+        [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => areaBasisRepository.Delete(areaNo, issueState, dataStamp, ActorUserNo), "區域資料無法刪除");
+    }
 
     [HttpPost("areas/{areaNo}/approve")]
     public ActionResult<SmdAreaBasisDto> ApproveArea(string areaNo, [FromQuery] long dataStamp) =>
@@ -201,14 +217,23 @@ public sealed class SmdController(
         Execute(() => repository.UpdatePdLineBasis(pdLineNo, issueState, dataStamp, request, ActorUserNo), "生產線別資料無法更新");
 
     [HttpDelete("pd-line-basis/{pdLineNo}")]
-    public IActionResult DeletePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp) =>
-        ExecuteAction(() => repository.DeletePdLineBasis(pdLineNo, issueState, dataStamp, ActorUserNo), "生產線別資料無法刪除");
+    public IActionResult DeletePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp)
+    {
+        if (!HasSingleExpected("issueState", issueState) || !HasSingleExpected("dataStamp", dataStamp)) return MissingExpected();
+        return ExecuteAction(() => repository.DeletePdLineBasis(pdLineNo, issueState, dataStamp, ActorUserNo), "生產線別資料無法刪除");
+    }
 
     [HttpPost("pd-line-basis/{pdLineNo}/approve")]
     public ActionResult<SmdPdLineBasisDto> ApprovePdLineBasis(string pdLineNo, [FromQuery] int issueState, [FromQuery] long dataStamp) =>
         Execute(() => repository.ApprovePdLineBasis(pdLineNo, issueState, dataStamp, ActorUserNo), "生產線別資料無法核准");
 
     private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "";
+
+    private bool HasSingleExpected(string name, long boundValue) =>
+        Request.Query.TryGetValue(name, out var values) && values.Count == 1 &&
+        long.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
+
+    private ObjectResult MissingExpected() => Problem(statusCode: 400, title: "SMD 資料操作失敗", detail: "請明確提供單一有效的版本與必要狀態。 ");
 
     private ActionResult<T> Execute<T>(Func<T> action, string title = "SMD 資料讀取失敗")
     {
