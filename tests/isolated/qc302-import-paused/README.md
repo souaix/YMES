@@ -1,0 +1,7 @@
+# QC302 import write pause: isolated MVC test
+
+Run `powershell -NoProfile -File tests/isolated/qc302-import-paused/run.ps1` from the repository root. The runner pins the real controller and model byte SHA and uses locally cached NuGet packages. It starts real ASP.NET MVC on an ephemeral loopback port, with synthetic authentication and an in-memory repository spy; the sentinel Npgsql data source is never opened. It does not contact any database, production API or credentials. The spy constructor produces CS9113 because the injected source is deliberately unused.
+
+Twelve checks cover anonymous denial, repeated authenticated imports, case and trailing-slash routing, malformed JSON, unsupported content type, and preserved preview/template routes; every import is rejected before the repository. The spy does not exercise real Excel parsing, production cookies, DB, proxies or deployment. It does not establish the outcome of any previous or already in-flight requests or prevent other write routes. MVC can reject malformed inputs before the action with 400/415 rather than 503.
+
+The candidate is not deployed. If deployed, imports cannot write until a durable server-side idempotency and reconciliation contract, per-row outcomes, transaction boundaries and integration tests are ready. Returning a failure after an uncertain write alone is insufficient because old clients can retry; this candidate rejects before executing the import.

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc302Controller.cs" Link="Qc302Controller.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/Qc302Models.cs" Link="Qc302Models.cs" />
+  </ItemGroup>
+</Project>

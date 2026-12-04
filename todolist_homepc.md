@@ -10,6 +10,7 @@
 - [ ] 隔離真 MVC、合成瀏覽器與早期版本 PostgreSQL 已測部分情境；最終版須補獨立 PostgreSQL 交易回滾、QCItem 大小寫別名、共用因子與併發鎖順序，以及正式代理／登入驗證。新 API 與 Web 上線時必須先 API 後 Web；未驗完不部署。
 
 ## QC302 匯入中斷候選
+- [ ] 匯入暫停候選尚未部署：import 在 repository 前回 503 並提示確認先前結果，preview 與既有 template 503 保留；真 MVC／合成身分／記憶體 spy 12 項及獨立複審通過。app-browser 隔離合成站已驗 preview 200、兩次 import 503 且寫入次數不變、template 原 503、匿名 import 401。部署後暫不能匯入寫入；尚待正式驗證，且不涵蓋在途請求與其他寫入路徑。解除前完成持久化冪等、逐列狀態／對帳及隔離 PostgreSQL 交易驗證，詳 [QC302 模組](docs/modules/QC/匯入管制圖內容.md)。
 - [ ] 合成 MVC 迴圈重現失聯時先前列結果遺失，UI 候選補回應核對與本頁不明結果防重送；15 項控制流／25 項 Vue 合成測試、局部型檢、獨立複審及 app-browser 指定合成操作通過。待完整 App／正式驗收與 server 持久化冪等；詳 [QC302 模組](docs/modules/QC/匯入管制圖內容.md)。
 ## WP304 查詢狀態候選
 - [ ] 修正身分／環境／API base 切換後舊查詢與 picker 回應可能殘留，並在條件變化時清舊結果；15 項合成 Vue 檢查、局部型檢、獨立複審及 app-browser 指定合成操作通過，待完整 App 和正式驗收，未部署。詳 [WP304 模組](docs/modules/WIP/設備耗品歷程.md)。
