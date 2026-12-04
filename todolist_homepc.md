@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV207 進料單記錄只讀 API 候選（2026-12-04）
+- [ ] 已建立登入保護的單頭／指定單號明細查詢候選，精確鍵、可選 State、建立日期與 Source=0 交易 log 入庫日期皆有界且參數化；未指定 State 不篩選，日期單端缺失補 2000／3000 年。真 MVC／假身份／記憶體 source 與 SQL 靜態共 52 項、完整 API build 通過；app-browser 合成站驗原鍵、非預設狀態、精確數值、日期缺端、異常參數與匿名。source 未註冊、未連 PG、未接正式頁或部署；真實 SQL、時間精度、來源版本與權限仍待隔離驗證，OFFSET 跨請求無一致快照。詳 [IV207 模組](docs/modules/INV/進料單記錄.md)。
+
 ## IV202 待確認進料單只讀 API 候選（2026-12-04）
 - [ ] 已建立單頭 State=0 查詢與指定精確單號明細的有界唯讀候選；明細連結未確認單頭並 LEFT JOIN 已核准物料名稱，Qty／LimitTime／DataStamp 保留精確字串或 null。真 MVC／假身份／記憶體 source 與 SQL 靜態共 35 項、獨立複審及完整 API build 通過；app-browser 合成站驗單頭／明細、特殊鍵、小數／null、缺失／重複與匿名及狀態錯誤。source 未註冊、未連 PG、未接正式頁或部署；六表候選未建立，SQL／時間／collation／權限需隔離驗證，OFFSET 跨請求無快照保證，單據寫入、QC、入庫過帳及報表仍待完成。詳 [IV202 模組](docs/modules/INV/開立進料單.md)。
 
