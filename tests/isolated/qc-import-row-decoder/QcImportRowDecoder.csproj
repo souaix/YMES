@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../src/YMes.Api/Quality/QcImportContract.cs" Link="QcImportContract.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/QcImportRowCanonicalizer.cs" Link="QcImportRowCanonicalizer.cs" />
+    <Compile Include="../../../src/YMes.Api/Quality/QcImportRowDecoder.cs" Link="QcImportRowDecoder.cs" />
+  </ItemGroup>
+</Project>
