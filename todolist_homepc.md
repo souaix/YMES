@@ -1,5 +1,14 @@
 # 家裡電腦接手清單
 
+## SS307 MTC 字串來源補查（2026-12-04）
+
+- [ ] 公司端核對目前 `InitMONo` MTC 分支：由類別讀 MOTypeCode，GetData=0／1／2 為左取／全碼／右取，一基起點、長度不足及 SerialCodeFlag 行為見 [SS307 規格](docs/modules/SYS/工單類別設定_SS307.md)與 [12 項合成測試](tests/isolated/ss307-mtc-source/README.md)；`InitLotNo` 另由 MONo 查類別。無效起點可能使 .NET Substring 越界，UTF-16 code unit 截取也可能分開 surrogate pair。這些不是原系統執行或部署版驗證；規則合法值、其他取號分支、序號預留／並發、MO 引用、callback 和授權仍待核，不得據此開放正式寫入或宣稱交易契約完成。
+
+## 2026-12-04 晶圓匯出／設備設置結構交接
+
+- [ ] 公司端補查 [晶圓匯出／設備設置共用 13 表結構目錄](database/reference/mestest_officepc_20261204_wip/README.md)，包含 Wafer Export、WPP03 設備設置／配件、簽核工作與出貨檢驗單；均取得 MESTEST 原生 TABLE DDL 與字典，逐表見公司端待辦。`TBLWIPEQPSETUPACCESSORY` 在本次可見範圍無 index；其餘 12 表均有 1 index 並取得 INDEX DDL，均無可見 trigger／FK。
+- [ ] 家用端先核目標 catalog、migration、owner、權限與實際部署版本，再決定後續 schema／API；不得直接執行 Oracle DDL 或由測試環境猜建。WPI05／PDI03 的專用原始碼及連線仍待核實，CP Setup 的同名表消費路徑不能代替部署證據。
+
 ## ES108 設備能力對應只讀 API 候選（2026-12-04）
 - [ ] 新增登入保護設備清單與指定設備完整明細的參數化有界候選：Type／No／CapItem 只篩左側，右側只依原設備鍵讀全組；保持原始空白／大小寫與四欄複合鍵。真 MVC／合成 source 和 SQL 文字靜態共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗左篩與右側跨頁全組、原鍵、錯誤條件與匿名拒絕。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權及 PG 結構、SQL、時間／collation／權限待驗，OFFSET 跨請求無一致快照。整組覆寫、開關及刪除仍待設計，詳 [ES108 模組](docs/modules/EMS/設備能力設定.md)。
 
