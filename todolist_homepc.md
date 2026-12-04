@@ -526,6 +526,7 @@
 - [x] 公司端已交付 DEV、來源規格與 API/schema handoff；公司端下一項 SYS SS307「工單類別設定」。
 
 ## HOME SYS SS305 生產批屬性設定 handoff（2026-12-02）
+- [ ] SS305 唯讀候選已完成真 MVC／假 permission 與合成 source 的 33 項測試；app-browser 隔離頁驗允許 200、匿名 401、缺 gate 503、拒絕 403 且不建 source、精確 QA-A 與超過分頁上限 400。permission／source 未註冊，正式 DB adapter、真實 Function／資料範圍授權、正式 UI 與部署未完成。候選精確 PropertyNo 查詢比 DEV 不分大小寫子字串窄，來源查詢與排序契約待核，詳 [SS305 模組](docs/modules/SYS/生產批屬性設定_SS305.md)。
 - [x] `0151_ss305_lot_property_receive.sql` 已正式建立 `"YMES".tblwiplotproperty_recive` 三欄與主鍵，postverify 通過、app 無 SELECT、既有表未改且四容器 ID／健康不變。備份 `/opt/ymes/backups/ymes-before-ss305-0151-3fipYQNO.dump` SHA-256 `e7438e71b24ca8bc7833cec3aaffd5a284378dbeb22626fd0dc991725be08c12` 已完整讀取及驗證 hash，尚未還原演練；正式 API 尚未開通。既存定義表四個 default 差異須先核來源，不改既有值表的 app DML 權限。
 - [ ] Pull 最新 `main`，閱讀 [SS305 規格](docs/modules/SYS/生產批屬性設定_SS305.md)。公司端已核 Form／Service／Core／runtime 並完成 Vue DEV；未連 PostgreSQL／未實作正式 API/schema。
 - [ ] 唯讀盤點 YMES 全 schema／migration／catalog／`ymes_app` 權限，確認 `tblsyslotpropertybasis` 是否已存在、owner、欄位型別／長度／NULL／default、PK／unique／FK／index／trigger、DataStamp 初值；使用 repo 的 WP201 source-confirmed DDL／CREATE-only 比對，勿重建或用 first-phase 推測欄位覆蓋。
