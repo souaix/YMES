@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 本機 API 保留四項既有寫入防護（2026-12-04）
+- [ ] 獨立複審及真 Kestrel／合成 MVC 重跑 180/180；app-browser 合成站驗 WP303 GET 200/+1 與 POST 403/+0、WP913 子路徑 PUT 403/+0、帶 PathBase 的 WP914 DELETE 和 QC103 POST 403/+0，近似 WP304／QC extra POST 200/+1、controller alias POST 403/+0。非真 controller/DB/正式登入驗證。
+- [ ] 保留 WP303、WP913、WP914、QC103 原遠端反向代理的唯讀限制，API 自身對相同根／子路徑及對應 controller 的非 GET／HEAD 回 403，包含 OPTIONS；使用 path segment 不誤封 WP304 logs，QC301 GET 保留。真 Kestrel／合成 controller 180/180、API build 0 warnings/errors；未連遠端 DB、未驗實際登入／正式資料、反向代理正規化及其他方法入口，不能解決資料庫直接寫入、其他 API 的鍵與併發風險，詳 [本機 API 保護](docs/LOCAL_API_WRITE_GUARD.md)。
+
 ## 物料子資料使用者身份候選（2026-12-04）
 - [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審並重跑 76/76 通過。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 
