@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 物料匯入提交後查詢風險（2026-12-04）
+- [ ] 既有 `CreateMaterial` 先 commit 再 `GetMaterial`；JSON Import 逐列呼叫並將 `MasterDataRuleException` 標成失敗後繼續，提交後讀取失敗可能誤報，未處理連線錯誤可能遺失已提交列結果。先用真 MVC／source-link 合成替身重現，再設計交易內讀回、結果不明處理及持久防重／對帳；不把單純 503 當作防重。未證實正式事故、未改正式資料或停止匯入，詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+
+
 ## QC 匯入共用契約（2026-12-04）
 - [ ] 未接線 decoder 對二進位 row 嚴格解碼、重新編碼逐 byte 核對並重算記憶體 batch hash；30 項合成測試及獨立窄審通過。三個真 repository 的 Normalizer 另以單筆合成 DTO／測試專用 adapter 比較，12 項及獨立窄審通過；app-browser 隔離頁驗 null／空字串／`1.0`／大整數／布林 roundtrip 與截斷／尾隨 bytes／非法 tag／欄位亂序拒絕。僅內部自洽，未驗可信持久 manifest；型別物件可自建，沒有正式執行 adapter，測試非所有欄位或 DB／交易證據，不能據此恢復匯入。詳 [QC 共用匯入契約](docs/modules/QC/共用匯入契約.md)。
 - [ ] ROW-C14N-1 未接線候選以有界 UTF-8 JSON 保留列序、原始數字 token、null／空字串／缺欄與 Unicode，拒絕重複／Trim case 欄名別名；34 項合成測試及獨立窄審通過，app-browser 隔離頁七項驗排序／Unicode escape Match、missing／null／empty 和 `1`／`1.0` Conflict、重複／別名拒絕。僅測純函式，無持久防重或正式接線；decoder 僅驗內部自洽，尚無可信 manifest 綁定及正式執行 adapter，不能宣稱實際交易必定消耗雜湊內容。HTTP 緩衝前限制、持久 manifest／receipt、資料庫交易與 UI 接線仍待完成。詳 [QC 共用匯入契約](docs/modules/QC/共用匯入契約.md)。
