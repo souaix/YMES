@@ -39,7 +39,8 @@
 
 
 ## 物料匯入提交後查詢風險（2026-12-04）
-- [ ] 既有 `CreateMaterial` 先 commit 再 `GetMaterial`；JSON Import 逐列呼叫並將 `MasterDataRuleException` 標成失敗後繼續，提交後讀取失敗可能誤報，未處理連線錯誤可能遺失已提交列結果。先用真 MVC／source-link 合成替身重現，再設計交易內讀回、結果不明處理及持久防重／對帳；不把單純 503 當作防重。未證實正式事故、未改正式資料或停止匯入，詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+- [ ] app-browser loopback 合成站驗首列模擬提交後規則錯誤回 200 且首列標失敗、spy 模擬已提交三列；第二列模擬異常回 500、spy 模擬已提交兩列；正常三列回 200。這不是實際 PostgreSQL 交易；測後已停止站點並確認 5060／55371 不再監聽。
+- [ ] 既有 `CreateMaterial` 先 commit 再 `GetMaterial`；真 MVC／合成 repository 七項檢查模擬首列提交後規則例外，被標失敗且後列繼續；模擬第二列提交後非規則例外則回 500、遺失先前結果。這不證明真 PG commit 或正式事故。另靜態發現主檔 INSERT 物料鍵 Trim＋大寫、子屬性／QC INSERT 只 Trim，實際資料與影響未核；須評估精確鍵、交易內讀回、DTO／trigger／隔離差異及結果不明，完成隔離 PG 驗證與持久防重／對帳後再部署。未改正式資料或停止匯入，詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 
 
 ## SMD 五項修改參數候選（2026-12-04）
