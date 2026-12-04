@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV210 預訂單記錄只讀 API 候選（2026-12-04）
+- [ ] 已建立登入保護、精確預訂單／庫房鍵、狀態與兩組日期篩選的有界只讀候選；入庫日期依 Source=4 交易 log，明細必須提供原單號，Qty 保留精確字串。真 MVC／合成 source 與 SQL 文字靜態共 52 項、獨立複審及完整 API build 通過；app-browser 合成站驗主／明細、特殊鍵、精確數量、未篩選狀態、日期缺端與異常條件。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權與 PG 結構、SQL、時間／collation／權限需另驗，OFFSET 跨請求無一致快照，詳 [IV210 模組](docs/modules/INV/預訂單記錄.md)。
+
 ## IV205 預訂單兩表結構候選（2026-12-04）
 - [ ] 依公司 MESTEST metadata 建立[兩表結構候選及來源對照](docs/modules/INV/IV205預訂單資料表結構候選.md)，19 欄、BYTE、NUMBER、DATE、NULL/default、兩組 PK／來源索引順序靜態比對及獨立複審通過。家用先前 SSH 唯讀紀錄顯示 `YMES` schema 兩張同名表不存在，查詢時間未明且其他 schema／等價名稱及 type 待查；候選以 sentinel 強制失敗，未執行／部署。來源與部署版一致性、隔離 PG、目標防漂移、備份回復、權限、取號與預約交易仍待核。
 
