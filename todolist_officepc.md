@@ -4,6 +4,18 @@
 - [x] `TBLEMSEQPCAPMAPPING` 的 MESTEST 原生 TABLE／INDEX DDL／metadata 已交，不需重複交同一快照；舊名稱 `tblesmseqpcapmapping` 是拼字錯誤。家用已按正確名稱準備[結構候選](docs/modules/EMS/ES108設備能力對應表結構候選.md)，尚未執行或部署。
 - [ ] 仍需確認 MESTEST 與實際部署版／執行連線一致，以及功能授權、設備範圍、無 DataStamp 的整組替換／並發交易和原生行為；DDL 已交不代表功能完成。
 
+## 2026-12-04 CP 與配件來源補查
+
+- [x] 在 `IC_CP_PKG` 根層確認 OPP01 Form／Service／Core 直接使用 `TBL_CPDEFAULTRULEBASIS`、`TBL_CPOPCONTROLRULE`；原先只搜 `STD`／`Customer/Production` 的紀錄未涵蓋此套件。已唯讀取得兩表 [MESTEST 原生 DDL／字典](docs/ORACLE_METADATA_HANDOFF_20261204.md)。
+- [x] `TBLPRDACCESSORYRELEASE` 已由 CP 設備設定 Form／Service／Core 消費路徑及 FT Core DLL SQL 字串確認名稱，取得 [MESTEST 原生 DDL／字典](database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json)；三表各一個可見索引、無可見 trigger／FK，未讀業務資料或執行 DDL／DML。
+- [ ] MESTEST 與實際部署是否同版、配件來源是否對應 PDI01 FT 實際連線／版本仍待核；尚未找到 PDI01 FT Form／Service／Core 原始碼。FT 法則兩表及配件／設備的候選 Log 仍需確定同版來源／owner；不能以二進位字串推論完整 schema 或部署位置。
+
+## 2026-12-04 WP305 數值來源與合成測試
+
+- [x] 核對目前可見 STD `frmEQPCheckQCList`、`clsEQPBasis.ShowEQPQCListDetail` 與 `wsWIP`／`clsWIP`：單值先轉 Decimal 並以 `0.####` 格式化後比較，多值逐 Dxx 原值轉 Decimal 比較；標準值等於判 OK、範圍端點含界且 `*` 無界。已查的歷程存檔路徑採傳入 `QCResult`，未見重新判定。詳 [WP305 規格](docs/modules/WIP/設備線上點檢.md)。
+- [x] Windows PowerShell 5.1／.NET Framework [14 項合成測試](tests/isolated/wp305-source-decimal/README.md)通過：zh-TW 中超長 `1.00000000000000000000000000001` 轉 Decimal 為 1，單值對 Std／Max=1 均為 OK；`1.00004` 可在單值與多值比較有不同結果。科學記號通過 IsNumeric 仍可能在字串 Decimal 轉換報錯，文化亦影響分隔符解讀。未讀業務資料、未連 DB 或原生 UI。
+- [ ] 上述只證明本機可見來源及合成 runtime；實際部署 Form／Service／Core、CLR／文化、Infragistics Grid 實際接受值、例外處理與精度捨入仍未核實，下方 WP305 數值比較來源契約保留，不得勾選完成。
+
 ## 2026-12-04 結構交付去重與後續核對
 
 - [x] 已依 `248e4a9` 的 147 份 MESTEST metadata 建立 [逐表去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)：142 表 TABLE DDL 已取得、4 表回 ORA-31603 且可見零筆、TBLOEMOSEMIOUT 沿用既有 TABLE DDL 並補查 metadata。各狀態與原始 JSON 均可由索引連入。
@@ -45,8 +57,8 @@
 
 ## 2026-12-04 Oracle 結構查核：待確認來源與剩餘缺口
 
-- [ ] `TBL_CPOPCONTROLRULE`、`TBL_CPDEFAULTRULEBASIS`、`TBL_FTOPCONTROLRULE`、`TBL_FTDEFAULTRULEBASIS`：本次在 `D:\iMES\CSiMES` 的 `STD` 與 `Customer/Production` 現行 C#／VB 檔案中，以完整名稱搜尋未找到直接 SQL 證據。仍須從同部署版 Form／Service／Core 確認實際物件名稱、owner 與來源，再唯讀補原生 DDL／metadata；搜尋結果不能證明物件不存在，也不能以名稱相近的表替代。
-- [ ] PRD 限制相關的 `TBLPRDACCESSORYRELEASE` 及其 Log、`TBLPRDEQUIPMENTRELEASE` 的 Log：本次在上述程式範圍未找到 `TBLPRDACCESSORYRELEASE`、候選 `TBLPRDACCESSORYRELEASELOG`、`TBLPRDEQUIPMENTRELEASELOG` 的精確完整名稱直接 SQL；兩個 Log 名稱是依待辦簡稱展開的候選，須先核對同版實際物件名稱與 owner。已取得的 `TBLPRDEQUIPMENTRELEASE` 主表結果見第三批，不代表這三個待確認物件已取得或不存在。
+- [ ] `TBL_CPOPCONTROLRULE`、`TBL_CPDEFAULTRULEBASIS` 已依上方 CP Form／Service／Core 確認並補查 MESTEST。`TBL_FTOPCONTROLRULE`、`TBL_FTDEFAULTRULEBASIS` 的精確名稱可見於本機 FT Core DLL SQL 字串，但同部署版原始碼、實際 owner 與來源仍待核；不能以名稱相近的表替代。
+- [ ] `TBLPRDACCESSORYRELEASE` 已依上方 CP 消費來源及 FT DLL SQL 字串確認名稱並補查 MESTEST；候選 `TBLPRDACCESSORYRELEASELOG`、`TBLPRDEQUIPMENTRELEASELOG` 亦可見於本機 FT Core DLL SQL 字串，尚未證明 PDI01 同版及實際 owner。已取得主表不代表歷程表已取得或不存在。
 - [ ] `TBLEMSEQPCAPMAPPING`：現行 ES108 Service／Core 的讀寫 SQL 一致使用此名稱，Core 查詢以 `CreateConnection(strConnectionString)` 建立連線；已取得 [MESTEST owner 的原生 TABLE／INDEX DDL 與 metadata](database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEMSEQPCAPMAPPING_metadata.json)。ES108 舊 handoff 的 `tblesmseqpcapmapping` 為錯拼，不能據此認定另一張表。MESTEST 與實際部署版或執行連線一致性仍待核，家用端先核實 catalog／migration／權限再決定後續 schema。
 - [ ] `TBLWIPCONT_LOTRECORD`：已確認 RT406 Form 以 `LotRecord=1`、`ReportMode=True` 呼叫 `wsWIP.LoadCont_Data`，再由 `clsLot.LoadCont_LotRecord` 按 `LogGroupSerial` 查此表並使用 `CreateConnection_Report`。已取得 [MESTEST owner 的原生 TABLE／INDEX DDL 與 metadata](database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPCONT_LOTRECORD_metadata.json)，但此快照不證明 Report DB 與 MESTEST 相同、跨廠資料已同步或部署版本一致；仍須核對實際報表來源、同步、授權及家用 catalog。
 - [ ] `TBLWIPLABELPRINTLOG`：沿用 [WP908 dictionary 快照](database/reference/mestest_wip_wp908_metadata.txt)及 [CREATE-only](database/reference/mestest_wip_wp908_create.sql)；本次已按上方指定範圍補查 MESTEST 的 default、trigger、constraint／index 與字元集。部署版一致性仍待核，未取得原生 Oracle table DDL，不以 PostgreSQL CREATE-only 充當原生 Oracle DDL。

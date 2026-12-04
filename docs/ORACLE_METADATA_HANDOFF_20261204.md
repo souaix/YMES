@@ -1,5 +1,10 @@
 # MESTEST Oracle 結構交付去重索引（2026-12-04）
 
+## 後續補件與新查核
+
+- GitHub `9e7daaa2` 已交付 [後續補件目錄](../database/reference/mestest_officepc_20261204_supplement/README.md)：其中 [TBLEMSEQPCAPMAPPING](../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEMSEQPCAPMAPPING_metadata.json) 與 [TBLWIPCONT_LOTRECORD](../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPCONT_LOTRECORD_metadata.json) 的 TABLE DDL 已取得；另有 24 表既有 DDL 的補充字典及 19 表的 34 份限定範圍快照。後者的空缺欄位不表示已查，RT406 使用的 Report DB 與 MESTEST 是否同源仍待核。
+- 新補查 [TBL_CPDEFAULTRULEBASIS](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPDEFAULTRULEBASIS_metadata.json)、[TBL_CPOPCONTROLRULE](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPOPCONTROLRULE_metadata.json)、[TBLPRDACCESSORYRELEASE](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json) 的 MESTEST TABLE／INDEX DDL 與字典。前兩表由 CP Form／Service／Core 直接證實；配件表由 CP 消費路徑及 FT Core DLL SQL 字串證實名稱，PDI01 部署同版仍待確認。這三表另計，未納入下方原始 142 表數量。
+
 依 GitHub `248e4a9` 交付的 147 個 metadata JSON 核對。此索引的「已取得」限指定 owner `MESTEST`、當時帳號可見範圍及本次查詢；不代表實際部署版一致、正式 PostgreSQL 已建表，亦不代表交易、權限或功能已完成。原始資料與判讀限制見 [交付說明](../database/reference/mestest_officepc_20261204/README.md)。
 
 公司端請先依此索引查表：下列 142 表的 TABLE DDL 已取得，歷史待辦若仍寫同表 DDL 缺失，只需處理尚未完成的版本、metadata 差異及功能／交易／權限查核，不重複提供同一快照。舊任務及未核實的其他名稱全部保留。
@@ -204,6 +209,6 @@
 
 ## 保留的其他待辦
 
-- `TBL_CPOPCONTROLRULE`／`TBL_CPDEFAULTRULEBASIS`／`TBL_FTOPCONTROLRULE`／`TBL_FTDEFAULTRULEBASIS`、PRD Accessory Release 與相關候選 Log、`TBLEMSEQPCAPMAPPING`、`TBLWIPCONT_LOTRECORD` 仍需先核來源名稱／owner；不能以近似名稱替代。
-- `TBLWIPLABELPRINTLOG` 沿用既有 dictionary 快照及 CREATE-only；仍需補核原來源 default、trigger、完整 constraints／indexes、字元集及部署版一致性。
+- FT `TBL_FTOPCONTROLRULE`／`TBL_FTDEFAULTRULEBASIS` 與 PRD 相關候選 Log 仍待核同部署版來源／owner；不能以近似名稱替代。CP／配件三表和 ES108／RT406 的 MESTEST 快照見上方；實際部署版本、連線及跨廠同步仍待核。
+- `TBLWIPLABELPRINTLOG` 沿用既有 dictionary 快照及 PostgreSQL CREATE-only；default、trigger、constraints／indexes、字元集已按指定範圍補查，部署版一致性仍待核，尚未取得原生 Oracle table DDL。
 - 其餘功能要求的 Form／Service／Core、單位換算、交易、權限、授權與其他未列物件均保留在公司端原待辦；本清單不宣稱 147 筆涵蓋所有需求，也不輸出憑證或業務資料。

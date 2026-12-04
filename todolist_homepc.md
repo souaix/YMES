@@ -9,6 +9,14 @@
 ## IV205 預訂單兩表結構候選（2026-12-04）
 - [ ] 依公司 MESTEST metadata 建立[兩表結構候選及來源對照](docs/modules/INV/IV205預訂單資料表結構候選.md)，19 欄、BYTE、NUMBER、DATE、NULL/default、兩組 PK／來源索引順序靜態比對及獨立複審通過。家用先前 SSH 唯讀紀錄顯示 `YMES` schema 兩張同名表不存在，查詢時間未明且其他 schema／等價名稱及 type 待查；候選以 sentinel 強制失敗，未執行／部署。來源與部署版一致性、隔離 PG、目標防漂移、備份回復、權限、取號與預約交易仍待核。
 
+## CP 法則與配件限制來源補查（2026-12-04）
+
+- [ ] 公司端補查 [TBL_CPDEFAULTRULEBASIS](database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPDEFAULTRULEBASIS_metadata.json)、[TBL_CPOPCONTROLRULE](database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPOPCONTROLRULE_metadata.json) 與 [TBLPRDACCESSORYRELEASE](database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json) 的 MESTEST 原生 DDL／字典。前兩表有 CP Form／Service／Core 來源；配件表由 CP 消費路徑及 FT DLL 字串核實名稱，PDI01 實際部署版及連線仍待確認。家用端先核 catalog／migration／權限與同版性，勿直接執行 Oracle DDL；FT 規則與候選 Log 仍待核。
+
+## WP305 數值比較來源補查（2026-12-04）
+
+- [ ] 公司端核到目前可見 WinForms 單值先轉 Decimal、格式化最多四位小數後比較，多值逐 Dxx 轉 Decimal 原值比較；範圍端點含界，`*` 為無界。Windows PowerShell 5.1 的 [14 項合成測試](tests/isolated/wp305-source-decimal/README.md)顯示超長小數轉 Decimal 可能捨入、單／多值結果可能不同，並有文化與科學記號轉換差異；詳 [WP305 規格](docs/modules/WIP/設備線上點檢.md)。這不是部署版 Grid 實測，實際版本、文化、輸入與例外處理仍須公司端核實；家用端不要據此逕改正式比較契約或開放寫入。
+
 ## IV205 未確認預訂單只讀 API 候選（2026-12-04）
 - [ ] 已建立登入保護、State=0 的預訂單主檔與指定原單號明細查詢候選，精確鍵、有界分頁、Qty／DataStamp 精確字串或 null；真 MVC／合成 source 及 SQL 文字靜態共 36 項、獨立複審與完整 API build 通過；app-browser 合成站驗主／明細、特殊鍵、精確數量、null、分頁、匿名及異常條件。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權與 PG 結構、SQL、時間／collation／權限需另驗，跨請求 OFFSET 無一致快照。新增／修改／刪除、序號和預約庫存仍待完成，詳 [IV205 模組](docs/modules/INV/開立預訂單.md)。
 

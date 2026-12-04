@@ -1,5 +1,11 @@
 # PDI01 產品設備限制維護
 
+## 2026-12-04 配件限制結構補查
+
+- [TBLPRDACCESSORYRELEASE](../../../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json) 在 `MESTEST` 指定 owner 的可見範圍取得原生 TABLE／INDEX DDL 與欄位、約束、索引、trigger、字元集字典；可見一個索引、零個 trigger／FK，未讀業務資料。
+- `D:\iMES\CSiMES\IC_CP_PKG\MEStc_IC_CP_PKG\tcPRD\clsPRD.cs` 的查詢與 CP `wsPRD.LoadAccessoryRelease`／`frmEQPSetupBasisDef` 確認同名表是 CP 設備設定的消費來源；現有 FT Core DLL 亦含同名 SQL 字串。這不是已找到 PDI01 FT Form／Service／Core 原始碼，亦未證明 MESTEST 與 PDI01 實際部署連線及版本相同。
+- 兩個歷程表仍依下方待辦查核同版來源與實際 owner；家用端先核目標 catalog／migration／權限，勿因本表快照推定歷程表或交易行為。
+
 ## 2026-12-04 MESTEST 第三批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLPRDEQUIPMENTRELEASE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPRDEQUIPMENTRELEASE_metadata.json)。
@@ -19,8 +25,8 @@
 
 在 `D:\iMES`、`D:\TP-iMes` 搜尋 `frmPRDEquipmentRelease`、`EquipmentRelease` 與 `.vb`／`.cs` 檔名，沒有找到此客製 Form／Designer 原始碼。可讀的部署 UI DLL 有兩套：
 
-- `D:\iMES\CSiMES\Customer\Production\MES_C_DLL\PD_I_PRD_EquipmentRelease.dll`
-- `D:\TP-iMes\iMES_THEIL_TP\Customer\Production\MES_C_DLL\PD_I_PRD_EquipmentRelease.dll`
+- `D:\iMES\CSiMES\Customer\Production\MESClient\PD_I_PRD_EquipmentRelease.dll`（2026-12-04 此機重新確認的實際位置）
+- 先前交接另記 `D:\TP-iMes\iMES_THEIL_TP\Customer\Production\MES_C_DLL\PD_I_PRD_EquipmentRelease.dll`，本次無法在此機確認該路徑。
 
 另反射本機 `D:\iMES\CSiMES\Customer\Production\MES_S_DLL\wsIC_FT_PKG.dll` 與 `MEStc_IC_FT_PKG.dll`。使用 32 位元 Windows PowerShell 5.1 取得型別、控制項欄位、方法簽章及 Core IL SQL literal。這是 deployed binary evidence，不能當成完整原始碼或 PDB source；UI 某些方法本文因 `COM_Search` 相依組件未能在反射工作階段載入而未解析。沒有呼叫 DLL 方法，也未讀取資料庫業務列。
 

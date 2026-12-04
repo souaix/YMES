@@ -1,5 +1,11 @@
 # 晶圓測試法則設定（P_OP RULE BASIS_CP）
 
+## 2026-12-04 CP 來源與 MESTEST 補查
+
+- 先前缺件的 [TBL_CPDEFAULTRULEBASIS](../../../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPDEFAULTRULEBASIS_metadata.json) 與 [TBL_CPOPCONTROLRULE](../../../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPOPCONTROLRULE_metadata.json) 均在 `MESTEST` 指定 owner 的可見範圍取得原生 TABLE／INDEX DDL 與欄位、約束、索引、trigger、字元集字典；兩表均可見一個索引、零個 trigger／FK。此為測試環境快照，與實際部署是否同版仍待核對。
+- 直接來源為 `D:\iMES\CSiMES\IC_CP_PKG\MEStc_IC_CP_PKG\tcOP\clsOpBasis.cs` 的 `ShowCPDefaultRuleBasis` 查詢與 `LoadCPOPControlRule` 查詢／新增／刪除；同目錄套件的 `wsIC_CP_PKG\wsOP\wsOP.cs` 與 `frmOPControlRule_CP`／`frmOPControlRuleDef_CP` 對應呼叫。先前僅搜尋 `STD`／`Customer/Production` 的缺件記錄未涵蓋此根層套件。
+- 公司端僅查結構、不讀業務列；家用端仍須先核對目標 catalog、既有 migration／權限及資料庫版本，不能直接執行 Oracle DDL 或推定交易／授權規則。
+
 ## 2026-12-04 MESTEST 第三批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBL_CPOPCONTROLRULECONDITION](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPOPCONTROLRULECONDITION_metadata.json)。
