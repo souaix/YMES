@@ -1,5 +1,11 @@
 # YMES 登入與密碼設計
 
+## 家用開發區同源登入（2026-12-05）
+
+家用頁面 `127.0.0.1` 若以跨站 `localhost` 呼叫開發 API，瀏覽器可能不帶 SameSite=Lax 登入 Cookie。本機啟動腳本為新 Vite 行程設定 `VITE_HOME_API_SAME_ORIGIN=true`；在 Vite DEV、頁面為 loopback 且開發 API 是預設 `localhost:5080`／`127.0.0.1:5080` 時，開發區改經 `/YMES/API` 同源代理；其他明確 API 及正式／測試區不改。既有 Vite 行程需重啟才讀到新環境變數。
+
+真 Vue 加合成登入 API 的 app-browser 已驗開發區合成帳號登入、重整仍登入及登出；未連真資料庫或驗正式 Cookie。測試、啟動方式及範圍見 [本機 Cookie 驗證](../tests/isolated/local-cookie-origin/README.md)。
+
 ## 使用者資料表
 
 登入帳號只以 "YMES".tblusruserbasis 的 userno、username、password 為準；API 不從另一張表建立第二套帳號或密碼。來源字典中的 password 原為 varchar(50)，且沒有記載雜湊規則；migration 0002 將它擴成 varchar(255)，存放 ASP.NET Core Identity IdentityV3 格式的版本化 PBKDF2-HMAC-SHA512 雜湊（220,000 次）。新密碼先採 Unicode NFC 正規化，再進行雜湊。

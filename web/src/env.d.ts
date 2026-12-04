@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_LOCAL_DEMO_API?: string
+  readonly VITE_HOME_API_SAME_ORIGIN?: string
 }
 
 declare module '*.vue' {

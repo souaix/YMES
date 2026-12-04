@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## 家用開發區 Cookie 同源修正（2026-12-05）
+- [x] app-browser 合成站重現 127.0.0.1 頁面跨站呼叫 localhost 的 SameSite=Lax Cookie：login 200、me 401；同源 login／me 均 200。家用啟動新 Vite 時顯式啟用同源代理，僅改預設 loopback 開發 API，正式／測試區與其他開發 API 保留；12 項配置檢查及局部型別檢查通過。真 Vue 加合成 API 瀏覽器驗開發區假登入、重整保持與登出；尚未驗真資料庫或正式 Cookie，已有 Vite 行程不會自動取得新設定。詳 [測試](tests/isolated/local-cookie-origin/README.md)。
+
 ## 2026-12-04 最新架構：家用本機 Web／API、遠端 PostgreSQL
 
 - [ ] 依使用者新指示，家用電腦本機分開啟動 Web 與 API；Web 透過本機 API 代理，路徑契約維持 `/YMES` 與 `/YMES/API`。實際啟動設定、連接埠、環境切換、登入與各功能操作需逐一驗證；不再部署 YMES Web／API 至遠端。

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
+import { homeDevelopmentApiBase } from './homeApiConfig'
 import MenuTree from './components/MenuTree.vue'
 import MenuIcon from './components/MenuIcon.vue'
 import EquipmentMaster from './components/EquipmentMaster.vue'
@@ -3087,7 +3088,15 @@ async function restoreSession(reloadConfiguration = false): Promise<void> {
       }
       if (appDisposed || epoch !== sessionEpoch) return
       applyingConfiguration = true
-      try { if (localDemoApi) runtimeConfig.value.development.apiBaseUrl = '/YMES/API' }
+      try {
+        if (localDemoApi) runtimeConfig.value.development.apiBaseUrl = '/YMES/API'
+        else runtimeConfig.value.development.apiBaseUrl = homeDevelopmentApiBase(
+          runtimeConfig.value.development.apiBaseUrl,
+          import.meta.env.VITE_HOME_API_SAME_ORIGIN === 'true',
+          import.meta.env.DEV,
+          window.location.hostname,
+        )
+      }
       finally { applyingConfiguration = false }
       configLoaded.value = true
     }

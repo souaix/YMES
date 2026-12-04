@@ -157,6 +157,11 @@ if (-not $webPid) {
         -ArgumentList @($viteEntry, '--host', '127.0.0.1', '--port', '18749', '--strictPort') `
         -WorkingDirectory (Join-Path $repoRoot 'web') `
         -WindowStyle Hidden `
+        -Environment @{
+            VITE_HOME_API_SAME_ORIGIN = 'true'
+            VITE_API_PROXY_TARGET = 'http://127.0.0.1:5080'
+            VITE_API_PROXY_STRIP_PATH_BASE = 'true'
+        } `
         -RedirectStandardInput $nullInputFile `
         -RedirectStandardOutput (Join-Path $logDir 'vite.stdout.log') `
         -RedirectStandardError (Join-Path $logDir 'vite.stderr.log') `

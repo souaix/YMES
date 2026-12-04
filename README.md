@@ -24,6 +24,8 @@
 
 ## 本機啟動
 
+家用啟動腳本啟動新的 Vite 時設定 `VITE_HOME_API_SAME_ORIGIN=true`，將符合預設 loopback API 的開發區透過 `/YMES/API` 同源代理至本機 API，避免 `127.0.0.1` 網頁跨站呼叫 `localhost` 時的 Lax Cookie 問題。此設定不改正式區、測試區或明確指定的其他開發 API；既有 Vite 行程不會自動套用新環境變數。合成驗證與限制見 [本機 Cookie 測試](tests/isolated/local-cookie-origin/README.md)；真實 PostgreSQL 登入仍待驗證。
+
 使用 .NET 9 SDK、Node.js 22 與 PostgreSQL。前端依賴安裝後，在 web/ 執行 npm run dev；所有 UI 頁面由 Vue/Vite 提供，API 在 src/YMes.Api/ 執行 dotnet run。設定 ConnectionStrings__YMes 後，登入 API 才能連到資料庫；資料庫連線密碼只能由環境變數或 Secret Manager 注入。開發用 Fake repository 只替代主檔資料來源，登入仍使用資料庫帳號；本機畫面預覽可另外明確啟用 `YMES_LOCAL_DEMO_AUTH=true`，僅供 Development 使用。
 
 公司電腦可在本機啟動 Web 與 Development Fake API 進行預覽，或使用頁面明示的 DEV 合成資料；對應 API 尚未實作時須如實標示，不假設可呼叫遠端服務。Vite 的 `VITE_API_PROXY_TARGET` 應指向實際啟動的本機 API；個人 `.env.local` 不提交 GitHub。家用端連接遠端 PostgreSQL 時使用本機 SSH tunnel 及受保護的連線設定；不要將密碼、PPK 或連線字串提交到 repo。
