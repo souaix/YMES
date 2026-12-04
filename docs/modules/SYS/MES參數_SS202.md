@@ -1,5 +1,12 @@
 # SYS SS202「MES參數」公司端復刻規格與家用端 handoff
 
+## 2026-12-04 指標／參數結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLSYSMESPARAMETERSQLCMD](../../../database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLSYSMESPARAMETERSQLCMD_metadata.json)、[TBLSYSMESPARAMETERSQLCMDMAP](../../../database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLSYSMESPARAMETERSQLCMDMAP_metadata.json) 的原生 TABLE DDL、欄位、約束、索引、trigger 與來源字元集字典；`TBLEKBKPILOG` 可見 index 為零，其他本批表各 1 個並取得 INDEX DDL；均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線、目標 catalog／migration／權限及業務契約仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+- 任意 SQL 設定執行的身份、授權和管制契約仍待核；本次只查結構，未讀取或執行設定 SQL。
+
+
 ## 2026-12-03 隔離主表唯讀候選
 
 - `tests/isolated/ss202-parameter-read` 提供未註冊的主表清單 handler、固定 16 欄參數化 SELECT 及唯讀 transaction；缺 actor／gate／source 時 fail closed。只把 TableName／FieldName／Condition／FunctionName 作資料，沒有執行 SQLCMD 或設定中的字串。四狀態、ParameterNo 字面搜尋、ParameterClass／ParameterNo 排序及有界分頁的細節仍需核正式 UI／來源契約；欄位可能含內部設定，正式可見範圍須先授權。
