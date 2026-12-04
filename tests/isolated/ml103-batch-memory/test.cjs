@@ -8,7 +8,7 @@ const vue = req('vue'), ts = req('typescript'), { parse, compileScript } = req('
 const file = path.join(root, 'web/src/components/MasterDataMaster.vue')
 const bytes = readFileSync(file)
 const candidateSha = createHash('sha256').update(bytes).digest('hex')
-assert.equal(candidateSha, '944eb6b468462c84dba162a90e5b746b99b1503bd23460a8846779df473a70ce', 'unexpected ML103 Vue source')
+assert.equal(candidateSha, '701819b37eb19e46140163a061709024377dbbe6ea7c4b2a5196e9a0f4b6cdbe', 'unexpected ML103 Vue source')
 let source = bytes.toString('utf8').replaceAll('import.meta.env.BASE_URL', '"/YMES/"').replaceAll('import.meta.env.DEV', 'true')
 const parsed = parse(source); assert.equal(parsed.errors.length, 0)
 const compiled = compileScript(parsed.descriptor, { id: 'ml103-batch' })

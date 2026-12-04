@@ -5639,6 +5639,7 @@ async function signOut(): Promise<void> {
           :master-key="activeMasterDataKey"
           :api-base-url="selectedEnvironmentConfig.apiBaseUrl"
           :current-user-no="currentUser?.userNo || ''"
+          :environment-key="selectedEnvironment"
           :operation-form-session="operationFormSession"
           :development-preview="isDevelopmentPreview"
         />

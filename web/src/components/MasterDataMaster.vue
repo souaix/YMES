@@ -10,7 +10,7 @@ type Field = { key: string; label: string; type?: 'text' | 'number' | 'quantity'
 
 type OperationFeature = 'property' | 'resource' | 'business-rule' | 'parameter' | 'qc-item' | 'error' | 'copy-op-data' | 'sub-op' | 'import'
 type MaterialFeature = 'property' | 'qc-item' | 'import' | 'gum-hour' | 'vendor-map'
-const props = defineProps<{ masterKey: MasterKey; apiBaseUrl: string; developmentPreview?: boolean; currentUserNo?: string; operationFormSession?: string }>()
+const props = defineProps<{ masterKey: MasterKey; apiBaseUrl: string; developmentPreview?: boolean; currentUserNo?: string; operationFormSession?: string; environmentKey?: string }>()
 const window = globalThis.window
 const appBase = import.meta.env.BASE_URL.replace(/\/+$/, '')
 const configs: Record<MasterKey, { title: string; plural: string; endpoint: string; keyFields: string[]; columns: Field[]; sections: { title: string; fields: Field[] }[] }> = {
@@ -1607,7 +1607,7 @@ watch(() => [props.masterKey, props.developmentPreview, props.apiBaseUrl, props.
     </div>
 
     <OperationFeatureDialog v-if="operationFeature && isOperationPreview" :feature="operationFeature" :operation-no="String(selected?.operationNo ?? '')" :operation-name="String(selected?.operationName ?? '')" @close="operationFeature=null" @saved="notice='作業站子功能的 DEV 假資料已更新。'" />
-    <MaterialFeatureDialog v-if="materialFeature && masterKey==='material-master'" :feature="materialFeature.feature" :material="selected" :mode="materialFeature.mode" :vendor="materialFeature.vendor" :api-base-url="apiBaseUrl" :development-preview="isMaterialPreview" @close="materialFeature=null" @saved="handleMaterialFeatureSaved" />
+    <MaterialFeatureDialog v-if="materialFeature && masterKey==='material-master'" :feature="materialFeature.feature" :material="selected" :mode="materialFeature.mode" :vendor="materialFeature.vendor" :api-base-url="apiBaseUrl" :current-user-no="currentUserNo" :environment-key="environmentKey" :development-preview="isMaterialPreview" @close="materialFeature=null" @saved="handleMaterialFeatureSaved" />
 
     <div v-if="materialLookupField && (masterKey==='material-master' || masterKey==='operation-master')" class="md-modal-backdrop" @click.self="materialLookupField=null">
       <section class="md-form-dialog md-lookup-dialog" role="dialog" aria-modal="true" aria-labelledby="material-lookup-title">

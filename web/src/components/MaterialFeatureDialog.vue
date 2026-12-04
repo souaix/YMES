@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { createMaterialImportTemplate, materialImportColumns, parseMaterialCsv, parseMaterialXlsx } from './materialImportWorkbook'
+import { clearMaterialImportMarker, materialImportGuardRevision, materialImportInFlight, persistMaterialImportMarker, readMaterialImportMarker, type MaterialImportMarker } from './materialImportGuard'
 
 type Feature = 'property' | 'qc-item' | 'import' | 'gum-hour' | 'vendor-map'
 type Material = Record<string, string | number | boolean | null>
@@ -24,7 +25,7 @@ interface MaterialImportGroup {
   materialName: string
   rows: MaterialImportSourceRow[]
   valid: boolean
-  status: '待匯入' | '成功' | '失敗' | '已取消'
+  status: '待匯入' | '成功' | '失敗' | '已取消' | '待核對'
   message: string
 }
 
@@ -35,6 +36,8 @@ const props = defineProps<{
   vendor?: Row | null
   apiBaseUrl: string
   developmentPreview: boolean
+  currentUserNo?: string
+  environmentKey?: string
 }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const materialNo = computed(() => String(props.material?.materialNo ?? ''))
@@ -103,6 +106,36 @@ const importProgress = ref(0)
 const importProgressMax = ref(0)
 const importCancelRequested = ref(false)
 const importProgressLabel = computed(() => `${importProgress.value}/${importProgressMax.value}`)
+const importGuard = computed(() => { void materialImportGuardRevision.value; return readMaterialImportMarker() })
+const importGuardBlocked = computed(() => !developmentPreview.value && importGuard.value.kind !== 'none')
+const importGuardMatches = computed(() => {
+  if (developmentPreview.value || importGuard.value.kind !== 'marker' || !props.currentUserNo?.trim()) return false
+  try { return !!props.environmentKey?.trim() && importGuard.value.marker.environment === props.environmentKey && importGuard.value.marker.user === props.currentUserNo && importGuard.value.marker.base === new URL(props.apiBaseUrl.trim(), window.location.origin).toString() }
+  catch { return false }
+})
+let importContextEpoch = 0
+let importPreviewEpoch = 0
+watch(() => [props.apiBaseUrl, props.currentUserNo, props.environmentKey, props.developmentPreview, props.feature], () => {
+  importContextEpoch++
+  importPreviewEpoch++
+  selectedImportFile.value = null
+  importFileName.value = ''
+  importRows.value = []
+  importNotice.value = ''
+  importBusy.value = false
+  error.value = ''
+}, { flush: 'sync' })
+onBeforeUnmount(() => { importContextEpoch++; importPreviewEpoch++ })
+
+function acknowledgeImportMarker(): void {
+  if (!importGuardMatches.value || materialImportInFlight.value > 0 || importGuard.value.kind !== 'marker') return
+  if (!window.confirm('請先逐筆查詢並核對這批物料的實際結果。確認已核對並解除鎖定？')) return
+  if (!clearMaterialImportMarker(importGuard.value.marker.id)) { error.value = '無法清除待核對紀錄，請稍後再試。'; return }
+  selectedImportFile.value = null
+  importFileName.value = ''
+  importRows.value = []
+  importNotice.value = '已確認核對；如需繼續匯入，請重新選取檔案。'
+}
 
 const gumDraft = ref({ accMin: 0, accMax: 0, refrozenFlag: false, frozenMin: 0, reForzenTimes: 0, reacclimateFlag: false, reAccMin: 0, reAccMax: 0 })
 const gumDataStamp = ref(0)
@@ -355,10 +388,14 @@ function setImportGroups(sourceRows: MaterialImportSourceRow[]): void {
 }
 
 function chooseImportFile(): void {
+  if (importBusy.value || importGuardBlocked.value || materialImportInFlight.value > 0) return
   importInput.value?.click()
 }
 
 async function previewImport(event: Event): Promise<void> {
+  if (importGuardBlocked.value || importBusy.value) return
+  const epoch = importContextEpoch
+  const previewEpoch = ++importPreviewEpoch
   error.value = ''; importNotice.value = ''; importRows.value = []; selectedImportFile.value = null
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
@@ -368,12 +405,21 @@ async function previewImport(event: Event): Promise<void> {
   try {
     selectedImportFile.value = file
     const extension = file.name.split('.').pop()?.toLowerCase()
-    if (extension === 'csv') setImportGroups(sourceRowsFromMatrix(parseMaterialCsv(await file.text()), true))
-    else if (extension === 'xlsx') setImportGroups(sourceRowsFromMatrix(await parseMaterialXlsx(file), false))
+    if (extension === 'csv') {
+      const text = await file.text()
+      if (epoch !== importContextEpoch || previewEpoch !== importPreviewEpoch) return
+      setImportGroups(sourceRowsFromMatrix(parseMaterialCsv(text), true))
+    }
+    else if (extension === 'xlsx') {
+      const matrix = await parseMaterialXlsx(file)
+      if (epoch !== importContextEpoch || previewEpoch !== importPreviewEpoch) return
+      setImportGroups(sourceRowsFromMatrix(matrix, false))
+    }
     else if (extension === 'xls' && !developmentPreview.value) {
       const form = new FormData()
       form.append('file', file)
       const preview = await api<{ rows: Omit<MaterialImportSourceRow, 'rowNo' | 'unitTypeDefaulted'>[] }>('materials/import/preview', { method: 'POST', body: form })
+      if (epoch !== importContextEpoch || previewEpoch !== importPreviewEpoch) return
       setImportGroups(preview.rows.map((row, index) => ({
         rowNo: index + 2, materialType: String(row.materialType ?? ''), materialNo: String(row.materialNo ?? ''),
         materialName: String(row.materialName ?? ''), putInPlace: String(row.putInPlace ?? ''),
@@ -385,6 +431,7 @@ async function previewImport(event: Event): Promise<void> {
     const validCount = importRows.value.filter((row) => row.valid).length
     importNotice.value = `${importRows.value.length} 組物料（${validCount} 組資料完整）；清單依物料編號與名稱合併。${developmentPreview.value ? ' DEV 本機假資料預覽。' : ''}`
   } catch (reason) {
+    if (epoch !== importContextEpoch || previewEpoch !== importPreviewEpoch) return
     selectedImportFile.value = null
     importFileName.value = ''
     error.value = reason instanceof Error ? reason.message : '檔案讀取失敗。'
@@ -399,6 +446,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 }
 
 async function downloadImportTemplate(): Promise<void> {
+  const epoch = importContextEpoch
   error.value = ''
   try {
     if (developmentPreview.value) {
@@ -407,6 +455,7 @@ async function downloadImportTemplate(): Promise<void> {
       return
     }
     const response = await fetch(apiUrl('materials/import/template'), { credentials: 'include' })
+    if (epoch !== importContextEpoch) return
     if (!response.ok) {
       const body = await response.json().catch(() => null) as { detail?: string; title?: string } | null
       throw new Error(body?.detail || body?.title || `API 回應錯誤 (${response.status})`)
@@ -415,11 +464,15 @@ async function downloadImportTemplate(): Promise<void> {
     const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
     const plainName = disposition.match(/filename="?([^";]+)"?/i)?.[1]
     const filename = encodedName ? decodeURIComponent(encodedName) : plainName || 'MaterialTemplate.xlsx'
-    downloadBlob(await response.blob(), filename)
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
+    const blob = await response.blob()
+    if (epoch !== importContextEpoch) return
+    downloadBlob(blob, filename)
+  } catch (reason) { if (epoch === importContextEpoch) error.value = reason instanceof Error ? reason.message : '範本下載失敗。' }
 }
 
 async function commitImport(): Promise<void> {
+  if (importBusy.value || materialImportInFlight.value > 0 || importGuardBlocked.value) return
+  const epoch = importContextEpoch
   error.value = ''
   const pendingGroups = importRows.value.filter((row) => row.valid && row.status !== '成功')
   if (!selectedImportFile.value || !pendingGroups.length) { error.value = '請先選取含有效資料的匯入檔案。'; return }
@@ -443,26 +496,50 @@ async function commitImport(): Promise<void> {
       if (submitted.some((item) => item.body.erpUnitNo.trim())) throw new Error('目前正式 API 尚未支援 ERPUnitNo，為避免欄位遺失，請等 API 契約更新後再匯入。')
       const invalidNumeric = submitted.find((item) => !Number.isFinite(item.body.countWay) || !Number.isFinite(item.body.checkLotNo))
       if (invalidNumeric) throw new Error('計量方法與批號檢查必須是系統代碼數值。')
-      const results = await api<Array<{ row: number; materialNo: string; success: boolean; message: string }>>('materials/import', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(submitted.map((item) => item.body)),
-      })
-      const byGroup = new Map<string, Array<{ success: boolean; message: string }>>()
-      submitted.forEach((item, index) => {
-        const result = results.find((candidate) => candidate.row === index + 1)
-        const groupResults = byGroup.get(item.groupKey) ?? []
-        groupResults.push(result ? { success: result.success, message: result.message } : { success: false, message: 'API 未回傳此列結果。' })
-        byGroup.set(item.groupKey, groupResults)
-      })
-      for (const group of pendingGroups) {
-        const groupResults = byGroup.get(group.key) ?? []
-        const failed = groupResults.filter((result) => !result.success)
-        group.status = failed.length ? '失敗' : '成功'
-        group.message = failed.length ? [...new Set(failed.map((result) => result.message))].join('；') : '匯入成功。'
+      if (!props.currentUserNo?.trim() || !props.apiBaseUrl.trim() || !props.environmentKey?.trim()) throw new Error('登入使用者或作業環境尚未確認，無法匯入。')
+      if (submitted.length > 1000 || submitted.some(item => !item.body.materialNo.trim() || item.body.materialNo.length > 256)) throw new Error('匯入列數或物料編號不符合待核對紀錄的限制。')
+      if (readMaterialImportMarker().kind !== 'none') throw new Error('已有待核對紀錄或無法使用分頁儲存，請先處理後再匯入。')
+      const marker: MaterialImportMarker = {
+        version: 1,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        user: props.currentUserNo,
+        environment: props.environmentKey,
+        base: new URL(props.apiBaseUrl.trim(), window.location.origin).toString(),
+        rows: submitted.map(item => ({ materialNo: item.body.materialNo, status: 'pending' })),
       }
-      importProgress.value = pendingGroups.length
-      const success = pendingGroups.filter((group) => group.status === '成功').length
-      importNotice.value = `匯入完成：成功 ${success} 組，失敗 ${pendingGroups.length - success} 組。`
-      if (success) emit('saved')
+      if (!persistMaterialImportMarker(marker)) throw new Error('無法保存待核對紀錄，尚未送出匯入。')
+      materialImportInFlight.value++
+      try {
+        const response = await fetch(apiUrl('materials/import'), {
+          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(submitted.map((item) => item.body)),
+        })
+        if (!response.ok) throw new Error(`API 回應錯誤 (${response.status})`)
+        const raw: unknown = await response.json()
+        if (!Array.isArray(raw) || raw.length !== submitted.length) throw new Error('匯入結果筆數不符。')
+        const byRow = new Map<number, { row: number; materialNo: string; success: boolean; message: string }>()
+        for (const value of raw) {
+          if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('匯入結果格式不符。')
+          const result = value as { row?: unknown; materialNo?: unknown; success?: unknown; message?: unknown }
+          if (typeof result.row !== 'number' || !Number.isInteger(result.row) || result.row < 1 || result.row > submitted.length || byRow.has(result.row)
+            || result.materialNo !== submitted[result.row - 1].body.materialNo || typeof result.success !== 'boolean' || typeof result.message !== 'string') throw new Error('匯入結果列或物料編號不符。')
+          byRow.set(result.row, result as { row: number; materialNo: string; success: boolean; message: string })
+        }
+        const current = readMaterialImportMarker()
+        if (current.kind !== 'marker' || current.marker.id !== marker.id) throw new Error('待核對紀錄已變更。')
+        const updated: MaterialImportMarker = { ...marker, rows: marker.rows.map((row, index) => ({ ...row, status: byRow.get(index + 1)!.success ? 'reported-success' : 'pending' })) }
+        if (!persistMaterialImportMarker(updated)) throw new Error('無法更新待核對紀錄。')
+        if (epoch !== importContextEpoch) return
+        pendingGroups.forEach((group, index) => {
+          const result = byRow.get(index + 1)!
+          group.status = result.success ? '成功' : '待核對'
+          group.message = result.success ? '服務已回報成功，請核對。' : `服務回報：${result.message}；結果仍須核對。`
+        })
+        importProgress.value = pendingGroups.length
+        importNotice.value = '請逐筆核對實際結果，確認後解除鎖定；勿直接重送。'
+        if (updated.rows.some(row => row.status === 'reported-success')) emit('saved')
+      } catch (reason) {
+        if (epoch === importContextEpoch) error.value = `匯入已送出，結果無法完全確認；請勿重送，先逐筆核對。${reason instanceof Error ? ` ${reason.message}` : ''}`
+      } finally { materialImportInFlight.value-- }
       return
     }
 
@@ -470,8 +547,10 @@ async function commitImport(): Promise<void> {
     let current = readArray(storageKey)
     const existing = new Set(current.map((row) => String(row.materialNo ?? '').toUpperCase()))
     for (let index = 0; index < pendingGroups.length; index++) {
+      if (epoch !== importContextEpoch) return
       const group = pendingGroups[index]
       await new Promise<void>((resolve) => window.setTimeout(resolve, 120))
+      if (epoch !== importContextEpoch) return
       if (importCancelRequested.value) {
         for (const remaining of pendingGroups.slice(index)) { remaining.status = '已取消'; remaining.message = '使用者取消匯入。' }
         break
@@ -509,9 +588,9 @@ async function commitImport(): Promise<void> {
       if (success) emit('saved')
     }
   } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : '物料匯入失敗。'
+    if (epoch === importContextEpoch) error.value = reason instanceof Error ? reason.message : '物料匯入失敗。'
   } finally {
-    importBusy.value = false
+    if (epoch === importContextEpoch) importBusy.value = false
   }
 }
 
@@ -574,12 +653,21 @@ async function saveGum(): Promise<void> {
         </template>
 
         <template v-else-if="feature==='import'">
-          <input ref="importInput" class="mfd-hidden-file" type="file" accept=".csv,.xls,.xlsx" :disabled="importBusy" @change="previewImport" />
-          <div class="mfd-import-path"><label for="mfd-import-path">檔案路徑</label><input id="mfd-import-path" :value="importFileName" readonly placeholder="請選擇 Excel 匯入檔案" /><button class="mfd-button" type="button" :disabled="importBusy" @click="chooseImportFile">瀏覽...</button></div>
+          <div v-if="importGuardBlocked" class="mfd-check" role="alert">
+            <p>有一批匯入結果待核對，請勿重送。</p>
+            <template v-if="importGuard.kind === 'marker' && importGuardMatches">
+              <ul><li v-for="(row, index) in importGuard.marker.rows" :key="index">{{ row.materialNo }}：{{ row.status === 'reported-success' ? '服務已回報成功，請核對' : '結果待核對' }}</li></ul>
+              <button class="mfd-button" type="button" :disabled="materialImportInFlight > 0 || importBusy" @click="acknowledgeImportMarker">已逐筆核對，解除鎖定</button>
+            </template>
+            <p v-else-if="importGuard.kind === 'marker'">請回原帳號及環境核對。</p>
+            <p v-else>無法讀取分頁待核對紀錄，已停止匯入。</p>
+          </div>
+          <input ref="importInput" class="mfd-hidden-file" type="file" accept=".csv,.xls,.xlsx" :disabled="importBusy || importGuardBlocked || materialImportInFlight > 0" @change="previewImport" />
+          <div class="mfd-import-path"><label for="mfd-import-path">檔案路徑</label><input id="mfd-import-path" :value="importFileName" readonly placeholder="請選擇 Excel 匯入檔案" /><button class="mfd-button" type="button" :disabled="importBusy || importGuardBlocked || materialImportInFlight > 0" @click="chooseImportFile">瀏覽...</button></div>
           <div v-if="importBusy" class="mfd-import-progress"><progress :max="Math.max(importProgressMax,1)" :value="importProgress" /><span>{{ importProgressLabel }}</span><button v-if="developmentPreview" class="mfd-button" type="button" @click="cancelImport">取消</button><span v-else class="mfd-hint">伺服器處理中</span></div>
           <p v-if="importNotice" class="mfd-hint">{{ importNotice }}</p>
           <div class="mfd-import-main"><div class="mfd-grid mfd-import-grid"><table><thead><tr><th>物料編號</th><th>物料名稱</th><th>訊息</th></tr></thead><tbody><tr v-for="row in importRows" :key="row.key"><td>{{ row.materialNo }}</td><td>{{ row.materialName }}</td><td>{{ row.message }}</td></tr><tr v-if="!importRows.length"><td colspan="3" class="empty">選取檔案後顯示物料匯入結果。</td></tr></tbody></table></div>
-            <aside class="mfd-import-actions"><button class="mfd-button" type="button" :disabled="importBusy" @click="downloadImportTemplate">範本下載</button><button class="mfd-button primary" type="button" :disabled="importBusy" @click="commitImport">匯入</button></aside></div>
+            <aside class="mfd-import-actions"><button class="mfd-button" type="button" :disabled="importBusy" @click="downloadImportTemplate">範本下載</button><button class="mfd-button primary" type="button" :disabled="importBusy || importGuardBlocked || materialImportInFlight > 0" @click="commitImport">匯入</button></aside></div>
           <p class="mfd-hint">第一個工作表依 WinForms 9 欄格式讀取；Excel 欄位順序：{{ materialImportColumns.join('、') }}。</p>
         </template>
 
@@ -615,6 +703,7 @@ async function saveGum(): Promise<void> {
 .mfd-transfer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}.mfd-transfer fieldset,.mfd-section{min-width:0;margin:0;padding:10px;border:1px solid #c9c4b7}.mfd-transfer legend,.mfd-section legend{padding:0 5px;color:#5d594e}.mfd-transfer select{width:100%;height:230px;border:1px solid #aaa58f;background:#fff}.mfd-transfer-actions{display:grid;gap:7px}
 .mfd-section{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.mfd-section>label,.mfd-form-grid>label,.mfd-editor>label{display:grid;gap:5px}.mfd-section .wide{grid-column:1/-1}.mfd-dialog input:not([type=checkbox]),.mfd-dialog select,.mfd-dialog textarea{width:100%;min-height:29px;padding:5px 7px;border:1px solid #aaa58f;background:#fff;color:inherit;font:inherit}.mfd-dialog input:focus,.mfd-dialog select:focus,.mfd-dialog textarea:focus{outline:2px solid rgb(181 154 0 / 22%);border-color:#a58d00}.mfd-dialog input[readonly]{background:#f3f2ee}
 .mfd-editor{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:9px;align-items:end;margin-top:12px;padding:10px;border:1px solid #d5d1c6;background:#faf9f5}.mfd-editor button{align-self:end}.mfd-import{display:flex;align-items:center;gap:14px;margin-bottom:10px}.mfd-import label{display:grid;gap:6px;min-width:260px}.mfd-import span{color:#716d61}.mfd-form-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px}.mfd-form-grid .check{display:flex;align-items:center;gap:7px}.mfd-form-grid input[type=checkbox]{accent-color:#a58d00}.mfd-form-grid input:disabled{background:#f3f2ee}.mfd-lookup-list{display:grid;gap:6px}.mfd-lookup-dialog{width:min(520px,94vw)}
+.mfd-check{padding:10px;margin-bottom:10px;border:1px solid #c9a44b;background:#fff9e8}.mfd-check p{margin:0 0 8px}.mfd-check ul{max-height:140px;overflow:auto;margin:0 0 8px;padding-left:22px}
 .mfd-import-dialog{width:min(820px,96vw)}.mfd-hidden-file{display:none!important}.mfd-import-path{display:grid;grid-template-columns:70px minmax(0,1fr) 84px;gap:8px;align-items:center;margin-bottom:10px}.mfd-import-path>label{color:#4c4940}.mfd-import-path input{min-width:0}.mfd-import-progress{display:flex;align-items:center;gap:9px;margin:4px 0 10px}.mfd-import-progress progress{flex:1;height:18px;accent-color:#f2a51d}.mfd-import-progress>span{min-width:44px;text-align:center}.mfd-import-main{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:10px;min-height:320px}.mfd-import-grid{max-height:54vh;min-height:320px}.mfd-import-actions{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding-top:2px}.mfd-import-actions .mfd-button{min-height:35px}.mfd-import-dialog footer{min-height:48px}.mfd-import-dialog .mfd-hint{margin-top:7px}
 @media(max-width:700px){.mfd-transfer{grid-template-columns:1fr}.mfd-transfer select{height:120px}.mfd-transfer-actions{grid-template-columns:1fr 1fr}.mfd-section,.mfd-form-grid,.mfd-editor{grid-template-columns:1fr}.mfd-import-path{grid-template-columns:1fr}.mfd-import-main{grid-template-columns:1fr}.mfd-import-actions{display:grid;grid-template-columns:1fr 1fr}.mfd-import-grid{min-height:220px}}
 </style>
