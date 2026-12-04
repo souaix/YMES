@@ -14,3 +14,5 @@ YMES 的 API 可能直接由本機程式或 Vite 存取，不能只依賴原先�
 合成測試 `dotnet run --project tests/isolated/restricted-write-guard/RestrictedWriteGuard.csproj` 啟動 loopback Kestrel、synthetic controller 和記憶體計數器，不連 PostgreSQL。它檢查四條路徑、大小寫、根和子路徑、方法、可選 `/YMES/API` PathBase、相似名稱的路徑、controller 別名及部分編碼路徑；測試通過不表示所有正規化方式或其他功能都受到防護。
 
 這是維持現行保護，不是四模組原鍵、並發或交易的完整修復，也不阻止直接寫入資料庫、其他 API 或其他服務。實際上線／使用本機 API 前仍須核實四項功能完整契約、部署版本、認證及資料庫授權；不可因 guard 存在而開放既有高風險操作。
+
+app-browser 合成站實際操作 WP303 GET 200／handler +1、POST 403／+0，WP913 子路徑 PUT 403／+0，帶 PathBase 的 WP914 DELETE、QC103 POST 各 403／+0；相近但不同的 WP304 與 QC extra POST 各 200／+1，controller alias POST 403／+0。獨立複審與重跑 180/180 通過。此站使用真 guard、真 Kestrel／合成 controller，未連資料庫，不代表真業務 controller 或正式代理已驗。

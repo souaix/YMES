@@ -1,6 +1,7 @@
 # 家裡電腦接手清單
 
 ## 本機 API 保留四項既有寫入防護（2026-12-04）
+- [ ] 獨立複審及真 Kestrel／合成 MVC 重跑 180/180；app-browser 合成站驗 WP303 GET 200/+1 與 POST 403/+0、WP913 子路徑 PUT 403/+0、帶 PathBase 的 WP914 DELETE 和 QC103 POST 403/+0，近似 WP304／QC extra POST 200/+1、controller alias POST 403/+0。非真 controller/DB/正式登入驗證。
 - [ ] 保留 WP303、WP913、WP914、QC103 原遠端反向代理的唯讀限制，API 自身對相同根／子路徑及對應 controller 的非 GET／HEAD 回 403，包含 OPTIONS；使用 path segment 不誤封 WP304 logs，QC301 GET 保留。真 Kestrel／合成 controller 180/180、API build 0 warnings/errors；未連遠端 DB、未驗實際登入／正式資料、反向代理正規化及其他方法入口，不能解決資料庫直接寫入、其他 API 的鍵與併發風險，詳 [本機 API 保護](docs/LOCAL_API_WRITE_GUARD.md)。
 
 ## QC303 精確序號候選
