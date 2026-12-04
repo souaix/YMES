@@ -1,5 +1,18 @@
 # 公司端待辦
 
+## 2026-12-04 SPC／共用資料表結構補查
+
+- [ ] 唯讀 MESTEST 結構字典取得 12 表的原生 TABLE／INDEX DDL、欄位與約束、索引、trigger、來源字元集；各表可見一個 index、無可見 trigger／FK。未讀業務資料，未執行 DDL／DML，未連 PostgreSQL。其實際部署版、資料庫連線、目標 catalog／migration／權限及各業務契約仍待核。
+- SPC／日曆：[TBLSPCATTCHARTLIMIT](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCATTCHARTLIMIT_metadata.json)、[TBLSPCATTDETAILLOGCOMPONENT](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCATTDETAILLOGCOMPONENT_metadata.json)、[TBLSPCATTDETAILLOGSECTION](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCATTDETAILLOGSECTION_metadata.json)、[TBLSPCATTVIOLATIONCONTENT](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCATTVIOLATIONCONTENT_metadata.json)、[TBLSPCLIMIT](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCLIMIT_metadata.json)、[TBLSYSCALENDAR](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSYSCALENDAR_metadata.json)、[TBLSPCMONTHRPTCODE](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLSPCMONTHRPTCODE_metadata.json)。舊 SC212 動態改 Factor 欄位、SC211 VISERA calendar 連線與正式實作仍須另核；不照搬舊動態 DDL。
+- 簽核／晶圓：[TBLISUISSUEJOBMAP](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLISUISSUEJOBMAP_metadata.json)、[TBLISUISSUEJOBMAPDETAIL](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBLISUISSUEJOBMAPDETAIL_metadata.json)、[TBL_CPSYSBIN](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPSYSBIN_metadata.json)、[TBL_CPWIPWAFERMAP](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPWIPWAFERMAP_metadata.json)、[TBL_CPWIPWAFERPARAMETER](database/reference/mestest_officepc_20261204_spc/oracle_MESTEST_TBL_CPWIPWAFERPARAMETER_metadata.json)。Wafer Map／Parameter 的表名經 RTP02 Form／Service／Core 核對，仍不能據此確定報表實際部署版或連線與 MESTEST 相同。
+- [ ] SC213 共用 [TBLSPCXLSFILE](database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCXLSFILE_metadata.json) 已於前批取得原生 DDL／字典，不重索；`TBLSPCIMPORTDATA` 雖有 Core SQL，但 SC107 Form 的實際呼叫端尚未證實，仍待核來源再決定後續。
+
+## 2026-12-04 RT403 主／明細來源合成補查
+
+- [x] 核對目前可見 `clsReport.LoadProductOutput_Month`／`LoadProductOutputDtl_Month` 與 `wsRPT`：主表 Product 外連後在 WHERE 限 `CurVersion=1`，同產品多個目前版本可能放大日數量；SQL 按 ProductName 分組後，Core 以產品／PS／客戶合併，顯示名稱缺穩定順序。明細不連 Product，按包含完整 InputDate 的欄位分組；Oracle／MSSQL 對 InventoryNo 及 CycleTime 的處理不同。詳 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)。
+- [x] [SQLite 記憶體合成測試](tests/isolated/rt403-month-source/README.md)覆蓋雙版本、未匹配產品／Lot、同批同秒及不同時間、跨日、正負數量與 NULL；Oracle 及 MSSQL 是可見來源條件的翻譯模擬，未執行原 SQL 或連接 Oracle／MSSQL／PostgreSQL。
+- [ ] 部署同版、報表來源與同步、時區、全 NULL 主群組進入 DataTable 後的實際行為、Function／資料範圍權限及明細穩定鍵仍待核；原 RT403 補件保留，不以合成測試宣稱正式契約完成。
+
 ## ES108 來源結構交付去重（2026-12-04）
 - [x] `TBLEMSEQPCAPMAPPING` 的 MESTEST 原生 TABLE／INDEX DDL／metadata 已交，不需重複交同一快照；舊名稱 `tblesmseqpcapmapping` 是拼字錯誤。家用已按正確名稱準備[結構候選](docs/modules/EMS/ES108設備能力對應表結構候選.md)，尚未執行或部署。
 - [ ] 仍需確認 MESTEST 與實際部署版／執行連線一致，以及功能授權、設備範圍、無 DataStamp 的整組替換／並發交易和原生行為；DDL 已交不代表功能完成。

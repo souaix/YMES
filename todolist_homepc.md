@@ -3,6 +3,14 @@
 ## ES108 設備能力對應只讀 API 候選（2026-12-04）
 - [ ] 新增登入保護設備清單與指定設備完整明細的參數化有界候選：Type／No／CapItem 只篩左側，右側只依原設備鍵讀全組；保持原始空白／大小寫與四欄複合鍵。真 MVC／合成 source 和 SQL 文字靜態共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗左篩與右側跨頁全組、原鍵、錯誤條件與匿名拒絕。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權及 PG 結構、SQL、時間／collation／權限待驗，OFFSET 跨請求無一致快照。整組覆寫、開關及刪除仍待設計，詳 [ES108 模組](docs/modules/EMS/設備能力設定.md)。
 
+## 2026-12-04 SPC／共用資料表結構交接
+
+- [ ] 公司端補查 [SPC／共用資料表 12 表結構目錄](database/reference/mestest_officepc_20261204_spc/README.md)，包含 SPC、VISERA calendar、簽核對應、CP System Bin、Wafer Map／Parameter；各取得 MESTEST 原生 TABLE／INDEX DDL 與字典，逐表見 [去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)。這是測試環境快照，實際部署版／資料庫連線尚待核；家用端先比對 catalog、migration、owner、應用權限及各模組交易／授權契約，不直接執行 Oracle DDL或猜建表。SC213 的 `TBLSPCXLSFILE` 已由前批提供，不重索。
+
+## RT403 主／明細聚合來源補查（2026-12-04）
+
+- [ ] 公司端補核目前可見的月報 SQL 與 Core：Product 外連後 WHERE 限 `CurVersion=1`，多個目前版本可放大主報表；主結果先按 ProductName 分組，再由 Core 按產品／PS／客戶合併，顯示名稱未有穩定順序。明細不連 Product，按完整 InputDate 等欄位分組；Oracle／MSSQL 的 InventoryNo 條件與 CycleTime 口徑不同。詳 [RT403 規格](docs/modules/RPT/產品入庫月報明細查詢_RT403.md)和 [去識別合成案例](tests/isolated/rt403-month-source/README.md)。此為記憶體 SQLite 對來源條件的翻譯，不是原 SQL／部署資料庫實測；同版、報表同步／時區、全 NULL DataTable 行為、授權與穩定明細鍵仍待核，勿直接認定正式 API 契約。
+
 ## ES108 設備能力對應表結構候選（2026-12-04）
 - [ ] 公司已交正確 `TBLEMSEQPCAPMAPPING` 原生 DDL／metadata，舊 `tblesmseqpcapmapping` 為錯拼，不需重索；家用以 PPK／SSH 唯讀查目標非系統 schema 同名及去底線等價主要 relation／type 均無正確或錯拼物件，依賴設備及能力主檔存在、app 有表級 SELECT。已備[結構候選與來源對照](docs/modules/EMS/ES108設備能力對應表結構候選.md)，10 欄、BYTE、NUMBER、DATE、NULL/default、四欄 PK／來源索引靜態比對及獨立複審通過。候選保留 sentinel、未在 PG 執行或部署；來源同版、隔離 PG、目標防漂移、備份回復與功能／設備範圍授權待核；整組替換無 DataStamp，尚需 expected-set／鎖及交易設計。
 
