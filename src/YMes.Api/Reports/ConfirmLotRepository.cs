@@ -87,8 +87,8 @@ public sealed class ConfirmLotRepository(NpgsqlDataSource dataSource)
         var opNo = Filter(rawOpNo, "OP No", 20, uppercase: true);
         var orgLotNo = Filter(rawOrgLotNo, "Org Lot No", 50, uppercase: true);
         var psNo = Filter(rawPsNo, "PS No", 50, uppercase: true);
-        var productVersions = ParseList(rawProductVersions, "Product Version", 5);
-        var lotNos = ParseList(rawLotNos, "Lot No", 50).Select(value => value.ToUpperInvariant()).ToArray();
+        var productVersions = ParseList(rawProductVersions, "Product Version", 5, StringComparer.Ordinal);
+        var lotNos = ParseList(rawLotNos, "Lot No", 50, StringComparer.OrdinalIgnoreCase).Select(value => value.ToUpperInvariant()).ToArray();
 
         if (roNo is null && moNo is null && productNo is null && productVersions.Length == 0 &&
             customerNo is null && lotNos.Length == 0 && opNo is null && orgLotNo is null && psNo is null)
@@ -141,11 +141,11 @@ public sealed class ConfirmLotRepository(NpgsqlDataSource dataSource)
         return uppercase ? value.ToUpperInvariant() : value;
     }
 
-    private static string[] ParseList(string? raw, string label, int maxLength)
+    private static string[] ParseList(string? raw, string label, int maxLength, StringComparer comparer)
     {
         if (string.IsNullOrWhiteSpace(raw)) return [];
         var values = raw.Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(comparer)
             .ToArray();
         if (values.Length == 0) throw Rule(400, $"{label}至少需要一個值。");
         if (values.Length > MaxListValues)

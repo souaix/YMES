@@ -1740,6 +1740,8 @@ API 程式、部署及 browser 驗證詳見 [RT201 模組紀錄](docs/modules/RP
 
 ## 家用端 RT501 生產批狀態查詢 API（2026-11-27）
 
+- [ ] ProductVersion `A|a` 漏列的最小本機候選改用 ordinal 精確去重，LotNo 既有規則保留；真 MVC／source-link 參數解析＋記憶體替身修前重現、修後九項及獨立複審通過。app-browser 隔離假查詢驗 `A|a` 回兩版、`A|A|a` 去重後保留兩版；未連真 PostgreSQL、未正式部署。此修正不涵蓋 Lot／Customer 原鍵正規化及跨表 collation 風險，詳 [RT501 模組](docs/modules/RPT/生產批狀態查詢_RT501.md)。
+
 - [ ] RT501 原始鍵碰撞已用隔離合成 PG 重現；本機新增未註冊精確鍵候選並完成 25 項測試、獨立靜態複審，以及 app-browser 隔離 GET-only 頁的版本 A/a、Lot／Customer 大小寫、RO 搜尋與格式防呆。測後 5196／15509 已停，合成資料、密碼及 log 已清理；現有正式 repository／API 未變。多值空白及分隔符相容、未覆蓋 join 碰撞、PG14 nondeterministic ILIKE `0A000`、原生契約、ACL／效能與正式驗收仍待處理；詳 [RT501 模組](docs/modules/RPT/生產批狀態查詢_RT501.md)。
 - [ ] RT501 實際 Live Vue 的 Lot 大寫改鍵已在隔離假 API 重現；精確鍵 UI 候選已保存為 repo 獨立未接線檔，app-browser 與單元件型別檢查通過。假 API 回顯確認 ` ro% ` 實際送出 `RO%`；需與精確鍵 API 一起做真正 UI＋API／PG 整合驗證、處理相容性與安全發行，不可只上 UI。5198 已停止，詳 [RT501 模組](docs/modules/RPT/生產批狀態查詢_RT501.md)。
 - [x] 依來源 PostgreSQL CREATE-only／Oracle DDL 與正式 catalog 核對；備份後套用 0078，只建立缺少的三張空狀態來源表、來源索引及 BaseLotNo 查詢索引，`ymes_app` 僅 SELECT。備份、SQL SHA 與 catalog 結果見 [資料庫連線紀錄](docs/DATABASE_CONNECTION.md)。
