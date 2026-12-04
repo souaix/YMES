@@ -4,7 +4,7 @@
 
 ## 目前開發架構（2026-12-04）
 
-目標是在家用電腦分別執行本機 Web 與 API，API 經家用端 SSH tunnel 連遠端 YMES PostgreSQL 復刻資料庫；Web 只呼叫 API。遠端 YMES 三個運行中及 16 個歷史／QA 容器、305 個專屬映像 tag 已移除，HTTPS `/YMES` 與 `/ymes` 回 404；遠端 PostgreSQL、391 張 YMES 表及抽查的其他網站正常。附件／金鑰 volume、`.env` 與資料庫備份保留；`releases`／`checkpoints` 含未辨識資料或設定而保留。家用本機 Web 曾於 `18749` 啟動，但 API、SSH tunnel 與真實 PostgreSQL 的端到端連線尚未接通驗證。
+目標是在家用電腦分別執行本機 Web 與 API，API 經家用端 SSH tunnel 連遠端 YMES PostgreSQL 復刻資料庫；Web 只呼叫 API。遠端 YMES 三個運行中及 16 個歷史／QA 容器、305 個專屬映像 tag 已移除，HTTPS `/YMES` 與 `/ymes` 回 404；遠端 PostgreSQL、391 張 YMES 表及抽查的其他網站正常。已額外刪除 `releases` 中 916 個核對過的 `dist`／`publish` 編譯資產，目錄由約 1008 MiB 降為 364 MiB，當次遠端可用空間約 1.6 GiB；342 個設定檔、46 個封存檔、附件／金鑰 volume、`.env`、資料庫備份及 `checkpoints` 保留。家用本機 Web 曾於 `18749` 啟動，但 API、SSH tunnel 與真實 PostgreSQL 的端到端連線尚未接通驗證。
 
 2026-12-04 當次觀察：本機 Web 在 `18749` 執行、SSH tunnel 在 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028）；PostgreSQL SSLRequest 收到單位元組回應，僅確認協定端點可達，未送認證或讀寫資料。啟動完整本機 API 並連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試尚未完成、可能變更正式資料；API 未啟動，真實登入／交易未驗。port 和 PID 隨重啟可能改變。
 
