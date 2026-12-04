@@ -2,6 +2,7 @@
 
 ## 後續補件與新查核
 
+- 新補查 [TBL_FTOPCONTROLRULE](../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBL_FTOPCONTROLRULE_metadata.json)、[TBL_FTDEFAULTRULEBASIS](../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBL_FTDEFAULTRULEBASIS_metadata.json)、[TBLPRDACCESSORYRELEASELOG](../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDACCESSORYRELEASELOG_metadata.json)、[TBLPRDEQUIPMENTRELEASELOG](../database/reference/mestest_officepc_20261204_ft/oracle_MESTEST_TBLPRDEQUIPMENTRELEASELOG_metadata.json) 的 MESTEST TABLE DDL 與字典。FT 兩表各一個可見 index 且取得 INDEX DDL，兩個 PRD log 表可見 index 零筆；四表可見 trigger／FK 零筆。名稱與本機 FT DLL 證據見 [OPI01](modules/OP/集成電路測試法則設定.md) 和 [PDI01](modules/PRD/產品設備限制維護_PDI01.md)；部署版本與實際連線是否同源仍待核。這四表另計，未納入下方原始 142 表數量。
 - GitHub `9e7daaa2` 已交付 [後續補件目錄](../database/reference/mestest_officepc_20261204_supplement/README.md)：其中 [TBLEMSEQPCAPMAPPING](../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEMSEQPCAPMAPPING_metadata.json) 與 [TBLWIPCONT_LOTRECORD](../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPCONT_LOTRECORD_metadata.json) 的 TABLE DDL 已取得；另有 24 表既有 DDL 的補充字典及 19 表的 34 份限定範圍快照。後者的空缺欄位不表示已查，RT406 使用的 Report DB 與 MESTEST 是否同源仍待核。
 - 新補查 [TBL_CPDEFAULTRULEBASIS](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPDEFAULTRULEBASIS_metadata.json)、[TBL_CPOPCONTROLRULE](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBL_CPOPCONTROLRULE_metadata.json)、[TBLPRDACCESSORYRELEASE](../database/reference/mestest_officepc_20261204_cp/oracle_MESTEST_TBLPRDACCESSORYRELEASE_metadata.json) 的 MESTEST TABLE／INDEX DDL 與字典。前兩表由 CP Form／Service／Core 直接證實；配件表由 CP 消費路徑及 FT Core DLL SQL 字串證實名稱，PDI01 部署同版仍待確認。這三表另計，未納入下方原始 142 表數量。
 
@@ -209,6 +210,6 @@
 
 ## 保留的其他待辦
 
-- FT `TBL_FTOPCONTROLRULE`／`TBL_FTDEFAULTRULEBASIS` 與 PRD 相關候選 Log 仍待核同部署版來源／owner；不能以近似名稱替代。CP／配件三表和 ES108／RT406 的 MESTEST 快照見上方；實際部署版本、連線及跨廠同步仍待核。
+- FT 規則與 PRD 兩個 log 的本機 FT Core method IL SQL、DLL 字串及 MESTEST 結構快照見上方；實際部署版原始碼、執行連線、部署 owner／版本及交易與授權仍須核對，不以近似名稱替代。CP／配件三表和 ES108／RT406 的 MESTEST 快照見上方；實際部署版本、連線及跨廠同步仍待核。
 - `TBLWIPLABELPRINTLOG` 沿用既有 dictionary 快照及 PostgreSQL CREATE-only；default、trigger、constraints／indexes、字元集已按指定範圍補查，部署版一致性仍待核，尚未取得原生 Oracle table DDL。
 - 其餘功能要求的 Form／Service／Core、單位換算、交易、權限、授權與其他未列物件均保留在公司端原待辦；本清單不宣稱 147 筆涵蓋所有需求，也不輸出憑證或業務資料。

@@ -1,5 +1,12 @@
 # RTP02 晶圓視覺化報表
 
+## 2026-12-04 來源秒數邊界補查
+
+- 本機 `D:\iMES\CSiMES\IC_CP_PKG\MESWin_IC_CP_PKG\RPT\RT_P_RPTWaferMAP_VisualReport\frmRPTWaferVisualRrport.vb` inline Designer 的結束時間控制項顯示 `yyyy/MM/dd H:mm:ss`（第 281–283 行）；Form 初始化將迄日設為當日 `23:59:59`（第 1818 行），查詢時按當時 `dtpEndTestTime.Value` 格式化 `yyyy/MM/dd HH:mm:ss` 傳入 `endtesttime`（第 1242–1244 行）。沒有在這條送出路徑自動把選定分鐘的秒數補成 59。
+- `IC_CP_PKG\wsIC_CP_PKG\wsWIP\wsWIP.cs` 的 `LoadCPWIPWaferBINSummaryRPT` 以 `Convert.ToDateTime` 解析該值（第 9564–9569 行）；`IC_CP_PKG\MEStc_IC_CP_PKG\tcWIP\clsLot.cs` 的同名方法以 `A.EndTestTime <= To_Date(..., 'YYYY/MM/DD HH24:MI:SS')` 比較傳入秒數，端點含界（第 16759–16761 行）。已交 [MESTEST 字典快照](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINSUMMARY_metadata.json)的 `ENDTESTTIME` 為 Oracle DATE，並不證明報表實際資料庫同源同版。
+- Windows PowerShell 5.1／.NET Framework [16 項合成測試](../../../tests/isolated/rtp02-source-time/README.md)在 zh-TW、en-US 下模擬 Form 格式化、Service 解析及含界秒數比較：上限 `12:34:00` 包含同秒、排除 `12:34:01` 和 `12:34:59`；上限 `12:34:59` 包含同秒、不含下一分鐘。未執行 Form、控件、Service 或資料庫查詢。
+- 僅修改 HH:mm 時 DateTimePicker 最終保留的秒位、實際部署 Form／Service／Core 與 Culture、報表資料庫的欄位型別與精度仍須核實；不可把分鐘顯示假定為自動補 `:00` 或 `:59`，亦不可將此合成測試視為正式 API 實測。
+
 ## 2026-12-04 MESTEST 既有表 metadata 補查
 
 - 唯讀查詢 MESTEST 可見範圍，已補 [TBLOEMOPROPERTY](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLOEMOPROPERTY_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
