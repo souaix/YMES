@@ -82,7 +82,7 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
         using (var command = new NpgsqlCommand("""
             SELECT spcid::int,COALESCE(us::text,''),COALESCE(cs::text,''),COALESCE(ls::text,''),
                    COALESCE(ucl,''),COALESCE(cl,''),COALESCE(lcl,''),COALESCE(memo,'')
-            FROM "YMES".tblqcspecdetail WHERE qcspecserialno=@serial ORDER BY spcid;
+            FROM "YMES".tblqcspecdetail WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C" ORDER BY spcid;
             """, connection))
         {
             AddVarchar(command, "serial", basis.Serial, 35);
@@ -137,8 +137,9 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
             var serial = NewSerial();
             InsertBasis(connection, transaction, serial, item.No, request.Description, factors, actor);
             ReplaceDetails(connection, transaction, serial, details);
+            var result = GetOne(connection, transaction, serial);
             transaction.Commit();
-            return GetOne(serial);
+            return result;
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -151,14 +152,16 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     public Qc303SpecBasisDto Update(string serial, Qc303SpecWriteRequest request, string actor)
     {
         ValidateActor(actor);
-        var serialNo = ValidateText(serial, "QC Spec Serial No", 35, required: true);
+        var serialNo = ValidateSerial(serial);
+        var expectedState = RequireState(request.IssueState);
+        var expectedStamp = RequireStamp(request.DataStamp);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
         {
             EnsureSpecTables(connection, transaction);
             var current = ReadBasis(connection, transaction, serialNo, forUpdate: true);
-            EnsureExpected(current, request.IssueState, request.DataStamp);
+            EnsureExpected(current, expectedState, expectedStamp);
             if (current.IssueState != 0) throw Rule(409, "只有 UNFROZEN 規格可以修改。");
             if (!string.Equals(current.QcItemNo, request.QcItemNo?.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw Rule(400, "QCItemNo 不可在修改時變更。");
@@ -172,17 +175,18 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
                 UPDATE "YMES".tblqcspecbasis
                 SET description=NULLIF(@description,''),factorvalues=@factors,reviser=@actor,
                     revisedate=now(),datastamp=COALESCE(datastamp,0)+1
-                WHERE qcspecserialno=@serial AND issuestate=0 AND COALESCE(datastamp,0)=@stamp;
+                WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C" AND issuestate=0 AND COALESCE(datastamp,0)=@stamp;
                 """, connection, transaction))
             {
                 AddVarchar(update, "description", ValidateText(request.Description, "Description", 255, required: false), 255);
                 AddJson(update, "factors", factors); AddVarchar(update, "actor", actor.Trim(), 10);
-                AddVarchar(update, "serial", current.Serial, 35); AddNumeric(update, "stamp", request.DataStamp);
+                AddVarchar(update, "serial", current.Serial, 35); AddNumeric(update, "stamp", expectedStamp);
                 if (update.ExecuteNonQuery() != 1) throw Conflict();
             }
             ReplaceDetails(connection, transaction, current.Serial, details);
+            var result = GetOne(connection, transaction, current.Serial);
             transaction.Commit();
-            return GetOne(current.Serial);
+            return result;
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -195,38 +199,40 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     public Qc303StateResult Delete(string serial, Qc303SpecStateRequest request, string actor)
     {
         ValidateActor(actor);
+        var expectedState = RequireState(request.IssueState);
+        var expectedStamp = RequireStamp(request.DataStamp);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
         {
             EnsureSpecTables(connection, transaction);
             var current = ReadBasis(connection, transaction, serial, forUpdate: true);
-            EnsureExpected(current, request.IssueState, request.DataStamp);
+            EnsureExpected(current, expectedState, expectedStamp);
             if (current.IssueState == 1) throw Rule(409, "PENDING 規格不可刪除。");
             if (current.IssueState == 2)
             {
                 using var retire = new NpgsqlCommand("""
                     UPDATE "YMES".tblqcspecbasis SET issuestate=-1,reviser=@actor,revisedate=now(),datastamp=COALESCE(datastamp,0)+1
-                    WHERE qcspecserialno=@serial AND issuestate=2 AND COALESCE(datastamp,0)=@stamp;
+                    WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C" AND issuestate=2 AND COALESCE(datastamp,0)=@stamp;
                     """, connection, transaction);
                 AddVarchar(retire, "actor", actor.Trim(), 10); AddVarchar(retire, "serial", current.Serial, 35);
-                AddNumeric(retire, "stamp", request.DataStamp);
+                AddNumeric(retire, "stamp", expectedStamp);
                 if (retire.ExecuteNonQuery() != 1) throw Conflict();
                 transaction.Commit();
                 return new(current.Serial, -1, current.DataStamp + 1);
             }
 
-            using (var detail = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcspecdetail WHERE qcspecserialno=@serial;", connection, transaction))
+            using (var detail = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcspecdetail WHERE qcspecserialno COLLATE \"C\" = @serial COLLATE \"C\";", connection, transaction))
             {
                 AddVarchar(detail, "serial", current.Serial, 35); detail.ExecuteNonQuery();
             }
             using (var basis = new NpgsqlCommand("""
                 DELETE FROM "YMES".tblqcspecbasis
-                WHERE qcspecserialno=@serial AND issuestate=@state AND COALESCE(datastamp,0)=@stamp;
+                WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C" AND issuestate=@state AND COALESCE(datastamp,0)=@stamp;
                 """, connection, transaction))
             {
                 AddVarchar(basis, "serial", current.Serial, 35); AddNumeric(basis, "state", current.IssueState);
-                AddNumeric(basis, "stamp", request.DataStamp);
+                AddNumeric(basis, "stamp", expectedStamp);
                 if (basis.ExecuteNonQuery() != 1) throw Conflict();
             }
             transaction.Commit();
@@ -238,13 +244,14 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     public Qc303StateResult Approve(string serial, Qc303SpecStateRequest request, string actor)
     {
         ValidateActor(actor);
+        var expectedStamp = RequireStamp(request.DataStamp);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
         {
             EnsureSpecTables(connection, transaction);
             var current = ReadBasis(connection, transaction, serial, forUpdate: true);
-            EnsureExpected(current, 0, request.DataStamp);
+            EnsureExpected(current, 0, expectedStamp);
             if (current.IssueState != 0) throw Rule(409, "只有 UNFROZEN 規格可以核准。");
             if (WorkflowTablesExist(connection, transaction))
                 throw Rule(503, "YMES 已存在 Issue/Job 流程表，但 QC303 尚未接入共用簽核服務；資料未變更。");
@@ -258,13 +265,15 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     public Qc303StateResult Disapprove(string serial, Qc303SpecStateRequest request, string actor)
     {
         ValidateActor(actor);
+        var expectedState = RequireState(request.IssueState);
+        var expectedStamp = RequireStamp(request.DataStamp);
         using var connection = dataSource.OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
         {
             EnsureSpecTables(connection, transaction);
             var current = ReadBasis(connection, transaction, serial, forUpdate: true);
-            EnsureExpected(current, request.IssueState, request.DataStamp);
+            EnsureExpected(current, expectedState, expectedStamp);
             if (current.IssueState != 2) throw Rule(409, "只有 ACTIVE 規格可以取消核准。");
             if (WorkflowTablesExist(connection, transaction))
                 throw Rule(503, "YMES 已存在 Issue/Job 流程表，但 QC303 尚未接入共用簽核服務；資料未變更。");
@@ -332,11 +341,10 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
         catch { TryRollback(transaction); throw; }
     }
 
-    private Qc303SpecBasisDto GetOne(string serial)
+    private static Qc303SpecBasisDto GetOne(NpgsqlConnection connection, NpgsqlTransaction transaction, string serial)
     {
-        using var connection = dataSource.OpenConnection();
-        var basis = ReadBasis(connection, null, serial, forUpdate: false);
-        var item = ReadQcItem(connection, null, basis.QcItemNo, lockRow: false);
+        var basis = ReadBasis(connection, transaction, serial, forUpdate: false);
+        var item = ReadQcItem(connection, transaction, basis.QcItemNo, lockRow: false);
         return ToDto(basis, item.Name);
     }
 
@@ -407,7 +415,9 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
                 ValidateText(row.Memo?.Length > 0 ? row.Memo : requestMemo, "MEMO", 255, required: false));
         }).ToList();
 
-        var first = rows[0];
+        // SPCID 0 is the stored first chart for all supported ChartTypes;
+        // request array order is controlled by the caller and is not a key.
+        var first = rows.Single(row => row.SpcId == 0);
         if (specLineType == 0 && (!first.Us.HasValue || !first.Ls.HasValue)) throw Rule(400, "雙邊規格必須填寫 US 與 LS。");
         if (specLineType == 1 && !first.Us.HasValue) throw Rule(400, "上限規格必須填寫 US。");
         if (specLineType == 2 && !first.Ls.HasValue) throw Rule(400, "下限規格必須填寫 LS。");
@@ -511,16 +521,19 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
 
     private static Basis ReadBasis(NpgsqlConnection connection, NpgsqlTransaction? transaction, string serial, bool forUpdate)
     {
-        var serialNo = ValidateText(serial, "QC Spec Serial No", 35, required: true);
+        var serialNo = ValidateSerial(serial);
         using var command = new NpgsqlCommand("""
             SELECT qcspecserialno,qcitemno,COALESCE(issuestate,0)::int,COALESCE(datastamp,0),COALESCE(description,''),
                    COALESCE(creator,''),createdate,COALESCE(reviser,''),revisedate,factorvalues::text
-            FROM "YMES".tblqcspecbasis WHERE lower(qcspecserialno)=lower(@serial)
+            FROM "YMES".tblqcspecbasis WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C"
             """ + (forUpdate ? " FOR UPDATE;" : ";"), connection, transaction);
         AddVarchar(command, "serial", serialNo, 35);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) throw Rule(404, $"找不到 QC Spec Serial No {serialNo}。");
-        return MapBasisInternal(reader);
+        var result = MapBasisInternal(reader);
+        if (!string.Equals(result.Serial, serialNo, StringComparison.Ordinal) || reader.Read())
+            throw Rule(409, "規格序號來源不唯一或不符合原鍵；資料未變更。");
+        return result;
     }
 
     private static void InsertBasis(NpgsqlConnection connection, NpgsqlTransaction transaction, string serial,
@@ -539,7 +552,7 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     private static void ReplaceDetails(NpgsqlConnection connection, NpgsqlTransaction transaction, string serial,
         IReadOnlyList<NormalizedDetail> details)
     {
-        using (var delete = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcspecdetail WHERE qcspecserialno=@serial;", connection, transaction))
+        using (var delete = new NpgsqlCommand("DELETE FROM \"YMES\".tblqcspecdetail WHERE qcspecserialno COLLATE \"C\" = @serial COLLATE \"C\";", connection, transaction))
         {
             AddVarchar(delete, "serial", serial, 35); delete.ExecuteNonQuery();
         }
@@ -562,7 +575,7 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
         using var copy = new NpgsqlCommand("""
             INSERT INTO "YMES".tblqcspecdetail(spcid,us,ls,cs,qcspecserialno,ucl,cl,lcl,memo)
             SELECT spcid,us,ls,cs,@to,ucl,cl,lcl,memo
-            FROM "YMES".tblqcspecdetail WHERE qcspecserialno=@from;
+            FROM "YMES".tblqcspecdetail WHERE qcspecserialno COLLATE "C" = @from COLLATE "C";
             """, connection, transaction);
         AddVarchar(copy, "to", toSerial, 35); AddVarchar(copy, "from", fromSerial, 35); copy.ExecuteNonQuery();
     }
@@ -579,13 +592,16 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     {
         using var command = new NpgsqlCommand("""
             SELECT 1 FROM "YMES".tblqcspecbasis
-            WHERE lower(qcitemno)=lower(@item) AND factorvalues=@factors AND (@except IS NULL OR qcspecserialno<>@except)
+            WHERE lower(qcitemno)=lower(@item) AND factorvalues=@factors AND (@except IS NULL OR qcspecserialno COLLATE "C" <> @except COLLATE "C")
             LIMIT 1;
             """, connection, transaction);
         AddVarchar(command, "item", qcItemNo, 25); AddJson(command, "factors", values);
         AddVarchar(command, "except", exceptSerial, 35);
         return command.ExecuteScalar() is not null;
     }
+
+    private static int RequireState(int? state) => state ?? throw Rule(400, "寫入時必須提供 issueState。");
+    private static decimal RequireStamp(decimal? stamp) => stamp ?? throw Rule(400, "寫入時必須提供 dataStamp。");
 
     private static void EnsureExpected(Basis current, int issueState, decimal dataStamp)
     {
@@ -599,7 +615,7 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
         using var command = new NpgsqlCommand("""
             UPDATE "YMES".tblqcspecbasis
             SET issuestate=@next,reviser=@actor,revisedate=now(),datastamp=COALESCE(datastamp,0)+1
-            WHERE qcspecserialno=@serial AND issuestate=@expected AND COALESCE(datastamp,0)=@stamp
+            WHERE qcspecserialno COLLATE "C" = @serial COLLATE "C" AND issuestate=@expected AND COALESCE(datastamp,0)=@stamp
             RETURNING datastamp;
             """, connection, transaction);
         AddNumeric(command, "next", nextState); AddVarchar(command, "actor", actor.Trim(), 10);
@@ -629,6 +645,14 @@ public sealed class Qc303Repository(NpgsqlDataSource dataSource)
     private static void ValidateState(int issueState)
     {
         if (issueState is not (-1 or 0 or 1 or 2)) throw Rule(400, "IssueState 僅允許 -1、0、1、2。");
+    }
+
+    // Serial identifies the stored primary key; do not trim or case-fold it.
+    private static string ValidateSerial(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Length > 35 || value.Any(char.IsControl))
+            throw Rule(400, "QC Spec Serial No 為必填且不可超過 35 個字元或含控制字元。");
+        return value;
     }
 
     private static string ValidateText(string? value, string field, int maxLength, bool required)

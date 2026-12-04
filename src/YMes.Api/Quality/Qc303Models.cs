@@ -55,8 +55,12 @@ public sealed class Qc303SpecWriteRequest
     public Dictionary<string, string> FactorValues { get; set; } = [];
     public List<Qc303SpecDetailWriteRequest> Details { get; set; } = [];
     public string Memo { get; set; } = "";
-    public int IssueState { get; set; }
-    public decimal DataStamp { get; set; }
+    private int? issueState;
+    private decimal? dataStamp;
+    public int? IssueState { get => issueState; set { issueState = value; if (IssueStateCount < 2) IssueStateCount++; } }
+    public decimal? DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [System.Text.Json.Serialization.JsonIgnore] public int IssueStateCount { get; private set; }
+    [System.Text.Json.Serialization.JsonIgnore] public int DataStampCount { get; private set; }
 }
 
 public sealed class Qc303SpecDetailWriteRequest
@@ -73,8 +77,12 @@ public sealed class Qc303SpecDetailWriteRequest
 
 public sealed class Qc303SpecStateRequest
 {
-    public int IssueState { get; set; }
-    public decimal DataStamp { get; set; }
+    private int? issueState;
+    private decimal? dataStamp;
+    public int? IssueState { get => issueState; set { issueState = value; if (IssueStateCount < 2) IssueStateCount++; } }
+    public decimal? DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [System.Text.Json.Serialization.JsonIgnore] public int IssueStateCount { get; private set; }
+    [System.Text.Json.Serialization.JsonIgnore] public int DataStampCount { get; private set; }
 }
 
 public sealed class Qc303CopyRequest

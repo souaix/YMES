@@ -1,5 +1,11 @@
 # 家裡電腦接手清單
 
+## QC303 精確序號候選
+- [ ] app-browser 真 MVC／記憶體 repository 驗 A/B、A%2FB 保持原鍵，重複 serial 與重複 dataStamp 400，合法版本修改 200；未連 PG。獨立複審指出 Actor 多身份選取風險未修，與 PostgreSQL、trigger／並發／正式身份驗證同列待完成，候選未部署。
+- [ ] 從最新 main 在獨立工作樹整合前述舊候選，真 MVC 重現重複／大小寫別名版本欄位原可進 repository；已加單一版本／狀態守門，新舊路由真 MVC 263/263、repository 純函式 82/82、Vue 記憶體 25/25 和 84/84、離線版本缺值守門 7/7，API build 通過。最終版未驗真 PostgreSQL 交易／trigger、QCItem 同名或並發鎖順序；未連遠端 DB 寫入。網站與 API 在家用電腦本機運行，正式讀寫需再確認資料庫與原鍵契約。詳 [QC303 模組](docs/modules/QC/品管項目規格.md)。
+- [ ] 修正 serial trim／不分大小寫及路徑編碼可能選錯父子資料；先前版隔離 PostgreSQL 真 repository 20 項、目前真 MVC 路由／版本 183 項及指定 app-browser 合成操作通過。後續加入交易內讀回與版本必填，其新增 PG 回滾案例尚未實跑；快速切換清單的競態也在修正。完成最終版隔離 PG、瀏覽器、正式代理／登入／DB 驗證前不部署；部署須先 API 後 Web，詳 [QC303 模組](docs/modules/QC/品管項目規格.md)。
+- [ ] QCItem 資料有大小寫不同的同名項目時，既有 lower 查詢／join 可能混入另一筆的因子或規格，複製可能寫錯目標；為靜態盤點風險，尚未確認現場是否存在。需盤點共用 `QcItemIdentityGuard` 契約、取得實際原鍵、檢查名稱唯一與共用 factor/source basis 精確歸屬，並在隔離 PG 測併發與鎖順序，勿臆測或部署未驗修正。
+
 ## 物料子資料使用者身份候選（2026-12-04）
 - [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審並重跑 76/76 通過。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type IssueState = 0 | 1 | 2 | -1
 type EditorMode = 'ADD' | 'EDIT' | 'COPY' | null
@@ -18,6 +18,7 @@ interface SpecBasis {
 }
 interface ApiEnvelope<T> { items?: T[]; rows?: T[]; data?: T }
 interface FactorOption { value: string; name: string }
+interface StateResult { qcSpecSerialNo: string; issueState: number; dataStamp: number }
 
 const props = withDefaults(defineProps<{ apiBaseUrl: string; currentUserNo?: string; developmentPreview?: boolean }>(), { currentUserNo: '', developmentPreview: false })
 const emit = defineEmits<{ close: [] }>()
@@ -33,9 +34,42 @@ const selectedSerial = ref('')
 const selectedSerials = ref<string[]>([])
 const issueState = ref<IssueState>(0)
 const busy = ref(false)
+const pageLoading = ref(false)
+const writePending = ref(false)
+const writeUncertain = ref(false)
+const writeConfirmedCount = ref(0)
+const writeResultPending = ref(true)
+const writeNoticeKind = ref<'single' | 'batch'>('single')
+const uncertainStorageKey = 'ymes:qc303:write-unconfirmed'
+interface WriteMarker { confirmed: number; pending: boolean; kind?: 'single' | 'batch' }
+let batchMarker: WriteMarker | null = null
+function storeWriteMarker(marker: WriteMarker): void {
+  try { window.sessionStorage.setItem(uncertainStorageKey, JSON.stringify(marker)) } catch { /* storage may be unavailable */ }
+}
+function clearWriteMarker(): void {
+  try { window.sessionStorage.removeItem(uncertainStorageKey) } catch { /* storage may be unavailable */ }
+}
+function markWriteUncertain(marker: WriteMarker = batchMarker ?? { confirmed: 0, pending: true }): void {
+  writeUncertain.value = true
+  writeConfirmedCount.value = marker.confirmed
+  writeResultPending.value = marker.pending
+  writeNoticeKind.value = marker.kind ?? (marker.confirmed ? 'batch' : 'single')
+  storeWriteMarker(marker)
+}
+function acknowledgeWriteUncertain(): void {
+  if (busy.value || writePending.value) return
+  writeUncertain.value = false
+  clearWriteMarker()
+}
+let contextEpoch = 0
+let pageEpoch = 0
+let specRequestEpoch = 0
 const error = ref('')
 const message = ref('')
 const editorMode = ref<EditorMode>(null)
+const editorLoading = ref(false)
+let editorEpoch = 0
+let ownSelectionUpdate = false
 const draft = ref<SpecBasis>(blankBasis())
 const memo = ref('')
 const factorPicker = ref<{ open: boolean; factorNo: string; options: FactorOption[] }>({ open: false, factorNo: '', options: [] })
@@ -72,19 +106,78 @@ const copyCount = computed(() => specs.value.filter(row => row.qcItemNo === sele
   (copyState.value === 'both' ? row.issueState === 0 || row.issueState === 2 : copyState.value === 'unfrozen' ? row.issueState === 0 : row.issueState === 2)).length)
 const stateName = computed(() => stateFilters.find(row => row.value === issueState.value)?.label ?? '')
 
+watch(() => [props.apiBaseUrl, props.currentUserNo, props.developmentPreview, selectedQcItemNo.value, issueState.value, selectedSerial.value], () => {
+  if (ownSelectionUpdate) return
+  editorEpoch++
+  editorMode.value = null
+  editorLoading.value = false
+  factorPicker.value = { open: false, factorNo: '', options: [] }
+}, { flush: 'sync' })
+watch(() => [props.apiBaseUrl, props.currentUserNo, props.developmentPreview], () => {
+  if (writePending.value) markWriteUncertain()
+  contextEpoch++; pageEpoch++; specRequestEpoch++
+  items.value = []; specs.value = []; selectedQcItemNo.value = ''; selectedSerial.value = ''; selectedSerials.value = []
+  issueState.value = 0; draft.value = blankBasis(); memo.value = ''; aboveValues.value = {}
+  factorPicker.value = { open: false, factorNo: '', options: [] }; copyDialog.value = false; copyTargetNo.value = ''
+  audit.value = []; error.value = ''; message.value = ''; pageLoading.value = false
+  if (props.currentUserNo.trim()) void loadPage()
+}, { flush: 'sync' })
+onBeforeUnmount(() => { if (writePending.value) markWriteUncertain(); editorEpoch++; contextEpoch++; pageEpoch++; specRequestEpoch++ })
+
 function apiUrl(path: string): string {
   if (!props.apiBaseUrl.trim()) throw new Error('目前尚未設定 API 位址。')
   return new URL(path.replace(/^\/+/, ''), new URL(props.apiBaseUrl.replace(/\/+$/, '') + '/', window.location.origin)).toString()
 }
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(apiUrl(path), { credentials: 'include', ...init })
-  if (response.status === 401) {
-    window.location.assign(import.meta.env.BASE_URL + 'login')
-    throw new Error('登入已逾期，請重新登入。')
+function specKeyUrl(serial: string, action = ''): string {
+  return '/api/qc/spec-bases-by-key' + action + '?' + new URLSearchParams({ serial })
+}
+function validStamp(value: unknown): value is number { return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 }
+function validSavedBasis(value: SpecBasis, itemNo: string, serial: string | null, stamp: number): boolean {
+  return !!value && typeof value.qcSpecSerialNo === 'string' && value.qcSpecSerialNo.trim().length > 0 &&
+    (serial === null || value.qcSpecSerialNo === serial) && value.qcItemNo === itemNo && value.issueState === 0 &&
+    validStamp(value.dataStamp) && value.dataStamp === stamp
+}
+function validStateResult(value: StateResult, serial: string, state: number, stamp: number): boolean {
+  return !!value && value.qcSpecSerialNo === serial && value.issueState === state && validStamp(value.dataStamp) && value.dataStamp === stamp
+}
+function selectionKey(): string { return JSON.stringify([selectedQcItemNo.value, issueState.value, selectedSerial.value, selectedSerials.value]) }
+async function request<T>(path: string, init: RequestInit = {}, isCurrent: () => boolean = () => true, redirectOnUnauthorized = true, validateWrite?: (value: T) => boolean): Promise<T> {
+  const epoch = contextEpoch
+  const valid = () => epoch === contextEpoch && isCurrent()
+  const url = apiUrl(path)
+  const isWrite = !!init.method && !['GET', 'HEAD'].includes(init.method.toUpperCase())
+  if (isWrite) {
+    writePending.value = true
+    if (batchMarker) batchMarker.pending = true
+    storeWriteMarker(batchMarker ?? { confirmed: 0, pending: true, kind: 'single' })
   }
-  const body = await response.text()
-  if (!response.ok) throw new Error(body || 'API 請求失敗 (' + response.status + ')')
-  return (body ? JSON.parse(body) : undefined) as T
+  let response: Response | undefined
+  try {
+    response = await fetch(url, { credentials: 'include', ...init })
+    if (!valid()) throw new Error('資料載入已失效。')
+    if (response.status === 401) {
+      if (redirectOnUnauthorized) window.location.assign(import.meta.env.BASE_URL + 'login')
+      throw new Error('登入已逾期，請重新登入。')
+    }
+    const body = await response.text()
+    if (!valid()) throw new Error('資料載入已失效。')
+    if (!response.ok) throw new Error(body || 'API 請求失敗 (' + response.status + ')')
+    const value = (body ? JSON.parse(body) : undefined) as T
+    if (isWrite && (!validateWrite || !validateWrite(value))) throw new Error('伺服器寫入回應不完整或不符，請先核對資料。')
+    if (isWrite) {
+      if (batchMarker) { batchMarker.confirmed++; batchMarker.pending = false; storeWriteMarker(batchMarker) }
+      else storeWriteMarker({ confirmed: 1, pending: false, kind: 'single' })
+    }
+    return value
+  } catch (reason) {
+    if (isWrite) {
+      const definitelyRejected = !!response && [400, 401, 403, 404, 409, 422, 428].includes(response.status) && valid()
+      if (definitelyRejected && batchMarker) batchMarker.pending = false
+      if (!definitelyRejected || (batchMarker?.confirmed ?? 0) > 0) markWriteUncertain(batchMarker ?? { confirmed: 0, pending: true })
+      else clearWriteMarker()
+    }
+    throw reason
+  } finally { if (isWrite) writePending.value = false }
 }
 function records<T>(payload: T[] | ApiEnvelope<T>): T[] {
   if (Array.isArray(payload)) return payload
@@ -122,38 +215,58 @@ function demoData(): { items: QcItem[]; specs: SpecBasis[] } {
   ] }
 }
 async function loadPage(): Promise<void> {
-  busy.value = true; error.value = ''
+  const epoch = ++pageEpoch, context = contextEpoch
+  const isCurrent = () => epoch === pageEpoch && context === contextEpoch
+  if (!props.currentUserNo.trim()) return
+  pageLoading.value = true; error.value = ''
   try {
     if (devMock.value) {
       const demo = demoData(); items.value = demo.items; specs.value = demo.specs
     } else {
-      items.value = records(await request<QcItem[] | ApiEnvelope<QcItem>>('/api/qc/spec-bases/qc-items'))
+      const result = await request<QcItem[] | ApiEnvelope<QcItem>>('/api/qc/spec-bases/qc-items', {}, isCurrent)
+      if (!isCurrent()) return
+      items.value = records(result)
     }
     if (!selectedQcItemNo.value && items.value.length) selectedQcItemNo.value = items.value[0].qcItemNo
-    await loadSpecs()
-    selectFirst()
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '載入品管規格失敗。' }
-  finally { busy.value = false }
+    const loaded = await loadSpecs()
+    if (isCurrent() && loaded) selectFirst()
+  } catch (reason) { if (isCurrent()) error.value = reason instanceof Error ? reason.message : '載入品管規格失敗。' }
+  finally { if (isCurrent()) pageLoading.value = false }
 }
-async function loadSpecs(): Promise<void> {
-  if (!activeItem.value || devMock.value) return
-  const query = new URLSearchParams({ qcItemNo: activeItem.value.qcItemNo, issueState: String(issueState.value) })
-  const result = await request<SpecBasis[] | ApiEnvelope<SpecBasis>>('/api/qc/spec-bases?' + query)
-  specs.value = [...specs.value.filter(row => !(row.qcItemNo === activeItem.value?.qcItemNo && row.issueState === issueState.value)), ...records(result)]
+async function loadSpecs(redirectOnUnauthorized = true): Promise<boolean> {
+  const epoch = ++specRequestEpoch, context = contextEpoch, item = activeItem.value?.qcItemNo, state = issueState.value
+  const isCurrent = () => epoch === specRequestEpoch && context === contextEpoch && selectedQcItemNo.value === item && issueState.value === state
+  if (!item) return false
+  if (devMock.value) return true
+  const query = new URLSearchParams({ qcItemNo: item, issueState: String(state) })
+  try {
+    const result = await request<SpecBasis[] | ApiEnvelope<SpecBasis>>('/api/qc/spec-bases?' + query, {}, isCurrent, redirectOnUnauthorized)
+    if (!isCurrent()) return false
+    specs.value = [...specs.value.filter(row => !(row.qcItemNo === item && row.issueState === state)), ...records(result)]
+    return true
+  } catch (reason) { if (!isCurrent()) return false; throw reason }
 }
 function selectFirst(): void {
   selectedSerial.value = visibleSpecs.value[0]?.qcSpecSerialNo ?? ''
   selectedSerials.value = selectedSerial.value ? [selectedSerial.value] : []
 }
 async function chooseItem(item: QcItem): Promise<void> {
+  if (!items.value.includes(item) || busy.value || pageLoading.value || editorLoading.value) return
+  const context = contextEpoch
   selectedQcItemNo.value = item.qcItemNo; selectedSerial.value = ''; selectedSerials.value = []; error.value = ''; message.value = ''
-  try { await loadSpecs(); selectFirst() } catch (reason) { error.value = reason instanceof Error ? reason.message : '載入規格資料失敗。' }
+  if (!devMock.value) specs.value = []
+  try { if (await loadSpecs()) selectFirst() } catch (reason) { if (context === contextEpoch) error.value = reason instanceof Error ? reason.message : '載入規格資料失敗。' }
 }
 async function setIssueState(value: IssueState): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value) return
+  const context = contextEpoch
   issueState.value = value; error.value = ''; message.value = ''
-  try { await loadSpecs(); selectFirst() } catch (reason) { error.value = reason instanceof Error ? reason.message : '載入狀態資料失敗。' }
+  selectedSerial.value = ''; selectedSerials.value = []
+  if (!devMock.value) specs.value = []
+  try { if (await loadSpecs()) selectFirst() } catch (reason) { if (context === contextEpoch) error.value = reason instanceof Error ? reason.message : '載入狀態資料失敗。' }
 }
 async function chooseSpec(row: SpecBasis, event?: MouseEvent): Promise<void> {
+  if (!visibleSpecs.value.includes(row) || busy.value || pageLoading.value || editorLoading.value) return
   selectedSerial.value = row.qcSpecSerialNo
   if (event?.ctrlKey || event?.metaKey) {
     selectedSerials.value = selectedSerials.value.includes(row.qcSpecSerialNo)
@@ -162,13 +275,24 @@ async function chooseSpec(row: SpecBasis, event?: MouseEvent): Promise<void> {
   } else selectedSerials.value = [row.qcSpecSerialNo]
   await loadDetails(row)
 }
+async function fetchDetails(serial: string, isCurrent: () => boolean, redirectOnUnauthorized = true): Promise<SpecDetail[]> {
+  const result = await request<SpecDetail[] | ApiEnvelope<SpecDetail>>(specKeyUrl(serial, '/details'), {}, isCurrent, redirectOnUnauthorized)
+  if (Array.isArray(result)) return result
+  if (result && Array.isArray(result.items)) return result.items
+  if (result && Array.isArray(result.rows)) return result.rows
+  throw new Error('規格明細回應格式無效，請重新載入。')
+}
 async function loadDetails(row: SpecBasis): Promise<void> {
   if (devMock.value) return
+  const epoch = editorEpoch, serial = row.qcSpecSerialNo
+  const isCurrent = () => epoch === editorEpoch && activeSpec.value === row && row.qcSpecSerialNo === serial
   try {
-    row.details = records(await request<SpecDetail[] | ApiEnvelope<SpecDetail>>('/api/qc/spec-bases/' + encodeURIComponent(row.qcSpecSerialNo) + '/details'))
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '讀取規格明細失敗。' }
+    const details = await fetchDetails(serial, isCurrent)
+    if (isCurrent()) row.details = details
+  } catch (reason) { if (isCurrent()) error.value = reason instanceof Error ? reason.message : '讀取規格明細失敗。' }
 }
 async function toggleSpecSelection(row: SpecBasis, event: Event): Promise<void> {
+  if (!visibleSpecs.value.includes(row) || busy.value || pageLoading.value || editorLoading.value) return
   selectedSerial.value = row.qcSpecSerialNo
   const checked = (event.target as HTMLInputElement).checked
   selectedSerials.value = checked
@@ -177,11 +301,29 @@ async function toggleSpecSelection(row: SpecBasis, event: Event): Promise<void> 
   await loadDetails(row)
 }
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T }
-function openEditor(mode: Exclude<EditorMode, null>): void {
+async function openEditor(mode: Exclude<EditorMode, null>): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
+  const epoch = ++editorEpoch
+  editorMode.value = null
+  editorLoading.value = false
   error.value = ''; message.value = ''
   if (!activeItem.value) { error.value = '請先選擇 QC Item。'; return }
   if (mode !== 'ADD' && !activeSpec.value) { error.value = '請先選擇品管規格。'; return }
   if (mode === 'EDIT' && activeSpec.value?.issueState !== 0) { error.value = '只有 UNFROZEN 規格可修改。'; return }
+  if (mode !== 'ADD' && !devMock.value) {
+    const row = activeSpec.value!, serial = row.qcSpecSerialNo
+    const isCurrent = () => epoch === editorEpoch && activeSpec.value === row && row.qcSpecSerialNo === serial
+    editorLoading.value = true
+    try {
+      const details = await fetchDetails(serial, isCurrent)
+      if (!isCurrent()) return
+      row.details = details
+    } catch (reason) {
+      if (isCurrent()) error.value = reason instanceof Error ? reason.message : '讀取規格明細失敗。'
+      return
+    } finally { if (epoch === editorEpoch) editorLoading.value = false }
+  }
+  if (epoch !== editorEpoch) return
   if (mode === 'ADD') {
     draft.value = { ...blankBasis(), qcItemNo: activeItem.value.qcItemNo, qcItemName: activeItem.value.qcItemName,
       factorValues: Object.fromEntries(visibleFactors.value.map(row => [row.factorNo, ''])), details: expectedDetails(activeItem.value) }
@@ -237,15 +379,19 @@ function calculateFromCenter(row: SpecDetail, helper: 'center' | 'above', value:
   }
 }
 async function openFactorPicker(factor: QcFactor): Promise<void> {
+  const epoch = editorEpoch, mode = editorMode.value, item = activeItem.value
+  const isCurrent = () => epoch === editorEpoch && mode !== null && editorMode.value === mode && activeItem.value === item && visibleFactors.value.some(row => row.factorNo === factor.factorNo)
+  if (!isCurrent()) return
   error.value = ''
   try {
     const options = devMock.value
       ? factor.factorNo === 'PRODUCT' ? [{ value: '*', name: '全部產品' }, { value: 'PROD-A', name: '晶圓產品 A' }, { value: 'PROD-B', name: '晶圓產品 B' }]
         : factor.factorNo === 'EQUIPMENT' ? [{ value: '*', name: '全部設備' }, { value: 'EQP-01', name: '設備 01' }, { value: 'EQP-02', name: '設備 02' }]
           : [{ value: '*', name: '全部' }, { value: factor.factorNo + '-01', name: factor.parameterName + ' 01' }, { value: factor.factorNo + '-02', name: factor.parameterName + ' 02' }]
-      : records(await request<FactorOption[] | ApiEnvelope<FactorOption>>('/api/qc/spec-bases/factors/' + encodeURIComponent(factor.factorNo) + '/options?' + new URLSearchParams({ qcItemNo: activeItem.value?.qcItemNo ?? '' })))
+      : records(await request<FactorOption[] | ApiEnvelope<FactorOption>>('/api/qc/spec-bases/factors/' + encodeURIComponent(factor.factorNo) + '/options?' + new URLSearchParams({ qcItemNo: item?.qcItemNo ?? '' }), {}, isCurrent))
+    if (!isCurrent()) return
     factorPicker.value = { open: true, factorNo: factor.factorNo, options }
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '讀取因子選項失敗。' }
+  } catch (reason) { if (isCurrent()) error.value = reason instanceof Error ? reason.message : '讀取因子選項失敗。' }
 }
 function recordAudit(action: string, serial: string): void {
   audit.value.unshift(new Date().toLocaleString('zh-TW', { hour12: false }) + ' ' + (props.currentUserNo || 'DEV001') + ' ' + action + ' ' + serial)
@@ -257,9 +403,15 @@ function basisCommand(concurrency: boolean): Record<string, unknown> {
   return command
 }
 async function saveEditor(closeAfter: boolean): Promise<void> {
+  if (!editorMode.value || editorLoading.value || busy.value || pageLoading.value || writeUncertain.value) return
+  const context = contextEpoch, editor = editorEpoch
+  const wasDev = devMock.value
+  const isCurrent = () => context === contextEpoch && editor === editorEpoch
   const validation = validateDraft(closeAfter)
   if (validation) { error.value = validation; return }
+  if (editorMode.value === 'EDIT' && (!validStamp(draft.value.dataStamp) || !Number.isSafeInteger(draft.value.dataStamp + 1))) { error.value = '資料版本無效，請重新查詢。'; return }
   busy.value = true; error.value = ''
+  let writeConfirmed = false
   try {
     if (devMock.value) {
       const isNew = editorMode.value !== 'EDIT'
@@ -278,83 +430,147 @@ async function saveEditor(closeAfter: boolean): Promise<void> {
         recordAudit('修改品管規格', draft.value.qcSpecSerialNo)
       }
     } else if (editorMode.value === 'EDIT') {
-      await request('/api/qc/spec-bases/' + encodeURIComponent(draft.value.qcSpecSerialNo), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(basisCommand(true)) })
+      const serial = draft.value.qcSpecSerialNo, item = draft.value.qcItemNo, stamp = draft.value.dataStamp
+      const saved = await request<SpecBasis>(specKeyUrl(serial), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(basisCommand(true)) }, isCurrent, false,
+        value => validSavedBasis(value, item, serial, stamp + 1))
+      draft.value.dataStamp = saved.dataStamp
     } else {
-      const saved = await request<SpecBasis>('/api/qc/spec-bases', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(basisCommand(false)) })
-      if (saved?.qcSpecSerialNo) draft.value.qcSpecSerialNo = saved.qcSpecSerialNo
+      const item = draft.value.qcItemNo, oldSerial = selectedSerial.value
+      const saved = await request<SpecBasis>('/api/qc/spec-bases', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(basisCommand(false)) }, isCurrent, false,
+        value => validSavedBasis(value, item, null, 0) && value.qcSpecSerialNo !== oldSerial)
+      draft.value.qcSpecSerialNo = saved.qcSpecSerialNo; draft.value.dataStamp = saved.dataStamp
     }
+    writeConfirmed = true
+    if (!isCurrent()) return
     if (closeAfter) editorMode.value = null
-    await loadSpecs()
+    else editorMode.value = 'EDIT'
+    const refreshed = await loadSpecs(false)
+    if (!isCurrent()) return
+    if (!refreshed) throw new Error('目前無法重新載入清單。')
     if (draft.value.qcSpecSerialNo) {
-      selectedSerial.value = draft.value.qcSpecSerialNo
+      ownSelectionUpdate = true
+      try { selectedSerial.value = draft.value.qcSpecSerialNo } finally { ownSelectionUpdate = false }
       selectedSerials.value = [draft.value.qcSpecSerialNo]
       const row = visibleSpecs.value.find(value => value.qcSpecSerialNo === draft.value.qcSpecSerialNo)
-      if (row && !devMock.value) await chooseSpec(row)
+      if (!row) throw new Error('儲存後清單未顯示該筆資料。')
+      if (!devMock.value) row.details = await fetchDetails(row.qcSpecSerialNo, isCurrent, false)
     }
+    if (!isCurrent()) return
     message.value = '資料已儲存；新資料狀態為 UNFROZEN。'
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '儲存品管規格失敗。' }
-  finally { busy.value = false }
+    if (!wasDev) clearWriteMarker()
+  } catch (reason) {
+    if (isCurrent()) {
+      if (writeConfirmed) {
+        if (!wasDev) markWriteUncertain({ confirmed: 1, pending: false, kind: 'single' })
+        editorMode.value = null
+        error.value = '資料已儲存，但清單重新載入失敗。請重新查詢，勿重複送出。' + (reason instanceof Error ? ' ' + reason.message : '')
+      } else error.value = reason instanceof Error ? reason.message : '儲存品管規格失敗。'
+    }
+  }
+  finally { if (writeConfirmed && !isCurrent() && !wasDev && !writeUncertain.value) markWriteUncertain({ confirmed: 1, pending: false, kind: 'single' }); busy.value = false }
 }
 async function deleteSpec(): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
+  const context = contextEpoch
+  const selection = selectionKey(), isCurrent = () => context === contextEpoch && selection === selectionKey()
   const targets = selectedSpecs.value.length ? selectedSpecs.value : activeSpec.value ? [activeSpec.value] : []
   if (!targets.length) { error.value = '請先選擇品管規格。'; return }
   if (targets.some(row => row.issueState === 1)) { error.value = '選取資料含 PENDING 狀態，不可刪除。'; return }
   if (!window.confirm('確定處理選取的 ' + targets.length + ' 筆規格？ACTIVE 會改標 UNUSED。')) return
+  busy.value = true
+  if (!devMock.value) batchMarker = { confirmed: 0, pending: false, kind: 'batch' }
   let completed = 0
   try {
     for (const row of targets) {
+      if (!isCurrent()) return
+      if (!validStamp(row.dataStamp) || (row.issueState === 2 && !Number.isSafeInteger(row.dataStamp + 1))) throw new Error('資料版本無效，請重新查詢。')
       if (devMock.value) {
         if (row.issueState === 2) row.issueState = -1
         else specs.value = specs.value.filter(item => item.qcSpecSerialNo !== row.qcSpecSerialNo)
         recordAudit('刪除品管規格', row.qcSpecSerialNo)
-      } else await request('/api/qc/spec-bases/' + encodeURIComponent(row.qcSpecSerialNo), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issueState: row.issueState, dataStamp: row.dataStamp }) })
+      } else await request<StateResult>(specKeyUrl(row.qcSpecSerialNo), { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issueState: row.issueState, dataStamp: row.dataStamp }) }, isCurrent, false,
+        value => validStateResult(value, row.qcSpecSerialNo, row.issueState === 2 ? -1 : row.issueState, row.dataStamp + (row.issueState === 2 ? 1 : 0)))
+      if (!isCurrent()) return
       completed++
     }
-    await loadSpecs(); selectFirst(); message.value = '已處理 ' + completed + ' 筆規格。'
-  } catch (reason) { error.value = '已完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '刪除失敗。') }
+    if (!await loadSpecs(false) || !isCurrent()) return
+    selectFirst(); message.value = '已處理 ' + completed + ' 筆規格。'
+    if (batchMarker) { clearWriteMarker(); batchMarker = null }
+  } catch (reason) { if (isCurrent()) error.value = '已確認完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '刪除失敗。') }
+  finally { if (batchMarker) { if (batchMarker.confirmed > 0 && !writeUncertain.value) markWriteUncertain(batchMarker); batchMarker = null } busy.value = false }
 }
 async function approveSpec(): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
+  const context = contextEpoch
+  const selection = selectionKey(), isCurrent = () => context === contextEpoch && selection === selectionKey()
   const targets = selectedSpecs.value.length ? selectedSpecs.value : activeSpec.value ? [activeSpec.value] : []
   if (!targets.length || targets.some(row => row.issueState !== 0)) { error.value = '選取資料必須全為 UNFROZEN 才可核准。'; return }
   if (!window.confirm('確定核准選取的 ' + targets.length + ' 筆規格？')) return
+  busy.value = true
+  if (!devMock.value) batchMarker = { confirmed: 0, pending: false, kind: 'batch' }
   let completed = 0
   try {
     for (const row of targets) {
+      if (!isCurrent()) return
+      if (!validStamp(row.dataStamp) || !Number.isSafeInteger(row.dataStamp + 1)) throw new Error('資料版本無效，請重新查詢。')
       if (devMock.value) {
         row.issueState = row.issueJobHasDetail ? 1 : 2; row.dataStamp += 1
         row.reviser = props.currentUserNo || 'DEV001'; row.reviseDate = new Date().toLocaleString('sv-SE')
         recordAudit('核准品管規格', row.qcSpecSerialNo)
-      } else await request('/api/qc/spec-bases/' + encodeURIComponent(row.qcSpecSerialNo) + '/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataStamp: row.dataStamp }) })
+      } else await request<StateResult>(specKeyUrl(row.qcSpecSerialNo, '/approve'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataStamp: row.dataStamp }) }, isCurrent, false,
+        value => validStateResult(value, row.qcSpecSerialNo, 2, row.dataStamp + 1))
+      if (!isCurrent()) return
       completed++
     }
-    await loadSpecs(); selectFirst(); message.value = '已提交 ' + completed + ' 筆核准；未設定簽核工作時直接成為 ACTIVE。'
-  } catch (reason) { error.value = '已完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '核准失敗。') }
+    if (!await loadSpecs(false) || !isCurrent()) return
+    selectFirst(); message.value = '已提交 ' + completed + ' 筆核准；未設定簽核工作時直接成為 ACTIVE。'
+    if (batchMarker) { clearWriteMarker(); batchMarker = null }
+  } catch (reason) { if (isCurrent()) error.value = '已確認完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '核准失敗。') }
+  finally { if (batchMarker) { if (batchMarker.confirmed > 0 && !writeUncertain.value) markWriteUncertain(batchMarker); batchMarker = null } busy.value = false }
 }
 async function disapproveSpec(): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
+  const context = contextEpoch
+  const selection = selectionKey(), isCurrent = () => context === contextEpoch && selection === selectionKey()
   const targets = selectedSpecs.value.length ? selectedSpecs.value : activeSpec.value ? [activeSpec.value] : []
   if (!targets.length || targets.some(row => row.issueState !== 2)) { error.value = '選取資料必須全為 ACTIVE 才可取消核准。'; return }
   if (!window.confirm('取消核准選取的 ' + targets.length + ' 筆規格？')) return
+  busy.value = true
+  if (!devMock.value) batchMarker = { confirmed: 0, pending: false, kind: 'batch' }
   let completed = 0
   try {
     for (const row of targets) {
+      if (!isCurrent()) return
+      if (!validStamp(row.dataStamp) || !Number.isSafeInteger(row.dataStamp + 1)) throw new Error('資料版本無效，請重新查詢。')
       if (devMock.value) { row.issueState = 0; row.dataStamp += 1; recordAudit('取消核准', row.qcSpecSerialNo) }
-      else await request('/api/qc/spec-bases/' + encodeURIComponent(row.qcSpecSerialNo) + '/disapprove', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issueState: 2, dataStamp: row.dataStamp }) })
+      else await request<StateResult>(specKeyUrl(row.qcSpecSerialNo, '/disapprove'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ issueState: 2, dataStamp: row.dataStamp }) }, isCurrent, false,
+        value => validStateResult(value, row.qcSpecSerialNo, 0, row.dataStamp + 1))
+      if (!isCurrent()) return
       completed++
     }
-    await loadSpecs(); selectFirst(); message.value = '已將 ' + completed + ' 筆規格退回 UNFROZEN。'
-  } catch (reason) { error.value = '已完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '取消核准失敗。') }
+    if (!await loadSpecs(false) || !isCurrent()) return
+    selectFirst(); message.value = '已將 ' + completed + ' 筆規格退回 UNFROZEN。'
+    if (batchMarker) { clearWriteMarker(); batchMarker = null }
+  } catch (reason) { if (isCurrent()) error.value = '已確認完成 ' + completed + ' 筆；' + (reason instanceof Error ? reason.message : '取消核准失敗。') }
+  finally { if (batchMarker) { if (batchMarker.confirmed > 0 && !writeUncertain.value) markWriteUncertain(batchMarker); batchMarker = null } busy.value = false }
 }
 function openCopyDialog(): void {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
   if (!activeItem.value) { error.value = '請先選擇來源 QC Item。'; return }
   copyTargetNo.value = ''; copyState.value = 'both'; copyDialog.value = true
 }
 async function copyToItem(): Promise<void> {
+  if (busy.value || pageLoading.value || editorLoading.value || writeUncertain.value) return
+  const context = contextEpoch
+  const wasDev = devMock.value
   const source = activeItem.value; const target = items.value.find(row => row.qcItemNo === copyTargetNo.value)
   if (!source || !target) { error.value = '請選擇目標 QC Item。'; return }
   if (source.qcItemNo === target.qcItemNo) { error.value = '來源與目標 QC Item 不可相同。'; return }
   const sourceSpecs = source.factors.filter(row => row.factorSpec).map(row => row.factorNo).sort().join('|')
   const targetSpecs = target.factors.filter(row => row.factorSpec).map(row => row.factorNo).sort().join('|')
   if (sourceSpecs !== targetSpecs) { error.value = '來源與目標 QC Item 的 Spec Factor 不完全相同，無法複製。'; return }
+  busy.value = true
+  let writeConfirmed = false, copiedCount = 0
   try {
     let count = 0
     if (devMock.value) {
@@ -371,14 +587,41 @@ async function copyToItem(): Promise<void> {
       recordAudit('跨 QC Item 複製', source.qcItemNo + ' → ' + target.qcItemNo)
     } else {
       const copyType = copyState.value === 'both' ? 3 : copyState.value === 'unfrozen' ? 0 : 2
-      const result = await request<{ copiedCount?: number }>('/api/qc/spec-bases/copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromQcItemNo: source.qcItemNo, toQcItemNo: target.qcItemNo, copyType }) })
-      count = result?.copiedCount ?? 0
+      const result = await request<{ copiedCount: number }>('/api/qc/spec-bases/copy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromQcItemNo: source.qcItemNo, toQcItemNo: target.qcItemNo, copyType }) }, () => context === contextEpoch, false,
+        value => !!value && validStamp(value.copiedCount))
+      count = result.copiedCount
     }
-    copyDialog.value = false; await loadSpecs(); message.value = '已複製 ' + count + ' 筆規格至 ' + target.qcItemNo + '；副本均為 UNFROZEN。'
-  } catch (reason) { error.value = reason instanceof Error ? reason.message : '跨項目複製失敗。' }
+    writeConfirmed = true; copiedCount = count
+    if (context !== contextEpoch) return
+    copyDialog.value = false
+    const refreshed = await loadSpecs(false)
+    if (context !== contextEpoch) return
+    if (!refreshed) throw new Error('目前無法重新載入清單。')
+    message.value = '已複製 ' + count + ' 筆規格至 ' + target.qcItemNo + '；副本均為 UNFROZEN。'
+    if (!wasDev) clearWriteMarker()
+  } catch (reason) {
+    if (context === contextEpoch) {
+      if (writeConfirmed) {
+        if (!wasDev) markWriteUncertain({ confirmed: 1, pending: false, kind: 'single' })
+        copyDialog.value = false
+        error.value = '已複製 ' + copiedCount + ' 筆，但清單重新載入失敗。請重新查詢，勿重複送出。' + (reason instanceof Error ? ' ' + reason.message : '')
+      } else error.value = reason instanceof Error ? reason.message : '跨項目複製失敗。'
+    }
+  }
+  finally { if (writeConfirmed && context !== contextEpoch && !wasDev && !writeUncertain.value) markWriteUncertain({ confirmed: 1, pending: false, kind: 'single' }); busy.value = false }
 }
 function clearFactor(factorNo: string): void { setFactorValue(factorNo, '', '') }
-onMounted(() => { void loadPage() })
+onMounted(() => {
+  try {
+    const saved = window.sessionStorage.getItem(uncertainStorageKey)
+    if (saved) {
+      let marker: WriteMarker = { confirmed: 0, pending: true }
+      try { const parsed = JSON.parse(saved); if (Number.isSafeInteger(parsed?.confirmed) && parsed.confirmed >= 0 && typeof parsed.pending === 'boolean') marker = parsed } catch { /* older marker */ }
+      writeConfirmedCount.value = marker.confirmed; writeResultPending.value = marker.pending; writeNoticeKind.value = marker.kind ?? (marker.confirmed ? 'batch' : 'single'); writeUncertain.value = true
+    }
+  } catch { /* unavailable storage */ }
+  void loadPage()
+})
 </script>
 
 <template>
@@ -388,6 +631,7 @@ onMounted(() => { void loadPage() })
       <button class="qc-button" @click="emit('close')">關閉</button>
     </div>
     <div v-if="devMock" class="qc-dev-note">DEV 假資料模式：本頁變更只作用於記憶體假資料。</div>
+    <div v-if="writeUncertain" class="qc-message error" role="alert"><span v-if="writeConfirmedCount && writeNoticeKind === 'batch'">先前批次已確認完成 {{ writeConfirmedCount }} 筆。</span><span v-else-if="writeConfirmedCount">先前單筆寫入已確認成功。</span> <span v-if="writeResultPending">另有寫入結果尚待確認。</span> 請先核對原帳號與環境的資料，勿直接重送。 <button class="qc-button compact" :disabled="busy || writePending" @click="acknowledgeWriteUncertain">已核對</button></div>
     <div v-if="error" class="qc-message error" role="alert">{{ error }}</div>
     <div v-if="message" class="qc-message">{{ message }}</div>
 
@@ -396,7 +640,7 @@ onMounted(() => { void loadPage() })
       <div class="qc-scroll qc-item-scroll"><table class="qc-table">
         <thead><tr><th>QCItemNo</th><th>QCItemName</th><th>QCDataType</th><th>ChartType</th><th>SpecLineType</th><th>ComponentCollect</th><th>Unit</th><th>LotIsValid</th></tr></thead>
         <tbody>
-          <tr v-for="item in items" :key="item.qcItemNo" :class="{ selected: item.qcItemNo === selectedQcItemNo }" @click="chooseItem(item)">
+          <tr v-for="item in items" :key="item.qcItemNo" :class="{ selected: item.qcItemNo === selectedQcItemNo }" :aria-disabled="busy || pageLoading || editorLoading" @click="chooseItem(item)">
             <td>{{ item.qcItemNo }}</td><td>{{ item.qcItemName }}</td><td>{{ item.qcDataType }}</td><td>{{ item.chartType }}</td><td>{{ item.specLineType }}</td><td>{{ item.componentCollect }}</td><td>{{ item.unit }}</td><td>{{ item.lotIsValid }}</td>
           </tr>
           <tr v-if="!items.length"><td colspan="8" class="qc-empty">{{ busy ? '載入中…' : '沒有可用的計量 QC Item' }}</td></tr>
@@ -405,7 +649,7 @@ onMounted(() => { void loadPage() })
     </section>
 
     <section class="qc-status-bar" aria-label="規格狀態篩選">
-      <label v-for="filter in stateFilters" :key="filter.value"><input type="radio" name="qc-spec-state" :checked="issueState === filter.value" @change="setIssueState(filter.value)"> {{ filter.label }}</label>
+      <label v-for="filter in stateFilters" :key="filter.value"><input type="radio" name="qc-spec-state" :checked="issueState === filter.value" :disabled="busy || pageLoading || editorLoading" @change="setIssueState(filter.value)"> {{ filter.label }}</label>
       <span class="qc-current-item">目前 QC Item：<b>{{ activeItem?.qcItemNo || '未選擇' }}</b>　{{ activeItem?.qcItemName }}</span>
     </section>
 
@@ -421,8 +665,8 @@ onMounted(() => { void loadPage() })
               <th>Creator</th><th>CreateDate</th>
             </tr></thead>
             <tbody>
-              <tr v-for="row in visibleSpecs" :key="row.qcSpecSerialNo" :class="{ selected: row.qcSpecSerialNo === selectedSerial }" @click="chooseSpec(row, $event)">
-                <td><input type="checkbox" :checked="selectedSerials.includes(row.qcSpecSerialNo)" aria-label="選取品管規格" @click.stop @change="toggleSpecSelection(row, $event)"></td>
+              <tr v-for="row in visibleSpecs" :key="row.qcSpecSerialNo" :class="{ selected: row.qcSpecSerialNo === selectedSerial }" :aria-disabled="busy || pageLoading || editorLoading" @click="chooseSpec(row, $event)">
+                <td><input type="checkbox" :checked="selectedSerials.includes(row.qcSpecSerialNo)" :disabled="busy || pageLoading || editorLoading" aria-label="選取品管規格" @click.stop @change="toggleSpecSelection(row, $event)"></td>
                 <template v-for="factor in visibleFactors" :key="factor.factorNo">
                   <td>{{ row.factorValues[factor.factorNo] || '—' }}</td><td v-if="factor.showName">{{ row.factorDisplayValues[factor.factorNo] || '—' }}</td>
                 </template>
@@ -446,13 +690,13 @@ onMounted(() => { void loadPage() })
       </div>
 
       <aside class="qc-actions">
-        <button class="qc-button primary" :disabled="!activeItem || busy" @click="openEditor('ADD')">ADD (&amp;A)</button>
-        <button class="qc-button" :disabled="!activeSpec || busy" @click="openEditor('EDIT')">EDIT (&amp;E)</button>
-        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy" @click="deleteSpec">DEL (&amp;D)</button>
-        <button class="qc-button" :disabled="!activeSpec || busy" @click="openEditor('COPY')">Copy (&amp;C)</button>
-        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy" @click="approveSpec">Approve (&amp;Y)</button>
-        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy" @click="disapproveSpec">Disapprove (&amp;U)</button>
-        <button class="qc-button" :disabled="!activeItem || busy" @click="openCopyDialog">Copy2</button>
+        <button class="qc-button primary" :disabled="!activeItem || busy || pageLoading || editorLoading || writeUncertain" @click="openEditor('ADD')">ADD (&amp;A)</button>
+        <button class="qc-button" :disabled="!activeSpec || busy || pageLoading || editorLoading || writeUncertain" @click="openEditor('EDIT')">EDIT (&amp;E)</button>
+        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy || pageLoading || editorLoading || writeUncertain" @click="deleteSpec">DEL (&amp;D)</button>
+        <button class="qc-button" :disabled="!activeSpec || busy || pageLoading || editorLoading || writeUncertain" @click="openEditor('COPY')">Copy (&amp;C)</button>
+        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy || pageLoading || editorLoading || writeUncertain" @click="approveSpec">Approve (&amp;Y)</button>
+        <button class="qc-button" :disabled="(!selectedSpecs.length && !activeSpec) || busy || pageLoading || editorLoading || writeUncertain" @click="disapproveSpec">Disapprove (&amp;U)</button>
+        <button class="qc-button" :disabled="!activeItem || busy || pageLoading || editorLoading || writeUncertain" @click="openCopyDialog">Copy2</button>
         <div class="qc-action-spacer"></div>
         <button class="qc-button" @click="emit('close')">Close (&amp;X)</button>
       </aside>
@@ -506,7 +750,7 @@ onMounted(() => { void loadPage() })
           </fieldset>
         </div>
         <footer class="qc-modal-footer"><span v-if="error" class="qc-modal-error">{{ error }}</span><div class="qc-footer-buttons">
-          <button class="qc-button primary" :disabled="busy" @click="saveEditor(true)">Confirm</button><button class="qc-button" :disabled="busy" @click="editorMode = null">Close</button><button class="qc-button" :disabled="busy" @click="saveEditor(false)">Apply</button>
+          <button class="qc-button primary" :disabled="busy || writeUncertain" @click="saveEditor(true)">Confirm</button><button class="qc-button" :disabled="busy" @click="editorMode = null">Close</button><button class="qc-button" :disabled="busy || writeUncertain" @click="saveEditor(false)">Apply</button>
         </div></footer>
       </section>
     </div>
@@ -520,7 +764,7 @@ onMounted(() => { void loadPage() })
           </fieldset>
           <fieldset class="qc-fieldset"><legend>To QCItem</legend><label>QCItem<select v-model="copyTargetNo"><option value="">— 請選擇 —</option><option v-for="item in items.filter(row => row.qcItemNo !== selectedQcItemNo)" :key="item.qcItemNo" :value="item.qcItemNo">{{ item.qcItemNo }}　{{ item.qcItemName }}</option></select></label></fieldset>
         </div>
-        <footer class="qc-modal-footer"><span v-if="error" class="qc-modal-error">{{ error }}</span><div class="qc-footer-buttons"><button class="qc-button primary" @click="copyToItem">Confirm</button><button class="qc-button" @click="copyDialog = false">Close</button></div></footer>
+        <footer class="qc-modal-footer"><span v-if="error" class="qc-modal-error">{{ error }}</span><div class="qc-footer-buttons"><button class="qc-button primary" :disabled="busy || pageLoading || editorLoading || writeUncertain" @click="copyToItem">Confirm</button><button class="qc-button" @click="copyDialog = false">Close</button></div></footer>
       </section>
     </div>
   </main>
