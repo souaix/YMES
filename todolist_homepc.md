@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 物料子資料刪除版本候選（2026-12-04）
+- [ ] 屬性及供應商 DELETE 修前真 MVC／記憶體替身重現省略版本當 0 與重複參數只採一值；本機候選要求單一可解析 `dataStamp`，缺失／空白／非法／重複回 400 不進 repository，明確 0／1／-1 原樣傳入；24 項合成檢查含身份與 GET 及獨立窄審通過。app-browser 合成站驗兩端點 omission／empty／invalid／duplicate 400 且呼叫 +0，明確 0／27 回 204 且呼叫 +1；未連正式 DB、候選未部署。此僅修缺版本，供應商大小寫鍵多列、NULL/0 `COALESCE` 與其他 DTO 版本預設仍待處理；詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+
+
 ## 舊流程主檔 API 稽核身分候選（2026-12-04）
 - [ ] `/api/processes` 七項寫入要求唯一已認證身分的唯一非空 NameIdentifier，不回退顯示名稱／固定帳號；真 MVC／合成身分／記憶體 repository 修前重現、修後 73 項及獨立窄審通過，產品 114／物料 42／作業站 23 項回歸通過。app-browser 合成站驗 Name-only／重複 UserNo 各七寫 401 且呼叫 +0、GET 200、合法及未認證身分排前各七寫成功且 actor 為 `QA-USER`。真 cookie 僅靜態比對，正式 DB／流程圖未驗、候選未部署。此非 `/api/process-basis` 新契約，詳 [流程基本資料](docs/modules/PRS/流程基本資料.md)。
 

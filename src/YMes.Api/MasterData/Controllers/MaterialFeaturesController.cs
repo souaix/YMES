@@ -2,6 +2,7 @@ using MES.Api.Data;
 using MES.Contracts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using System.Globalization;
 using System.Security.Claims;
 
 namespace MES.Api.Controllers;
@@ -26,7 +27,11 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
 
     [HttpDelete("{no}/properties/{propertyNo}")]
     [MaterialFeatureActorRequired]
-    public IActionResult DeleteProperty(string no, string propertyNo, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterialProperty(no, propertyNo, dataStamp, ActorUserNo));
+    public IActionResult DeleteProperty(string no, string propertyNo, [FromQuery] int dataStamp)
+    {
+        if (!HasSingleDataStamp(dataStamp)) return Problem(statusCode: 400, title: "物料子資料操作失敗", detail: "刪除時必須明確提供單一有效的 dataStamp。 ");
+        return ExecuteAction(() => repository.DeleteMaterialProperty(no, propertyNo, dataStamp, ActorUserNo));
+    }
 
     [HttpPost("{no}/properties/{propertyNo}/approve")]
     [MaterialFeatureActorRequired]
@@ -56,7 +61,11 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
 
     [HttpDelete("{no}/vendors/{vendorNo}")]
     [MaterialFeatureActorRequired]
-    public IActionResult DeleteVendor(string no, string vendorNo, [FromQuery] int dataStamp) => ExecuteAction(() => repository.DeleteMaterialVendor(no, vendorNo, dataStamp, ActorUserNo));
+    public IActionResult DeleteVendor(string no, string vendorNo, [FromQuery] int dataStamp)
+    {
+        if (!HasSingleDataStamp(dataStamp)) return Problem(statusCode: 400, title: "物料子資料操作失敗", detail: "刪除時必須明確提供單一有效的 dataStamp。 ");
+        return ExecuteAction(() => repository.DeleteMaterialVendor(no, vendorNo, dataStamp, ActorUserNo));
+    }
 
     [HttpGet("{no}/gum-hour")]
     public IActionResult GumHour(string no) => Execute(() => Ok(repository.GetMaterialGumHour(no)));
@@ -89,6 +98,10 @@ public sealed class MaterialFeaturesController(PostgresMasterDataRepository repo
         }
         return Ok(results);
     }
+
+    private bool HasSingleDataStamp(int boundValue) =>
+        Request.Query.TryGetValue("dataStamp", out var values) && values.Count == 1 &&
+        int.TryParse(values[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed == boundValue;
 
     private IActionResult Execute(Func<IActionResult> action)
     {

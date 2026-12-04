@@ -1,0 +1,29 @@
+using MES.Contracts;
+
+namespace MES.Api.Controllers { public sealed record MasterDataCommandRequest(int DataStamp); }
+namespace MES.Api.Data
+{
+    public sealed class PostgresMasterDataRepository
+    {
+        public int Calls { get; private set; }
+        public int LastStamp { get; private set; }
+        public string LastActor { get; private set; } = "";
+        public void DeleteMaterialProperty(string no,string property,int stamp,string actor) { Calls++; LastStamp=stamp; LastActor=actor; }
+        public void DeleteMaterialVendor(string no,string vendor,int stamp,string actor) { Calls++; LastStamp=stamp; LastActor=actor; }
+        public IReadOnlyList<MaterialPropertyDto> GetMaterialProperties(string no) { Calls++; return []; }
+        public IReadOnlyList<MaterialVendorDto> GetMaterialVendors(string no) { Calls++; return []; }
+        public IReadOnlyList<MaterialOptionDto> GetMaterialTypes()=>throw new NotImplementedException();
+        public IReadOnlyList<MaterialOptionDto> GetMaterialUnits()=>throw new NotImplementedException();
+        public IReadOnlyList<MaterialOptionDto> GetMaterialUnitTypes()=>throw new NotImplementedException();
+        public MaterialPropertyDto SaveMaterialProperty(string no,MaterialPropertyWriteRequest request,string actor)=>throw new NotImplementedException();
+        public MaterialPropertyDto ApproveMaterialProperty(string no,string property,int stamp,string actor)=>throw new NotImplementedException();
+        public MaterialQCItemsDto GetMaterialQCItems(string no)=>throw new NotImplementedException();
+        public MaterialQCItemLibraryDto GetMaterialQCItemLibrary(string no)=>throw new NotImplementedException();
+        public void SaveMaterialQCItems(string no,MaterialQCItemsWriteRequest request,string actor)=>throw new NotImplementedException();
+        public MaterialVendorDto SaveMaterialVendor(string no,MaterialVendorWriteRequest request,string actor,bool update)=>throw new NotImplementedException();
+        public MaterialGumHourDto GetMaterialGumHour(string no)=>throw new NotImplementedException();
+        public MaterialGumHourDto SaveMaterialGumHour(string no,MaterialGumHourWriteRequest request,string actor)=>throw new NotImplementedException();
+        public MaterialDto CreateMaterial(MaterialWriteRequest request,string actor)=>throw new NotImplementedException();
+        public string ResolveMaterialUnitType(string unit)=>throw new NotImplementedException();
+    }
+}
