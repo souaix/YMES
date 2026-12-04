@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## QC 匯入共用契約（2026-12-04）
+- [ ] 本機純函式候選固定 V1 完整有序 raw-row bytes hash、同 UUID 模組／actor／內容衝突、不可變快照與 unknown 後停止；29 項 source-link 測試及獨立窄審通過。app-browser 隔離頁已驗同 batch Match、不同 actor／module／內容 Conflict、不同 batch DifferentRequest、Unknown 後禁止下一列；僅測純函式，不具持久冪等。尚未接 API、正式登入或資料庫，不能防重或解禁匯入。待定 raw bytes 序列化／UTF-8 正規化與數量大小上限、環境及身分 scope、持久 manifest／逐列交易 receipt／併發鎖、崩潰對帳與舊 UI 接線；須以隔離 PostgreSQL 和實際客戶端瀏覽器驗證後再評估部署。詳 [QC 共用匯入契約](docs/modules/QC/共用匯入契約.md)。
+
+
 ## QC217 設備品檢資料安全待辦（2026-12-04）
 - [ ] 隔離 HTTP 測試重現定期品檢時間鍵 `N/A` 經舊路由編碼後，修改、刪除及核准無法正確處理；家用候選正在修正，尚未驗收或部署。
 - [ ] 靜態檢查發現大小寫／前後空白不同的 OP 或設備原鍵可能被正規化而命中另一筆；不同週期共用明細的並行更新也需同組交易鎖與共享版本核對。尚未確認正式資料存在同名或已受影響；需以獨立 PostgreSQL 合成資料驗證原鍵、空組競態、固定鎖序及回滾後再部署。
