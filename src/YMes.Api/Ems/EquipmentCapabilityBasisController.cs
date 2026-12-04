@@ -45,9 +45,11 @@ public sealed class EquipmentCapabilityBasisController(
     }
 
     [HttpPut("item")]
-    public IActionResult Update([FromQuery] string capItem, [FromBody] EquipmentCapabilityBasisUpdateRequest request)
+    public IActionResult Update([FromQuery] string capItem, [FromBody] EquipmentCapabilityBasisUpdateBody request)
     {
-        try { return Ok(repository.Update(capItem, request, Actor)); }
+        if (request.DataStampCount != 1)
+            return Problem(statusCode: 400, title: "設備能力項目無法修改", detail: "修改時必須明確提供單一有效的 dataStamp。");
+        try { return Ok(repository.Update(capItem, new EquipmentCapabilityBasisUpdateRequest(request.Description, request.DataStamp), Actor)); }
         catch (EquipmentCapabilityBasisRuleException ex) { return Problem(statusCode: ex.StatusCode, title: "設備能力項目無法修改", detail: ex.Message); }
         catch (NpgsqlException ex) { return DatabaseProblem(ex, "修改", Actor); }
     }
@@ -74,4 +76,14 @@ public sealed class EquipmentCapabilityBasisController(
         logger.LogWarning("EMS equipment capability basis {Operation} failed ({ErrorType}) for {Actor}", operation, ex.GetType().Name, actor);
         return Problem(statusCode: 503, title: $"設備能力項目{operation}失敗", detail: "目前無法完成資料庫操作，請重新查詢確認後再重試。");
     }
+}
+
+// This HTTP-only type tracks duplicate JSON fields without changing the public repository record.
+public sealed class EquipmentCapabilityBasisUpdateBody
+{
+    private long dataStamp;
+
+    public string? Description { get; set; }
+    public long DataStamp { get => dataStamp; set { dataStamp = value; if (DataStampCount < 2) DataStampCount++; } }
+    [System.Text.Json.Serialization.JsonIgnore] public int DataStampCount { get; private set; }
 }

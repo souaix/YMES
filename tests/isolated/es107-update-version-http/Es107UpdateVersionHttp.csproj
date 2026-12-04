@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../src/YMes.Api/Ems/EquipmentCapabilityBasisController.cs" Link="EquipmentCapabilityBasisController.cs" />
+    <Compile Include="obj/ExtractedUpdateRequest.cs" />
+  </ItemGroup>
+</Project>

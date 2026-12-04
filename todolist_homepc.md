@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## ES107 修改版本候選（2026-12-04）
+- [ ] ES107 能力項目 PUT 的 JSON `dataStamp` 須明確出現一次；真 MVC／合成身分／記憶體 spy 修前重現缺漏或重複會進 repository，新版以專用 body DTO 保留原公開 repository record，23 項、獨立複審及完整 API build 通過。app-browser 合成站驗缺失／null／無效／重複／跳脫重複五項 400 且 spy +0、明確 0／1 兩項 200 且 spy +1，Create 缺版本 200 且 spy +1。未連正式 DB、未部署；外部 .NET 直接呼叫 controller 的簽章相容性未驗，DB NULL／0、提交後回讀、原鍵及併發不屬本修正；詳 [隔離測試](tests/isolated/es107-update-version-http/README.md)。
+
+
 ## 物料主檔修改版本候選（2026-12-04）
 - [ ] PUT 要求 JSON body 單一明確 `dataStamp`；修前真 MVC／記憶體 spy 重現漏值、重複及別名放行，修後含身份／GET 回歸 57 項通過，獨立複審重跑亦通過，明確 0／1／-1 與數字字串保持既有綁定。app-browser 隔離合成站確認 PUT 缺／null／無效／重複／跳脫重複回 400 且寫入 +0，明確 0／1 回 200 且 +1，POST 缺版本回 201；匯入新增路徑未改但未實測。未連正式 DB、未部署；其他寫入、NULL/0 及大小寫原鍵多列風險仍待處理。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 
