@@ -1,5 +1,17 @@
 # ACC STATE CHANGE DESCRIPTION 配件狀態變更原因輸入
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLQCREASONBASIS`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLQCREASONBASIS_columns_metadata.json)。
+- `TBLQCREASONSUBTYPEBASIS`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLQCREASONSUBTYPEBASIS_columns_metadata.json)。
+
+
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLEMSACCESSORYSTATELOG](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEMSACCESSORYSTATELOG_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 ## 2026-12-04 MESTEST 結構查核補記
 
 - 指定 owner `MESTEST` 在本次帳號可見範圍取得 Oracle 原生 TABLE DDL 及字典結果：[TBLEMSACCESSORYREASONS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLEMSACCESSORYREASONS_metadata.json)、[TBLUSRGROUPPRIV_CLASS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLUSRGROUPPRIV_CLASS_metadata.json)。

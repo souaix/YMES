@@ -1,5 +1,12 @@
 # SCRAPSTOCKIN_TP 不良品入庫至 TipTop ERP（WP611）
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLQCREASONBASIS`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLQCREASONBASIS_columns_metadata.json)。
+- `TBLWIPLOTLOG_REPORT`：[索引](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPLOTLOG_REPORT_indexes_metadata.json)。
+
+
 ## 來源與範圍
 
 - 功能清冊 FunctionNo：`SCRAPSTOCKIN_TP`、FunctionKey：`WP611`；清冊分類為「未掛入 MenuItem」。Vue DEV fallback 有測試入口，不代表正式選單或授權已新增。

@@ -1,5 +1,10 @@
 # PDI03 配件群組維護作業
 
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLEQPACCESSORYCATEGORY](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEQPACCESSORYCATEGORY_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 - 2026-12-03 家用端 PPK／SSH 對 PostgreSQL `ymes`（system ID `7483802566828922547`）只讀核查：全 schema 找不到 `tblPRDAccessoryGroup`、`tblPRDAccessoryGroup_Sub`、`tblPRDAccessoryRelease` 的同名或去底線等價 relation/type；repo 尚無三表可信 DDL，須公司補同版來源，不可依 IL 欄位推建。`"YMES".tbleqpaccessorycategory`、`tbleqpaccessorytype`、`tbleqpaccessorybasis` 均已存在、owner postgres、`ymes_app` 表 SELECT 均為 false；三者 Oracle source DDL／PG reference 已在 repo，前兩者分別有 0162／0158 migration，切勿重建或重索已交 DDL。正式讀取仍須先核實 Function／資料範圍權限；未讀業務列、未修改遠端。
 
 ## 功能與入口

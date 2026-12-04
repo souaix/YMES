@@ -1,0 +1,484 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLSPCVARFACTORONLINE",
+    "scope":  "Oracle dictionary supplemental scope: Columns; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "SPCSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "1500",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "1500"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "FACTORSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "QCITEMNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "25",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "25"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "LOTNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "5",
+                                     "COLUMN_NAME":  "LOTSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "55",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "55"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "6",
+                                     "COLUMN_NAME":  "RETESTLOTNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "55",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "55"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "7",
+                                     "COLUMN_NAME":  "CREATOR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "10",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "10"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "8",
+                                     "COLUMN_NAME":  "CREATEDATE",
+                                     "DATA_TYPE":  "DATE",
+                                     "DATA_LENGTH":  "7",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "9",
+                                     "COLUMN_NAME":  "RESULT",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "10",
+                                     "COLUMN_NAME":  "ERFNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "20",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "20"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "11",
+                                     "COLUMN_NAME":  "EXCLUDED",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "12",
+                                     "COLUMN_NAME":  "GROUPNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "25",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "25"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "13",
+                                     "COLUMN_NAME":  "GSPCSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "14",
+                                     "COLUMN_NAME":  "LOGGROUPSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "15",
+                                     "COLUMN_NAME":  "SHORTRUNSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "50",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "50"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "16",
+                                     "COLUMN_NAME":  "MEMO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "300",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "300"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "17",
+                                     "COLUMN_NAME":  "MEMOCOLOR",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "18",
+                                     "COLUMN_NAME":  "MO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "19",
+                                     "COLUMN_NAME":  "PRODUCT",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "20",
+                                     "COLUMN_NAME":  "EQUIPMENT",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "21",
+                                     "COLUMN_NAME":  "BR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "22",
+                                     "COLUMN_NAME":  "CUSTOMER",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "23",
+                                     "COLUMN_NAME":  "OP",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "24",
+                                     "COLUMN_NAME":  "PREOPNO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "25",
+                                     "COLUMN_NAME":  "PROCESS",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "26",
+                                     "COLUMN_NAME":  "MTLVENDOR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "27",
+                                     "COLUMN_NAME":  "EQPTYPE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "28",
+                                     "COLUMN_NAME":  "EMPLOYEE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "29",
+                                     "COLUMN_NAME":  "MATERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "30",
+                                     "COLUMN_NAME":  "LINE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "31",
+                                     "COLUMN_NAME":  "VERSION",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "32",
+                                     "COLUMN_NAME":  "MONO",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "33",
+                                     "COLUMN_NAME":  "POSION",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "34",
+                                     "COLUMN_NAME":  "THINKNESS",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "35",
+                                     "COLUMN_NAME":  "THICKNESS",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "36",
+                                     "COLUMN_NAME":  "AL_SPEC",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "37",
+                                     "COLUMN_NAME":  "CONDITION",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "38",
+                                     "COLUMN_NAME":  "F_1_FORCE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "39",
+                                     "COLUMN_NAME":  "F_1_POWER",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "40",
+                                     "COLUMN_NAME":  "F_1ST_TIME",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "41",
+                                     "COLUMN_NAME":  "F_2_FORCE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "42",
+                                     "COLUMN_NAME":  "F_2_POWER",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "43",
+                                     "COLUMN_NAME":  "F_2ST_TIME",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "44",
+                                     "COLUMN_NAME":  "LOOP_HEIGHT",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "45",
+                                     "COLUMN_NAME":  "WIRE_DIAMETER",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "46",
+                                     "COLUMN_NAME":  "DEVICE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "47",
+                                     "COLUMN_NAME":  "SHIFT",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "48",
+                                     "COLUMN_NAME":  "BATH_LOCATION",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "49",
+                                     "COLUMN_NAME":  "DEVICE_A",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "50",
+                                     "COLUMN_NAME":  "DEVICE_B",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "51",
+                                     "COLUMN_NAME":  "FM",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "52",
+                                     "COLUMN_NAME":  "MEASURE_OPERATOR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "53",
+                                     "COLUMN_NAME":  "MEASURING_MACHINE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "54",
+                                     "COLUMN_NAME":  "OPERATOR",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "55",
+                                     "COLUMN_NAME":  "POSITION",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "56",
+                                     "COLUMN_NAME":  "SUBSTRATE_MATERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "57",
+                                     "COLUMN_NAME":  "STATE",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "61",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "61"
+                                 }
+                             ]
+                }
+}

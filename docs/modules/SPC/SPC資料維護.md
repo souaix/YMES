@@ -1,5 +1,16 @@
 # SC201 SPC 資料維護（SPC DATA）
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLSPCATTBASISLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCATTBASISLOG_columns_metadata.json)。
+- `TBLSPCATTDETAILLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCATTDETAILLOG_columns_metadata.json)。
+- `TBLSPCVARDETAILLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARDETAILLOG_columns_metadata.json)。
+- `TBLSPCVARFACTORLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARFACTORLOG_columns_metadata.json)。
+- `TBLSPCVARLIMITCONTENT`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARLIMITCONTENT_columns_metadata.json)。
+- `TBLSPCVARSTATISTICLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARSTATISTICLOG_columns_metadata.json)。
+
+
 ## 選單與原始碼
 
 - 選單識別：Module `SPC`、FunctionNo `SPC DATA`、FunctionKey `SC201`、Form `frmQueryData_THEIL_BU1`、ExecutionFile `SC_QueryData_THEIL_BU1.dll`，分類 SPC分析。

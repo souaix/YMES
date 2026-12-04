@@ -1,5 +1,16 @@
 # RTS01 電性測試資料查詢
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLWIPLOTLOG_REPORT`：[索引](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPLOTLOG_REPORT_indexes_metadata.json)。
+
+
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLSYSTESTRECIPEBASIS](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSYSTESTRECIPEBASIS_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 ## 選單與來源
 
 - 清冊：RPT「報表管理」→「行業包」→「電性測試資料查詢」，FunctionNo `B_ELECTRICAL TEST DATA QUERY`、FunctionKey `RTS01`、Form `frmElectricalTestDataQuery`、ExecutionFile `RT_B_ElectricalTestData.dll`。

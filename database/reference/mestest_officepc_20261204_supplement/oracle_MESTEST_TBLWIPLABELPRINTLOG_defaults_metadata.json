@@ -1,0 +1,83 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLWIPLABELPRINTLOG",
+    "scope":  "Oracle dictionary supplemental scope: Defaults; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "defaults":  {
+                     "status":  "OK",
+                     "rows":  [
+                                  {
+                                      "COLUMN_NAME":  "LABELPRINTID",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LABELSOURCE",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LABELTYPE",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LABELNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "MONO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRODUCTNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRODUCTVERSION",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "OPNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LOTNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTKEYFIELD",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTKEYVALUE",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTUSERNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTCOMPUTERNAME",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTAPPLICATION",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTDATE",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "PRINTLABELQTY",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LABELCONTENT",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "REPRINTSTATUS",
+                                      "DATA_DEFAULT":  null
+                                  }
+                              ]
+                 }
+}

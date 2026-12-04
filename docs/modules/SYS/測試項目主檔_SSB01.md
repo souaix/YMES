@@ -1,5 +1,10 @@
 # SSB01 測試項目主檔
 
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLSYSTESTRECIPEBASIS](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSYSTESTRECIPEBASIS_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 ## 目的與範圍
 
 SSB01 管理 MES 測試參數定義，供來料測試、廠內測試與 EDC 製程使用。公司端交付包含 WinForms 行為核對、Vue 3 DEV 合成資料互動、規格和家用端 API／schema handoff；不連 YMES PostgreSQL、不實作正式 API、不執行 Oracle DDL。

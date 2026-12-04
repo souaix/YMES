@@ -1,5 +1,16 @@
 # RTP01 WaferMap 報表查詢
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLWIPCONT_COMPONENT`：[索引](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPCONT_COMPONENT_indexes_metadata.json)。
+
+
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLOEMOPROPERTY](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLOEMOPROPERTY_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 ## 2026-12-04 MESTEST 結構查核補記
 
 - 指定 owner `MESTEST` 在本次帳號可見範圍取得 Oracle 原生 TABLE DDL 及字典結果：[TBL_CPWIPWAFERBINDEFINE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINDEFINE_metadata.json)、[TBL_CPWIPWAFERBINSUMMARY](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_CPWIPWAFERBINSUMMARY_metadata.json)、[TBL_PWIPWAFERBIN_EXT](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBL_PWIPWAFERBIN_EXT_metadata.json)。

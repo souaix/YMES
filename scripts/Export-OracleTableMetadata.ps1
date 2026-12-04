@@ -5,13 +5,22 @@ param(
     [Parameter(Mandatory = $true)][object]$Connection,
     [Parameter(Mandatory = $true)][object[]]$Objects,
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [switch]$SkipTableDdl
+    [switch]$SkipTableDdl,
+    [ValidateSet('Full', 'Columns', 'Defaults', 'Constraints', 'Indexes', 'Triggers')][string]$MetadataScope = 'Full',
+    [string[]]$DdlNames = @()
 )
 
 Set-StrictMode -Version 2
 $ErrorActionPreference = 'Stop'
 if ($Connection.State.ToString() -ne 'Open') { throw 'An open Oracle connection is required.' }
 if (-not (Test-Path -LiteralPath $OutputDirectory -PathType Container)) { throw 'Output directory must already exist.' }
+if ($MetadataScope -in @('Full', 'Columns', 'Defaults', 'Constraints') -and $DdlNames.Count -gt 0) { throw 'DdlNames is only supported for Indexes or Triggers scope.' }
+if ($MetadataScope -ne 'Full' -and $SkipTableDdl) { throw 'SkipTableDdl is only supported for Full scope; scoped exports never request table DDL.' }
+$requestedDdlNames = @($DdlNames | ForEach-Object {
+    $name = ([string]$_).ToUpperInvariant()
+    if ($name -notmatch '^[A-Z][A-Z0-9_$#]{0,127}$') { throw 'DDL names must be unquoted Oracle identifiers.' }
+    $name
+} | Select-Object -Unique)
 
 function Get-SafeErrorCode($Exception) {
     $current = $Exception
@@ -72,7 +81,10 @@ function Get-ObjectDdl([string]$Type, [string]$Owner, [string]$Name) {
     }
 }
 
-$nls = Invoke-ReadQuery "SELECT PARAMETER, VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER IN ('NLS_CHARACTERSET', 'NLS_NCHAR_CHARACTERSET', 'NLS_LENGTH_SEMANTICS') ORDER BY PARAMETER" @{}
+$nls = $null
+if ($MetadataScope -in @('Full', 'Columns')) {
+    $nls = Invoke-ReadQuery "SELECT PARAMETER, VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER IN ('NLS_CHARACTERSET', 'NLS_NCHAR_CHARACTERSET', 'NLS_LENGTH_SEMANTICS') ORDER BY PARAMETER" @{}
+}
 $seen = @{}
 foreach ($item in $Objects) {
     $owner = ([string]$item.Owner).ToUpperInvariant()
@@ -84,6 +96,56 @@ foreach ($item in $Objects) {
     if ($seen.ContainsKey($key)) { continue }
     $seen[$key] = $true
     $bind = @{ owner = $owner; table_name = $table }
+    if ($MetadataScope -ne 'Full') {
+        $path = Join-Path $OutputDirectory ("oracle_{0}_{1}_{2}_metadata.json" -f $owner, $table, $MetadataScope.ToLowerInvariant())
+        if (Test-Path -LiteralPath $path) { throw 'Scoped output already exists; choose another output directory to preserve prior evidence.' }
+        $meta = [ordered]@{
+            owner = $owner; table = $table
+            scope = "Oracle dictionary supplemental scope: $MetadataScope; no business rows"
+            visibility_note = 'Zero ALL_* rows can mean absent or inaccessible; do not infer absence.'
+        }
+        $ddls = New-Object 'System.Collections.Generic.List[object]'
+        $matchedNames = @{}
+        if ($MetadataScope -eq 'Columns') {
+            $meta.nls_database_parameters = $nls
+            $meta.columns = Invoke-ReadQuery 'SELECT COLUMN_ID, COLUMN_NAME, DATA_TYPE, DATA_LENGTH, CHAR_USED, CHAR_LENGTH FROM ALL_TAB_COLS WHERE OWNER = :owner AND TABLE_NAME = :table_name ORDER BY COLUMN_ID, INTERNAL_COLUMN_ID' $bind
+        }
+        elseif ($MetadataScope -eq 'Defaults') {
+            $meta.defaults = Invoke-ReadQuery 'SELECT COLUMN_NAME, DATA_DEFAULT FROM ALL_TAB_COLS WHERE OWNER = :owner AND TABLE_NAME = :table_name ORDER BY COLUMN_ID, INTERNAL_COLUMN_ID' $bind
+        }
+        elseif ($MetadataScope -eq 'Constraints') {
+            $meta.constraints = Invoke-ReadQuery 'SELECT OWNER, CONSTRAINT_NAME, CONSTRAINT_TYPE, STATUS, VALIDATED, DEFERRABLE, DEFERRED, R_OWNER, R_CONSTRAINT_NAME, DELETE_RULE, INDEX_OWNER, INDEX_NAME, SEARCH_CONDITION FROM ALL_CONSTRAINTS WHERE OWNER = :owner AND TABLE_NAME = :table_name ORDER BY CONSTRAINT_NAME' $bind
+            $meta.constraint_columns = Invoke-ReadQuery 'SELECT OWNER, CONSTRAINT_NAME, COLUMN_NAME, POSITION FROM ALL_CONS_COLUMNS WHERE OWNER = :owner AND TABLE_NAME = :table_name ORDER BY CONSTRAINT_NAME, POSITION' $bind
+            $meta.foreign_key_references = Invoke-ReadQuery 'SELECT C.OWNER, C.CONSTRAINT_NAME, C.R_OWNER, C.R_CONSTRAINT_NAME, R.TABLE_NAME AS REFERENCED_TABLE, L.POSITION, L.COLUMN_NAME AS LOCAL_COLUMN, RC.COLUMN_NAME AS REFERENCED_COLUMN FROM ALL_CONSTRAINTS C LEFT JOIN ALL_CONSTRAINTS R ON R.OWNER = C.R_OWNER AND R.CONSTRAINT_NAME = C.R_CONSTRAINT_NAME LEFT JOIN ALL_CONS_COLUMNS L ON L.OWNER = C.OWNER AND L.CONSTRAINT_NAME = C.CONSTRAINT_NAME LEFT JOIN ALL_CONS_COLUMNS RC ON RC.OWNER = R.OWNER AND RC.CONSTRAINT_NAME = R.CONSTRAINT_NAME AND RC.POSITION = L.POSITION WHERE C.OWNER = :owner AND C.TABLE_NAME = :table_name AND C.CONSTRAINT_TYPE = ''R'' ORDER BY C.CONSTRAINT_NAME, L.POSITION' $bind
+        }
+        elseif ($MetadataScope -eq 'Indexes') {
+            $meta.indexes = Invoke-ReadQuery 'SELECT OWNER, INDEX_NAME, TABLE_OWNER, TABLE_NAME, INDEX_TYPE, UNIQUENESS, STATUS, PARTITIONED, VISIBILITY FROM ALL_INDEXES WHERE TABLE_OWNER = :owner AND TABLE_NAME = :table_name ORDER BY OWNER, INDEX_NAME' $bind
+            $meta.index_columns = Invoke-ReadQuery 'SELECT INDEX_OWNER, INDEX_NAME, COLUMN_NAME, COLUMN_POSITION, COLUMN_LENGTH, DESCEND FROM ALL_IND_COLUMNS WHERE TABLE_OWNER = :owner AND TABLE_NAME = :table_name ORDER BY INDEX_OWNER, INDEX_NAME, COLUMN_POSITION' $bind
+            $meta.index_expressions = Invoke-ReadQuery 'SELECT INDEX_OWNER, INDEX_NAME, COLUMN_POSITION, COLUMN_EXPRESSION FROM ALL_IND_EXPRESSIONS WHERE TABLE_OWNER = :owner AND TABLE_NAME = :table_name ORDER BY INDEX_OWNER, INDEX_NAME, COLUMN_POSITION' $bind
+            foreach ($index in $meta.indexes.rows) {
+                if ($requestedDdlNames -contains $index.INDEX_NAME) {
+                    $matchedNames[$index.INDEX_NAME] = $true
+                    $ddls.Add([pscustomobject]@{ type = 'INDEX'; owner = $index.OWNER; name = $index.INDEX_NAME; result = (Get-ObjectDdl 'INDEX' $index.OWNER $index.INDEX_NAME) })
+                }
+            }
+        }
+        elseif ($MetadataScope -eq 'Triggers') {
+            $meta.triggers = Invoke-ReadQuery 'SELECT OWNER, TRIGGER_NAME, TRIGGER_TYPE, TRIGGERING_EVENT, TABLE_OWNER, TABLE_NAME, STATUS, WHEN_CLAUSE FROM ALL_TRIGGERS WHERE TABLE_OWNER = :owner AND TABLE_NAME = :table_name ORDER BY OWNER, TRIGGER_NAME' $bind
+            foreach ($trigger in $meta.triggers.rows) {
+                if ($requestedDdlNames -contains $trigger.TRIGGER_NAME) {
+                    $matchedNames[$trigger.TRIGGER_NAME] = $true
+                    $ddls.Add([pscustomobject]@{ type = 'TRIGGER'; owner = $trigger.OWNER; name = $trigger.TRIGGER_NAME; result = (Get-ObjectDdl 'TRIGGER' $trigger.OWNER $trigger.TRIGGER_NAME) })
+                }
+            }
+        }
+        if ($MetadataScope -in @('Indexes', 'Triggers')) {
+            $meta.requested_ddl_names = $requestedDdlNames
+            $meta.unmatched_ddl_names = @($requestedDdlNames | Where-Object { -not $matchedNames.ContainsKey($_) })
+            $meta.ddl = @($ddls.ToArray())
+        }
+        $meta | ConvertTo-Json -Depth 20 | Out-File -LiteralPath $path -Encoding utf8
+        continue
+    }
     $meta = [ordered]@{
         owner = $owner; table = $table
         scope = 'Oracle dictionary and DBMS_METADATA only; no business rows'

@@ -1,5 +1,11 @@
 # RTB03 Wafer Map 電性測試圖表
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLWIPLOTLOG_REPORT`：[索引](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPLOTLOG_REPORT_indexes_metadata.json)。
+
+
 ## 功能與來源
 
 - 清冊：RPT「報表管理」→「行業包」→「Wafer Map電性測試圖表」，FunctionNo `B_WAFER MAP TEST CHART`、FunctionKey `RTB03`、ExecutionFile `RT_B_WaferMAPTestChart.dll`。
