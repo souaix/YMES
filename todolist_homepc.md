@@ -18,6 +18,7 @@
 - [ ] 目前 repository 將 `PostgresException` 視為該列已回復並繼續，但 commit／rollback 失敗時不能僅憑例外推定結果；先設計保守 fail-closed 行為，不能把不明結果當可重試失敗。舊客戶端僅認成功／失敗兩態，需版本化或 opt-in 四態回應，分別表示已確認成功、已確認拒絕、結果不明與未執行；遇不明停止後續，並驗證逐列識別、舊客戶端相容、畫面防重送與隔離交易邊界。程序中斷或回應遺失仍需 server 持久化冪等與對帳；目前尚未實作或驗正式 DB。
 - [ ] 真 MVC／合成逐列替身重現失聯後 500 丟失先前結果，UI 候選補結果不明、重送及 DEV 帳號資料分隔，另修離頁後舊回應導頁／下載；54 項合成 Vue 檢查、局部型檢與獨立複審通過，新版 app-browser 驗成功與缺列。待完整 App／正式驗收，跨重整仍需 server 冪等；詳 [QC214 模組](docs/modules/QC/計量品管項目匯入.md)。
 ## QC215 匯入中斷與部分成功
+- [ ] 匯入暫停候選尚未部署：真 MVC／記憶體 spy 9 項測試確認 import 在 repository 前回 503、連續重送不進寫入，check／preview／template 原行為不變；部署後正式匯入暫時不能寫入。31 項 source-link 合成測試重現原逐列迴圈對 PostgresException 宣稱回復並繼續，不代表真 PostgreSQL 交易驗證。app-browser 隔離站已驗 preview／check 200、兩次 import 503 且寫入 +0、template 原 503、匿名 import 401；不代表已部署或正式 DB 驗證。上版須處理已在途請求、先前不明結果與其他寫入路徑，解禁前須完成 server 持久化冪等、可辨識逐列結果與隔離 PostgreSQL 交易驗證。詳 [QC215 模組](docs/modules/QC/計數品管項目匯入.md)。
 - [ ] 真 MVC／合成逐列執行器已重現第二列連線例外使 HTTP 500 丟失第一列結果，15 項控制流檢查及獨立複審通過；不代表真 DB commit 已觀察。畫面候選加結果不明、重送及 DEV 帳號資料分隔，另修離頁後舊回應導頁／下載；55 項合成 setup 測試、型檢、獨立複審及新版 app-browser 指定合成操作通過，後續仍需完整 App／正式驗收及 server 持久化冪等，詳 [QC215 模組](docs/modules/QC/計數品管項目匯入.md)。
 
 ## SC216 日期邊界候選

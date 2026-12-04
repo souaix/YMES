@@ -29,11 +29,10 @@ public sealed class Qc215Controller(NpgsqlDataSource dataSource) : ControllerBas
 
     [HttpPost("import")]
     [RequestSizeLimit(2L * 1024 * 1024)]
-    public IActionResult Import([FromBody] Qc215ImportRequest? request) => Execute(() =>
-    {
-        if (request is null) throw new Qc215RuleException(400, "請提供要儲存的資料列。");
-        return Ok(new { rows = _repository.Process(request, Actor, save: true) });
-    });
+    public IActionResult Import([FromBody] Qc215ImportRequest? request) => Problem(
+        statusCode: StatusCodes.Status503ServiceUnavailable,
+        title: "QC215 匯入暫停",
+        detail: "匯入寫入目前暫停。若之前曾送出匯入，請先確認資料實際結果，再進行後續處理。");
 
     [HttpGet("template")]
     public IActionResult Template() => Problem(
