@@ -217,12 +217,7 @@ public sealed class Wp305EquipmentOnlineQcRepository(NpgsqlDataSource dataSource
         if (qcList.Details.Count == 0) throw Bad(409, "點檢表沒有檢查項目，無法存檔。" );
         if (qcList.Details.Count > MaxQcListDetails) throw Bad(413, $"點檢表超過 {MaxQcListDetails} 個檢查項目。" );
         var calculated = Calculate(qcList.Details, inputs);
-        var overall = calculated.Any(item => item.QcResult == -1) ? -1
-            : calculated.Any(item => item.QcResult == 1) ? 1 : 0;
-        if (overall == -1 && !request.AllowPartial)
-            throw Bad(400, "點檢項目尚未完成；獨立模式需確認部分存檔後才可送出。" );
-        if (overall == 1 && qcList.UnValidAction is not null and not -1)
-            throw Bad(409, "此點檢表的 UnValidAction 會改變設備狀態；相關設備下機交易尚未接通，本次完全未寫入。" );
+        var overall = GuardCalculatedResult(calculated,request.AllowPartial,qcList.UnValidAction);
 
         var now = TaipeiNow();
         var qcListSerial = idempotencySerial;
@@ -672,6 +667,19 @@ public sealed class Wp305EquipmentOnlineQcRepository(NpgsqlDataSource dataSource
         return rows;
     }
 
+    private static int GuardCalculatedResult(IReadOnlyList<CalculatedDetail> calculated,bool allowPartial,int? unValidAction)
+    {
+        var overall=calculated.Any(item=>item.QcResult==-1)?-1:
+            calculated.Any(item=>item.QcResult==1)?1:0;
+        if(overall==-1 && !allowPartial)
+            throw Bad(400,"點檢項目尚未完成；獨立模式需確認部分存檔後才可送出。" );
+        // An incomplete row can make overall=-1 even when another row is NG.
+        // Never bypass the unsupported NG action merely because partial save was requested.
+        if(calculated.Any(item=>item.QcResult==1) && unValidAction is not null and not -1)
+            throw Bad(409,"此點檢表的 UnValidAction 會改變設備狀態；相關設備下機交易尚未接通，本次完全未寫入。" );
+        return overall;
+    }
+
     private static List<CalculatedDetail> Calculate(
         IReadOnlyList<Wp305QcListDetail> source,IReadOnlyList<Wp305InspectionInput> inputs)
     {
@@ -711,6 +719,11 @@ public sealed class Wp305EquipmentOnlineQcRepository(NpgsqlDataSource dataSource
                     else
                     {
                         var numbers=values.Select(value=>ParseDecimal(value,spec.QcItem)).ToArray();
+                        // The observed .NET Framework source formats single values with
+                        // 0.#### before comparison; its midpoint behavior is away from zero.
+                        // Multiple readings and persisted input text remain unchanged.
+                        if(spec.InputDataCount==1)
+                            numbers[0]=decimal.Round(numbers[0],4,MidpointRounding.AwayFromZero);
                         if(spec.QcType==0)
                         {
                             if(!decimal.TryParse(spec.StdValue,NumberStyles.Float,CultureInfo.InvariantCulture,out var standard))
