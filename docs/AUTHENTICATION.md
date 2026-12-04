@@ -1,5 +1,11 @@
 # YMES 登入與密碼設計
 
+## 家用登入與遠端資料庫核對（2026-12-05）
+
+本次唯讀 metadata 檢索辨識到 YMES 使用的 `ymes` 資料庫與 `ymes_app` 角色，未找到可明確辨識的 YMES 隔離測試資料庫或角色；此結論僅限本次檢索範圍。現行真登入會先查使用者並寫入登入稽核，成功後更新登入狀態，失敗時亦可能更新失敗次數；必要時還會更新密碼雜湊。因此不調整認證邏輯時，僅有唯讀連線不能完成現行登入。source-linked 真 AuthEndpoints、合成記憶體 repository 與真 Cookie 的 loopback 測試 21／21 通過，app-browser 亦驗合成登入與登出；未連真資料庫或驗真帳號，詳 [登入 HTTP 合成測試](../tests/isolated/auth-login-http-memory/README.md)。
+
+完整本機 API 以可寫憑證連接遠端資料庫的啟動動作遭自動審查拒絕，理由為真實交易驗證未完成、可能變更正式資料；API 尚未啟動，真實登入仍未驗證。不可將合成登入結果視為資料庫連線或正式登入成功。
+
 ## 家用開發區同源登入（2026-12-05）
 
 家用頁面 `127.0.0.1` 若以跨站 `localhost` 呼叫開發 API，瀏覽器可能不帶 SameSite=Lax 登入 Cookie。本機啟動腳本為新 Vite 行程設定 `VITE_HOME_API_SAME_ORIGIN=true`；在 Vite DEV、頁面為 loopback 且開發 API 是預設 `localhost:5080`／`127.0.0.1:5080` 時，開發區改經 `/YMES/API` 同源代理；其他明確 API 及正式／測試區不改。既有 Vite 行程需重啟才讀到新環境變數。

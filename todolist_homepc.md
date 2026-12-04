@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## 家用真登入與資料庫核對（2026-12-05）
+- [ ] 本次唯讀 metadata 檢索辨識到 YMES 的 `ymes` 資料庫與 `ymes_app` 角色，未找到可明確辨識的 YMES 隔離測試資料庫或角色；不代表其他用途的資料庫或角色不存在。真登入除讀取帳號外必須寫入 audit，成功時更新登入狀態，失敗時也可能寫入狀態，因此現行邏輯不能只靠唯讀連線完成。真 AuthEndpoints＋合成記憶體 repository／真 Cookie 的 loopback 測試 21／21 與 app-browser 合成登入／登出通過，沒有連真 DB。完整本機 API 連接可寫遠端 DB 的啟動遭自動審查拒絕，理由為真交易驗證未完成且可能變更正式資料；API 未啟動，真帳號與端到端仍待驗。詳 [登入設計](docs/AUTHENTICATION.md)。
+
 ## 家用開發區 Cookie 同源修正（2026-12-05）
 - [x] app-browser 合成站重現 127.0.0.1 頁面跨站呼叫 localhost 的 SameSite=Lax Cookie：login 200、me 401；同源 login／me 均 200。家用啟動新 Vite 時顯式啟用同源代理，僅改預設 loopback 開發 API，正式／測試區與其他開發 API 保留；12 項配置檢查及局部型別檢查通過。真 Vue 加合成 API 瀏覽器驗開發區假登入、重整保持與登出；尚未驗真資料庫或正式 Cookie，已有 Vite 行程不會自動取得新設定。詳 [測試](tests/isolated/local-cookie-origin/README.md)。
 
