@@ -1,5 +1,20 @@
 # 公司端待辦
 
+## 2026-12-04 PM_ACCSOPBATCH XML 大小寫來源補查
+
+- [ ] 本機 Form 專案 import 的 `COM_Kit.clsKit` 可見 source 保留小寫子節點，wrapper 轉小寫；同機 x86 Debug `COM_Kit.dll` 的純 formatter 以合成資料產生 `<eqpsop><value><pmeqpsopno>...`。Service 只找 `accsop`，且對每筆找大小寫敏感的 `PMEQPSOPNo`；僅修正外層仍會走 `0000-200001`。16 項 [離線合成檢查](tests/isolated/pm_accsopbatch_xml/README.md)通過。
+- [ ] 空表不進 Core 逐列迴圈，但先連線且後有 EventLog，不能保證整體成功。專案引用的 Customer Production MESClient `COM_Kit` 在本機缺失，測試使用 STD x86 Debug DLL 並固定 fingerprints；實際部署 DLL／InvokeSrv、連線、EventLog、交易／rollback／partial success 仍待核。未呼叫 Form、Service、Core 或 DB；詳 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。
+
+## 2026-12-04 保養／報工／指標共用表補查
+
+- [ ] 唯讀 MESTEST 結構字典取得以下 20 表原生 TABLE DDL、欄位、約束、索引、trigger 與來源字元集；`TBLEKBKPILOG` 無可見 index，其餘各 1 個並取得 INDEX DDL，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 備品／保養：[TBLPMSUBSTITUTIONVENDOR](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSUBSTITUTIONVENDOR_metadata.json)、[TBLPMSUBSTITUTIONVENCONTACTOR](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSUBSTITUTIONVENCONTACTOR_metadata.json)、[TBLPMSUBSTITUTIONTYPE](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSUBSTITUTIONTYPE_metadata.json)、[TBLPMSUBSTITUTIONBASIS](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSUBSTITUTIONBASIS_metadata.json)、[TBLPMJOBTYPEBASIS](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMJOBTYPEBASIS_metadata.json)、[TBLPMMAINTENANCETYPEBASIS](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMMAINTENANCETYPEBASIS_metadata.json)、[TBLPMMAINTENANCEITEMBASIS](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMMAINTENANCEITEMBASIS_metadata.json)、[TBLPMTOOLUSEDDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMTOOLUSEDDETAIL_metadata.json)、[TBLPMSUBSTITUTIONUSEDDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSUBSTITUTIONUSEDDETAIL_metadata.json)、[TBLPMSOPDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLPMSOPDETAIL_metadata.json)。
+- 報工：[TBLERPWORKRPT_DETAIL_EAI](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLERPWORKRPT_DETAIL_EAI_metadata.json)、[TBLERPWORKRPT_DETAIL_E10ICD](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLERPWORKRPT_DETAIL_E10ICD_metadata.json)。
+- 指標樹：[TBLEKBBASIS](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBBASIS_metadata.json)、[TBLEKBDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBDETAIL_metadata.json)、[TBLEKBKPIDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBKPIDETAIL_metadata.json)、[TBLEKBLIMITEDETAIL](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBLIMITEDETAIL_metadata.json)、[TBLEKBREPORTMARKETINDEX](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBREPORTMARKETINDEX_metadata.json)、[TBLEKBKPILOG](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLEKBKPILOG_metadata.json)。
+- 系統參數 SQL 設定：[TBLSYSMESPARAMETERSQLCMD](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLSYSMESPARAMETERSQLCMD_metadata.json)、[TBLSYSMESPARAMETERSQLCMDMAP](database/reference/mestest_officepc_20261204_pm/oracle_MESTEST_TBLSYSMESPARAMETERSQLCMDMAP_metadata.json)。
+- [ ] 程式 SQL 可證實名稱，MESTEST 快照不證明實際部署版本及資料庫連線同源；報工 ERP／Job 的實際連線、SS202 SQL 設定執行的身份與管制、功能授權及交易契約仍待核。家用端先核 catalog／migration／owner／權限，不直接執行 Oracle DDL或猜建。`TBLMESAUTORUNJOB` 已於前批交付，不重索。
+
+
 ## 2026-12-04 IW105 通知記錄參數綁定來源補查
 
 - [ ] 本機 IEW Worker 第八 placeholder 為 `:p58`，實際參數名為 `p8`；同機 `data_access_service.dll` 6.0.0.0 受檢 helper IL 按序加入參數，Oracle factory／ODP 4.122.1.0 在未開啟連線時量得 `BindByName=False`。MSSQL 合成 SQL 逐參數替換後留下 `@p58`，但參數清單無 p58。17 項 [離線合成檢查](tests/isolated/iw105-bind-source/README.md)通過，依賴記錄的本機來源／DLL SHA；未連 DB，未執行 SQL、Worker 或通知。

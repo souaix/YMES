@@ -3,6 +3,17 @@
 ## WP305 單值四位比較候選（2026-12-04）
 - [ ] 公司可見來源單值先四位格式化再比較，多值直接比較；家用候選只調整数值單值的比較值，保留多值、原輸入文字與現有 invariant 解析。修前合成測試 13 過／5 失敗，修後真 Calculate 18／18、Windows Framework 來源操作模擬 14／14。複審另重現 partial＋NG 可掩蓋未接通的 UnValidAction，候選改為任一 NG 均守門，真 Calculate／寫入前 guard 修前 7 過／3 失敗、修後 10／10；獨立複審及 app-browser 合成站驗單值／多值、中點與 partial/NG action 守門，既有 RequestId 回放不追溯修改。候選會使部分 NG 變 OK，可能影響整體結果及 UnValidAction；部署版 Form／Grid、文化、D01／InputValue 保存、完整 POST／交易及正式資料未驗，尚未部署。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
+## 2026-12-04 PM_ACCSOPBATCH XML 大小寫交接
+
+- [ ] 公司端核對本機純 formatter 產生 `<eqpsop><value><pmeqpsopno>...`，而 Service 查找 `accsop` 且逐筆查找大小寫敏感 `PMEQPSOPNo`；僅修外層仍會走 `0000-200001`。16 項 [離線合成檢查](tests/isolated/pm_accsopbatch_xml/README.md)通過，未呼叫 Form、Service、Core 或 DB。
+- [ ] 空表僅確認不進 Core 逐列迴圈，不能假定整體成功；部署 `COM_Kit` DLL／InvokeSrv、連線、EventLog、交易、rollback 與部分成功仍待核。專案引用的 Customer Production DLL 本機缺失，測試使用 STD x86 Debug DLL，詳 [PM_ACCSOPBATCH 規格](docs/modules/PM/PM_ACC%20SOP%20批次複製_PM_ACCSOPBATCH.md)。
+
+## 2026-12-04 保養／報工／指標結構交接
+
+- [ ] 公司端補查 [保養、報工、指標及 SQL 設定共用 20 表結構目錄](database/reference/mestest_officepc_20261204_pm/README.md)，逐表見 [去重索引](docs/ORACLE_METADATA_HANDOFF_20261204.md)及公司端待辦；均取得 MESTEST TABLE DDL 與字典，`TBLEKBKPILOG` 無可見 index、其餘各 1 個並取得 INDEX DDL，均無可見 trigger／FK。
+- [ ] 家用端先核目標 catalog、migration、owner、權限及實際部署版本；RT610／611 ERP／Job 連線及 SS202 SQL 設定的執行授權／管制仍待核，不能直接執行 Oracle DDL、猜建或直接執行設定 SQL。
+
+
 ## 2026-12-04 IW105 通知記錄參數綁定交接
 
 - [ ] 公司端已核本機 Worker 第八 placeholder `:p58` 與參數 `p8` 的差異；本機受檢 helper 按序加參數，ODP 未連線實測 `BindByName=False`，MSSQL 合成替換留下 `@p58` 但清單無此參數。17 項 [離線合成檢查](tests/isolated/iw105-bind-source/README.md)通過，未連 DB 或執行 Worker／通知；詳 [IW105 規格](docs/modules/IEW/查詢警示通知記錄_IW105.md)。

@@ -1,5 +1,13 @@
 # PM_ACCSOPBATCH：PM_ACC SOP 批次複製
 
+## 2026-12-04 XML 節點大小寫離線補查
+
+- 本機 `D:\iMES\CSiMES\Customer\Production\MESWin\PM\PM_ACCTypeSOPBatchCopy_THEIL_BU1\frmACCTypeSOPBatchCopy.vb` 第 571、577 行分別以小寫 `pmeqpsopno` 建子節點、以 `eqpsop` 建外層；Form 專案 import `COM_Kit.clsKit`。本機可見的 `STD\MESWin\COM\COM_Kit\clsKit.vb` 第 94–104、143–149 行顯示：`CombineXMLValue` 保留子節點名稱大小寫、`CombineXMLParameterMultiValue` 將外層名稱轉小寫。
+- 以本機 `STD\MESWin\COM\COM_Kit\obj\x86\Debug\COM_Kit.dll`（assembly 6.0.0.0，SHA-256 `80B73B066D1CE7E80B93DA76D5E0F05E4D547CC73B31D427AC08B48A17BBFFEC`）的三個純字串 formatter 加合成識別碼，可產生 `<eqpsop>...<value><pmeqpsopno>...</pmeqpsopno></value>...</eqpsop>`。專案所引用的 Customer Production `MESClient\COM_Kit.dll` 路徑本次不可用；不能將此 Debug DLL 當作已確認部署 DLL。
+- 本機 `Customer\Production\wsTHEIL\wsPM\wsPM.cs` 第 3392–3412 行只找第一個 `accsop` 的直接 `value` 子節點，再用大小寫敏感的 `SelectNodes("PMEQPSOPNo")` 檢查每列。因而原外層 `eqpsop` 不會被選中；僅改成 `accsop` 而仍使用小寫子節點，會進入 `0000-200001` 缺節點分支。兩層名稱均需按正式契約一致處理，不能只修外層。
+- [16 項離線合成檢查](../../../tests/isolated/pm_accsopbatch_xml/README.md)以 32 位元 Windows PowerShell 5.1 調用該 Debug formatter，並用 .NET XmlDocument 模擬來源節點選取；覆蓋原名稱、單改外層、兩層修正、空 value、空子節點、重複值及多個外層。Service 只檢查子節點是否存在，不能由 parser 接受空子節點推定 Core／整體操作可成功。未呼叫原 Form／Service／Core、EventLog 或 DB。
+- 空選取下，可見 Core `ExeACCTypeSOPBatchCopy` 第 1601–1608、1723–1725 行在建立連線後才進入逐列複製迴圈，空表不進複製迴圈並走其成功返回路徑；但連線、Service 的 EventLog 等仍可能失敗，不能保證整個呼叫成功。實際 InvokeSrv 解析的 assembly／部署版、SQL helper 交易／rollback、部分成功與重送規則仍待核。
+
 ## 2026-12-04 MESTEST 第二批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLPMFREQUENCYBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMFREQUENCYBASIS_metadata.json)、[TBLPMSOPBASIS](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLPMSOPBASIS_metadata.json)。
