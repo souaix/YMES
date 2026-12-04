@@ -1,6 +1,10 @@
 # 家裡電腦接手清單
 
+## 本機 API 保留四項既有寫入防護（2026-12-04）
+- [ ] 保留 WP303、WP913、WP914、QC103 原遠端反向代理的唯讀限制，API 自身對相同根／子路徑及對應 controller 的非 GET／HEAD 回 403，包含 OPTIONS；使用 path segment 不誤封 WP304 logs，QC301 GET 保留。真 Kestrel／合成 controller 180/180、API build 0 warnings/errors；未連遠端 DB、未驗實際登入／正式資料、反向代理正規化及其他方法入口，不能解決資料庫直接寫入、其他 API 的鍵與併發風險，詳 [本機 API 保護](docs/LOCAL_API_WRITE_GUARD.md)。
+
 ## QC303 精確序號候選
+- [ ] 真 Vue／合成 API 的 app-browser 再驗 A/B 正常編輯、明細失敗、寫入中斷禁止重送、重新掛載保留阻擋、成功但刷新失敗提示已儲存；不代表真 App wrapper 或資料庫已驗。
 - [ ] app-browser 真 MVC／記憶體 repository 驗 A/B、A%2FB 保持原鍵，重複 serial 與重複 dataStamp 400，合法版本修改 200；未連 PG。獨立複審指出 Actor 多身份選取風險未修，與 PostgreSQL、trigger／並發／正式身份驗證同列待完成，候選未部署。
 - [ ] 從最新 main 在獨立工作樹整合前述舊候選，真 MVC 重現重複／大小寫別名版本欄位原可進 repository；已加單一版本／狀態守門，新舊路由真 MVC 263/263、repository 純函式 82/82、Vue 記憶體 25/25 和 84/84、離線版本缺值守門 7/7，API build 通過。最終版未驗真 PostgreSQL 交易／trigger、QCItem 同名或並發鎖順序；未連遠端 DB 寫入。網站與 API 在家用電腦本機運行，正式讀寫需再確認資料庫與原鍵契約。詳 [QC303 模組](docs/modules/QC/品管項目規格.md)。
 - [ ] 修正 serial trim／不分大小寫及路徑編碼可能選錯父子資料；先前版隔離 PostgreSQL 真 repository 20 項、目前真 MVC 路由／版本 183 項及指定 app-browser 合成操作通過。後續加入交易內讀回與版本必填，其新增 PG 回滾案例尚未實跑；快速切換清單的競態也在修正。完成最終版隔離 PG、瀏覽器、正式代理／登入／DB 驗證前不部署；部署須先 API 後 Web，詳 [QC303 模組](docs/modules/QC/品管項目規格.md)。
