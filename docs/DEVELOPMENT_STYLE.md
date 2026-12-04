@@ -5,8 +5,8 @@
 ## 電腦身分與工作邊界
 
 - 每次接手先依使用者指出的電腦，以及 `todolist_homepc.md` 或 `todolist_officepc.md` 確認工作身分；工作資料夾、瀏覽器目前開啟頁面或某個工具能否啟動，都不會改變這台電腦的角色。
-- 家用電腦負責 YMES PostgreSQL 復刻資料庫、schema/migration、API 與遠端部署；家用端使用本機已授權的 PPK SSH 連線管理 YMES PostgreSQL。若 API 執行帳號只有應用程式權限，應由家用端經 SSH 使用資料庫管理權限處理 migration，不能因此改交公司電腦或把資料庫工作改成 UI 工作。
-- 公司電腦連 MES 原生 Oracle（MESTEST）作來源查詢，唯讀查資料字典、原始 DDL 與舊系統規則；不在 Oracle 寫入或建 YMES 表。公司端負責 Vue/WinForms UI、按鈕互動與呼叫 `/YMES/API`，不連 YMES PostgreSQL、不 SSH、不遠端部署。
+- 家用電腦負責 YMES PostgreSQL 復刻資料庫、schema/migration、API 與整合；依 2026-12-04 新指示，Web 與 API 分開在家用電腦本機執行，API 經家用端 SSH tunnel 連遠端 PostgreSQL。遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 回 404；PostgreSQL 及抽查其他網站正常，舊 YMES 容器／映像仍在處理。本機 Web 曾於 `18749` 啟動，本機 API、SSH tunnel 與真 DB 連線尚待接通驗證。資料庫管理由家用端依授權處理，不交公司端。
+- 公司電腦在可用受保護設定時，唯讀 MES 原生 Oracle（MESTEST）資料字典、原始 DDL 與舊系統規則；不在 Oracle 寫入或建 YMES 表。公司端負責 Vue/WinForms UI、按鈕互動及 API 契約；無法連家用 YMES PostgreSQL 或 SSH，使用本機 DEV 假資料／Fake API 或合成 API 開發，不假設遠端 YMES API 可用。
 - PPK、資料庫管理憑證與連線字串只留在家用端受保護位置，不複製到公司電腦、文件或 Git。
 
 ## 原生 MES 來源與 YMES 復刻資料庫
@@ -20,8 +20,8 @@
 
 | 工作環境 | 主要工作 | 不直接處理 |
 | --- | --- | --- |
-| 家用電腦 | API、資料庫、schema/migration、整合與遠端部署 | — |
-| 公司電腦 | Vue UI、選單、表單、按鈕互動與呼叫 API | 資料庫連線、SSH、遠端上版 |
+| 家用電腦 | 本機 Web／API、SSH tunnel、遠端 YMES PostgreSQL、schema/migration 與整合驗證 | — |
+| 公司電腦 | Vue UI、選單、表單、按鈕互動、本機 Fake／合成 API、可用時唯讀原生 Oracle DDL | 連家用 YMES PostgreSQL、SSH、遠端上版 |
 
 - GitHub `souaix/YMES` 是兩台電腦共用的程式來源。開始修改前先同步最新程式，完成後提交回同一個 repo。
 - 每個版本完成後，家用端使用 app-browser 逐項操作本次模組的查詢、新增、修改、複製、套用、lookup、核准、刪除及關閉；驗收結果與未完成原因寫入模組 Markdown。需要登入時可自行按既有 Demo 登入，使用者已授權，毋須等待使用者回到電腦前。
@@ -30,7 +30,7 @@
 - 每個完成模組必須有 `docs/modules/<模組>/<功能>.md`，包含來源規則、資料表/migration、API 契約、按鈕邏輯、驗證紀錄與維護限制；先前缺漏的模組文件也要補齊。公司端後續工作寫 `todolist_officepc.md`，家用端資料庫/API/部署工作寫 `todolist_homepc.md`。
 - 公司電腦先以明確標示的 Development 假資料完成所有畫面與本地互動邏輯，不連資料庫；同時把正式 API 契約和 Oracle 對照的 CREATE SQL 寫入交接文件，交由家用電腦完成 API/schema。Development 假資料不得冒充正式資料，Production 必須使用正式 API，且不得啟用假資料。
 - 資料庫連線字串、`.env.local`、私鑰與其他憑證不得提交到 GitHub。資料庫結構與 migration 由家用電腦維護，並透過 API 提供給 UI。
-- Web 與 API 是分開建置、設定及執行的服務，可以部署在同一台 Server。Web 路徑固定為 `/YMES`，API 路徑固定為 `/YMES/API`；路徑大小寫固定，不自行改名或增加反向代理前綴。
+- Web 與 API 分開建置、設定及在家用電腦本機執行；API 透過家用 SSH tunnel 連遠端 PostgreSQL。Web 路徑維持 `/YMES`，API 路徑維持 `/YMES/API`，本機代理實際路徑與連線應在啟動後驗證；不再將 YMES Web／API 部署至遠端。
 - 目前專案目標版本為 .NET 9。Vue 3、TypeScript、Vite 用於登入、主選單及所有主檔清單、表單和關聯設定；前端一律經由獨立 API 存取資料，不直接連資料庫。清單列選取應在 Vue 狀態內更新，不以整頁導覽選取資料。
 - Web 與 API 共用資料契約放在 `src/YMes.Contracts/`。修改契約時，需同步確認 API 與 Web 使用相同版本。
 
@@ -119,7 +119,7 @@ API 從 YMES 復刻資料庫的 `tblSYSModule`、`tblSYSMenuItem`、`tblSYSFunct
 2. Vue Web 呼叫 `/YMES/API`；UI 專案不設定資料庫連線。
 3. Production 不啟用 Fake repository；驗收可依使用者授權使用部署已提供的 Demo 登入，登入後仍呼叫正式 API。
 4. 新增樣式遵循 KD 色票、收合式三層選單與自適應版面。
-5. 修改部署路徑時，同步檢查 `deploy/compose.yaml` 和 `deploy/nginx-ymes.locations.conf`。
+5. 修改本機啟動或路徑時，同步檢查實際 Web／API 代理；遠端部署設定僅屬歷史參考，遠端既有服務清理前須辨識依賴並保留其他專案。
 
 ### app-browser／本機服務故障排除
 

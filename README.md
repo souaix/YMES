@@ -2,10 +2,16 @@
 
 商用 MES 的共用架構基底與第一階段主檔入口。登入、選單、設備與作業站／物料／流程／產品主檔清單及表單採 Vue 3 + TypeScript + Vite；後端 API 與 PostgreSQL 分離。
 
+## 目前開發架構（2026-12-04）
+
+家用電腦分別在本機執行 Web 與 API，API 經家用端的 SSH tunnel 連線遠端 YMES PostgreSQL 復刻資料庫；Web 只呼叫 API。遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 均回 404；遠端 PostgreSQL 及抽查的其他網站正常。舊 YMES 容器／映像仍在盤點清理，不代表全部清理完成。家用本機 Web 曾於 `18749` 啟動，但 API、SSH tunnel 與真實 PostgreSQL 的端到端連線尚未接通驗證。
+
+公司電腦無法連家用 YMES PostgreSQL 或 SSH，不能假設有共用遠端 YMES API。公司端以本機 Web、明確標示的 DEV 假資料／Fake API 或可用的合成 API 開發及測試 UI 和按鈕；實際支援範圍以程式為準，Fake 不是完整的正式資料庫，也不保證涵蓋所有端點。原生 MES Oracle 是公司端可用的來源（以各電腦實際可用設定為準），與家用端的 YMES PostgreSQL 復刻目標不同。兩端共用 GitHub，保留雙方提交，以正常 merge 同步。現行與歷史部署描述衝突時，以本節及最新兩端待辦為準。
+
 ## 專案內容
 
 - web/：Vue 3 登入入口、選單與全部主檔頁面；提供正式／測試／開發環境選擇，正式區預設，並支援首次登入改密碼。
-- src/YMes.Api/：登入 API 與主檔 API。登入帳號連 PostgreSQL；主檔 API 透過 repository 介面切換資料來源，目前只有開發用 Fake 實作。
+- src/YMes.Api/：登入 API 與主檔 API。主檔 API 可依組態選擇 PostgreSQL 或 Development Fake provider；各模組完成狀態以模組文件與待辦為準。
 - src/YMes.Web/：遷移前保留的 MVC 原型，不納入目前 UI 部署；主檔 UI 由 web/ 提供並只透過 API 存取資料。
 - src/YMes.Contracts/：Web 與 API 共用的主檔資料契約。
 - database/migrations/：YMES 登入帳號與稽核資料表。
@@ -18,13 +24,13 @@
 
 使用 .NET 9 SDK、Node.js 22 與 PostgreSQL。前端依賴安裝後，在 web/ 執行 npm run dev；所有 UI 頁面由 Vue/Vite 提供，API 在 src/YMes.Api/ 執行 dotnet run。設定 ConnectionStrings__YMes 後，登入 API 才能連到資料庫；資料庫連線密碼只能由環境變數或 Secret Manager 注入。開發用 Fake repository 只替代主檔資料來源，登入仍使用資料庫帳號；本機畫面預覽可另外明確啟用 `YMES_LOCAL_DEMO_AUTH=true`，僅供 Development 使用。
 
-公司電腦可以只跑 UI，透過 Vite 代理連到可達的 YMES API，不需設定資料庫或 SSH。複製 `web/.env.example` 為 `web/.env.local` 並設定 `VITE_API_PROXY_TARGET` 為 API 主機來源。本機 `.env.local` 不提交到 GitHub。共用 API 必須已提供該功能的端點；目前正式環境的主檔 API 在 PostgreSQL repository 完成前預設停用。
+公司電腦可在本機啟動 Web 與 Development Fake API 進行預覽，或使用頁面明示的 DEV 合成資料；對應 API 尚未實作時須如實標示，不假設可呼叫遠端服務。Vite 的 `VITE_API_PROXY_TARGET` 應指向實際啟動的本機 API；個人 `.env.local` 不提交 GitHub。家用端連接遠端 PostgreSQL 時使用本機 SSH tunnel 及受保護的連線設定；不要將密碼、PPK 或連線字串提交到 repo。
 
-正式 Web 位址為 `/YMES`，API 基底路徑為 `/YMES/API`；正式區預設選中。測試區 API 尚未部署時保持空白，避免把測試登入送到正式資料庫。開發區使用本機 API `http://localhost:5080`。
+Web 路徑維持 `/YMES`，API 基底路徑維持 `/YMES/API`；正式區預設選中。兩台電腦須依各自啟動的本機服務設定路徑／代理，實際 port 與環境連線以本機設定及驗證為準；測試區未有隔離 API 時保持空白。
 
 ## 主選單與功能範圍
 
-所有主檔清單、資料表單及關聯設定畫面由 Vue 3 提供；瀏覽器只呼叫獨立 API，正式 API 路徑為 /YMES/API/api/。開發環境預設使用記憶體 Fake repository，API 重啟後會重設；正式環境預設停用主檔 API，直到 PostgreSQL repository 完成。Fake 不是另一個資料庫，也不會寫入 YMES 主檔表。來源版本、資料表和公司端連線方式記錄在 docs/GITHUB_INTEGRATION.md。
+所有主檔清單、資料表單及關聯設定畫面由 Vue 3 提供；瀏覽器只呼叫獨立 API，正式 API 路徑為 /YMES/API/api/。Development 可使用記憶體 Fake repository，API 重啟後會重設；PostgreSQL provider 與各功能可用性需依本機組態及模組完成狀態核實。Fake 不是另一個資料庫，也不會寫入 YMES 主檔表。來源版本、資料表和公司端連線方式記錄在 docs/GITHUB_INTEGRATION.md。
 
 - 登入後使用同一套固定側欄與主內容區，版面隨螢幕寬度自適應；首頁主內容先留白。
 - 登入頁提供 Demo 登入捷徑，使用 `ymes` 示範帳號。

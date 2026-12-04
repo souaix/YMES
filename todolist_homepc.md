@@ -1,5 +1,13 @@
 # 家裡電腦接手清單
 
+## 2026-12-04 最新架構：家用本機 Web／API、遠端 PostgreSQL
+
+- [ ] 依使用者新指示，家用電腦本機分開啟動 Web 與 API；Web 透過本機 API 代理，路徑契約維持 `/YMES` 與 `/YMES/API`。實際啟動設定、連接埠、環境切換、登入與各功能操作需逐一驗證；不再部署 YMES Web／API 至遠端。
+- [ ] 家用端建立並驗證 SSH tunnel，讓本機 API 連至遠端 YMES PostgreSQL 復刻資料庫；遠端 DB 和 MES 原生 Oracle 是不同來源。不得把 PPK、密碼或連線字串寫入 repo；實際服務、隧道及真 DB 連線尚未驗證完成，Fake／合成測試不能代替真連線證據。
+- [x] 已移除三個運行中的遠端 YMES 容器，HTTPS `/YMES` 與 `/ymes` 均回 404；PostgreSQL 及抽查的其他網站正常。
+- [ ] 舊 YMES 容器／映像仍在盤點處理；保留 YMES PostgreSQL 與其他專案，記錄餘下清理結果。家用本機 Web 曾於 `18749` 啟動，API、SSH tunnel 與真 DB 尚未端到端接通驗證。
+- [ ] 公司端不能連家用 YMES PostgreSQL 或 SSH，應以本機 DEV 假資料／Fake API 或合成 API 開發畫面並明示範圍；不能假設可用共用遠端 YMES API。兩台持續正常 fetch／merge／push，保留公司端進度。
+
 ## 物料子資料使用者身份候選（2026-12-04）
 - [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審並重跑 76/76 通過。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

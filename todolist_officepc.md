@@ -1,5 +1,11 @@
 # 公司端待辦
 
+## 2026-12-04 最新架構：公司使用本機 Fake／合成 API
+
+- [ ] 使用者已改為家用電腦本機分開執行 YMES Web／API，家用 API 經家用 SSH tunnel 連遠端 YMES PostgreSQL；遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES`、`/ymes` 為 404，PostgreSQL 及抽查的其他網站正常；舊 YMES 容器／映像仍由家用端處理。家用本機 Web 曾於 `18749` 啟動，但本機 API、tunnel 與真 DB 的連線尚未接通驗證。
+- [ ] 公司電腦不能連家用 YMES PostgreSQL 或 SSH，不再假設遠端 YMES API 可用。請以本機 Web 搭配明確標示的 Development Fake API／頁面合成資料開發 UI、選單與按鈕，維持 `/YMES`／`/YMES/API` 契約；Fake 並非完整 API，未提供的功能如實標示。需要資料庫/API 的交接放入家用待辦。
+- [ ] 公司端原生 MES Oracle 是來源資料庫，可在本機受保護設定可用時唯讀 DDL、metadata 與規則；不等同家用 PostgreSQL 復刻資料庫。GitHub 持續正常合併公司與家用提交，不覆蓋任何一端未完成工作。
+
 ## 2026-12-04 前端完整建置與 GitHub Actions 阻礙
 
 - [ ] 家用端 RT706／RT707 候選 `codex/rt707-integration-20261204` 目前公開分支仍為 `80e2a40e73b30129c3c7500ec94ebf5b1f35b8b8`；SS510 候選為 `codex/ss510-unload-20261204` 的 `eec9faa750bb5bb121612a807a33c44e8a98c097`。兩者的完整 `npm run build` 均尚未通過驗證，原生離頁提示亦仍待測，勿合入 main。
