@@ -1,0 +1,106 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLQCREASONSUBTYPE_8D",
+    "scope":  "Oracle dictionary supplemental scope: Constraints; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "constraints":  {
+                        "status":  "OK",
+                        "rows":  [
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_01",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"REASONTYPE\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_02",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"REASONSUBTYPE\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_03",
+                                         "CONSTRAINT_TYPE":  "C",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  null,
+                                         "INDEX_NAME":  null,
+                                         "SEARCH_CONDITION":  "\"ISSUESTATE\" IS NOT NULL"
+                                     },
+                                     {
+                                         "OWNER":  "MESTEST",
+                                         "CONSTRAINT_NAME":  "PK_TBLQCREASONSUBTYPE_8D",
+                                         "CONSTRAINT_TYPE":  "P",
+                                         "STATUS":  "ENABLED",
+                                         "VALIDATED":  "VALIDATED",
+                                         "DEFERRABLE":  "NOT DEFERRABLE",
+                                         "DEFERRED":  "IMMEDIATE",
+                                         "R_OWNER":  null,
+                                         "R_CONSTRAINT_NAME":  null,
+                                         "DELETE_RULE":  null,
+                                         "INDEX_OWNER":  "MESTEST",
+                                         "INDEX_NAME":  "PK_TBLQCREASONSUBTYPE_8D",
+                                         "SEARCH_CONDITION":  null
+                                     }
+                                 ]
+                    },
+    "constraint_columns":  {
+                               "status":  "OK",
+                               "rows":  [
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_01",
+                                                "COLUMN_NAME":  "REASONTYPE",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_02",
+                                                "COLUMN_NAME":  "REASONSUBTYPE",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "N_TBLQCREASONSUBTYPE_8D_03",
+                                                "COLUMN_NAME":  "ISSUESTATE",
+                                                "POSITION":  null
+                                            },
+                                            {
+                                                "OWNER":  "MESTEST",
+                                                "CONSTRAINT_NAME":  "PK_TBLQCREASONSUBTYPE_8D",
+                                                "COLUMN_NAME":  "REASONSUBTYPE",
+                                                "POSITION":  "1"
+                                            }
+                                        ]
+                           },
+    "foreign_key_references":  {
+                                   "status":  "OK",
+                                   "rows":  [
+
+                                            ]
+                               }
+}

@@ -1,0 +1,108 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLSPCVARLIMITCONTENT",
+    "scope":  "Oracle dictionary supplemental scope: Columns; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "nls_database_parameters":  {
+                                    "status":  "OK",
+                                    "rows":  [
+                                                 {
+                                                     "PARAMETER":  "NLS_CHARACTERSET",
+                                                     "VALUE":  "AL32UTF8"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_LENGTH_SEMANTICS",
+                                                     "VALUE":  "BYTE"
+                                                 },
+                                                 {
+                                                     "PARAMETER":  "NLS_NCHAR_CHARACTERSET",
+                                                     "VALUE":  "AL16UTF16"
+                                                 }
+                                             ]
+                                },
+    "columns":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "COLUMN_ID":  "1",
+                                     "COLUMN_NAME":  "SPCSERIAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "1500",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "1500"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "2",
+                                     "COLUMN_NAME":  "SPCID",
+                                     "DATA_TYPE":  "NUMBER",
+                                     "DATA_LENGTH":  "22",
+                                     "CHAR_USED":  null,
+                                     "CHAR_LENGTH":  "0"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "3",
+                                     "COLUMN_NAME":  "US",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "4",
+                                     "COLUMN_NAME":  "LS",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "5",
+                                     "COLUMN_NAME":  "UCL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "6",
+                                     "COLUMN_NAME":  "LCL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "7",
+                                     "COLUMN_NAME":  "CL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "8",
+                                     "COLUMN_NAME":  "TARGET",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "10",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "10"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "9",
+                                     "COLUMN_NAME":  "CPKGOAL",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "10",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "10"
+                                 },
+                                 {
+                                     "COLUMN_ID":  "10",
+                                     "COLUMN_NAME":  "CS",
+                                     "DATA_TYPE":  "VARCHAR2",
+                                     "DATA_LENGTH":  "15",
+                                     "CHAR_USED":  "B",
+                                     "CHAR_LENGTH":  "15"
+                                 }
+                             ]
+                }
+}

@@ -1,0 +1,123 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLWIPLOTLOG_REPORT",
+    "scope":  "Oracle dictionary supplemental scope: Indexes; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_01",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPLOTLOG_REPORT",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "NONUNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 },
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_02",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPLOTLOG_REPORT",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "NONUNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 },
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_03",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPLOTLOG_REPORT",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "NONUNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 },
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_TBLWIPLOTLOG_REPORT",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPLOTLOG_REPORT",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_01",
+                                           "COLUMN_NAME":  "LOTNO",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_01",
+                                           "COLUMN_NAME":  "MODULESERIAL",
+                                           "COLUMN_POSITION":  "2",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_02",
+                                           "COLUMN_NAME":  "LOGGROUPSERIAL",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_02",
+                                           "COLUMN_NAME":  "STATUS",
+                                           "COLUMN_POSITION":  "2",
+                                           "COLUMN_LENGTH":  "22",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "I_TBLWIPLOTLOG_REPORT_03",
+                                           "COLUMN_NAME":  "MONO",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       },
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLWIPLOTLOG_REPORT",
+                                           "COLUMN_NAME":  "LOGGROUPSERIAL",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "requested_ddl_names":  [
+
+                            ],
+    "unmatched_ddl_names":  [
+
+                            ],
+    "ddl":  [
+
+            ]
+}

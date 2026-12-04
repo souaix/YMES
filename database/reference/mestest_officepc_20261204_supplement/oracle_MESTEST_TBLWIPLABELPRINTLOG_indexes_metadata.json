@@ -1,0 +1,50 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLWIPLABELPRINTLOG",
+    "scope":  "Oracle dictionary supplemental scope: Indexes; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "indexes":  {
+                    "status":  "OK",
+                    "rows":  [
+                                 {
+                                     "OWNER":  "MESTEST",
+                                     "INDEX_NAME":  "PK_TBLWIPLABELPRINTLOG",
+                                     "TABLE_OWNER":  "MESTEST",
+                                     "TABLE_NAME":  "TBLWIPLABELPRINTLOG",
+                                     "INDEX_TYPE":  "NORMAL",
+                                     "UNIQUENESS":  "UNIQUE",
+                                     "STATUS":  "VALID",
+                                     "PARTITIONED":  "NO",
+                                     "VISIBILITY":  "VISIBLE"
+                                 }
+                             ]
+                },
+    "index_columns":  {
+                          "status":  "OK",
+                          "rows":  [
+                                       {
+                                           "INDEX_OWNER":  "MESTEST",
+                                           "INDEX_NAME":  "PK_TBLWIPLABELPRINTLOG",
+                                           "COLUMN_NAME":  "LABELPRINTID",
+                                           "COLUMN_POSITION":  "1",
+                                           "COLUMN_LENGTH":  "50",
+                                           "DESCEND":  "ASC"
+                                       }
+                                   ]
+                      },
+    "index_expressions":  {
+                              "status":  "OK",
+                              "rows":  [
+
+                                       ]
+                          },
+    "requested_ddl_names":  [
+
+                            ],
+    "unmatched_ddl_names":  [
+
+                            ],
+    "ddl":  [
+
+            ]
+}

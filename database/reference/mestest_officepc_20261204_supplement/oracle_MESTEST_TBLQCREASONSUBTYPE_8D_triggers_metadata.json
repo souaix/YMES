@@ -1,0 +1,21 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "TBLQCREASONSUBTYPE_8D",
+    "scope":  "Oracle dictionary supplemental scope: Triggers; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "triggers":  {
+                     "status":  "OK",
+                     "rows":  [
+
+                              ]
+                 },
+    "requested_ddl_names":  [
+
+                            ],
+    "unmatched_ddl_names":  [
+
+                            ],
+    "ddl":  [
+
+            ]
+}

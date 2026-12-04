@@ -1,0 +1,51 @@
+﻿{
+    "owner":  "MESTEST",
+    "table":  "BKTBLWIPGOODBINSTATE",
+    "scope":  "Oracle dictionary supplemental scope: Defaults; no business rows",
+    "visibility_note":  "Zero ALL_* rows can mean absent or inaccessible; do not infer absence.",
+    "defaults":  {
+                     "status":  "OK",
+                     "rows":  [
+                                  {
+                                      "COLUMN_NAME":  "LOTNO",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "LOTSERIAL",
+                                      "DATA_DEFAULT":  null
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN1",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN2",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN3",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN4",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN5",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN6",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN7",
+                                      "DATA_DEFAULT":  "0"
+                                  },
+                                  {
+                                      "COLUMN_NAME":  "BIN8",
+                                      "DATA_DEFAULT":  "0"
+                                  }
+                              ]
+                 }
+}

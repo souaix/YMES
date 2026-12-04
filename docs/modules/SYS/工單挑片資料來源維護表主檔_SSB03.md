@@ -1,5 +1,10 @@
 # SSB03 工單挑片資料來源維護表主檔
 
+## 2026-12-04 MESTEST 既有表 metadata 補查
+
+- 唯讀查詢 MESTEST 可見範圍，已補 [TBLSYSMOCHOOSEWAFERTABLE](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSYSMOCHOOSEWAFERTABLE_metadata.json) 的欄位與長度語意、constraints、索引、trigger 狀態及來源字元集；沿用既有 table DDL，本次 TABLE DDL 標記 SKIPPED。未讀業務列、未執行 DDL／DML；部署版本一致性與其他行為、授權及交易契約仍待核。下方歷史缺件敘述記錄當時狀態。
+
+
 - FunctionNo：**B_MO CHOOSE WAFER TABLE**
 - FunctionKey：**SSB03**
 - Form：**frmMOChooseWaferTableBasis**

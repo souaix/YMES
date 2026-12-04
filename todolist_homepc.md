@@ -36,6 +36,12 @@
 
 ## 物料主檔核准版本候選（2026-12-04）
 - [ ] 物料核准 POST 使用專用 body 要求單一明確 `dataStamp`，修前真 MVC／記憶體 spy 重現缺失及重複放行，修後含既有物料操作及身份回歸 71 項與獨立複審通過；明確 0／1／-1、數字字串維持既有綁定。app-browser 隔離合成站驗缺失／null／無效／重複／跳脫重複 400 且寫入 +0，明確 0／1 均 200 且 +1、actor 為 QA-USER。未連正式 DB、未部署；其他核准、NULL/0、大小寫原鍵多列及外部直接呼叫 controller 的簽章相容性不在本輪。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+## 2026-12-04 公司端 Oracle 結構交接
+
+- [ ] 後續補件見 [MESTEST 結構補充目錄](database/reference/mestest_officepc_20261204_supplement/)：24 張既有原生表補字典、2 張新增表 DDL／metadata，以及 34 份依缺件限定範圍的欄位／default／constraint／index／trigger 快照。兩張新 DDL 是 [TBLEMSEQPCAPMAPPING](database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLEMSEQPCAPMAPPING_metadata.json) 與 [TBLWIPCONT_LOTRECORD](database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLWIPCONT_LOTRECORD_metadata.json)；範圍型快照只涵蓋檔案明列項目，不能推定其他項已查。舊 `tblesmseqpcapmapping` 為拼字錯誤。RT406 LotRecord 使用 ReportMode 連線；MESTEST 快照不證明該報表來源相同、跨廠資料已同步或部署版本一致，仍須逐項核實。
+- [ ] 先取得包含 `248e4a9b` 的最新同步版本。公司端已唯讀 MESTEST 字典取得 142 張表的原生 Oracle DDL／metadata，另補一張既有 DDL 表的 metadata；逐表結果、狀態與使用限制見 [MESTEST 結構參考](database/reference/mestest_officepc_20261204/README.md)，相關模組文件亦有個別連結。此為測試環境來源快照，與實際部署版本是否一致仍待核實。
+- [ ] 家用端先依各模組需要唯讀核對目標 PostgreSQL catalog、既有 migration、owner、應用程式權限及已存在物件，再決定是否需要 schema 差異或後續 migration；不得依來源 SQL 欄位或未核實版本猜建表，也不直接執行 Oracle DDL。
+- [ ] `XX_TBLPRDCUSDEVICE_M`、`XX_TBLPRDCUSDEVICE_BIN`、`XX_TBLINVCUSRECEIVE`、`XX_TBLINVWAFERBANK_INK` 在本次 MESTEST 帳號的可見範圍內未找到，GET_DDL 回 ORA-31603；仍須確認實際環境、owner／權限或取得同版來源，不能斷言其他環境不存在。其餘來源、交易與授權缺口仍按公司端待辦及模組文件追蹤。
 
 ## ML103 物料批次環境切換候選（2026-12-04）
 - [ ] 修前真 Vue／假 API 重現切帳號／API／DEV／卸載後舊批次續送、舊 401 跳轉、屬性查詢續核准、失聯可重送及供應商清單反序污染；候選加入 context、不明結果鎖、選取與版本檢查、子窗背景鎖與選項清場，建立前正規化物料編號並避免篩選後隱藏選取，29 項合成測試及元件局部型檢、獨立複審重跑通過。`944eb6b4` app-browser 隔離站驗證小寫直接 Enter 送大寫、篩選外清選取；刪除首筆延遲切 API 僅舊環境第一筆寫入並提示核對；供應商舊回覆不覆蓋新物料；第二筆屬性 401 僅第一筆成功並保留提示及鎖定。鎖僅元件生命週期，重整／離頁／跨客戶端無持久防重；`MaterialFeatureDialog` 匯入逐列部分提交、失聯或切環境卸載後對帳不在此輪，仍須修。正式 API／DB、登入與交易對帳未驗、尚未部署。完整 web 型檢因 Node 預設 heap 耗盡未完成；另以 4 GiB 重試，因資源占用高而主動中止，未取得完整建置結果。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。

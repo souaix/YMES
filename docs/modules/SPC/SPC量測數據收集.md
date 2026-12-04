@@ -1,5 +1,18 @@
 # SC101 SPC 量測數據收集（SPC ONLINE CONTROL）
 
+## 2026-12-04 MESTEST 指定範圍 metadata 補查
+
+- 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。
+- `TBLSPCATTBASISLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCATTBASISLOG_columns_metadata.json)。
+- `TBLSPCATTDETAILLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCATTDETAILLOG_columns_metadata.json)。
+- `TBLSPCVARDETAILLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARDETAILLOG_columns_metadata.json)。
+- `TBLSPCVARDETAILONLINE`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARDETAILONLINE_columns_metadata.json)。
+- `TBLSPCVARFACTORLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARFACTORLOG_columns_metadata.json)。
+- `TBLSPCVARFACTORONLINE`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARFACTORONLINE_columns_metadata.json)。
+- `TBLSPCVARLIMITCONTENT`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARLIMITCONTENT_columns_metadata.json)。
+- `TBLSPCVARSTATISTICLOG`：[欄位長度／字元集](../../../database/reference/mestest_officepc_20261204_supplement/oracle_MESTEST_TBLSPCVARSTATISTICLOG_columns_metadata.json)。
+
+
 ## 2026-12-04 MESTEST 第三批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLSPCUSERFACTORVALUE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLSPCUSERFACTORVALUE_metadata.json)。
