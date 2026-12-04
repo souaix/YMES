@@ -1,5 +1,11 @@
 # SC101 SPC 量測數據收集（SPC ONLINE CONTROL）
 
+## 2026-12-04 後續共用表結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLWIPCONT_QCITEM](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLWIPCONT_QCITEM_metadata.json)、[TBLWIPCONT_SAMPLECOMPONENT](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLWIPCONT_SAMPLECOMPONENT_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger、來源字元集字典；`TBLWIPCONT_QCITEM` 有 2 個可見 index，其餘本批表各 1 個，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線、目標 catalog／migration／權限及業務契約仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+
+
 ## 2026-12-04 MESTEST 指定範圍 metadata 補查
 
 - 以下僅為 MESTEST 可見範圍中各連結標示的查詢項目；未讀業務列，未執行 DDL／DML，本批未取 table DDL。部署版一致性及未列出的結構、行為、交易和授權契約仍待核；歷史缺件敘述記錄當時狀態。

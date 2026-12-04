@@ -1,5 +1,19 @@
 # RT609 取消報工單_TipTop
 
+## 2026-12-04 後續共用表結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLERPWORKRPT_SUMMARY](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLERPWORKRPT_SUMMARY_metadata.json)、[TBLERPWORKRPT_EQPSUMMARY](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLERPWORKRPT_EQPSUMMARY_metadata.json)、[TBLERPWORKRPT_DETAIL](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLERPWORKRPT_DETAIL_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger、來源字元集字典；`TBLWIPCONT_QCITEM` 有 2 個可見 index，其餘本批表各 1 個，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線、目標 catalog／migration／權限及業務契約仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+- 實際報工的 ERP、Job 及資料庫連線與 MESTEST 是否相同仍須核實。
+
+
+## 2026-12-04 MESTEST 結構補查
+
+- 在 `MESTEST` 指定 owner 與目前帳號可見範圍，取得 [TBLWIPCONT_EMPLOYEE_MULTIUSER](../../../database/reference/mestest_officepc_20261204_misc/oracle_MESTEST_TBLWIPCONT_EMPLOYEE_MULTIUSER_metadata.json) 的原生 TABLE／INDEX DDL、欄位、約束、索引、trigger 與來源字元集字典；兩張 WIP Cont 表各有 2 個可見 index，其餘本批各 1 個，均無可見 trigger／FK。未讀業務列、未執行 DDL／DML或連 PostgreSQL。
+- 此為測試環境結構快照，實際部署版本、執行連線及目標 catalog／migration／權限仍待核；舊缺件敘述反映當時狀態。不據快照猜建或直接執行正式 schema。
+- 報工來源可能涉及外部 ERP／Job 及不同部署版本；本次不證明實際排程或資料庫連線一致。
+
+
 ## 2026-12-04 MESTEST 第三批結構查核
 
 - 指定 owner `MESTEST`、本次帳號可見範圍，取得下列物件的 Oracle TABLE DDL 與字典快照：[TBLMESAUTORUNJOB](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMESAUTORUNJOB_metadata.json)、[TBLMESAUTORUNQUEUE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLMESAUTORUNQUEUE_metadata.json)、[TBLWIPCONT_RESOURCE_SHARE](../../../database/reference/mestest_officepc_20261204/oracle_MESTEST_TBLWIPCONT_RESOURCE_SHARE_metadata.json)。
