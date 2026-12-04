@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../../../src/YMes.Api/Inventory/Iv202MaterialInRead.cs" Link="Iv202MaterialInRead.cs" />
+    <Compile Include="../../../src/YMes.Api/Inventory/Iv202MaterialInReadController.cs" Link="Iv202MaterialInReadController.cs" />
+    <Compile Include="../../../src/YMes.Api/Inventory/Iv202PostgresMaterialInReadSource.cs" Link="Iv202PostgresMaterialInReadSource.cs" />
+  </ItemGroup>
+</Project>

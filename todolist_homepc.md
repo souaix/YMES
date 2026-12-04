@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV202 待確認進料單只讀 API 候選（2026-12-04）
+- [ ] 已建立單頭 State=0 查詢與指定精確單號明細的有界唯讀候選；明細連結未確認單頭並 LEFT JOIN 已核准物料名稱，Qty／LimitTime／DataStamp 保留精確字串或 null。真 MVC／假身份／記憶體 source 與 SQL 靜態共 35 項、獨立複審及完整 API build 通過；app-browser 合成站驗單頭／明細、特殊鍵、小數／null、缺失／重複與匿名及狀態錯誤。source 未註冊、未連 PG、未接正式頁或部署；六表候選未建立，SQL／時間／collation／權限需隔離驗證，OFFSET 跨請求無快照保證，單據寫入、QC、入庫過帳及報表仍待完成。詳 [IV202 模組](docs/modules/INV/開立進料單.md)。
+
 ## IV201 原料庫存只讀 API 候選（2026-12-04）
 - [ ] 已建立三個登入保護、有界且參數化的庫房 lookup、庫存及 Locator／Lot 查詢候選；原始鍵不正規化、小數採精確字串，回傳前驗證範圍及排序。真 MVC／假身份／記憶體 source、SQL 文字靜態檢查共 38 項、獨立複審及完整 API build 通過；app-browser 合成站驗三查詢、特殊鍵、分頁／精確數值、null／時間、匿名、參數與 source 異常。source 未註冊、正式頁未接、未連 PG、未部署；六表候選尚未建立，SQL／日期／權限／collation 須先隔離驗證，OFFSET 分頁跨請求無快照保證，Confirm 交易另待實作。詳 [IV201 模組](docs/modules/INV/原物料倉庫房資料.md)。
 
