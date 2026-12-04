@@ -105,8 +105,23 @@ public sealed partial class PostgresMasterDataRepository
             ON CONFLICT (mtlno,qcitemno) DO NOTHING;
             """, connection, transaction))
         { AddVarchar(qc,"no",request.MaterialNo.Trim()); AddVarchar(qc,"type",request.MaterialType.Trim()); AddVarchar(qc,"actor",actorUserNo.Trim()); qc.ExecuteNonQuery(); }
+        // Read the exact inserted row inside the same transaction. A later read on
+        // another connection can fail after commit and misreport a successful insert.
+        MaterialDto created;
+        using (var readCreated = new NpgsqlCommand($"""
+            SELECT {MaterialColumns}
+            FROM "YMES".tblmtlmaterialbasis
+            WHERE materialno COLLATE pg_catalog."C" = @no COLLATE pg_catalog."C";
+            """, connection, transaction))
+        {
+            AddVarchar(readCreated, "no", RequiredCode(request.MaterialNo, "物料編號", 50));
+            using var reader = readCreated.ExecuteReader();
+            if (!reader.Read()) throw new InvalidOperationException("新增物料無法在交易中讀回。");
+            created = MapMaterial(reader);
+            if (reader.Read()) throw new InvalidOperationException("新增物料鍵不唯一。");
+        }
         transaction.Commit();
-        return GetMaterial(request.MaterialNo);
+        return created;
     }
 
     public MaterialDto UpdateMaterial(string no, MaterialWriteRequest request, string actorUserNo)

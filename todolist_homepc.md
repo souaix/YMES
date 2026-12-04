@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## 物料新增交易內讀回候選（2026-12-04）
+- [ ] 本機候選將物料新增 DTO 讀回移至主表與子表寫入之後、commit 之前的同一交易，使用正規化精確鍵；source-linked 真 repository／記憶體 Npgsql 替身 12 項及完整 API build 通過；app-browser 合成站逐一操作 success、insert、properties、qc、select、missing、duplicate、map 與 commit-unknown，僅驗替身事件及回應。未驗真 PG SQL／COLLATE／trigger、完整交易或中斷後對帳，尚未部署；commit 回應遺失仍可能已提交且匯入回 500 無先前列結果，沒有持久冪等／跨客戶端防重；主表大寫與既有子表 request.Trim 鍵處理差異及其他寫入風險未修。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+
 ## WP305 單值四位比較候選（2026-12-04）
 - [ ] 公司可見來源單值先四位格式化再比較，多值直接比較；家用候選只調整数值單值的比較值，保留多值、原輸入文字與現有 invariant 解析。修前合成測試 13 過／5 失敗，修後真 Calculate 18／18、Windows Framework 來源操作模擬 14／14。複審另重現 partial＋NG 可掩蓋未接通的 UnValidAction，候選改為任一 NG 均守門，真 Calculate／寫入前 guard 修前 7 過／3 失敗、修後 10／10；獨立複審及 app-browser 合成站驗單值／多值、中點與 partial/NG action 守門，既有 RequestId 回放不追溯修改。候選會使部分 NG 變 OK，可能影響整體結果及 UnValidAction；部署版 Form／Grid、文化、D01／InputValue 保存、完整 POST／交易及正式資料未驗，尚未部署。詳 [WP305 模組](docs/modules/WIP/設備線上點檢.md)。
 
