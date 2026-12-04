@@ -1,5 +1,8 @@
 # 家裡電腦接手清單
 
+## IV205 預訂單兩表結構候選（2026-12-04）
+- [ ] 依公司 MESTEST metadata 建立[兩表結構候選及來源對照](docs/modules/INV/IV205預訂單資料表結構候選.md)，19 欄、BYTE、NUMBER、DATE、NULL/default、兩組 PK／來源索引順序靜態比對及獨立複審通過。家用先前 SSH 唯讀紀錄顯示 `YMES` schema 兩張同名表不存在，查詢時間未明且其他 schema／等價名稱及 type 待查；候選以 sentinel 強制失敗，未執行／部署。來源與部署版一致性、隔離 PG、目標防漂移、備份回復、權限、取號與預約交易仍待核。
+
 ## IV205 未確認預訂單只讀 API 候選（2026-12-04）
 - [ ] 已建立登入保護、State=0 的預訂單主檔與指定原單號明細查詢候選，精確鍵、有界分頁、Qty／DataStamp 精確字串或 null；真 MVC／合成 source 及 SQL 文字靜態共 36 項、獨立複審與完整 API build 通過；app-browser 合成站驗主／明細、特殊鍵、精確數量、null、分頁、匿名及異常條件。表未建立、source 未註冊、正式頁未接、未連 PG 或部署；功能／資料範圍授權與 PG 結構、SQL、時間／collation／權限需另驗，跨請求 OFFSET 無一致快照。新增／修改／刪除、序號和預約庫存仍待完成，詳 [IV205 模組](docs/modules/INV/開立預訂單.md)。
 
