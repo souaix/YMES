@@ -275,6 +275,16 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    if (RestrictedWriteGuard.Blocks(context))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+
+    await next();
+});
 app.UseCors("frontend");
 app.UseRateLimiter();
 app.UseAuthentication();

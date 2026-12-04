@@ -3,12 +3,17 @@
 ## 2026-12-04 最新架構：家用本機 Web／API、遠端 PostgreSQL
 
 - [ ] 依使用者新指示，家用電腦本機分開啟動 Web 與 API；Web 透過本機 API 代理，路徑契約維持 `/YMES` 與 `/YMES/API`。實際啟動設定、連接埠、環境切換、登入與各功能操作需逐一驗證；不再部署 YMES Web／API 至遠端。
-- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；經 tunnel 發送 PostgreSQL SSLRequest 已收到單位元組回應，僅確認協定端點可達；未送認證、未讀寫資料，也未驗證本機 API 的資料庫端到端連線。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+- 2026-12-04 當次觀察：本機 Web 在 `18749` 執行、SSH tunnel 在 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028）；PostgreSQL SSLRequest 收到單位元組回應，僅確認協定端點可達，未送認證或讀寫資料。啟動完整本機 API 並連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試尚未完成、可能變更正式資料；API 未啟動，真實登入／交易未驗。port 和 PID 隨重啟可能改變。
 
 - [ ] 家用端驗證已啟動的 SSH tunnel，讓本機 API 連至遠端 YMES PostgreSQL 復刻資料庫；遠端 DB 和 MES 原生 Oracle 是不同來源。不得把 PPK、密碼或連線字串寫入 repo；實際服務、隧道及真 DB 連線尚未驗證完成，Fake／合成測試不能代替真連線證據。
-- [x] 已移除三個運行中的遠端 YMES 容器，HTTPS `/YMES` 與 `/ymes` 均回 404；PostgreSQL 及抽查的其他網站正常。
-- [ ] 舊 YMES 容器／映像仍在盤點處理；保留 YMES PostgreSQL 與其他專案，記錄餘下清理結果。家用本機 Web 曾於 `18749` 啟動，API、SSH tunnel 與真 DB 尚未端到端接通驗證。
+- [x] 已移除遠端 YMES 三個運行中與 16 個歷史／QA 容器，以及 305 個專屬映像 tag；HTTPS `/YMES` 與 `/ymes` 均回 404，PostgreSQL 與抽查其他網站正常。
+- [x] YMES PostgreSQL／391 張表、附件／金鑰 volume、`.env` 與資料庫備份保留；`releases`／`checkpoints` 含未辨識資料或設定，暫保留。
+- [ ] 本機完整 API 連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試未完成且可能變更正式資料；API 未啟動，真實登入與交易待驗。
 - [ ] 公司端不能連家用 YMES PostgreSQL 或 SSH，應以本機 DEV 假資料／Fake API 或合成 API 開發畫面並明示範圍；不能假設可用共用遠端 YMES API。兩台持續正常 fetch／merge／push，保留公司端進度。
+
+## 本機 API 保留四項既有寫入防護（2026-12-04）
+- [ ] 獨立複審及真 Kestrel／合成 MVC 重跑 180/180；app-browser 合成站驗 WP303 GET 200/+1 與 POST 403/+0、WP913 子路徑 PUT 403/+0、帶 PathBase 的 WP914 DELETE 和 QC103 POST 403/+0，近似 WP304／QC extra POST 200/+1、controller alias POST 403/+0。非真 controller/DB/正式登入驗證。
+- [ ] 保留 WP303、WP913、WP914、QC103 原遠端反向代理的唯讀限制，API 自身對相同根／子路徑及對應 controller 的非 GET／HEAD 回 403，包含 OPTIONS；使用 path segment 不誤封 WP304 logs，QC301 GET 保留。真 Kestrel／合成 controller 180/180、API build 0 warnings/errors；未連遠端 DB、未驗實際登入／正式資料、反向代理正規化及其他方法入口，不能解決資料庫直接寫入、其他 API 的鍵與併發風險，詳 [本機 API 保護](docs/LOCAL_API_WRITE_GUARD.md)。
 
 ## 物料子資料使用者身份候選（2026-12-04）
 - [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審並重跑 76/76 通過。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。

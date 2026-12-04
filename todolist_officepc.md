@@ -2,8 +2,8 @@
 
 ## 2026-12-04 最新架構：公司使用本機 Fake／合成 API
 
-- [ ] 使用者已改為家用電腦本機分開執行 YMES Web／API，家用 API 經家用 SSH tunnel 連遠端 YMES PostgreSQL；遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES`、`/ymes` 為 404，PostgreSQL 及抽查的其他網站正常；舊 YMES 容器／映像仍由家用端處理。家用本機 Web 曾於 `18749` 啟動，但本機 API、tunnel 與真 DB 的連線尚未接通驗證。
-- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；經 tunnel 發送 PostgreSQL SSLRequest 已收到單位元組回應，僅確認協定端點可達；未送認證、未讀寫資料，也未驗證本機 API 的資料庫端到端連線。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+- [ ] 使用者已改為家用電腦本機分開執行 YMES Web／API，家用 API 經家用 SSH tunnel 連遠端 YMES PostgreSQL；遠端 YMES 三個運行中及 16 個歷史／QA 容器與 305 個專屬映像 tag 已移除，HTTPS `/YMES`、`/ymes` 為 404，PostgreSQL 及抽查的其他網站正常；391 張 YMES 表、附件／金鑰 volume、`.env` 和 DB 備份保留，`releases`／`checkpoints` 因含未辨識資料或設定保留。家用本機 Web 曾於 `18749` 啟動，但本機 API、tunnel 與真 DB 的連線尚未接通驗證。
+- 2026-12-04 當次觀察：本機 Web 在 `18749` 執行、SSH tunnel 在 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028）；PostgreSQL SSLRequest 收到單位元組回應，僅確認協定端點可達，未送認證或讀寫資料。啟動完整本機 API 並連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試尚未完成、可能變更正式資料；API 未啟動，真實登入／交易未驗。port 和 PID 隨重啟可能改變。
 
 - [ ] 公司電腦不能連家用 YMES PostgreSQL 或 SSH，不再假設遠端 YMES API 可用。請以本機 Web 搭配明確標示的 Development Fake API／頁面合成資料開發 UI、選單與按鈕，維持 `/YMES`／`/YMES/API` 契約；Fake 並非完整 API，未提供的功能如實標示。需要資料庫/API 的交接放入家用待辦。
 - [ ] 公司端原生 MES Oracle 是來源資料庫，可在本機受保護設定可用時唯讀 DDL、metadata 與規則；不等同家用 PostgreSQL 復刻資料庫。GitHub 持續正常合併公司與家用提交，不覆蓋任何一端未完成工作。

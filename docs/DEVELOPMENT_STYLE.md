@@ -5,8 +5,8 @@
 ## 電腦身分與工作邊界
 
 - 每次接手先依使用者指出的電腦，以及 `todolist_homepc.md` 或 `todolist_officepc.md` 確認工作身分；工作資料夾、瀏覽器目前開啟頁面或某個工具能否啟動，都不會改變這台電腦的角色。
-- 家用電腦負責 YMES PostgreSQL 復刻資料庫、schema/migration、API 與整合；依 2026-12-04 新指示，Web 與 API 分開在家用電腦本機執行，API 經家用端 SSH tunnel 連遠端 PostgreSQL。遠端三個運行中的 YMES 容器已移除，HTTPS `/YMES` 與 `/ymes` 回 404；PostgreSQL 及抽查其他網站正常，舊 YMES 容器／映像仍在處理。本機 Web 曾於 `18749` 啟動，本機 API、SSH tunnel 與真 DB 連線尚待接通驗證。資料庫管理由家用端依授權處理，不交公司端。
-- 2026-12-04 當次觀察：SSH tunnel 已在家用本機 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028），Web 正在 `18749` 執行；經 tunnel 發送 PostgreSQL SSLRequest 已收到單位元組回應，僅確認協定端點可達；未送認證、未讀寫資料，也未驗證本機 API 的資料庫端到端連線。以上 port 與 PID 是當次狀態，重新啟動後須重新檢查。
+- 家用電腦負責 YMES PostgreSQL 復刻資料庫、schema/migration、API 與整合；依 2026-12-04 新指示，Web 與 API 分開在家用電腦本機執行，API 經家用端 SSH tunnel 連遠端 PostgreSQL。遠端 YMES 三個運行中及 16 個歷史／QA 容器、305 個專屬映像 tag 已移除，HTTPS `/YMES` 與 `/ymes` 回 404；PostgreSQL 及抽查其他網站正常，391 張 YMES 表、附件／金鑰 volume、`.env` 和 DB 備份保留，`releases`／`checkpoints` 因含未辨識資料或設定保留。本機 Web 曾於 `18749` 啟動，本機 API、SSH tunnel 與真 DB 連線尚待接通驗證。資料庫管理由家用端依授權處理，不交公司端。
+- 2026-12-04 當次觀察：本機 Web 在 `18749` 執行、SSH tunnel 在 `127.0.0.1:15432` 與 `::1:15432` 監聽（PID 6028）；PostgreSQL SSLRequest 收到單位元組回應，僅確認協定端點可達，未送認證或讀寫資料。啟動完整本機 API 並連接可寫遠端 DB 遭自動審查拒絕，理由為真交易測試尚未完成、可能變更正式資料；API 未啟動，真實登入／交易未驗。port 和 PID 隨重啟可能改變。
 
 - 公司電腦在可用受保護設定時，唯讀 MES 原生 Oracle（MESTEST）資料字典、原始 DDL 與舊系統規則；不在 Oracle 寫入或建 YMES 表。公司端負責 Vue/WinForms UI、按鈕互動及 API 契約；無法連家用 YMES PostgreSQL 或 SSH，使用本機 DEV 假資料／Fake API 或合成 API 開發，不假設遠端 YMES API 可用。
 - PPK、資料庫管理憑證與連線字串只留在家用端受保護位置，不複製到公司電腦、文件或 Git。
