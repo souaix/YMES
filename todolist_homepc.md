@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 物料子資料使用者身份候選（2026-12-04）
+- [ ] 屬性增／刪／核准、QC、供應商增／改／刪、膠類及匯入共九個寫入比照物料主檔，要求唯一已認證身分及唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 spy 修前 49 過27失敗、修後 76/76，完整 API build 通過，GET 保持可用。app-browser 合成站驗 anonymous 九寫與 GET 401、name-only／duplicate／multi 九寫 401/+0 且 GET 200、valid／unauth-first 九寫成功/+1 且 actor QA-USER、GET 200；獨立複審待完成。未驗正式 Cookie、功能／資料範圍授權、PG 或部署，不代表正式站曾有異常身分；匯入部分提交／失聯對帳仍待完成。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
+
+
 ## 物料新增交易內讀回候選（2026-12-04）
 - [ ] 本機候選將物料新增 DTO 讀回移至主表與子表寫入之後、commit 之前的同一交易，使用正規化精確鍵；source-linked 真 repository／記憶體 Npgsql 替身 12 項及完整 API build 通過；app-browser 合成站逐一操作 success、insert、properties、qc、select、missing、duplicate、map 與 commit-unknown，僅驗替身事件及回應。未驗真 PG SQL／COLLATE／trigger、完整交易或中斷後對帳，尚未部署；commit 回應遺失仍可能已提交且匯入回 500 無先前列結果，沒有持久冪等／跨客戶端防重；主表大寫與既有子表 request.Trim 鍵處理差異及其他寫入風險未修。詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

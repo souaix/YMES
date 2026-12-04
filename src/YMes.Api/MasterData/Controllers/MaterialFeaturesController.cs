@@ -11,7 +11,7 @@ namespace MES.Api.Controllers;
 [Route("api/materials")]
 public sealed class MaterialFeaturesController(PostgresMasterDataRepository repository) : ControllerBase
 {
-    private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+    private string ActorUserNo => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
 
     [HttpGet("lookups/options")]
     public ActionResult<MaterialOptionsDto> Options() => Ok(new MaterialOptionsDto(
@@ -121,7 +121,10 @@ public sealed class MaterialFeatureActorRequiredAttribute : Attribute, IAuthoriz
 {
     public void OnAuthorization(AuthorizationFilterContext context)
     {
-        if (string.IsNullOrWhiteSpace(context.HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)))
+        var identities = context.HttpContext.User.Identities.Where(identity => identity.IsAuthenticated).ToArray();
+        if (identities.Length != 1) { context.Result = new UnauthorizedResult(); return; }
+        var identifiers = identities[0].FindAll(ClaimTypes.NameIdentifier).ToArray();
+        if (identifiers.Length != 1 || string.IsNullOrWhiteSpace(identifiers[0].Value))
             context.Result = new UnauthorizedResult();
     }
 }
