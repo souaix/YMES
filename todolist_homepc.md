@@ -1,5 +1,9 @@
 # 家裡電腦接手清單
 
+## 產品寫入稽核身分候選（2026-12-04）
+- [ ] 產品主檔、版本、產品流程及 BOM 共 11 個寫入 action 不再對缺 UserNo 回退顯示名稱／固定帳號，要求唯一已認證身分的唯一非空 NameIdentifier；真 MVC／合成身分／記憶體 repository 114 項及獨立窄審通過，既有物料 42 項／作業站 23 項回歸通過。app-browser 合成站驗 Name-only／重複 UserNo 各 11 寫回 401 且呼叫 +0、GET 200、合法及未認證身分排前各 11 寫成功並傳入 `QA-USER`。真登入 cookie 僅靜態比對，正式 DB 未驗、候選尚未部署；獨立 PRD 子模組不在範圍。詳 [產品主檔](docs/modules/PRD/產品主檔.md)。
+
+
 ## 物料匯入提交後查詢風險（2026-12-04）
 - [ ] 既有 `CreateMaterial` 先 commit 再 `GetMaterial`；JSON Import 逐列呼叫並將 `MasterDataRuleException` 標成失敗後繼續，提交後讀取失敗可能誤報，未處理連線錯誤可能遺失已提交列結果。先用真 MVC／source-link 合成替身重現，再設計交易內讀回、結果不明處理及持久防重／對帳；不把單純 503 當作防重。未證實正式事故、未改正式資料或停止匯入，詳 [物料主檔](docs/modules/MTL/物料主檔.md)。
 

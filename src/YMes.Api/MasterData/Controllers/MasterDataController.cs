@@ -92,53 +92,65 @@ public sealed class MasterDataController(IMasterDataRepository repository, ILogg
     public ActionResult<ProductDto> GetProduct(string no, string version) => ExecuteProduct(() => repository.GetProduct(no, version));
 
     [HttpPost("products")]
-    public ActionResult<ProductDto> CreateProduct([FromBody] ProductWriteRequest request) => CreateProductResource(() => repository.CreateProduct(request, ActorUserNo));
+    [ProductActorRequired]
+    public ActionResult<ProductDto> CreateProduct([FromBody] ProductWriteRequest request) => CreateProductResource(() => repository.CreateProduct(request, ProductActor));
 
     [HttpPut("products/{no}/versions/{version}")]
-    public ActionResult<ProductDto> UpdateProduct(string no, string version, [FromBody] ProductUpdateRequest request) => ExecuteProduct(() => repository.UpdateProduct(no, version, request, ActorUserNo), "產品資料無法更新");
+    [ProductActorRequired]
+    public ActionResult<ProductDto> UpdateProduct(string no, string version, [FromBody] ProductUpdateRequest request) => ExecuteProduct(() => repository.UpdateProduct(no, version, request, ProductActor), "產品資料無法更新");
 
     [HttpPost("products/{no}/versions/{version}/approve")]
-    public ActionResult<ProductDto> ApproveProduct(string no, string version, [FromBody] ProductCommandRequest request) => ExecuteProduct(() => repository.ApproveProduct(no, version, request.IssueState, request.DataStamp, ActorUserNo), "產品無法核准");
+    [ProductActorRequired]
+    public ActionResult<ProductDto> ApproveProduct(string no, string version, [FromBody] ProductCommandRequest request) => ExecuteProduct(() => repository.ApproveProduct(no, version, request.IssueState, request.DataStamp, ProductActor), "產品無法核准");
 
     [HttpPost("products/{no}/versions/{version}/set-current")]
-    public ActionResult<ProductDto> SetCurrentProduct(string no, string version, [FromBody] ProductCommandRequest request) => ExecuteProduct(() => repository.SetCurrentProduct(no, version, request.IssueState, request.DataStamp, ActorUserNo), "無法設定目前產品版本");
+    [ProductActorRequired]
+    public ActionResult<ProductDto> SetCurrentProduct(string no, string version, [FromBody] ProductCommandRequest request) => ExecuteProduct(() => repository.SetCurrentProduct(no, version, request.IssueState, request.DataStamp, ProductActor), "無法設定目前產品版本");
 
     [HttpPost("products/{no}/versions/{version}/new-version")]
-    public ActionResult<ProductDto> NewProductVersion(string no, string version) => ExecuteProduct(() => repository.CreateProductVersion(no, version, ActorUserNo), "無法產生新產品版本");
+    [ProductActorRequired]
+    public ActionResult<ProductDto> NewProductVersion(string no, string version) => ExecuteProduct(() => repository.CreateProductVersion(no, version, ProductActor), "無法產生新產品版本");
 
     [HttpDelete("products/{no}/versions/{version}")]
+    [ProductActorRequired]
     public IActionResult DeleteProduct(string no, string version, [FromQuery] int? issueState, [FromQuery] decimal? dataStamp) => ExecuteProductAction(() =>
     {
         if (!Request.Query.ContainsKey(nameof(issueState)) || !Request.Query.ContainsKey(nameof(dataStamp)))
             throw new MasterDataRuleException(400, "刪除產品必須明確提供 issueState 與 dataStamp；來源 NULL 使用 issueState= 或 dataStamp=，不可省略版本條件。");
-        repository.DeleteProduct(no, version, issueState, dataStamp, ActorUserNo);
+        repository.DeleteProduct(no, version, issueState, dataStamp, ProductActor);
     }, "產品無法刪除或停用");
 
     [HttpGet("products/{no}/versions/{version}/processes")]
     public ActionResult<IReadOnlyList<ProductProcessDto>> GetProductProcesses(string no, string version) => Execute(() => repository.GetProductProcesses(no, version));
 
     [HttpPost("products/{no}/versions/{version}/processes")]
-    public ActionResult<ProductProcessDto> AddProductProcess(string no, string version, [FromBody] ProductProcessWriteRequest request) => Create(() => repository.AddProductProcess(no, version, request, ActorUserNo));
+    [ProductActorRequired]
+    public ActionResult<ProductProcessDto> AddProductProcess(string no, string version, [FromBody] ProductProcessWriteRequest request) => Create(() => repository.AddProductProcess(no, version, request, ProductActor));
 
     [HttpPut("products/{no}/versions/{version}/processes/{processNo}/{selector}")]
+    [ProductActorRequired]
     public ActionResult<ProductProcessDto> UpdateProductProcess(string no, string version, string processNo, string selector, [FromBody] ProductProcessWriteRequest request) =>
-        Execute(() => repository.UpdateProductProcess(no, version, processNo, selector, request, ActorUserNo), "產品流程無法更新");
+        Execute(() => repository.UpdateProductProcess(no, version, processNo, selector, request, ProductActor), "產品流程無法更新");
 
     [HttpDelete("products/{no}/versions/{version}/processes/{processNo}/{selector}")]
+    [ProductActorRequired]
     public IActionResult DeleteProductProcess(string no, string version, string processNo, string selector, [FromQuery] int moTypeNo, [FromQuery] string productionSegmentNo) =>
-        ExecuteAction(() => repository.DeleteProductProcess(no, version, moTypeNo, productionSegmentNo, processNo, selector, ActorUserNo), "產品流程無法刪除");
+        ExecuteAction(() => repository.DeleteProductProcess(no, version, moTypeNo, productionSegmentNo, processNo, selector, ProductActor), "產品流程無法刪除");
 
     [HttpGet("products/{no}/versions/{version}/bom")]
     public ActionResult<IReadOnlyList<ProductBomDto>> GetBom(string no, string version) => Execute(() => repository.GetBom(no, version));
 
     [HttpPost("products/{no}/versions/{version}/bom")]
-    public ActionResult<ProductBomDto> AddBom(string no, string version, [FromBody] ProductBomWriteRequest request) => Create(() => repository.AddBom(no, version, request, ActorUserNo));
+    [ProductActorRequired]
+    public ActionResult<ProductBomDto> AddBom(string no, string version, [FromBody] ProductBomWriteRequest request) => Create(() => repository.AddBom(no, version, request, ProductActor));
 
     [HttpDelete("products/{no}/versions/{version}/bom/{id}")]
-    public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ActorUserNo), "BOM 無法刪除");
+    [ProductActorRequired]
+    public IActionResult DeleteBom(string no, string version, string id) => ExecuteAction(() => repository.DeleteBom(no, version, id, ProductActor), "BOM 無法刪除");
 
     private string OperationActor => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
     private string MaterialActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
+    private string ProductActor => User.Identities.Single(identity => identity.IsAuthenticated).FindFirst(ClaimTypes.NameIdentifier)!.Value;
     private string ActorUserNo => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.Identity?.Name ?? "ymes";
 
     // Product version tokens use their raw source nullability/decimal range;
@@ -216,6 +228,19 @@ public sealed class OperationActorRequiredAttribute : Attribute, IAuthorizationF
 
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class MaterialMasterActorRequiredAttribute : Attribute, IAuthorizationFilter
+{
+    public void OnAuthorization(AuthorizationFilterContext context)
+    {
+        var identities = context.HttpContext.User.Identities.Where(identity => identity.IsAuthenticated).ToArray();
+        if (identities.Length != 1) { context.Result = new UnauthorizedResult(); return; }
+        var identifiers = identities[0].FindAll(ClaimTypes.NameIdentifier).ToArray();
+        if (identifiers.Length != 1 || string.IsNullOrWhiteSpace(identifiers[0].Value))
+            context.Result = new UnauthorizedResult();
+    }
+}
+
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class ProductActorRequiredAttribute : Attribute, IAuthorizationFilter
 {
     public void OnAuthorization(AuthorizationFilterContext context)
     {
